@@ -8,19 +8,19 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <EmbeddedResource Include="..\..\..\A2UI\specification\v0_8\json\server_to_client.json">
+    <EmbeddedResource Include="..\..\A2UI\specification\v0_8\json\server_to_client.json">
       <Link>assets\0.8\server_to_client.json</Link>
     </EmbeddedResource>
-    <EmbeddedResource Include="..\..\..\A2UI\specification\v0_8\json\standard_catalog_definition.json">
+    <EmbeddedResource Include="..\..\A2UI\specification\v0_8\json\standard_catalog_definition.json">
       <Link>assets\0.8\standard_catalog_definition.json</Link>
     </EmbeddedResource>
-    <EmbeddedResource Include="..\..\..\A2UI\specification\v0_9\json\server_to_client.json">
+    <EmbeddedResource Include="..\..\A2UI\specification\v0_9\json\server_to_client.json">
       <Link>assets\0.9\server_to_client.json</Link>
     </EmbeddedResource>
-    <EmbeddedResource Include="..\..\..\A2UI\specification\v0_9\json\common_types.json">
+    <EmbeddedResource Include="..\..\A2UI\specification\v0_9\json\common_types.json">
       <Link>assets\0.9\common_types.json</Link>
     </EmbeddedResource>
-    <EmbeddedResource Include="..\..\..\A2UI\specification\v0_9\json\basic_catalog.json">
+    <EmbeddedResource Include="..\..\A2UI\specification\v0_9\json\basic_catalog.json">
       <Link>assets\0.9\basic_catalog.json</Link>
     </EmbeddedResource>
   </ItemGroup>
