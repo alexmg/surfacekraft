@@ -6,7 +6,7 @@
     "start": "ng serve",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
-    "serve:ssr": "node dist/maf_restaurant/server/server.mjs"
+    "serve:ssr": "node dist/restaurant/server/server.mjs"
   },
   "private": true,
   "dependencies": {
