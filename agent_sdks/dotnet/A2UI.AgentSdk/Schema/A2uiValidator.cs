@@ -1,0 +1,371 @@
+using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
+using A2UI.AgentSdk.Core;
+
+namespace A2UI.AgentSdk.Schema;
+
+public sealed class A2uiValidator(A2uiCatalog catalog)
+{
+    private const int MaxGlobalDepth = 50;
+    private const int MaxFuncCallDepth = 5;
+    private static readonly Regex RelaxedPathPattern =
+        new("^(?:(?:/(?:[^~/]|~[01])*)*|(?:[^~/]|~[01])+(?:/(?:[^~/]|~[01])*)*)$", RegexOptions.Compiled);
+
+    public A2uiVersion Version => catalog.Version;
+
+    public void Validate(JsonNode node, string? rootId = null, bool strictIntegrity = true)
+    {
+        var messages = node as JsonArray ?? new JsonArray(node.DeepClone());
+        var rootBySurface = CalculateRootIds(messages);
+
+        foreach (var message in messages)
+        {
+            if (message is not JsonObject msg)
+            {
+                continue;
+            }
+
+            ValidateMessageShape(msg);
+
+            var (surfaceId, components) = ExtractComponentPayload(msg);
+            if (components is not null)
+            {
+                var effectiveRoot = rootId ?? (surfaceId is not null && rootBySurface.TryGetValue(surfaceId, out var value) ? value : null);
+                ValidateComponentIntegrity(components, effectiveRoot, strictIntegrity);
+                ValidateTopology(components, effectiveRoot, strictIntegrity);
+            }
+
+            ValidateRecursionAndPaths(msg, 0, 0);
+        }
+    }
+
+    private void ValidateMessageShape(JsonObject message)
+    {
+        var keys = message.Select(k => k.Key).ToList();
+        if (Version == A2uiVersion.V09)
+        {
+            var known = new[] { "createSurface", "updateComponents", "updateDataModel", "deleteSurface" };
+            if (!known.Any(k => message[k] is JsonObject))
+            {
+                throw new InvalidOperationException($"Unknown message type with keys [{string.Join(", ", keys)}].");
+            }
+
+            if (message["updateComponents"] is JsonObject && message["version"]?.GetValue<string>() != "v0.9")
+            {
+                throw new InvalidOperationException("updateComponents message requires version 'v0.9'.");
+            }
+        }
+        else
+        {
+            var known = new[] { "beginRendering", "surfaceUpdate", "dataModelUpdate", "deleteSurface" };
+            if (!known.Any(k => message[k] is JsonObject))
+            {
+                throw new InvalidOperationException($"Unknown message type with keys [{string.Join(", ", keys)}].");
+            }
+        }
+    }
+
+    private static Dictionary<string, string> CalculateRootIds(JsonArray messages)
+    {
+        var roots = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var message in messages.OfType<JsonObject>())
+        {
+            if (message["beginRendering"] is JsonObject begin &&
+                begin[A2uiConstants.SurfaceIdKey]?.GetValue<string>() is { } sid)
+            {
+                roots.TryAdd(sid, begin["root"]?.GetValue<string>() ?? "root");
+            }
+
+            if (message["createSurface"] is JsonObject create &&
+                create[A2uiConstants.SurfaceIdKey]?.GetValue<string>() is { } createSid)
+            {
+                roots.TryAdd(createSid, "root");
+            }
+        }
+
+        return roots;
+    }
+
+    private static (string? SurfaceId, JsonArray? Components) ExtractComponentPayload(JsonObject message)
+    {
+        if (message["surfaceUpdate"] is JsonObject su)
+        {
+            return (su[A2uiConstants.SurfaceIdKey]?.GetValue<string>(), su[A2uiConstants.CatalogComponentsKey] as JsonArray);
+        }
+
+        if (message["updateComponents"] is JsonObject uc)
+        {
+            return (uc[A2uiConstants.SurfaceIdKey]?.GetValue<string>(), uc[A2uiConstants.CatalogComponentsKey] as JsonArray);
+        }
+
+        return (null, null);
+    }
+
+    private static void ValidateComponentIntegrity(JsonArray components, string? rootId, bool strictIntegrity)
+    {
+        var ids = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var comp in components.OfType<JsonObject>())
+        {
+            var id = comp["id"]?.GetValue<string>();
+            if (id is null)
+            {
+                continue;
+            }
+
+            if (!ids.Add(id))
+            {
+                throw new InvalidOperationException($"Duplicate component ID: {id}");
+            }
+        }
+
+        if (strictIntegrity && rootId is not null && !ids.Contains(rootId))
+        {
+            throw new InvalidOperationException($"Missing root component: No component has id='{rootId}'.");
+        }
+
+        if (!strictIntegrity || rootId is null)
+        {
+            return;
+        }
+
+        foreach (var comp in components.OfType<JsonObject>())
+        {
+            var compId = comp["id"]?.GetValue<string>() ?? "";
+            foreach (var (refId, field) in GetComponentReferences(comp))
+            {
+                if (!ids.Contains(refId))
+                {
+                    throw new InvalidOperationException($"Component '{compId}' references non-existent component '{refId}' in field '{field}'.");
+                }
+            }
+        }
+    }
+
+    private static void ValidateTopology(JsonArray components, string? rootId, bool strictIntegrity)
+    {
+        var adjacency = new Dictionary<string, List<string>>(StringComparer.Ordinal);
+        foreach (var comp in components.OfType<JsonObject>())
+        {
+            var id = comp["id"]?.GetValue<string>();
+            if (id is null)
+            {
+                continue;
+            }
+
+            var neighbors = adjacency.TryGetValue(id, out var existing) ? existing : (adjacency[id] = []);
+            foreach (var (refId, fieldName) in GetComponentReferences(comp))
+            {
+                if (refId == id)
+                {
+                    throw new InvalidOperationException($"Self-reference detected: Component '{id}' references itself in field '{fieldName}'.");
+                }
+
+                neighbors.Add(refId);
+            }
+        }
+
+        var visited = new HashSet<string>(StringComparer.Ordinal);
+        var stack = new HashSet<string>(StringComparer.Ordinal);
+
+        void Dfs(string id, int depth)
+        {
+            if (depth > MaxGlobalDepth)
+            {
+                throw new InvalidOperationException($"Global recursion limit exceeded: logical depth > {MaxGlobalDepth}.");
+            }
+
+            visited.Add(id);
+            stack.Add(id);
+            if (adjacency.TryGetValue(id, out var next))
+            {
+                foreach (var neighbor in next)
+                {
+                    if (!visited.Contains(neighbor))
+                    {
+                        Dfs(neighbor, depth + 1);
+                    }
+                    else if (stack.Contains(neighbor))
+                    {
+                        throw new InvalidOperationException($"Circular reference detected involving component '{neighbor}'.");
+                    }
+                }
+            }
+
+            stack.Remove(id);
+        }
+
+        if (rootId is not null && adjacency.ContainsKey(rootId))
+        {
+            Dfs(rootId, 0);
+            if (strictIntegrity)
+            {
+                var orphans = adjacency.Keys.Except(visited, StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList();
+                if (orphans.Count > 0)
+                {
+                    throw new InvalidOperationException($"Component '{orphans[0]}' is not reachable from '{rootId}'.");
+                }
+            }
+        }
+        else if (rootId is null)
+        {
+            foreach (var id in adjacency.Keys.Order(StringComparer.Ordinal))
+            {
+                if (!visited.Contains(id))
+                {
+                    Dfs(id, 0);
+                }
+            }
+        }
+    }
+
+    private static IEnumerable<(string RefId, string Field)> GetComponentReferences(JsonObject component)
+    {
+        var comp = component["component"];
+        if (comp is JsonValue value && value.TryGetValue<string>(out _))
+        {
+            foreach (var kv in component)
+            {
+                if (kv.Key is "id" or "component")
+                {
+                    continue;
+                }
+
+                foreach (var tuple in EnumerateRefs(kv.Value, kv.Key))
+                {
+                    yield return tuple;
+                }
+            }
+        }
+        else if (comp is JsonObject structured)
+        {
+            foreach (var typeDef in structured)
+            {
+                if (typeDef.Value is JsonObject props)
+                {
+                    foreach (var kv in props)
+                    {
+                        foreach (var tuple in EnumerateRefs(kv.Value, kv.Key))
+                        {
+                            yield return tuple;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private static IEnumerable<(string RefId, string Field)> EnumerateRefs(JsonNode? value, string fieldName)
+    {
+        var singleRefs = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "child", "contentChild", "entryPointChild", "detail", "summary", "root", "componentId",
+        };
+        var listRefs = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "children", "explicitList", "template", "tabs",
+        };
+
+        if (value is JsonValue primitive && primitive.TryGetValue<string>(out var refId))
+        {
+            if (singleRefs.Contains(fieldName))
+            {
+                yield return (refId, fieldName);
+            }
+        }
+        else if (value is JsonArray array && listRefs.Contains(fieldName))
+        {
+            foreach (var item in array)
+            {
+                if (item is JsonValue idValue && idValue.TryGetValue<string>(out var id))
+                {
+                    yield return (id, fieldName);
+                }
+            }
+        }
+        else if (value is JsonObject obj)
+        {
+            if (obj["componentId"]?.GetValue<string>() is { } componentId)
+            {
+                yield return (componentId, $"{fieldName}.componentId");
+            }
+
+            if (obj["child"]?.GetValue<string>() is { } child)
+            {
+                yield return (child, $"{fieldName}.child");
+            }
+
+            if (obj["explicitList"] is JsonArray explicitList)
+            {
+                foreach (var item in explicitList)
+                {
+                    if (item is JsonValue idValue && idValue.TryGetValue<string>(out var id))
+                    {
+                        yield return (id, $"{fieldName}.explicitList");
+                    }
+                }
+            }
+
+            if (obj["template"] is JsonObject template &&
+                template["componentId"]?.GetValue<string>() is { } templateId)
+            {
+                yield return (templateId, $"{fieldName}.template.componentId");
+            }
+
+            foreach (var kv in obj)
+            {
+                foreach (var nested in EnumerateRefs(kv.Value, kv.Key))
+                {
+                    yield return nested;
+                }
+            }
+        }
+    }
+
+    private static void ValidateRecursionAndPaths(JsonNode? node, int globalDepth, int funcDepth)
+    {
+        if (globalDepth > MaxGlobalDepth)
+        {
+            throw new InvalidOperationException($"Global recursion limit exceeded: Depth > {MaxGlobalDepth}.");
+        }
+
+        switch (node)
+        {
+            case JsonArray array:
+                foreach (var item in array)
+                {
+                    ValidateRecursionAndPaths(item, globalDepth + 1, funcDepth);
+                }
+
+                return;
+            case JsonObject obj:
+                if (obj["path"]?.GetValue<string>() is { } path && !RelaxedPathPattern.IsMatch(path))
+                {
+                    throw new InvalidOperationException($"Invalid path syntax: '{path}'.");
+                }
+
+                var isFunctionCall = obj.ContainsKey("call") && obj.ContainsKey("args");
+                if (isFunctionCall)
+                {
+                    if (funcDepth >= MaxFuncCallDepth)
+                    {
+                        throw new InvalidOperationException($"Recursion limit exceeded: functionCall depth > {MaxFuncCallDepth}.");
+                    }
+
+                    foreach (var kv in obj)
+                    {
+                        var nextFuncDepth = kv.Key == "args" ? funcDepth + 1 : funcDepth;
+                        ValidateRecursionAndPaths(kv.Value, globalDepth + 1, nextFuncDepth);
+                    }
+
+                    return;
+                }
+
+                foreach (var kv in obj)
+                {
+                    ValidateRecursionAndPaths(kv.Value, globalDepth + 1, funcDepth);
+                }
+
+                return;
+        }
+    }
+}
