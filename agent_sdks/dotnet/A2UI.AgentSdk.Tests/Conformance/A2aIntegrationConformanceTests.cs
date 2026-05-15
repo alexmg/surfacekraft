@@ -1,0 +1,92 @@
+using System.Text.Json.Nodes;
+using A2UI.AgentSdk.A2A;
+using A2UI.AgentSdk.Core;
+
+namespace A2UI.AgentSdk.Tests.Conformance;
+
+public sealed class A2aIntegrationConformanceTests
+{
+    [Fact]
+    public void A2aSuite_SupportedActionsConformance()
+    {
+        var cases = ConformanceTestHelper.LoadSuite("a2a_integration.yaml");
+
+        foreach (var testCaseNode in cases)
+        {
+            var testCase = ConformanceTestHelper.AsObject(testCaseNode)!;
+            var name = ConformanceTestHelper.AsString(testCase["name"]) ?? "unnamed";
+            var action = ConformanceTestHelper.AsString(testCase["action"]) ?? string.Empty;
+            var args = ConformanceTestHelper.AsObject(testCase["args"]) ?? new JsonObject();
+
+            try
+            {
+                switch (action)
+                {
+                    case "create_a2ui_part":
+                    {
+                        var data = args["data"] ?? new JsonObject();
+                        var expectedMime = ConformanceTestHelper.AsString(testCase["expect"]?["mime_type"])!;
+                        var part = A2uiA2a.CreateA2uiPart(data);
+                        Assert.True(part.Metadata.TryGetValue(A2uiA2a.MimeTypeKey, out var mimeObj));
+                        Assert.Equal(expectedMime, mimeObj as string);
+                        break;
+                    }
+                    case "is_a2ui_part":
+                    {
+                        var mimeType = ConformanceTestHelper.AsString(args["mime_type"])!;
+                        var part = new A2uiDataPart(new JsonObject(), new Dictionary<string, object>
+                        {
+                            [A2uiA2a.MimeTypeKey] = mimeType,
+                        });
+
+                        var expected = ConformanceTestHelper.AsBool(testCase["expect"]);
+                        Assert.Equal(expected, A2uiA2a.IsA2uiPart(part));
+                        break;
+                    }
+                    case "get_extension":
+                    {
+                        var version = ParseVersion(ConformanceTestHelper.AsString(args["version"]) ?? "0.8");
+                        var acceptsInline = args.ContainsKey("accepts_inline_catalogs")
+                            ? ConformanceTestHelper.AsBool(args["accepts_inline_catalogs"])
+                            : false;
+                        var supportedCatalogIds = (args["supported_catalog_ids"] as JsonArray)?.Select(n => n!.GetValue<string>()).ToList();
+                        var extension = A2uiA2a.GetA2uiAgentExtension(version, acceptsInline, supportedCatalogIds);
+
+                        var expected = ConformanceTestHelper.AsObject(testCase["expect"])!;
+                        Assert.Equal(ConformanceTestHelper.AsString(expected["uri"]), extension.Uri);
+                        var expectedParams = ConformanceTestHelper.AsObject(expected["params"]);
+                        if (expectedParams is null)
+                        {
+                            Assert.Null(extension.Params);
+                        }
+                        else
+                        {
+                            Assert.NotNull(extension.Params);
+                            foreach (var kv in expectedParams)
+                            {
+                                Assert.True(extension.Params!.ContainsKey(kv.Key));
+                            }
+                        }
+
+                        break;
+                    }
+                    default:
+                        // Unsupported in this SDK surface today (e.g. RPC handler, extension negotiation helper internals).
+                        continue;
+                }
+            }
+            catch (Exception ex)
+            {
+                throw new Xunit.Sdk.XunitException($"A2A conformance case '{name}' failed: {ex.Message}");
+            }
+        }
+    }
+
+    private static A2uiVersion ParseVersion(string value) =>
+        value switch
+        {
+            "0.8" => A2uiVersion.V08,
+            "0.9" => A2uiVersion.V09,
+            _ => throw new InvalidOperationException($"Unsupported A2UI version '{value}'."),
+        };
+}

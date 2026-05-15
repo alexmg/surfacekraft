@@ -1,0 +1,13 @@
+{
+  "profiles": {
+    "RestaurantFinder.Sample": {
+      "commandName": "Project",
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "ASPNETCORE_URLS": "http://localhost:5000",
+        "AZURE_OPENAI_ENDPOINT": "https://foundrylocaldev.services.ai.azure.com/openai/v1",
+        "AZURE_OPENAI_DEPLOYMENT_NAME": "gpt-5.4-mini"
+      }
+    }
+  }
+}
