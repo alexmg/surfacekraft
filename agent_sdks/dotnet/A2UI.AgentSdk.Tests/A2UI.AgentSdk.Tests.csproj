@@ -26,4 +26,12 @@
     <ProjectReference Include="..\A2UI.AgentSdk\A2UI.AgentSdk.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <None Remove="..\..\..\A2UI\specification\**\*.*" />
+    <None Include="..\..\..\A2UI\specification\**\*.*">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <Link>specification\%(RecursiveDir)%(Filename)%(Extension)</Link>
+    </None>
+  </ItemGroup>
+
 </Project>

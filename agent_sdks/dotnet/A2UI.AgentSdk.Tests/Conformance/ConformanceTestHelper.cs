@@ -14,8 +14,9 @@ internal static class ConformanceTestHelper
         .JsonCompatible()
         .Build();
 
-    public static string RepoRoot => FindRepoRoot();
-    public static string ConformanceDir => Path.Combine(RepoRoot, "agent_sdks", "conformance");
+    public static string SubmoduleRoot => Paths.GetSubmoduleRoot();
+
+    public static string ConformanceDir => Path.Combine(SubmoduleRoot, "agent_sdks", "conformance");
 
     public static JsonArray LoadSuite(string fileName)
     {
@@ -42,22 +43,5 @@ internal static class ConformanceTestHelper
             JsonValue value when value.TryGetValue<string>(out var s) => bool.Parse(s),
             _ => throw new InvalidOperationException($"Cannot convert node '{node}' to bool."),
         };
-    }
-
-    private static string FindRepoRoot()
-    {
-        var current = new DirectoryInfo(AppContext.BaseDirectory);
-        while (current is not null)
-        {
-            var specification = Path.Combine(current.FullName, "specification");
-            if (Directory.Exists(specification))
-            {
-                return current.FullName;
-            }
-
-            current = current.Parent;
-        }
-
-        throw new InvalidOperationException("Could not find repository root containing specification directory.");
     }
 }
