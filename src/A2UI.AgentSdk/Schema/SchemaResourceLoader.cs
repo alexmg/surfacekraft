@@ -50,10 +50,10 @@ public static class SchemaResourceLoader
         var current = new DirectoryInfo(AppContext.BaseDirectory);
         while (current is not null)
         {
-            var specification = Path.Combine(current.FullName, "specification");
-            if (Directory.Exists(specification))
+            var submodule = Path.Combine(current.FullName, "A2UI");
+            if (Directory.Exists(submodule))
             {
-                return Path.Combine(specification, $"v{version.Replace('.', '_')}", "json", filename);
+                return Path.Combine(submodule, "specification", $"v{version.Replace('.', '_')}", "json", filename);
             }
 
             current = current.Parent;
