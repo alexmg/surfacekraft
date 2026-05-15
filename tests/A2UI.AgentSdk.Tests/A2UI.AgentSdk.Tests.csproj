@@ -23,7 +23,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\A2UI.AgentSdk\A2UI.AgentSdk.csproj" />
+    <ProjectReference Include="..\..\src\A2UI.AgentSdk\A2UI.AgentSdk.csproj" />
   </ItemGroup>
 
   <ItemGroup>

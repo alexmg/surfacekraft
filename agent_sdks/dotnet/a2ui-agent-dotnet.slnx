@@ -1,4 +1,0 @@
-<Solution>
-  <Project Path="A2UI.AgentSdk.Tests/A2UI.AgentSdk.Tests.csproj" />
-  <Project Path="A2UI.AgentSdk/A2UI.AgentSdk.csproj" />
-</Solution>
