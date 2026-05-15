@@ -2,6 +2,7 @@ using System.Text.Json.Nodes;
 using A2UI.AgentSdk.BasicCatalog;
 using A2UI.AgentSdk.Core;
 using A2UI.AgentSdk.Schema;
+using Microsoft.VisualBasic;
 
 namespace A2UI.AgentSdk.Tests;
 
