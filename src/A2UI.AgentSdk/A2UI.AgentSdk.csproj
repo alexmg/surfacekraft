@@ -24,4 +24,9 @@
       <Link>assets\0.9\basic_catalog.json</Link>
     </EmbeddedResource>
   </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="$(AssemblyName).Tests" />
+  </ItemGroup>
+
 </Project>

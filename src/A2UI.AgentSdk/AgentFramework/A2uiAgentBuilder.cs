@@ -1,0 +1,131 @@
+using System.Text.Json.Nodes;
+using A2UI.AgentSdk.Core;
+using A2UI.AgentSdk.Schema;
+
+namespace A2UI.AgentSdk.AgentFramework;
+
+public sealed class A2uiAgentBuilder
+{
+    private readonly List<CatalogConfig> _catalogs = [];
+    private readonly List<Func<JsonObject, JsonObject>> _schemaModifiers = [];
+
+    private A2uiVersion _a2uiVersion = A2uiVersion.V09;
+    private string _roleDescription = string.Empty;
+    private string _uiDescription = string.Empty;
+    private bool _includeSchema;
+    private bool _includeExample;
+    private bool _validateExamples;
+
+    public A2uiAgentBuilder WithA2uiVersion(A2uiVersion a2uiVersion)
+    {
+        _a2uiVersion = a2uiVersion;
+        return this;
+    }
+
+    public A2uiAgentBuilder WithCatalog(CatalogConfig catalog)
+    {
+        ArgumentNullException.ThrowIfNull(catalog);
+        _catalogs.Add(catalog);
+        return this;
+    }
+
+    public A2uiAgentBuilder WithCatalogs(IEnumerable<CatalogConfig> catalogs)
+    {
+        ArgumentNullException.ThrowIfNull(catalogs);
+        _catalogs.Clear();
+        _catalogs.AddRange(catalogs);
+        return this;
+    }
+
+    public A2uiAgentBuilder WithSchemaModifier(Func<JsonObject, JsonObject> schemaModifier)
+    {
+        ArgumentNullException.ThrowIfNull(schemaModifier);
+        _schemaModifiers.Add(schemaModifier);
+        return this;
+    }
+
+    public A2uiAgentBuilder WithSchemaModifiers(IEnumerable<Func<JsonObject, JsonObject>> schemaModifiers)
+    {
+        ArgumentNullException.ThrowIfNull(schemaModifiers);
+        _schemaModifiers.Clear();
+        _schemaModifiers.AddRange(schemaModifiers);
+        return this;
+    }
+
+    public A2uiAgentBuilder WithRoleDescription(string roleDescription)
+    {
+        _roleDescription = roleDescription ?? string.Empty;
+        return this;
+    }
+
+    public A2uiAgentBuilder WithUiDescription(string uiDescription)
+    {
+        _uiDescription = uiDescription ?? string.Empty;
+        return this;
+    }
+
+    public A2uiAgentBuilder WithIncludeSchema(bool includeSchema = true)
+    {
+        _includeSchema = includeSchema;
+        return this;
+    }
+
+    public A2uiAgentBuilder WithIncludeExample(bool includeExample = true)
+    {
+        _includeExample = includeExample;
+        return this;
+    }
+
+    public A2uiAgentBuilder WithIncludeExamples(bool includeExamples = true) => WithIncludeExample(includeExamples);
+
+    public A2uiAgentBuilder WithValidateExamples(bool validateExamples = true)
+    {
+        _validateExamples = validateExamples;
+        return this;
+    }
+
+    public string BuildSystemPrompt() =>
+        string.IsNullOrWhiteSpace(_roleDescription)
+            ? throw new InvalidOperationException("Role description is required.")
+            : BuildSchemaManager().GenerateSystemPrompt(
+                roleDescription: _roleDescription,
+                uiDescription: _uiDescription,
+                includeSchema: _includeSchema,
+                includeExamples: _includeExample,
+                validateExamples: _validateExamples);
+
+    internal A2uiVersion GetA2uiVersion() => _a2uiVersion;
+
+    internal IReadOnlyList<CatalogConfig> GetCatalogs() => _catalogs.AsReadOnly();
+
+    internal IReadOnlyList<Func<JsonObject, JsonObject>> GetSchemaModifiers() => _schemaModifiers.AsReadOnly();
+
+    internal string GetRoleDescription() => _roleDescription;
+
+    internal string GetUiDescription() => _uiDescription;
+
+    internal bool GetIncludeSchema() => _includeSchema;
+
+    internal bool GetIncludeExample() => _includeExample;
+
+    internal bool GetIncludeExamples() => _includeExample;
+
+    internal bool GetValidateExamples() => _validateExamples;
+
+    internal A2uiSchemaManager BuildSchemaManager()
+    {
+        EnsureCatalogsConfigured();
+        return new A2uiSchemaManager(
+            _a2uiVersion,
+            catalogs: _catalogs,
+            schemaModifiers: _schemaModifiers);
+    }
+
+    private void EnsureCatalogsConfigured()
+    {
+        if (_catalogs.Count == 0)
+        {
+            throw new InvalidOperationException("At least one catalog is required.");
+        }
+    }
+}
