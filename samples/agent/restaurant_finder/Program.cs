@@ -5,10 +5,12 @@ using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using Azure.AI.OpenAI;
 using Azure.Identity;
+using A2UI.AgentSdk.AgentFramework;
 using A2UI.AgentSdk.BasicCatalog;
 using A2UI.AgentSdk.Core;
 using A2UI.AgentSdk.Parser;
 using A2UI.AgentSdk.Schema;
+using BundledBasicCatalog = A2UI.AgentSdk.BasicCatalog.BasicCatalog;
 using Microsoft.Agents.AI;
 using Microsoft.Extensions.AI;
 
@@ -30,19 +32,6 @@ var endpoint = Environment.GetEnvironmentVariable("AZURE_OPENAI_ENDPOINT")
     ?? throw new InvalidOperationException("AZURE_OPENAI_ENDPOINT is not set.");
 var deploymentName = Environment.GetEnvironmentVariable("AZURE_OPENAI_DEPLOYMENT_NAME") ?? "gpt-4o-mini";
 
-var schemaManager = new A2uiSchemaManager(
-    version: A2uiVersion.V09,
-    catalogs:
-    [
-        BasicCatalog.GetConfig(
-            A2uiVersion.V09,
-            examplesPath: Path.Combine(AppContext.BaseDirectory, "examples", "0.9")),
-    ],
-    schemaModifiers:
-    [
-        SchemaModifiers.RemoveStrictValidation,
-    ]);
-
 const string roleDescription =
     "You are a helpful restaurant finding assistant. Your final output MUST include A2UI UI JSON.";
 const string uiDescription =
@@ -52,12 +41,17 @@ const string uiDescription =
     - Use booking-style responses only when the user asks to reserve.
     """;
 
-var instruction = schemaManager.GenerateSystemPrompt(
-    roleDescription: roleDescription,
-    uiDescription: uiDescription,
-    includeSchema: true,
-    includeExamples: true,
-    validateExamples: false);
+var instruction = new A2uiAgentBuilder()
+    .WithA2uiVersion(A2uiVersion.V09)
+    .WithCatalog(BundledBasicCatalog.GetConfig(
+        A2uiVersion.V09,
+        examplesPath: Path.Combine(AppContext.BaseDirectory, "examples", "0.9")))
+    .WithSchemaModifier(SchemaModifiers.RemoveStrictValidation)
+    .WithRoleDescription(roleDescription)
+    .WithUiDescription(uiDescription)
+    .WithIncludeSchema()
+    .WithIncludeExample()
+    .BuildSystemPrompt();
 
 var chatClient = new AzureOpenAIClient(
         new Uri(endpoint),
@@ -65,7 +59,7 @@ var chatClient = new AzureOpenAIClient(
     .GetChatClient(deploymentName)
     .AsIChatClient();
 
-ChatClientAgent agent = new ChatClientAgent(
+var agent = new ChatClientAgent(
     chatClient,
     instructions: instruction,
     name: "RestaurantFinderAgent",

@@ -3,6 +3,7 @@
     <File Path=".gitattributes" />
     <File Path=".gitignore" />
     <File Path=".gitmodules" />
+    <File Path="README.md" />
   </Folder>
   <Project Path="samples/agent/restaurant_finder/RestaurantFinder.Sample.csproj" />
   <Project Path="src/A2UI.AgentSdk/A2UI.AgentSdk.csproj" />
