@@ -30,12 +30,78 @@ public sealed class A2uiValidator(A2uiCatalog catalog)
             var (surfaceId, components) = ExtractComponentPayload(msg);
             if (components is not null)
             {
+                ValidateComponentRequiredFields(components);
                 var effectiveRoot = rootId ?? (surfaceId is not null && rootBySurface.TryGetValue(surfaceId, out var value) ? value : null);
                 ValidateComponentIntegrity(components, effectiveRoot, strictIntegrity);
                 ValidateTopology(components, effectiveRoot, strictIntegrity);
             }
 
             ValidateRecursionAndPaths(msg, 0, 0);
+        }
+    }
+
+    private void ValidateComponentRequiredFields(JsonArray components)
+    {
+        var catalogComponents = catalog.CatalogSchema?["components"] as JsonObject;
+        if (catalogComponents is null)
+            return;
+
+        foreach (var comp in components.OfType<JsonObject>())
+        {
+            string? compType = null;
+            JsonObject? compProps = null;
+
+            var compVal = comp["component"];
+            if (compVal is JsonValue sv && sv.TryGetValue<string>(out var typeStr))
+            {
+                // v0.9 flat style: type is a string, props are on the component object itself
+                compType = typeStr;
+                compProps = comp;
+            }
+            else if (compVal is JsonObject structured)
+            {
+                // v0.8 structured style: {TypeName: {props...}}
+                foreach (var typeDef in structured)
+                {
+                    compType = typeDef.Key;
+                    compProps = typeDef.Value as JsonObject;
+                    break;
+                }
+            }
+
+            if (compType is null || compProps is null)
+                continue;
+
+            if (catalogComponents[compType] is not JsonObject componentSchema)
+            {
+                // For v0.9: reject unknown component types (not registered in catalog).
+                // This causes placeholder components (e.g., "loading_*" with type "Row") to fail
+                // validation so they are suppressed when strictIntegrity=false.
+                if (Version != A2uiVersion.V08)
+                {
+                    var compId = comp["id"]?.GetValue<string>() ?? "unknown";
+                    throw new InvalidOperationException(
+                        $"Unknown component type '{compType}' (id='{compId}').");
+                }
+
+                continue;
+            }
+
+            if (componentSchema["required"] is not JsonArray required)
+                continue;
+
+            foreach (var reqNode in required)
+            {
+                if (reqNode is not JsonValue reqVal || !reqVal.TryGetValue<string>(out var reqField))
+                    continue;
+
+                if (!compProps.ContainsKey(reqField))
+                {
+                    var compId = comp["id"]?.GetValue<string>() ?? "unknown";
+                    throw new InvalidOperationException(
+                        $"'{reqField}' is a required property (component '{compType}', id='{compId}').");
+                }
+            }
         }
     }
 
@@ -62,7 +128,67 @@ public sealed class A2uiValidator(A2uiCatalog catalog)
             {
                 throw new InvalidOperationException("updateComponents message requires version 'v0.9'.");
             }
+
+            // Validate required fields for v0.9 message bodies using the s2c schema
+            ValidateV09MessageBodyRequiredFields(message);
         }
+    }
+
+    private void ValidateV09MessageBodyRequiredFields(JsonObject message)
+    {
+        var defs = catalog.ServerToClientSchema?["$defs"] as JsonObject;
+        if (defs is null)
+            return;
+
+        // Map from body key to the $defs entry name
+        var bodyKeyToDefName = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["createSurface"] = "CreateSurfaceMessage",
+            ["updateComponents"] = "UpdateComponentsMessage",
+            ["updateDataModel"] = "UpdateDataModelMessage",
+            ["deleteSurface"] = "DeleteSurfaceMessage",
+        };
+
+        foreach (var (bodyKey, defName) in bodyKeyToDefName)
+        {
+            if (message[bodyKey] is not JsonObject body)
+                continue;
+
+            // Find required fields for this body type in the schema
+            var msgDef = defs[defName] as JsonObject ?? FindDefByBodyKey(defs, bodyKey);
+            if (msgDef is null)
+                continue;
+
+            var bodyRequired = msgDef["properties"]?[bodyKey]?["required"] as JsonArray;
+            if (bodyRequired is null)
+                continue;
+
+            foreach (var reqNode in bodyRequired)
+            {
+                if (reqNode is not JsonValue reqVal || !reqVal.TryGetValue<string>(out var reqField))
+                    continue;
+
+                if (!body.ContainsKey(reqField))
+                {
+                    throw new InvalidOperationException(
+                        $"'{reqField}' is a required property in '{bodyKey}'.");
+                }
+            }
+        }
+    }
+
+    private static JsonObject? FindDefByBodyKey(JsonObject defs, string bodyKey)
+    {
+        foreach (var kv in defs)
+        {
+            if (kv.Value is JsonObject def &&
+                def["properties"]?[bodyKey] is JsonObject)
+            {
+                return def;
+            }
+        }
+
+        return null;
     }
 
     private static Dictionary<string, string> CalculateRootIds(JsonArray messages)
