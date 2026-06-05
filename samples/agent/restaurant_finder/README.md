@@ -44,7 +44,7 @@ or, for UI events:
 {
   "parts": [
     { "kind": "text", "text": "Here are some options..." },
-    { "kind": "data", "data": [ { "kind": "updateDataModel", ... } ], "metadata": { "mimeType": "application/json+a2ui" } }
+    { "kind": "data", "data": [ { "kind": "updateDataModel", ... } ], "metadata": { "mimeType": "application/a2ui+json" } }
   ],
   "contextId": "session-id"
 }
