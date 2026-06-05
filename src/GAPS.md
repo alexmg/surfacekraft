@@ -6,11 +6,13 @@ This document tracks known gaps between the [Agent SDK Development Guide](https:
 
 ## Missing Implementation
 
-### 1. `A2uiTemplateManager` (Guide §2 — Standard Implementations)
+### ~~1. `A2uiTemplateManager` (Guide §2 — Standard Implementations)~~ ✅ Completed
 
 The guide specifies two `IInferenceStrategy` implementations. Only `A2uiSchemaManager` exists.
 
-- Implement `A2uiTemplateManager` — a prompt generator that works from predefined UI templates or static structures, rather than dynamically loading catalogs.
+- ~~Implement `A2uiTemplateManager` — a prompt generator that works from predefined UI templates or static structures, rather than dynamically loading catalogs.~~
+
+`A2uiTemplateManager` is now implemented in `src/A2UI.AgentSdk/Schema/A2uiTemplateManager.cs`. It accepts a list of named `UiTemplate` records (each with `Name`, `Instructions`, and optional `Examples`), selects the active template using the same `supportedCatalogIds` matching logic as `A2uiSchemaManager`, and injects the pre-written instructions and examples into the system prompt via the `includeSchema` / `includeExamples` flags. Tests are in `tests/A2UI.AgentSdk.Tests/TemplateManagerTests.cs`.
 
 ---
 
