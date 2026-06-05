@@ -5,6 +5,7 @@ using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using Azure.AI.OpenAI;
 using Azure.Identity;
+using A2UI.AgentSdk.A2A;
 using A2UI.AgentSdk.AgentFramework;
 using A2UI.AgentSdk.BasicCatalog;
 using A2UI.AgentSdk.Core;
@@ -132,7 +133,7 @@ app.MapPost("/chat", async (HttpRequest httpReq, CancellationToken ct) =>
                 {
                     kind = "data",
                     data = part.A2uiJson,
-                    metadata = new { mimeType = "application/json+a2ui" },
+                    metadata = new { mimeType = A2uiA2a.A2uiMimeType },
                 });
             }
         }
