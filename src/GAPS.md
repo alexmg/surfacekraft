@@ -58,11 +58,15 @@ Coverage is in `tests/A2UI.AgentSdk.Tests/EventConvertersTests.cs`.
 
 ---
 
-### 5. MIME Type Discrepancy (Guide §7)
+### ~~5. MIME Type Discrepancy (Guide §7)~~ ✅ Completed
 
-The guide specifies `application/a2ui+json`. The current implementation uses `application/json+a2ui` (see `A2uiA2a.A2uiMimeType`).
+MIME handling is now aligned with the reference Python/Kotlin implementations:
 
-- Confirm the correct value with the reference Python implementation and align.
+- `A2uiA2a.A2uiMimeType` is `application/a2ui+json` and is used for modern protocol versions (`v0.9.1+`).
+- `A2uiA2a.LegacyA2uiMimeType` remains `application/json+a2ui` for backward compatibility with legacy flows (`null`, `v0.8`, `v0.9`).
+- `A2uiA2a.IsA2uiPart(...)` accepts both MIME values.
+
+Related docs and sample output were also aligned to the modern MIME type where appropriate.
 
 ---
 

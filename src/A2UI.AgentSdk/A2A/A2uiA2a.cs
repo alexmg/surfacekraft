@@ -15,7 +15,9 @@ public static class A2uiA2a
 
     public static A2uiDataPart CreateA2uiPart(JsonNode a2uiData, A2uiVersion? version = null)
     {
-        var mimeType = version is null ? LegacyA2uiMimeType : A2uiMimeType;
+        var mimeType = version is null or A2uiVersion.V08 or A2uiVersion.V09
+            ? LegacyA2uiMimeType
+            : A2uiMimeType;
         return new A2uiDataPart(a2uiData.DeepClone(), new Dictionary<string, object> { [MimeTypeKey] = mimeType });
     }
 
