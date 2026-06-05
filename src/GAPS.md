@@ -45,9 +45,16 @@ Coverage is in `tests/A2UI.AgentSdk.Tests/PartConvertersTests.cs`.
 
 ---
 
-### 4. Event Converters (Guide §9)
+### ~~4. Event Converters (Guide §9)~~ ✅ Completed
 
-An Event Converter intercepts the agent framework's event stream and applies the Part Converter transparently, without modifying core agent logic. Not yet implemented.
+Event converters are now implemented in `src/A2UI.AgentSdk/AgentFramework/EventConverters.cs`.
+
+- `EventToPartConverter<TEvent>` intercepts framework events and applies existing part converters without requiring changes to core agent logic.
+- `TextEventExtractor<TEvent>` and `ToolResultEventExtractor<TEvent>` let each host framework map its native event type into the converter.
+- `ConvertEvent(...)` handles tool-result and tagged-text extraction per event.
+- `ConvertAsync(...)` wraps an `IAsyncEnumerable<TEvent>` stream and returns `EventConversionResult<TEvent>` entries with converted A2UI parts.
+
+Coverage is in `tests/A2UI.AgentSdk.Tests/EventConvertersTests.cs`.
 
 ---
 

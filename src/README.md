@@ -56,7 +56,7 @@ The table below maps each section of the [Agent SDK Development Guide](https://g
 | §9 Agent Framework | `SendA2uiToClientToolset` with dynamic providers and validation | ✅ |
 | §9 Agent Framework | `A2uiAgentBuilder` fluent API | ✅ |
 | §9 Agent Framework | Part Converters (Tool-to-Part, Text-to-Part) | ✅ |
-| §9 Agent Framework | Event Converters (framework event stream integration) | ❌ Not implemented |
+| §9 Agent Framework | Event Converters (framework event stream integration) | ✅ |
 
 See [GAPS.md](GAPS.md) for a detailed breakdown of missing implementation and test coverage.
 
