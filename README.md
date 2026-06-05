@@ -2,8 +2,35 @@
 
 Blah
 
-## Checkout
+## Checkout A2UI submodule
 
-```bash
-git sparse-checkout set --no-cone /agent_sdks/conformance/**/*.json /agent_sdks/conformance/**/*.yaml /specification/**/*.json
+The `Update-A2uiSubmodule.ps1` performs these operations in order:
+
+- Initializes the submodule if needed
+- Applies the required sparse-checkout patterns
+- Updates the submodule to remote (unless you skip)
+- Reapplies sparse-checkout
+
+Default behavior (includes remote update):
+
+```powershell
+./scipts/Update-A2uiSubmodule.ps1
 ```
+
+Keep current submodule commit, only enforce sparse-checkout:
+
+```powershell
+./scipts/Update-A2uiSubmodule.ps1 -SkipRemoteUpdate
+```
+
+Target a different submodule path:
+
+```powershell
+Update-A2uiSubmodule.ps1 -SubmodulePath A2UI
+```
+
+## Resources
+
+- [A2UI Website](https://a2ui.org/)
+- [A2UI Git Repository](https://github.com/a2ui-project/a2ui)
+- [Agent SDK Development Guide](https://github.com/a2ui-project/a2ui/blob/main/agent_sdks/agent_sdk_guide.md)
