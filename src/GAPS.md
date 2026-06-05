@@ -16,13 +16,15 @@ The guide specifies two `IInferenceStrategy` implementations. Only `A2uiSchemaMa
 
 ---
 
-### 2. Streaming Parser — `A2uiStreamParser` (Guide §1, §5)
+### ~~2. Streaming Parser — `A2uiStreamParser` (Guide §1, §5)~~ ✅ Completed
 
 The guide explicitly requires the ability to parse LLM output **as it streams**, with chunk buffering and incremental `ResponsePart` yielding. The current `Parser.ParseResponseToParts` is batch-only.
 
-- Implement `A2uiStreamParser` with a `ProcessChunk(string chunk)` method that buffers incoming text and yields `ResponsePart` objects progressively as complete `<a2ui-json>...</a2ui-json>` blocks are detected.
-- Handle edge cases: split tags across chunk boundaries, multiple blocks per response, interleaved conversational text.
-- The conformance suite `agent_sdks/conformance/suites/streaming_parser.yaml` must pass once implemented.
+- ~~Implement `A2uiStreamParser` with a `ProcessChunk(string chunk)` method that buffers incoming text and yields `ResponsePart` objects progressively as complete `<a2ui-json>...</a2ui-json>` blocks are detected.~~
+- ~~Handle edge cases: split tags across chunk boundaries, multiple blocks per response, interleaved conversational text.~~
+- ~~The conformance suite `agent_sdks/conformance/suites/streaming_parser.yaml` must pass once implemented.~~
+
+`A2uiStreamParser` is now implemented in `src/A2UI.AgentSdk/Parser/`. The abstract base class handles character-level JSON parsing with brace-depth tracking, topology analysis, placeholder injection, and partial component sniffing. Concrete implementations `A2uiStreamParserV08` and `A2uiStreamParserV09` handle v0.8 and v0.9 protocol specifics. A supporting utility `ComponentTopologyHelpers` provides topology analysis. All 35 test cases in `agent_sdks/conformance/suites/streaming_parser.yaml` pass via the conformance harness `tests/A2UI.AgentSdk.Tests/Conformance/StreamingParserConformanceTests.cs`. The `A2uiValidator` was also enhanced with catalog-schema required-field validation and v0.9 message body required-field validation.
 
 ---
 
@@ -153,6 +155,6 @@ The .NET test project covers only 2 of the 5 conformance suites. Add harnesses f
 | `validator.yaml` | `Conformance/ValidatorConformanceTests.cs` | Blocked by submodule init |
 | `catalog.yaml` | `Conformance/CatalogConformanceTests.cs` | Blocked by submodule init |
 | `schema_manager.yaml` | `Conformance/SchemaManagerConformanceTests.cs` | Blocked by submodule init |
-| `streaming_parser.yaml` | `Conformance/StreamingParserConformanceTests.cs` | Blocked by streaming parser implementation |
+| ~~`streaming_parser.yaml`~~ | ~~`Conformance/StreamingParserConformanceTests.cs`~~ | ✅ Completed — all 35 cases pass |
 
-> **Note:** The `A2UI` git submodule is currently not initialized in this worktree. Run `git submodule update --init` to pull the conformance YAML files needed by all harnesses.
+> **Note:** The `A2UI` git submodule must be initialized (`git submodule update --init`) to access the conformance YAML files needed by the remaining harnesses.
