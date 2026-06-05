@@ -28,12 +28,20 @@ The guide explicitly requires the ability to parse LLM output **as it streams**,
 
 ---
 
-### 3. Part Converters (Guide §9)
+### ~~3. Part Converters (Guide §9)~~ ✅ Completed
 
-Neither Part Converter is implemented:
+Both required Part Converters are now implemented:
 
-- **Tool-to-Part**: Intercepts a `SendA2uiToClientToolset` success response (which contains validated JSON) and wraps it into an `A2uiDataPart`.
-- **Text-to-Part**: Takes streamed LLM text, runs it through the parser (or streaming parser), and emits `A2uiDataPart` objects.
+- ~~**Tool-to-Part**: Intercepts a `SendA2uiToClientToolset` success response (which contains validated JSON) and wraps it into an `A2uiDataPart`.~~
+- ~~**Text-to-Part**: Takes streamed LLM text, runs it through the parser (or streaming parser), and emits `A2uiDataPart` objects.~~
+
+Part converters are now implemented in `src/A2UI.AgentSdk/AgentFramework/PartConverters.cs`:
+
+- `ToolToPartConverter.ConvertFromToolResult(...)` maps successful `SendA2uiToClientToolset` outputs (`validated_a2ui_json`) into `A2uiDataPart` transport payloads.
+- `TextToPartConverter.ConvertText(...)` converts tagged batch LLM output into `A2uiDataPart` payloads using `Parser.ParseResponseToParts`.
+- `TextToPartConverter.ProcessChunk(...)` supports streaming conversion by running chunks through `A2uiStreamParser` and emitting A2UI transport parts as payloads become available.
+
+Coverage is in `tests/A2UI.AgentSdk.Tests/PartConvertersTests.cs`.
 
 ---
 
