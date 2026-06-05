@@ -25,8 +25,10 @@ public sealed class A2aIntegrationConformanceTests
                     case "create_a2ui_part":
                     {
                         var data = args["data"] ?? new JsonObject();
+                        var versionString = ConformanceTestHelper.AsString(args["version"]);
+                        var version = versionString is null ? null : (A2uiVersion?)ParseVersion(versionString);
                         var expectedMime = ConformanceTestHelper.AsString(testCase["expect"]?["mime_type"])!;
-                        var part = A2uiA2a.CreateA2uiPart(data);
+                        var part = A2uiA2a.CreateA2uiPart(data, version);
                         Assert.True(part.Metadata.TryGetValue(A2uiA2a.MimeTypeKey, out var mimeObj));
                         Assert.Equal(expectedMime, mimeObj as string);
                         break;
@@ -70,6 +72,44 @@ public sealed class A2aIntegrationConformanceTests
 
                         break;
                     }
+                    case "try_activate_extension":
+                    {
+                        var uris = (args["uris"] as JsonArray)?.Select(n => n!.GetValue<string>()).ToList() ?? [];
+                        var expected = ConformanceTestHelper.AsBool(testCase["expect"]);
+                        Assert.Equal(expected, A2uiA2a.TryActivateExtension(uris));
+                        break;
+                    }
+                    case "try_activate":
+                    {
+                        var requested = (args["requested"] as JsonArray)?.Select(n => n!.GetValue<string>()).ToList() ?? [];
+                        var advertised = (args["advertised"] as JsonArray)?.Select(n => n!.GetValue<string>()).ToList() ?? [];
+                        var expected = ConformanceTestHelper.AsObject(testCase["expect"])!;
+
+                        var result = A2uiA2a.TryActivate(requested, advertised);
+                        Assert.Equal(ConformanceTestHelper.AsString(expected["activated"]), result.Activated);
+
+                        var expectedVersion = ConformanceTestHelper.AsString(expected["version"]);
+                        if (expectedVersion is null)
+                        {
+                            Assert.Null(result.Version);
+                        }
+                        else
+                        {
+                            Assert.NotNull(result.Version);
+                            Assert.Equal(ParseVersion(expectedVersion), result.Version!.Value);
+                        }
+
+                        break;
+                    }
+                    case "select_newest":
+                    {
+                        var requested = (args["requested"] as JsonArray)?.Select(n => n!.GetValue<string>()).ToList() ?? [];
+                        var advertised = (args["advertised"] as JsonArray)?.Select(n => n!.GetValue<string>()).ToList() ?? [];
+                        var expected = ConformanceTestHelper.AsString(testCase["expect"]?["newest"]);
+                        var actual = A2uiA2a.SelectNewest(requested, advertised);
+                        Assert.Equal(expected, actual);
+                        break;
+                    }
                     default:
                         // Unsupported in this SDK surface today (e.g. RPC handler, extension negotiation helper internals).
                         continue;
@@ -87,6 +127,7 @@ public sealed class A2aIntegrationConformanceTests
         {
             "0.8" => A2uiVersion.V08,
             "0.9" => A2uiVersion.V09,
+            "0.9.1" => A2uiVersion.V091,
             _ => throw new InvalidOperationException($"Unsupported A2UI version '{value}'."),
         };
 }

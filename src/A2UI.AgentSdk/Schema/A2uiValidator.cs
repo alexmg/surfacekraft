@@ -42,7 +42,15 @@ public sealed class A2uiValidator(A2uiCatalog catalog)
     private void ValidateMessageShape(JsonObject message)
     {
         var keys = message.Select(k => k.Key).ToList();
-        if (Version == A2uiVersion.V09)
+        if (Version == A2uiVersion.V08)
+        {
+            var known = new[] { "beginRendering", "surfaceUpdate", "dataModelUpdate", "deleteSurface" };
+            if (!known.Any(k => message[k] is JsonObject))
+            {
+                throw new InvalidOperationException($"Unknown message type with keys [{string.Join(", ", keys)}].");
+            }
+        }
+        else
         {
             var known = new[] { "createSurface", "updateComponents", "updateDataModel", "deleteSurface" };
             if (!known.Any(k => message[k] is JsonObject))
@@ -53,14 +61,6 @@ public sealed class A2uiValidator(A2uiCatalog catalog)
             if (message["updateComponents"] is JsonObject && message["version"]?.GetValue<string>() != "v0.9")
             {
                 throw new InvalidOperationException("updateComponents message requires version 'v0.9'.");
-            }
-        }
-        else
-        {
-            var known = new[] { "beginRendering", "surfaceUpdate", "dataModelUpdate", "deleteSurface" };
-            if (!known.Any(k => message[k] is JsonObject))
-            {
-                throw new InvalidOperationException($"Unknown message type with keys [{string.Join(", ", keys)}].");
             }
         }
     }
