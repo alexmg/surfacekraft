@@ -34,7 +34,8 @@ public static class BasicCatalog
         new Dictionary<A2uiVersion, string>
         {
             [A2uiVersion.V08] = "specification/v0_8/json/standard_catalog_definition.json",
-            [A2uiVersion.V09] = "specification/v0_9/json/basic_catalog.json",
+            [A2uiVersion.V09] = "specification/v0_9/catalogs/basic/catalog.json",
+            [A2uiVersion.V091] = "specification/v0_9_1/catalogs/basic/catalog.json",
         };
 
     public static CatalogConfig GetConfig(A2uiVersion version, string? examplesPath = null) =>

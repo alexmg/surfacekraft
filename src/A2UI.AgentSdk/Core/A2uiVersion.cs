@@ -4,6 +4,7 @@ public enum A2uiVersion
 {
     V08,
     V09,
+    V091,
 }
 
 public static class A2uiVersionExtensions
@@ -13,6 +14,7 @@ public static class A2uiVersionExtensions
         {
             A2uiVersion.V08 => A2uiConstants.Version08,
             A2uiVersion.V09 => A2uiConstants.Version09,
+            A2uiVersion.V091 => A2uiConstants.Version091,
             _ => throw new ArgumentOutOfRangeException(nameof(version), version, null),
         };
 
@@ -23,6 +25,7 @@ public static class A2uiVersionExtensions
         {
             A2uiVersion.V08 => null,
             A2uiVersion.V09 => "common_types.json",
+            A2uiVersion.V091 => "common_types.json",
             _ => throw new ArgumentOutOfRangeException(nameof(version), version, null),
         };
 }

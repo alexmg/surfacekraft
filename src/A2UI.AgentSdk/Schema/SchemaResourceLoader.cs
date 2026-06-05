@@ -53,7 +53,21 @@ public static class SchemaResourceLoader
             var submodule = Path.Combine(current.FullName, "A2UI");
             if (Directory.Exists(submodule))
             {
-                return Path.Combine(submodule, "specification", $"v{version.Replace('.', '_')}", "json", filename);
+                var versionDir = Path.Combine(submodule, "specification", $"v{version.Replace('.', '_')}");
+
+                var jsonPath = Path.Combine(versionDir, "json", filename);
+                if (File.Exists(jsonPath))
+                {
+                    return jsonPath;
+                }
+
+                var catalogPath = Path.Combine(versionDir, "catalogs", "basic", filename);
+                if (File.Exists(catalogPath))
+                {
+                    return catalogPath;
+                }
+
+                return jsonPath;
             }
 
             current = current.Parent;
