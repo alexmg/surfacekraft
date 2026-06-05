@@ -1,0 +1,156 @@
+# .NET Agent SDK — Implementation Gaps & Required Work
+
+This document tracks known gaps between the [Agent SDK Development Guide](https://github.com/a2ui-project/a2ui/blob/main/agent_sdks/agent_sdk_guide.md) and the current .NET implementation. It is intended to be updated as items are completed.
+
+---
+
+## Missing Implementation
+
+### 1. `A2uiTemplateManager` (Guide §2 — Standard Implementations)
+
+The guide specifies two `IInferenceStrategy` implementations. Only `A2uiSchemaManager` exists.
+
+- Implement `A2uiTemplateManager` — a prompt generator that works from predefined UI templates or static structures, rather than dynamically loading catalogs.
+
+---
+
+### 2. Streaming Parser — `A2uiStreamParser` (Guide §1, §5)
+
+The guide explicitly requires the ability to parse LLM output **as it streams**, with chunk buffering and incremental `ResponsePart` yielding. The current `Parser.ParseResponseToParts` is batch-only.
+
+- Implement `A2uiStreamParser` with a `ProcessChunk(string chunk)` method that buffers incoming text and yields `ResponsePart` objects progressively as complete `<a2ui-json>...</a2ui-json>` blocks are detected.
+- Handle edge cases: split tags across chunk boundaries, multiple blocks per response, interleaved conversational text.
+- The conformance suite `agent_sdks/conformance/suites/streaming_parser.yaml` must pass once implemented.
+
+---
+
+### 3. Part Converters (Guide §9)
+
+Neither Part Converter is implemented:
+
+- **Tool-to-Part**: Intercepts a `SendA2uiToClientToolset` success response (which contains validated JSON) and wraps it into an `A2uiDataPart`.
+- **Text-to-Part**: Takes streamed LLM text, runs it through the parser (or streaming parser), and emits `A2uiDataPart` objects.
+
+---
+
+### 4. Event Converters (Guide §9)
+
+An Event Converter intercepts the agent framework's event stream and applies the Part Converter transparently, without modifying core agent logic. Not yet implemented.
+
+---
+
+### 5. MIME Type Discrepancy (Guide §7)
+
+The guide specifies `application/a2ui+json`. The current implementation uses `application/json+a2ui` (see `A2uiA2a.A2uiMimeType`).
+
+- Confirm the correct value with the reference Python implementation and align.
+
+---
+
+## Missing & Thin Test Coverage
+
+### `ValidatorTests.cs` (currently 2 tests)
+
+Add tests for:
+
+- [ ] Missing root component (`strictIntegrity = true`)
+- [ ] Reference to non-existent component
+- [ ] Self-reference detection
+- [ ] Circular reference detection
+- [ ] Orphaned component detection (unreachable from root)
+- [ ] Global recursion depth limit (`> 50` levels)
+- [ ] Function call recursion depth limit (`> 5` levels)
+- [ ] Valid JSON Pointer path syntax passes
+- [ ] Invalid path syntax rejected
+- [ ] V0.8 message shapes accepted (`beginRendering`, `surfaceUpdate`, `dataModelUpdate`, `deleteSurface`)
+- [ ] Unknown/invalid message type rejected for both V0.8 and V0.9
+- [ ] `updateComponents` without `version: "v0.9"` rejected
+- [ ] `strictIntegrity = false` allows missing root and orphans
+
+---
+
+### `ParserTests.cs` (currently 3 tests)
+
+Add tests for:
+
+- [ ] Multiple `<a2ui-json>` blocks in a single response
+- [ ] Markdown code-block stripping (`` ```json `` / ` ``` ` inside tags)
+- [ ] `HasA2uiParts` — returns `true` when both tags present, `false` otherwise
+- [ ] Empty JSON content between tags throws
+- [ ] Parser with `validator` argument validates payload and surfaces validation errors
+
+---
+
+### `SchemaManagerTests.cs` (currently 3 tests)
+
+Add tests for:
+
+- [ ] Inline catalog merging when `acceptsInlineCatalogs = true`
+- [ ] Inline catalog provided but agent rejects it → throws
+- [ ] No client-supported catalog matches agent catalogs → throws
+- [ ] Schema modifier is applied to loaded catalog schema
+- [ ] `includeExamples = true` includes example content in prompt
+- [ ] V0.8 catalog selection and schema loading
+
+---
+
+### `A2uiAgentBuilderTests.cs` (currently 4 tests)
+
+Add tests for:
+
+- [ ] `BuildSystemPrompt` throws when role description is empty/whitespace
+- [ ] `WithCatalogs(IEnumerable<>)` replaces all previously added catalogs
+- [ ] `WithSchemaModifiers(IEnumerable<>)` replaces all previously added modifiers
+
+---
+
+### `SendA2uiToClientToolsetTests.cs` — **does not exist**
+
+Create this file with tests for:
+
+- [ ] `IsEnabled` returns result from the provider delegate
+- [ ] `BuildInstructions` includes schema and examples when examples are non-empty
+- [ ] `BuildInstructions` returns schema-only when examples are empty
+- [ ] `SendA2uiJsonToClient` returns `validated_a2ui_json` on valid input
+- [ ] `SendA2uiJsonToClient` returns `error` key on invalid JSON input
+- [ ] `SendA2uiJsonToClient` returns `error` key on schema validation failure
+
+---
+
+### `A2uiCatalogTests.cs` — **does not exist**
+
+Create this file with tests for:
+
+- [ ] `WithPruning` removes disallowed components from catalog schema
+- [ ] `WithPruning` removes disallowed messages from server-to-client schema
+- [ ] `WithPrunedCommonTypes` only retains common types referenced by the current schema
+- [ ] `RenderAsLlmInstructions` includes schema block markers, server-to-client schema, and catalog schema
+- [ ] `RenderAsLlmInstructions` includes common types section when defined
+- [ ] `LoadExamples` returns empty string for null/empty path
+- [ ] `LoadExamples` with `validate = true` throws on invalid example JSON
+- [ ] `CatalogId` throws when `catalogId` key is missing
+
+---
+
+### `SchemaModifiersTests.cs` — **does not exist**
+
+Create this file with tests for:
+
+- [ ] `RemoveStrictValidation` removes `"additionalProperties": false` entries
+- [ ] `RemoveStrictValidation` preserves `"additionalProperties": true` entries
+- [ ] `RemoveStrictValidation` operates recursively through nested objects and arrays
+
+---
+
+## Missing Conformance Test Harnesses
+
+The .NET test project covers only 2 of the 5 conformance suites. Add harnesses for:
+
+| Suite file | Required harness | Notes |
+|---|---|---|
+| `validator.yaml` | `Conformance/ValidatorConformanceTests.cs` | Blocked by submodule init |
+| `catalog.yaml` | `Conformance/CatalogConformanceTests.cs` | Blocked by submodule init |
+| `schema_manager.yaml` | `Conformance/SchemaManagerConformanceTests.cs` | Blocked by submodule init |
+| `streaming_parser.yaml` | `Conformance/StreamingParserConformanceTests.cs` | Blocked by streaming parser implementation |
+
+> **Note:** The `A2UI` git submodule is currently not initialized in this worktree. Run `git submodule update --init` to pull the conformance YAML files needed by all harnesses.
