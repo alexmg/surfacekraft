@@ -1,0 +1,138 @@
+[
+  {
+    "version": "v0.9",
+    "createSurface": {
+      "surfaceId": "flight-results",
+      "catalogId": "https://a2ui.org/specification/v0_9/basic_catalog.json"
+    }
+  },
+  {
+    "version": "v0.9",
+    "updateComponents": {
+      "surfaceId": "flight-results",
+      "components": [
+        {
+          "id": "root",
+          "component": "Card",
+          "child": "results-column"
+        },
+        {
+          "id": "results-column",
+          "component": "Column",
+          "children": ["results-header", "flights-list"]
+        },
+        {
+          "id": "results-header",
+          "component": "Text",
+          "variant": "h3",
+          "text": "Select Your Flight"
+        },
+        {
+          "id": "flights-list",
+          "component": "Column",
+          "children": {
+            "path": "/flights",
+            "componentId": "flight-row-template"
+          }
+        },
+        {
+          "id": "flight-row-template",
+          "component": "Row",
+          "children": ["flight-details", "flight-price-action"],
+          "justify": "spaceBetween",
+          "align": "center"
+        },
+        {
+          "id": "flight-details",
+          "component": "Column",
+          "children": ["airline-name", "route-times"]
+        },
+        {
+          "id": "airline-name",
+          "component": "Text",
+          "variant": "body",
+          "text": {
+            "path": "airline"
+          }
+        },
+        {
+          "id": "route-times",
+          "component": "Text",
+          "variant": "caption",
+          "text": {
+            "path": "departureTime"
+          }
+        },
+        {
+          "id": "flight-price-action",
+          "component": "Row",
+          "children": ["flight-price", "select-btn"],
+          "align": "center"
+        },
+        {
+          "id": "flight-price",
+          "component": "Text",
+          "variant": "body",
+          "text": {
+            "call": "formatCurrency",
+            "args": {
+              "value": {
+                "path": "price"
+              },
+              "currency": "USD"
+            },
+            "returnType": "string"
+          }
+        },
+        {
+          "id": "select-btn",
+          "component": "Button",
+          "child": "select-btn-text",
+          "action": {
+            "event": {
+              "name": "select_flight",
+              "context": {
+                "flightId": {
+                  "path": "id"
+                },
+                "airline": {
+                  "path": "airline"
+                },
+                "price": {
+                  "path": "price"
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "select-btn-text",
+          "component": "Text",
+          "text": "Select"
+        }
+      ]
+    }
+  },
+  {
+    "version": "v0.9",
+    "updateDataModel": {
+      "surfaceId": "flight-results",
+      "value": {
+        "flights": [
+          {
+            "id": "FL-001",
+            "airline": "AeroGlobal",
+            "price": 580.0,
+            "departureTime": "18:30 - 06:45 (Non-stop)"
+          },
+          {
+            "id": "FL-002",
+            "airline": "Atlantic Air",
+            "price": 420.0,
+            "departureTime": "20:00 - 09:45 (1 Stop)"
+          }
+        ]
+      }
+    }
+  }
+]
