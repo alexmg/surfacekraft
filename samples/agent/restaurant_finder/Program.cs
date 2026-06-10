@@ -54,9 +54,13 @@ var instruction = new A2uiAgentBuilder()
     .WithIncludeExample()
     .BuildSystemPrompt();
 
-var chatClient = new AzureOpenAIClient(
-        new Uri(endpoint),
-        new DefaultAzureCredential())
+var apiKey = Environment.GetEnvironmentVariable("AZURE_OPENAI_API_KEY");
+
+var openAiClient = !string.IsNullOrWhiteSpace(apiKey)
+    ? new AzureOpenAIClient(new Uri(endpoint), new System.ClientModel.ApiKeyCredential(apiKey))
+    : new AzureOpenAIClient(new Uri(endpoint), new DefaultAzureCredential());
+
+var chatClient = openAiClient
     .GetChatClient(deploymentName)
     .AsIChatClient();
 

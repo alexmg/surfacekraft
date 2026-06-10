@@ -1,0 +1,116 @@
+[
+  {
+    "version": "v0.9",
+    "createSurface": {
+      "surfaceId": "travel-search",
+      "catalogId": "https://a2ui.org/specification/v0_9/basic_catalog.json"
+    }
+  },
+  {
+    "version": "v0.9",
+    "updateComponents": {
+      "surfaceId": "travel-search",
+      "components": [
+        {
+          "id": "root",
+          "component": "Card",
+          "child": "search-column"
+        },
+        {
+          "id": "search-column",
+          "component": "Column",
+          "children": [
+            "search-title",
+            "origin-field",
+            "destination-field",
+            "date-field",
+            "passengers-field",
+            "submit-button"
+          ]
+        },
+        {
+          "id": "search-title",
+          "component": "Text",
+          "variant": "h3",
+          "text": "Find Flights & Hotels"
+        },
+        {
+          "id": "origin-field",
+          "component": "TextField",
+          "label": "Origin City",
+          "value": {
+            "path": "/origin"
+          }
+        },
+        {
+          "id": "destination-field",
+          "component": "TextField",
+          "label": "Destination City",
+          "value": {
+            "path": "/destination"
+          }
+        },
+        {
+          "id": "date-field",
+          "component": "DateTimeInput",
+          "label": "Departure Date",
+          "value": {
+            "path": "/departureDate"
+          },
+          "enableDate": true,
+          "enableTime": false
+        },
+        {
+          "id": "passengers-field",
+          "component": "TextField",
+          "label": "Passengers",
+          "value": {
+            "path": "/passengers"
+          },
+          "variant": "number"
+        },
+        {
+          "id": "submit-button",
+          "component": "Button",
+          "child": "submit-button-text",
+          "action": {
+            "event": {
+              "name": "search_flights",
+              "context": {
+                "origin": {
+                  "path": "/origin"
+                },
+                "destination": {
+                  "path": "/destination"
+                },
+                "departureDate": {
+                  "path": "/departureDate"
+                },
+                "passengers": {
+                  "path": "/passengers"
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "submit-button-text",
+          "component": "Text",
+          "text": "Search Available Flights"
+        }
+      ]
+    }
+  },
+  {
+    "version": "v0.9",
+    "updateDataModel": {
+      "surfaceId": "travel-search",
+      "value": {
+        "origin": "New York",
+        "destination": "London",
+        "departureDate": "",
+        "passengers": "1"
+      }
+    }
+  }
+]
