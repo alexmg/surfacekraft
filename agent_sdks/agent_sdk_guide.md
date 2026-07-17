@@ -97,7 +97,7 @@ The safety net of the SDK.
 
 ## 3. Schema Management & Loading
 
-The SDK does not define component schemas programmatically in code. Instead, it **loads basic catalog JSON Schema definitions packed into the SDK resources** at runtime. Porting the SDK to a new language requires implementing a resource loader and a schema parser for that language's ecosystem (e.g., using `Pydantic` in Python or `kotlinx.serialization` in Kotlin).
+The SDK does not define component schemas programmatically in code. Instead, it **loads basic catalog JSON Schema definitions packed into the SDK resources** at runtime. Porting the SDK to a new language requires implementing a resource loader and a schema parser for that language's ecosystem (e.g., using `Pydantic` in Python, `kotlinx.serialization` in Kotlin, or `System.Reflection.Assembly.GetManifestResourceStream` in C#).
 
 Loading from the workspace's `specification/` directory is supported but should be treated as a **fallback for local development**.
 
