@@ -201,15 +201,46 @@ public sealed class A2uiCatalog(
 
             if (s2c["$defs"] is JsonObject defs)
             {
-                var prunedDefs = new JsonObject();
-                foreach (var message in allowedMessages)
+                var reachable = new HashSet<string>(StringComparer.Ordinal);
+                var queue = new Queue<string>(allowedMessages);
+                while (queue.Count > 0)
                 {
-                    if (defs[message] is not null)
+                    var current = queue.Dequeue();
+                    if (!reachable.Add(current))
                     {
-                        prunedDefs[message] = defs[message]!.DeepClone();
+                        continue;
+                    }
+
+                    if (defs[current] is null)
+                    {
+                        continue;
+                    }
+
+                    var refs = new HashSet<string>(StringComparer.Ordinal);
+                    CollectRefs(defs[current], refs);
+                    foreach (var reference in refs)
+                    {
+                        if (!reference.StartsWith("#/$defs/", StringComparison.Ordinal))
+                        {
+                            continue;
+                        }
+
+                        var refName = reference.Split('/').Last();
+                        if (!reachable.Contains(refName))
+                        {
+                            queue.Enqueue(refName);
+                        }
                     }
                 }
 
+                var prunedDefs = new JsonObject();
+                foreach (var name in reachable)
+                {
+                    if (defs[name] is not null)
+                    {
+                        prunedDefs[name] = defs[name]!.DeepClone();
+                    }
+                }
                 s2c["$defs"] = prunedDefs;
             }
         }
@@ -233,8 +264,35 @@ public sealed class A2uiCatalog(
             .Select(r => r.Split("#/$defs/").Last())
             .ToHashSet(StringComparer.Ordinal);
 
+        var reachable = new HashSet<string>(roots, StringComparer.Ordinal);
+        var queue = new Queue<string>(roots);
+        while (queue.Count > 0)
+        {
+            var current = queue.Dequeue();
+            if (commonDefs[current] is null)
+            {
+                continue;
+            }
+
+            var nestedRefs = new HashSet<string>(StringComparer.Ordinal);
+            CollectRefs(commonDefs[current], nestedRefs);
+            foreach (var nestedRef in nestedRefs)
+            {
+                if (!nestedRef.StartsWith("#/$defs/", StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                var nestedName = nestedRef.Split('/').Last();
+                if (reachable.Add(nestedName))
+                {
+                    queue.Enqueue(nestedName);
+                }
+            }
+        }
+
         var prunedDefs = new JsonObject();
-        foreach (var root in roots)
+        foreach (var root in reachable)
         {
             if (commonDefs[root] is not null)
             {
@@ -294,9 +352,15 @@ public sealed class A2uiCatalog(
             return [];
         }
 
-        var regex = GlobToRegex(fullPattern.Replace('\\', '/'));
+        var normalizedPattern = fullPattern.Replace('\\', '/');
+        var normalizedRoot = root.Replace('\\', '/').TrimEnd('/');
+        var relativePattern = normalizedPattern.StartsWith(normalizedRoot, StringComparison.OrdinalIgnoreCase)
+            ? normalizedPattern[(normalizedRoot.Length + 1)..]
+            : normalizedPattern;
+
+        var patternSegments = relativePattern.Split('/', StringSplitOptions.RemoveEmptyEntries);
         return Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories)
-            .Where(file => regex.IsMatch(file.Replace('\\', '/')));
+            .Where(file => MatchGlob(patternSegments, Path.GetRelativePath(root, file).Replace('\\', '/').Split('/', StringSplitOptions.RemoveEmptyEntries)));
     }
 
     private static bool ContainsGlob(string value) => value.IndexOfAny(['*', '?', '[', ']']) >= 0;
@@ -319,13 +383,53 @@ public sealed class A2uiCatalog(
         return prefix[..index];
     }
 
-    private static Regex GlobToRegex(string pattern)
+    private static bool MatchGlob(string[] patternSegments, string[] fileSegments) =>
+        MatchGlob(patternSegments, 0, fileSegments, 0);
+
+    private static bool MatchGlob(string[] patternSegments, int pIndex, string[] fileSegments, int fIndex)
+    {
+        if (pIndex == patternSegments.Length)
+        {
+            return fIndex == fileSegments.Length;
+        }
+
+        if (patternSegments[pIndex] == "**")
+        {
+            for (var i = fIndex; i <= fileSegments.Length; i++)
+            {
+                if (MatchGlob(patternSegments, pIndex + 1, fileSegments, i))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        if (fIndex >= fileSegments.Length)
+        {
+            return false;
+        }
+
+        return MatchSegment(patternSegments[pIndex], fileSegments[fIndex]) &&
+               MatchGlob(patternSegments, pIndex + 1, fileSegments, fIndex + 1);
+    }
+
+    private static bool MatchSegment(string pattern, string value)
     {
         var escaped = Regex.Escape(pattern);
-        escaped = escaped.Replace(@"\*\*", "###DOUBLESTAR###");
+        escaped = Regex.Replace(escaped, @"\\\[(?<c>[^\\\]]+)\\\]", m =>
+        {
+            var charClass = m.Groups["c"].Value.Replace(@"\-", "-").Replace(@"\!", "!");
+            if (charClass.StartsWith('!'))
+            {
+                return $"[^{charClass[1..]}]";
+            }
+
+            return $"[{charClass}]";
+        });
         escaped = escaped.Replace(@"\*", @"[^/\\]*");
         escaped = escaped.Replace(@"\?", @"[^/\\]");
-        escaped = escaped.Replace("###DOUBLESTAR###", ".*");
-        return new Regex($"^{escaped}$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+        return Regex.IsMatch(value, $"^{escaped}$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
     }
 }

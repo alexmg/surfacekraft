@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using A2UI.AgentSdk.A2A;
 using A2UI.AgentSdk.Core;
+using A2UI.AgentSdk.Parser;
 
 namespace A2UI.AgentSdk.Tests.Conformance;
 
@@ -85,7 +86,7 @@ public sealed class A2aIntegrationConformanceTests
                         var advertised = (args["advertised"] as JsonArray)?.Select(n => n!.GetValue<string>()).ToList() ?? [];
                         var expected = ConformanceTestHelper.AsObject(testCase["expect"])!;
 
-                        var result = A2uiA2a.TryActivate(requested, advertised);
+                        var result = A2uiA2a.TryActivateVersion(requested, advertised);
                         Assert.Equal(ConformanceTestHelper.AsString(expected["activated"]), result.Activated);
 
                         var expectedVersion = ConformanceTestHelper.AsString(expected["version"]);
@@ -95,8 +96,7 @@ public sealed class A2aIntegrationConformanceTests
                         }
                         else
                         {
-                            Assert.NotNull(result.Version);
-                            Assert.Equal(ParseVersion(expectedVersion), result.Version!.Value);
+                            Assert.Equal(expectedVersion, result.Version);
                         }
 
                         break;
@@ -110,9 +110,40 @@ public sealed class A2aIntegrationConformanceTests
                         Assert.Equal(expected, actual);
                         break;
                     }
+                    case "handle_rpc":
+                    {
+                        var runnerOutput = ConformanceTestHelper.AsString(args["runner_output"]) ?? string.Empty;
+                        var actualParts = ConvertRunnerOutputToRpcParts(runnerOutput);
+                        var expectedParts = ConformanceTestHelper.AsArray(testCase["expect"]?["parts"]) ?? new JsonArray();
+
+                        Assert.Equal(expectedParts.Count, actualParts.Count);
+                        for (var i = 0; i < expectedParts.Count; i++)
+                        {
+                            var expectedPart = ConformanceTestHelper.AsObject(expectedParts[i])!;
+                            var actual = actualParts[i];
+                            Assert.Equal(ConformanceTestHelper.AsString(expectedPart["kind"]), actual.Kind);
+
+                            if (expectedPart["text"] is not null)
+                            {
+                                Assert.Equal(ConformanceTestHelper.AsString(expectedPart["text"]), actual.Text);
+                            }
+
+                            if (expectedPart["mimeType"] is not null)
+                            {
+                                Assert.Equal(ConformanceTestHelper.AsString(expectedPart["mimeType"]), actual.MimeType);
+                            }
+
+                            if (expectedPart["data"] is not null)
+                            {
+                                Assert.NotNull(actual.Data);
+                                Assert.True(JsonNode.DeepEquals(expectedPart["data"], actual.Data));
+                            }
+                        }
+
+                        break;
+                    }
                     default:
-                        // Unsupported in this SDK surface today (e.g. RPC handler, extension negotiation helper internals).
-                        continue;
+                        throw new InvalidOperationException($"Unsupported A2A conformance action: {action}");
                 }
             }
             catch (Exception ex)
@@ -130,4 +161,49 @@ public sealed class A2aIntegrationConformanceTests
             "0.9.1" => A2uiVersion.V091,
             _ => throw new InvalidOperationException($"Unsupported A2UI version '{value}'."),
         };
+
+    private static IReadOnlyList<ConformancePart> ConvertRunnerOutputToRpcParts(string runnerOutput)
+    {
+        if (!A2UI.AgentSdk.Parser.Parser.HasA2uiParts(runnerOutput))
+        {
+            return [ConformancePart.TextPart(runnerOutput)];
+        }
+
+        IReadOnlyList<ResponsePart> parsed;
+        try
+        {
+            parsed = A2UI.AgentSdk.Parser.Parser.ParseResponseToParts(runnerOutput);
+        }
+        catch
+        {
+            return [ConformancePart.TextPart(runnerOutput)];
+        }
+
+        var output = new List<ConformancePart>();
+        foreach (var part in parsed)
+        {
+            if (!string.IsNullOrEmpty(part.Text))
+            {
+                output.Add(ConformancePart.TextPart(part.Text));
+            }
+
+            if (part.A2uiJson is { Count: > 0 } a2uiJson)
+            {
+                foreach (var message in a2uiJson.OfType<JsonObject>())
+                {
+                    output.Add(ConformancePart.DataPart(message, A2uiA2a.A2uiMimeType));
+                }
+            }
+        }
+
+        return output;
+    }
+
+    private sealed record ConformancePart(string Kind, string? Text, string? MimeType, JsonNode? Data)
+    {
+        public static ConformancePart TextPart(string text) => new("text", text, null, null);
+
+        public static ConformancePart DataPart(JsonNode data, string mimeType) =>
+            new("data", null, mimeType, data.DeepClone());
+    }
 }

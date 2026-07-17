@@ -60,11 +60,7 @@ public sealed class EventToPartConverter<TEvent>
             _toolResultEventExtractor(@event, out var toolName, out var toolResult) &&
             string.Equals(toolName, SendA2uiToClientToolset.ToolName, StringComparison.Ordinal))
         {
-            var toolPart = ToolToPartConverter.ConvertFromToolResult(toolResult, _version);
-            if (toolPart is not null)
-            {
-                output.Add(toolPart);
-            }
+            output.AddRange(ToolToPartConverter.ConvertFromToolResultParts(toolResult, _version));
         }
 
         if (_textEventExtractor is not null &&

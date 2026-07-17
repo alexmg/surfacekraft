@@ -9,7 +9,7 @@ namespace A2UI.AgentSdk.AgentFramework;
 
 public static class ToolToPartConverter
 {
-    public static A2uiDataPart? ConvertFromToolResult(
+    public static IReadOnlyList<A2uiDataPart> ConvertFromToolResultParts(
         IReadOnlyDictionary<string, object> toolResult,
         A2uiVersion? version = null)
     {
@@ -17,10 +17,41 @@ public static class ToolToPartConverter
 
         if (!toolResult.TryGetValue(SendA2uiToClientToolset.ValidatedA2uiJsonKey, out var payload))
         {
-            return null;
+            return [];
         }
 
-        return A2uiA2a.CreateA2uiPart(ToJsonNode(payload), version);
+        var nodes = ToJsonNodes(payload);
+        if (nodes.Count == 0)
+        {
+            return [];
+        }
+
+        var parts = new List<A2uiDataPart>(nodes.Count);
+        foreach (var node in nodes)
+        {
+            parts.Add(A2uiA2a.CreateA2uiPart(node, version));
+        }
+
+        return parts;
+    }
+
+    public static A2uiDataPart? ConvertFromToolResult(
+        IReadOnlyDictionary<string, object> toolResult,
+        A2uiVersion? version = null)
+    {
+        var parts = ConvertFromToolResultParts(toolResult, version);
+        return parts.Count > 0 ? parts[0] : null;
+    }
+
+    private static IReadOnlyList<JsonNode> ToJsonNodes(object payload)
+    {
+        var node = ToJsonNode(payload);
+        if (node is JsonArray arr)
+        {
+            return arr.OfType<JsonObject>().Select(item => (JsonNode)item.DeepClone()).ToList();
+        }
+
+        return [node];
     }
 
     private static JsonNode ToJsonNode(object payload) =>
@@ -71,7 +102,10 @@ public sealed class TextToPartConverter
                 continue;
             }
 
-            output.Add(A2uiA2a.CreateA2uiPart(payload, _version));
+            foreach (var message in payload.OfType<JsonObject>())
+            {
+                output.Add(A2uiA2a.CreateA2uiPart(message, _version));
+            }
         }
 
         return output;

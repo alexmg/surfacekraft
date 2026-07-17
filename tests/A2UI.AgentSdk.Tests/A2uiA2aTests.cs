@@ -29,4 +29,35 @@ public sealed class A2uiA2aTests
 
         Assert.Equal(A2uiA2a.A2uiMimeType, part.Metadata[A2uiA2a.MimeTypeKey]);
     }
+
+    [Fact]
+    public void TryActivateVersion_ActivatesNewestEvenForNewerUnknownVersion()
+    {
+        var requested = new[]
+        {
+            "https://a2ui.org/a2a-extension/a2ui/v0.9",
+            "https://a2ui.org/a2a-extension/a2ui/v1.0",
+        };
+        var advertised = new[]
+        {
+            "https://a2ui.org/a2a-extension/a2ui/v1.0",
+        };
+
+        var result = A2uiA2a.TryActivateVersion(requested, advertised);
+
+        Assert.Equal("https://a2ui.org/a2a-extension/a2ui/v1.0", result.Activated);
+        Assert.Equal("1.0", result.Version);
+    }
+
+    [Fact]
+    public void TryActivate_PreservesActivationForUnknownVersionAndReturnsNullEnumVersion()
+    {
+        var requested = new[] { "https://a2ui.org/a2a-extension/a2ui/v1.0" };
+        var advertised = new[] { "https://a2ui.org/a2a-extension/a2ui/v1.0" };
+
+        var result = A2uiA2a.TryActivate(requested, advertised);
+
+        Assert.Equal("https://a2ui.org/a2a-extension/a2ui/v1.0", result.Activated);
+        Assert.Null(result.Version);
+    }
 }

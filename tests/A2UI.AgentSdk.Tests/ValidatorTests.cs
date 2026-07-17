@@ -15,7 +15,7 @@ public sealed class ValidatorTests
         var payload = JsonNode.Parse(
             """
             [
-              {"createSurface":{"surfaceId":"main"}},
+                            {"version":"v0.9","createSurface":{"surfaceId":"main"}},
               {"version":"v0.9","updateComponents":{"surfaceId":"main","components":[
                 {"id":"root","component":"Column","children":["child1"]},
                 {"id":"child1","component":"Text","text":"hello"}
@@ -35,7 +35,7 @@ public sealed class ValidatorTests
         var payload = JsonNode.Parse(
             """
             [
-              {"createSurface":{"surfaceId":"main"}},
+                            {"version":"v0.9","createSurface":{"surfaceId":"main"}},
               {"version":"v0.9","updateComponents":{"surfaceId":"main","components":[
                 {"id":"root","component":"Column"},
                 {"id":"root","component":"Text"}

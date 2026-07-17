@@ -23,8 +23,28 @@ public sealed class PartConvertersTests
 
         Assert.NotNull(part);
         Assert.True(A2uiA2a.IsA2uiPart(part!));
-        var data = Assert.IsType<JsonArray>(part!.Data);
-        Assert.Equal("component-1", data[0]!["id"]!.GetValue<string>());
+        var data = Assert.IsType<JsonObject>(part!.Data);
+        Assert.Equal("component-1", data["id"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public void ToolToPartConverter_ConvertFromToolResultParts_EmitsOnePartPerMessage()
+    {
+        var payload = new JsonArray
+        {
+            new JsonObject { ["id"] = "component-1" },
+            new JsonObject { ["id"] = "component-2" },
+        };
+        var toolResult = new Dictionary<string, object>
+        {
+            [SendA2uiToClientToolset.ValidatedA2uiJsonKey] = payload,
+        };
+
+        var parts = ToolToPartConverter.ConvertFromToolResultParts(toolResult, A2uiVersion.V091);
+
+        Assert.Equal(2, parts.Count);
+        Assert.Equal("component-1", Assert.IsType<JsonObject>(parts[0].Data)["id"]!.GetValue<string>());
+        Assert.Equal("component-2", Assert.IsType<JsonObject>(parts[1].Data)["id"]!.GetValue<string>());
     }
 
     [Fact]
@@ -49,8 +69,8 @@ public sealed class PartConvertersTests
 
         var part = Assert.Single(parts);
         Assert.True(A2uiA2a.IsA2uiPart(part));
-        var data = Assert.IsType<JsonArray>(part.Data);
-        Assert.Equal("x", data[0]!["id"]!.GetValue<string>());
+        var data = Assert.IsType<JsonObject>(part.Data);
+        Assert.Equal("x", data["id"]!.GetValue<string>());
     }
 
     [Fact]
@@ -64,7 +84,7 @@ public sealed class PartConvertersTests
         var allParts = firstChunkParts.Concat(secondChunkParts).ToList();
         var part = Assert.Single(allParts);
         Assert.True(A2uiA2a.IsA2uiPart(part));
-        var data = Assert.IsType<JsonArray>(part.Data);
-        Assert.Equal("chunked", data[0]!["id"]!.GetValue<string>());
+        var data = Assert.IsType<JsonObject>(part.Data);
+        Assert.Equal("chunked", data["id"]!.GetValue<string>());
     }
 }
