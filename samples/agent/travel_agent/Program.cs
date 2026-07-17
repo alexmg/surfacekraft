@@ -75,7 +75,7 @@ var agent = new ChatClientAgent(
     tools: [AIFunctionFactory.Create(GetFlightsAndHotels)]);
 
 // Store sessions for multi-turn conversations
-var sessions = new ConcurrentDictionary<string, AgentThread>();
+var sessions = new ConcurrentDictionary<string, Task<AgentSession>>();
 // Store flight selections in memory per contextId
 var selectedFlights = new ConcurrentDictionary<string, Flight>();
 
@@ -98,7 +98,9 @@ app.MapPost("/chat", async (HttpRequest httpReq, CancellationToken ct) =>
     if (req is null) return Results.BadRequest("Empty request body.");
 
     var contextId = req.ContextId ?? Guid.NewGuid().ToString("N");
-    var thread = sessions.GetOrAdd(contextId, _ => agent.GetNewThread());
+    var session = await sessions.GetOrAdd(
+        contextId,
+        async id => await agent.CreateSessionAsync(id));
 
     var parts = new List<object>();
 
@@ -201,10 +203,10 @@ app.MapPost("/chat", async (HttpRequest httpReq, CancellationToken ct) =>
 
     // 2. Fallback to LLM Chat Agent for general natural language processing
     string userText = !string.IsNullOrWhiteSpace(req.Query) ? req.Query : "Hello";
-    AgentRunResponse response;
+    AgentResponse response;
     try
     {
-        response = await agent.RunAsync(userText, thread, null, ct);
+        response = await agent.RunAsync(userText, session, null, ct);
     }
     catch (Exception ex)
     {
