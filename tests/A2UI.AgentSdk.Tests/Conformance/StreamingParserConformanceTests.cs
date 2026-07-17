@@ -29,8 +29,8 @@ public sealed class StreamingParserConformanceTests
                 {
                     var step = ConformanceTestHelper.AsObject(stepNode)!;
                     var input = ConformanceTestHelper.AsString(step["input"]) ?? "";
-                    var expectError = ConformanceTestHelper.AsString(step["expect_error"])
-                                     ?? ConformanceTestHelper.AsString(testCase["expect_error"]);
+                    var expectError = ConformanceTestHelper.AsErrorMessage(step["expect_error"])
+                                     ?? ConformanceTestHelper.AsErrorMessage(testCase["expect_error"]);
 
                     if (expectError is not null)
                     {
@@ -156,7 +156,19 @@ public sealed class StreamingParserConformanceTests
             catalogSchema = (catalogSchemaNode as JsonObject) ?? new JsonObject();
         }
 
-        return new A2uiCatalog(version, "test_catalog", s2cSchema, commonTypesSchema, catalogSchema);
+        var customCuttableKeys = new List<string>();
+        if (catalog["custom_cuttable_keys"] is JsonArray cuttableKeys)
+        {
+            foreach (var keyNode in cuttableKeys)
+            {
+                if (keyNode is JsonValue keyValue && keyValue.TryGetValue<string>(out var key) && !string.IsNullOrWhiteSpace(key))
+                {
+                    customCuttableKeys.Add(key);
+                }
+            }
+        }
+
+        return new A2uiCatalog(version, "test_catalog", s2cSchema, commonTypesSchema, catalogSchema, customCuttableKeys);
     }
 
     private static JsonObject LoadJsonFile(string relativePath)

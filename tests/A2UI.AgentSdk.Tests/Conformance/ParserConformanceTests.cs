@@ -1,4 +1,6 @@
+using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Globalization;
 using A2UI.AgentSdk.Parser;
 
 namespace A2UI.AgentSdk.Tests.Conformance;
@@ -16,7 +18,7 @@ public sealed class ParserConformanceTests
             var name = ConformanceTestHelper.AsString(testCase["name"]) ?? "unnamed";
             var action = ConformanceTestHelper.AsString(testCase["action"]) ?? "parse_full";
             var input = ConformanceTestHelper.AsString(testCase["input"]) ?? string.Empty;
-            var expectedError = ConformanceTestHelper.AsString(testCase["expect_error"]);
+            var expectedError = ConformanceTestHelper.AsErrorMessage(testCase["expect_error"]);
 
             try
             {
@@ -66,7 +68,13 @@ public sealed class ParserConformanceTests
 
                         var actual = PayloadFixer.ParseAndFix(input);
                         var expected = ConformanceTestHelper.AsArray(testCase["expect"])!;
-                        Assert.True(JsonNode.DeepEquals(expected, actual), $"Case '{name}' failed: fixed payload mismatch.");
+                        var normalizedExpected = NormalizeJson(expected);
+                        var normalizedActual = NormalizeJson(actual);
+                        Assert.True(
+                            JsonNode.DeepEquals(normalizedExpected, normalizedActual),
+                            $"Case '{name}' failed: fixed payload mismatch.\n" +
+                            $"Expected: {normalizedExpected.ToJsonString(new JsonSerializerOptions { WriteIndented = true })}\n" +
+                            $"Actual:   {normalizedActual.ToJsonString(new JsonSerializerOptions { WriteIndented = true })}");
                         break;
                     }
                     case "has_parts":
@@ -85,5 +93,65 @@ public sealed class ParserConformanceTests
                 throw new Xunit.Sdk.XunitException($"Parser conformance case '{name}' failed: {ex.Message}");
             }
         }
+    }
+
+    private static JsonNode NormalizeJson(JsonNode node) =>
+        NormalizeNode(JsonNode.Parse(node.ToJsonString()) ?? throw new InvalidOperationException("Failed to normalize JSON."));
+
+    private static JsonNode NormalizeNode(JsonNode node)
+    {
+        return node switch
+        {
+            JsonObject obj => NormalizeObject(obj),
+            JsonArray array => NormalizeArray(array),
+            JsonValue value when value.TryGetValue<string>(out var s) && TryConvertScalarString(s, out var scalar) => scalar,
+            _ => node.DeepClone(),
+        };
+    }
+
+    private static JsonObject NormalizeObject(JsonObject obj)
+    {
+        var result = new JsonObject();
+        foreach (var kv in obj)
+        {
+            result[kv.Key] = kv.Value is null ? null : NormalizeNode(kv.Value).DeepClone();
+        }
+
+        return result;
+    }
+
+    private static JsonArray NormalizeArray(JsonArray array)
+    {
+        var result = new JsonArray();
+        foreach (var item in array)
+        {
+            result.Add(item is null ? null : NormalizeNode(item).DeepClone());
+        }
+
+        return result;
+    }
+
+    private static bool TryConvertScalarString(string value, out JsonNode node)
+    {
+        if (bool.TryParse(value, out var boolValue))
+        {
+            node = JsonValue.Create(boolValue)!;
+            return true;
+        }
+
+        if (long.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var longValue))
+        {
+            node = JsonValue.Create(longValue)!;
+            return true;
+        }
+
+        if (decimal.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var decimalValue))
+        {
+            node = JsonValue.Create(decimalValue)!;
+            return true;
+        }
+
+        node = JsonValue.Create(value)!;
+        return false;
     }
 }

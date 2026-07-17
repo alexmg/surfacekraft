@@ -12,7 +12,7 @@ namespace A2UI.AgentSdk.Parser;
 /// </summary>
 internal static class CuttableKeys
 {
-    public static readonly HashSet<string> Values = new(StringComparer.Ordinal)
+    public static readonly HashSet<string> Defaults = new(StringComparer.Ordinal)
     {
         "literalString", "valueString", "label", "hint", "caption", "altText", "text",
     };
@@ -73,6 +73,7 @@ public abstract class A2uiStreamParser
     protected readonly A2uiValidator? Validator;
     protected readonly IReadOnlyDictionary<string, (HashSet<string> Single, HashSet<string> List)> RefFieldsMap;
     protected readonly IReadOnlyDictionary<string, HashSet<string>> RequiredFieldsMap;
+    protected readonly HashSet<string> CuttableKeySet = new(StringComparer.Ordinal);
 
     protected A2uiStreamParser(A2uiCatalog? catalog)
     {
@@ -87,6 +88,22 @@ public abstract class A2uiStreamParser
             : new Dictionary<string, HashSet<string>>();
 
         Validator = catalog is not null ? new A2uiValidator(catalog) : null;
+
+        foreach (var key in CuttableKeys.Defaults)
+        {
+            CuttableKeySet.Add(key);
+        }
+
+        if (catalog?.CustomCuttableKeys is { Count: > 0 } customCuttableKeys)
+        {
+            foreach (var key in customCuttableKeys)
+            {
+                if (!string.IsNullOrWhiteSpace(key))
+                {
+                    CuttableKeySet.Add(key);
+                }
+            }
+        }
     }
 
     /// <summary>
@@ -502,7 +519,7 @@ public abstract class A2uiStreamParser
                 if (keyMatch.Success)
                 {
                     var key = keyMatch.Groups[1].Value;
-                    if (!CuttableKeys.Values.Contains(key)) return "";
+                    if (!CuttableKeySet.Contains(key)) return "";
 
                     // Don't cut URL-like values
                     if (key == "valueString")
