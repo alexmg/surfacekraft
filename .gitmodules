@@ -1,0 +1,3 @@
+[submodule "A2UI"]
+	path = A2UI
+	url = https://github.com/a2ui-project/A2UI.git

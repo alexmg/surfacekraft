@@ -14,6 +14,8 @@ using A2UI.AgentSdk.Schema;
 using BundledBasicCatalog = A2UI.AgentSdk.BasicCatalog.BasicCatalog;
 using Microsoft.Agents.AI;
 using Microsoft.Extensions.AI;
+using OpenAI.Chat;
+using ChatMessage = Microsoft.Extensions.AI.ChatMessage;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -71,7 +73,7 @@ var agent = new ChatClientAgent(
     tools: [AIFunctionFactory.Create(GetRestaurants)]);
 
 // In-memory session store keyed by contextId for multi-turn conversation.
-var sessions = new ConcurrentDictionary<string, AgentThread>();
+var sessions = new ConcurrentDictionary<string, Task<AgentSession>>();
 
 var app = builder.Build();
 app.UseCors();
@@ -92,7 +94,9 @@ app.MapPost("/chat", async (HttpRequest httpReq, CancellationToken ct) =>
     if (req is null) return Results.BadRequest("Empty request body.");
 
     var contextId = req.ContextId ?? Guid.NewGuid().ToString("N");
-    var thread = sessions.GetOrAdd(contextId, _ => agent.GetNewThread());
+    var session = await sessions.GetOrAdd(
+        contextId,
+        async id => await agent.CreateSessionAsync(id));
 
     string userText;
     if (req.Event is not null)
@@ -108,10 +112,10 @@ app.MapPost("/chat", async (HttpRequest httpReq, CancellationToken ct) =>
         return Results.BadRequest("Request must include either 'query' or 'event'.");
     }
 
-    AgentRunResponse response;
+    AgentResponse response;
     try
     {
-        response = await agent.RunAsync(userText, thread, null, ct);
+        response = await agent.RunAsync(userText, session, null, ct);
     }
     catch (Exception ex)
     {
