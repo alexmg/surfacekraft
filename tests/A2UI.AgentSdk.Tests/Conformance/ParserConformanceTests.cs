@@ -28,12 +28,12 @@ public sealed class ParserConformanceTests
                     {
                         if (expectedError is not null)
                         {
-                            var ex = Assert.ThrowsAny<Exception>(() => A2UI.AgentSdk.Parser.Parser.ParseResponseToParts(input));
+                            var ex = Assert.ThrowsAny<Exception>(() => A2UI.AgentSdk.Parser.A2uiResponseParser.ParseResponseToParts(input));
                             Assert.Contains(expectedError, ex.Message, StringComparison.OrdinalIgnoreCase);
                             break;
                         }
 
-                        var parts = A2UI.AgentSdk.Parser.Parser.ParseResponseToParts(input);
+                        var parts = A2UI.AgentSdk.Parser.A2uiResponseParser.ParseResponseToParts(input);
                         var expected = ConformanceTestHelper.AsArray(testCase["expect"])!;
                         Assert.Equal(expected.Count, parts.Count);
                         for (var i = 0; i < expected.Count; i++)
@@ -80,7 +80,7 @@ public sealed class ParserConformanceTests
                     case "has_parts":
                     {
                         var expected = ConformanceTestHelper.AsBool(testCase["expect"]);
-                        var actual = A2UI.AgentSdk.Parser.Parser.HasA2uiParts(input);
+                        var actual = A2UI.AgentSdk.Parser.A2uiResponseParser.HasA2uiParts(input);
                         Assert.Equal(expected, actual);
                         break;
                     }

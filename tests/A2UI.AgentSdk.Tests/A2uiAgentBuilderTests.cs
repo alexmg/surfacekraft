@@ -32,7 +32,7 @@ public sealed class A2uiAgentBuilderTests
             .WithAllowedMessage("render")
             .WithAcceptsInlineCatalogs()
             .WithIncludeSchema()
-            .WithIncludeExample()
+            .WithIncludeExamples()
             .WithValidateExamples();
 
         Assert.Equal(A2uiVersion.V09, builder.GetA2uiVersion());
@@ -46,7 +46,7 @@ public sealed class A2uiAgentBuilderTests
         Assert.Single(builder.GetAllowedMessages());
         Assert.True(builder.GetAcceptsInlineCatalogs());
         Assert.True(builder.GetIncludeSchema());
-        Assert.True(builder.GetIncludeExample());
+        Assert.True(builder.GetIncludeExamples());
         Assert.True(builder.GetValidateExamples());
     }
 

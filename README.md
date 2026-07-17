@@ -14,13 +14,13 @@ The `Update-A2uiSubmodule.ps1` performs these operations in order:
 Default behavior (includes remote update):
 
 ```powershell
-./scipts/Update-A2uiSubmodule.ps1
+./scripts/Update-A2uiSubmodule.ps1
 ```
 
 Keep current submodule commit, only enforce sparse-checkout:
 
 ```powershell
-./scipts/Update-A2uiSubmodule.ps1 -SkipRemoteUpdate
+./scripts/Update-A2uiSubmodule.ps1 -SkipRemoteUpdate
 ```
 
 Target a different submodule path:

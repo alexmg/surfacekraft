@@ -55,7 +55,7 @@ var instruction = new A2uiAgentBuilder()
     .WithRoleDescription(roleDescription)
     .WithUiDescription(uiDescription)
     .WithIncludeSchema()
-    .WithIncludeExample()
+    .WithIncludeExamples()
     .BuildSystemPrompt();
 
 var apiKey = Environment.GetEnvironmentVariable("AZURE_OPENAI_API_KEY");
@@ -216,7 +216,7 @@ app.MapPost("/chat", async (HttpRequest httpReq, CancellationToken ct) =>
     var responseText = response.Text;
     try
     {
-        var responseParts = Parser.ParseResponseToParts(responseText);
+        var responseParts = A2uiResponseParser.ParseResponseToParts(responseText);
         foreach (var part in responseParts)
         {
             if (!string.IsNullOrWhiteSpace(part.Text))

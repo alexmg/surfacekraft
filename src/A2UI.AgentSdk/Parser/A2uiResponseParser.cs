@@ -4,7 +4,7 @@ using A2UI.AgentSdk.Schema;
 
 namespace A2UI.AgentSdk.Parser;
 
-public static class Parser
+public static class A2uiResponseParser
 {
     private static readonly Regex BlockPattern = new(
         $"{Regex.Escape(A2uiConstants.A2uiOpenTag)}(.*?){Regex.Escape(A2uiConstants.A2uiCloseTag)}",

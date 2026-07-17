@@ -68,7 +68,7 @@ public sealed class EventToPartConverter<TEvent>
             !string.IsNullOrWhiteSpace(text))
         {
             if (_textMode == EventTextMode.CompleteResponse &&
-                !A2UI.AgentSdk.Parser.Parser.HasA2uiParts(text))
+                !A2UI.AgentSdk.Parser.A2uiResponseParser.HasA2uiParts(text))
             {
                 return output;
             }

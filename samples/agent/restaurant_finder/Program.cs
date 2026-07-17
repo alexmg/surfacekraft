@@ -19,9 +19,6 @@ using ChatMessage = Microsoft.Extensions.AI.ChatMessage;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddCors(options =>
-    options.AddDefaultPolicy(policy => policy.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod()));
-
 builder.Services.ConfigureHttpJsonOptions(options =>
 {
     options.SerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase;
@@ -53,7 +50,7 @@ var instruction = new A2uiAgentBuilder()
     .WithRoleDescription(roleDescription)
     .WithUiDescription(uiDescription)
     .WithIncludeSchema()
-    .WithIncludeExample()
+    .WithIncludeExamples()
     .BuildSystemPrompt();
 
 var apiKey = Environment.GetEnvironmentVariable("AZURE_OPENAI_API_KEY");
@@ -127,7 +124,7 @@ app.MapPost("/chat", async (HttpRequest httpReq, CancellationToken ct) =>
 
     try
     {
-        var responseParts = Parser.ParseResponseToParts(responseText);
+        var responseParts = A2uiResponseParser.ParseResponseToParts(responseText);
         foreach (var part in responseParts)
         {
             if (!string.IsNullOrWhiteSpace(part.Text))
