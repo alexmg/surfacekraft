@@ -52,15 +52,34 @@ public static class A2uiA2a
     public static bool TryActivateExtension(IReadOnlyList<string> uris)
     {
         ArgumentNullException.ThrowIfNull(uris);
-        return uris.Any(uri => TryParseExtensionUri(uri, out _));
+        return uris.Any(uri => TryExtractExtensionVersion(uri, out _));
     }
 
     public static (string? Activated, A2uiVersion? Version) TryActivate(
         IReadOnlyList<string> requested,
         IReadOnlyList<string> advertised)
     {
+        var (activated, versionString) = TryActivateVersion(requested, advertised);
+        if (activated is null)
+        {
+            return (null, null);
+        }
+
+        if (string.IsNullOrWhiteSpace(versionString) || !TryMapKnownVersion(versionString, out var version))
+        {
+            // Preserve activation even if the version is newer than this SDK enum knows about.
+            return (activated, null);
+        }
+
+        return (activated, version);
+    }
+
+    public static (string? Activated, string? Version) TryActivateVersion(
+        IReadOnlyList<string> requested,
+        IReadOnlyList<string> advertised)
+    {
         var newest = SelectNewest(requested, advertised);
-        if (newest is null || !TryParseExtensionUri(newest, out var version))
+        if (newest is null || !TryExtractExtensionVersion(newest, out var version))
         {
             return (null, null);
         }
@@ -109,6 +128,43 @@ public static class A2uiA2a
     {
         version = default;
         semanticVersion = new Version(0, 0);
+        if (!TryExtractExtensionVersion(uri, out var value))
+        {
+            return false;
+        }
+
+        if (!Version.TryParse(value, out var parsedVersion) || parsedVersion is null)
+        {
+            return false;
+        }
+
+        semanticVersion = parsedVersion;
+
+        return TryMapKnownVersion(value, out version);
+    }
+
+    private static bool TryMapKnownVersion(string version, out A2uiVersion mapped)
+    {
+        switch (version)
+        {
+            case A2uiConstants.Version08:
+                mapped = A2uiVersion.V08;
+                return true;
+            case A2uiConstants.Version09:
+                mapped = A2uiVersion.V09;
+                return true;
+            case A2uiConstants.Version091:
+                mapped = A2uiVersion.V091;
+                return true;
+            default:
+                mapped = default;
+                return false;
+        }
+    }
+
+    private static bool TryExtractExtensionVersion(string uri, out string version)
+    {
+        version = string.Empty;
         if (string.IsNullOrWhiteSpace(uri) ||
             !uri.StartsWith(A2uiExtensionBaseUri, StringComparison.Ordinal) ||
             !uri.Contains("/v", StringComparison.Ordinal))
@@ -122,28 +178,8 @@ public static class A2uiA2a
             return false;
         }
 
-        var value = uri[(marker + 2)..];
-        if (!Version.TryParse(value, out var parsedVersion) || parsedVersion is null)
-        {
-            return false;
-        }
-
-        semanticVersion = parsedVersion;
-
-        switch (value)
-        {
-            case A2uiConstants.Version08:
-                version = A2uiVersion.V08;
-                return true;
-            case A2uiConstants.Version09:
-                version = A2uiVersion.V09;
-                return true;
-            case A2uiConstants.Version091:
-                version = A2uiVersion.V091;
-                return true;
-            default:
-                return false;
-        }
+        version = uri[(marker + 2)..];
+        return !string.IsNullOrWhiteSpace(version);
     }
 
     private static bool TryParseSemanticExtensionVersion(string uri, out Version semanticVersion)

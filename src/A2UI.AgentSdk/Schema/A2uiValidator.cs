@@ -87,23 +87,57 @@ public sealed class A2uiValidator(A2uiCatalog catalog)
                 continue;
             }
 
-            if (componentSchema["required"] is not JsonArray required)
-                continue;
-
-            foreach (var reqNode in required)
+            if (componentSchema["required"] is JsonArray required)
             {
-                if (reqNode is not JsonValue reqVal || !reqVal.TryGetValue<string>(out var reqField))
-                    continue;
-
-                if (!compProps.ContainsKey(reqField))
+                foreach (var reqNode in required)
                 {
-                    var compId = comp["id"]?.GetValue<string>() ?? "unknown";
-                    throw new InvalidOperationException(
-                        $"'{reqField}' is a required property (component '{compType}', id='{compId}').");
+                    if (reqNode is not JsonValue reqVal || !reqVal.TryGetValue<string>(out var reqField))
+                        continue;
+
+                    if (!compProps.ContainsKey(reqField))
+                    {
+                        var compId = comp["id"]?.GetValue<string>() ?? "unknown";
+                        throw new InvalidOperationException(
+                            $"'{reqField}' is a required property (component '{compType}', id='{compId}').");
+                    }
+                }
+            }
+
+            if (componentSchema["properties"] is JsonObject schemaProperties)
+            {
+                foreach (var propDef in schemaProperties)
+                {
+                    if (compProps[propDef.Key] is null)
+                    {
+                        continue;
+                    }
+
+                    var expectedType = propDef.Value?["type"]?.GetValue<string>();
+                    if (string.IsNullOrWhiteSpace(expectedType))
+                    {
+                        continue;
+                    }
+
+                    if (!IsValidType(compProps[propDef.Key]!, expectedType!))
+                    {
+                        throw new InvalidOperationException($"'{compProps[propDef.Key]}' is not of type '{expectedType}'.");
+                    }
                 }
             }
         }
     }
+
+    private static bool IsValidType(JsonNode node, string expectedType) =>
+        expectedType switch
+        {
+            "string" => node is JsonValue v && v.TryGetValue<string>(out _),
+            "number" => node is JsonValue v && (v.TryGetValue<double>(out _) || v.TryGetValue<decimal>(out _) || v.TryGetValue<long>(out _)),
+            "integer" => node is JsonValue v && v.TryGetValue<long>(out _),
+            "boolean" => node is JsonValue v && v.TryGetValue<bool>(out _),
+            "object" => node is JsonObject,
+            "array" => node is JsonArray,
+            _ => true,
+        };
 
     private void ValidateMessageShape(JsonObject message)
     {
@@ -115,6 +149,17 @@ public sealed class A2uiValidator(A2uiCatalog catalog)
             {
                 throw new InvalidOperationException($"Unknown message type with keys [{string.Join(", ", keys)}].");
             }
+
+            if (catalog.ServerToClientSchema["properties"] is JsonObject properties)
+            {
+                foreach (var bodyKey in known)
+                {
+                    if (message[bodyKey] is JsonObject body && properties[bodyKey] is JsonObject bodySchema)
+                    {
+                        ValidateBodyRequiredAndTypes(body, bodySchema, bodyKey);
+                    }
+                }
+            }
         }
         else
         {
@@ -122,6 +167,12 @@ public sealed class A2uiValidator(A2uiCatalog catalog)
             if (!known.Any(k => message[k] is JsonObject))
             {
                 throw new InvalidOperationException($"Unknown message type with keys [{string.Join(", ", keys)}].");
+            }
+
+            var version = message["version"]?.GetValue<string>();
+            if (!string.Equals(version, "v0.9", StringComparison.Ordinal))
+            {
+                throw new InvalidOperationException("messages.0.version: Input should be 'v0.9'.");
             }
 
             if (message["updateComponents"] is JsonObject && message["version"]?.GetValue<string>() != "v0.9")
@@ -159,7 +210,8 @@ public sealed class A2uiValidator(A2uiCatalog catalog)
             if (msgDef is null)
                 continue;
 
-            var bodyRequired = msgDef["properties"]?[bodyKey]?["required"] as JsonArray;
+            var bodySchema = msgDef["properties"]?[bodyKey] as JsonObject;
+            var bodyRequired = bodySchema?["required"] as JsonArray;
             if (bodyRequired is null)
                 continue;
 
@@ -173,6 +225,69 @@ public sealed class A2uiValidator(A2uiCatalog catalog)
                     throw new InvalidOperationException(
                         $"'{reqField}' is a required property in '{bodyKey}'.");
                 }
+            }
+
+            ValidateBodyRequiredAndTypes(body, bodySchema, bodyKey);
+        }
+    }
+
+    private static void ValidateBodyRequiredAndTypes(JsonObject body, JsonObject? bodySchema, string bodyKey)
+    {
+        if (bodySchema is null)
+        {
+            return;
+        }
+
+        if (bodySchema["required"] is JsonArray required)
+        {
+            foreach (var reqNode in required)
+            {
+                if (reqNode is not JsonValue reqVal || !reqVal.TryGetValue<string>(out var reqField))
+                {
+                    continue;
+                }
+
+                if (!body.ContainsKey(reqField))
+                {
+                    throw new InvalidOperationException(
+                        $"'{reqField}' is a required property in '{bodyKey}'.");
+                }
+            }
+        }
+
+        if (bodySchema["properties"] is not JsonObject properties)
+        {
+            return;
+        }
+
+        foreach (var kv in properties)
+        {
+            if (body[kv.Key] is null)
+            {
+                continue;
+            }
+
+            var expectedType = kv.Value?["type"]?.GetValue<string>();
+            if (string.IsNullOrWhiteSpace(expectedType))
+            {
+                continue;
+            }
+
+            var node = body[kv.Key]!;
+            var valid = expectedType switch
+            {
+                "string" => node is JsonValue v && v.TryGetValue<string>(out _),
+                "number" => node is JsonValue v && (v.TryGetValue<double>(out _) || v.TryGetValue<decimal>(out _) || v.TryGetValue<long>(out _)),
+                "integer" => node is JsonValue v && v.TryGetValue<long>(out _),
+                "boolean" => node is JsonValue v && v.TryGetValue<bool>(out _),
+                "object" => node is JsonObject,
+                "array" => node is JsonArray,
+                _ => true,
+            };
+
+            if (!valid)
+            {
+                throw new InvalidOperationException($"'{body[kv.Key]}' is not of type '{expectedType}'.");
             }
         }
     }

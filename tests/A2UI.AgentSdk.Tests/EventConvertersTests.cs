@@ -26,8 +26,8 @@ public sealed class EventConvertersTests
 
         var part = Assert.Single(parts);
         Assert.True(A2uiA2a.IsA2uiPart(part));
-        var data = Assert.IsType<JsonArray>(part.Data);
-        Assert.Equal("tool-part", data[0]!["id"]!.GetValue<string>());
+        var data = Assert.IsType<JsonObject>(part.Data);
+        Assert.Equal("tool-part", data["id"]!.GetValue<string>());
     }
 
     [Fact]
@@ -42,8 +42,8 @@ public sealed class EventConvertersTests
 
         var part = Assert.Single(parts);
         Assert.True(A2uiA2a.IsA2uiPart(part));
-        var data = Assert.IsType<JsonArray>(part.Data);
-        Assert.Equal("text-part", data[0]!["id"]!.GetValue<string>());
+        var data = Assert.IsType<JsonObject>(part.Data);
+        Assert.Equal("text-part", data["id"]!.GetValue<string>());
     }
 
     [Fact]
@@ -62,8 +62,8 @@ public sealed class EventConvertersTests
 
         var part = Assert.Single(allParts);
         Assert.True(A2uiA2a.IsA2uiPart(part));
-        var data = Assert.IsType<JsonArray>(part.Data);
-        Assert.Equal("chunk-part", data[0]!["id"]!.GetValue<string>());
+        var data = Assert.IsType<JsonObject>(part.Data);
+        Assert.Equal("chunk-part", data["id"]!.GetValue<string>());
     }
 
     [Fact]
