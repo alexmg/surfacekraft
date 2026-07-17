@@ -11,13 +11,15 @@ public sealed class A2uiCatalog(
     string name,
     JsonObject serverToClientSchema,
     JsonObject commonTypesSchema,
-    JsonObject catalogSchema)
+    JsonObject catalogSchema,
+    IReadOnlyList<string>? customCuttableKeys = null)
 {
     public A2uiVersion Version { get; } = version;
     public string Name { get; } = name;
     public JsonObject ServerToClientSchema { get; } = (JsonObject)serverToClientSchema.DeepClone();
     public JsonObject CommonTypesSchema { get; } = (JsonObject)commonTypesSchema.DeepClone();
     public JsonObject CatalogSchema { get; } = (JsonObject)catalogSchema.DeepClone();
+    public IReadOnlyList<string> CustomCuttableKeys { get; } = customCuttableKeys is null ? [] : customCuttableKeys.ToArray();
 
     public string CatalogId =>
         CatalogSchema[A2uiConstants.CatalogIdKey]?.GetValue<string>()
@@ -152,7 +154,7 @@ public sealed class A2uiCatalog(
             anyComponent["oneOf"] = filtered;
         }
 
-        return new A2uiCatalog(Version, Name, ServerToClientSchema, CommonTypesSchema, schema);
+        return new A2uiCatalog(Version, Name, ServerToClientSchema, CommonTypesSchema, schema, CustomCuttableKeys);
     }
 
     private A2uiCatalog WithPrunedMessages(IReadOnlyList<string> allowedMessages)
@@ -212,7 +214,7 @@ public sealed class A2uiCatalog(
             }
         }
 
-        return new A2uiCatalog(Version, Name, s2c, CommonTypesSchema, CatalogSchema);
+        return new A2uiCatalog(Version, Name, s2c, CommonTypesSchema, CatalogSchema, CustomCuttableKeys);
     }
 
     private A2uiCatalog WithPrunedCommonTypes()
@@ -242,7 +244,7 @@ public sealed class A2uiCatalog(
 
         var common = (JsonObject)CommonTypesSchema.DeepClone();
         common["$defs"] = prunedDefs;
-        return new A2uiCatalog(Version, Name, ServerToClientSchema, common, CatalogSchema);
+        return new A2uiCatalog(Version, Name, ServerToClientSchema, common, CatalogSchema, CustomCuttableKeys);
     }
 
     private static void CollectRefs(JsonNode? node, ISet<string> refs)

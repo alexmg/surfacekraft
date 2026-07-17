@@ -34,6 +34,21 @@ internal static class ConformanceTestHelper
 
     public static string? AsString(JsonNode? node) => node is null ? null : node.GetValue<string>();
 
+    public static string? AsErrorMessage(JsonNode? node)
+    {
+        if (node is null)
+        {
+            return null;
+        }
+
+        if (node is JsonObject obj)
+        {
+            return AsString(obj["message"]);
+        }
+
+        return AsString(node);
+    }
+
     public static bool AsBool(JsonNode? node)
     {
         return node switch
