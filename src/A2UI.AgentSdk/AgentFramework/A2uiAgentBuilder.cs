@@ -18,7 +18,7 @@ public sealed class A2uiAgentBuilder
     private JsonObject? _clientUiCapabilities;
     private bool _acceptsInlineCatalogs;
     private bool _includeSchema;
-    private bool _includeExample;
+    private bool _includeExamples;
     private bool _validateExamples;
 
     public A2uiAgentBuilder WithA2uiVersion(A2uiVersion a2uiVersion)
@@ -125,13 +125,11 @@ public sealed class A2uiAgentBuilder
         return this;
     }
 
-    public A2uiAgentBuilder WithIncludeExample(bool includeExample = true)
+    public A2uiAgentBuilder WithIncludeExamples(bool includeExamples = true)
     {
-        _includeExample = includeExample;
+        _includeExamples = includeExamples;
         return this;
     }
-
-    public A2uiAgentBuilder WithIncludeExamples(bool includeExamples = true) => WithIncludeExample(includeExamples);
 
     public A2uiAgentBuilder WithValidateExamples(bool validateExamples = true)
     {
@@ -150,7 +148,7 @@ public sealed class A2uiAgentBuilder
                 allowedComponents: _allowedComponents,
                 allowedMessages: _allowedMessages,
                 includeSchema: _includeSchema,
-                includeExamples: _includeExample,
+                includeExamples: _includeExamples,
                 validateExamples: _validateExamples);
 
     internal A2uiVersion GetA2uiVersion() => _a2uiVersion;
@@ -177,9 +175,7 @@ public sealed class A2uiAgentBuilder
 
     internal bool GetIncludeSchema() => _includeSchema;
 
-    internal bool GetIncludeExample() => _includeExample;
-
-    internal bool GetIncludeExamples() => _includeExample;
+    internal bool GetIncludeExamples() => _includeExamples;
 
     internal bool GetValidateExamples() => _validateExamples;
 

@@ -10,7 +10,7 @@ public sealed class ParserTests
     {
         const string content = "Hello\n<a2ui-json>[{\"id\":\"test\"}]</a2ui-json>\nGoodbye";
 
-        var parts = A2UI.AgentSdk.Parser.Parser.ParseResponseToParts(content);
+        var parts = A2UI.AgentSdk.Parser.A2uiResponseParser.ParseResponseToParts(content);
 
         Assert.Equal(2, parts.Count);
         Assert.Equal("Hello", parts[0].Text);
@@ -23,7 +23,7 @@ public sealed class ParserTests
     [Fact]
     public void ParseResponseToParts_ThrowsForMissingTags()
     {
-        var ex = Assert.Throws<InvalidOperationException>(() => A2UI.AgentSdk.Parser.Parser.ParseResponseToParts("only text"));
+        var ex = Assert.Throws<InvalidOperationException>(() => A2UI.AgentSdk.Parser.A2uiResponseParser.ParseResponseToParts("only text"));
         Assert.Contains("not found in response", ex.Message);
     }
 

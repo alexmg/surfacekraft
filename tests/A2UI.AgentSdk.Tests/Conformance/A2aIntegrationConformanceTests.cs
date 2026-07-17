@@ -164,7 +164,7 @@ public sealed class A2aIntegrationConformanceTests
 
     private static IReadOnlyList<ConformancePart> ConvertRunnerOutputToRpcParts(string runnerOutput)
     {
-        if (!A2UI.AgentSdk.Parser.Parser.HasA2uiParts(runnerOutput))
+        if (!A2UI.AgentSdk.Parser.A2uiResponseParser.HasA2uiParts(runnerOutput))
         {
             return [ConformancePart.TextPart(runnerOutput)];
         }
@@ -172,7 +172,7 @@ public sealed class A2aIntegrationConformanceTests
         IReadOnlyList<ResponsePart> parsed;
         try
         {
-            parsed = A2UI.AgentSdk.Parser.Parser.ParseResponseToParts(runnerOutput);
+            parsed = A2UI.AgentSdk.Parser.A2uiResponseParser.ParseResponseToParts(runnerOutput);
         }
         catch
         {

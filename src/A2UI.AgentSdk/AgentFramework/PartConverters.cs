@@ -81,7 +81,7 @@ public sealed class TextToPartConverter
     public IReadOnlyList<A2uiDataPart> ConvertText(string content, A2uiValidator? validator = null)
     {
         ArgumentNullException.ThrowIfNull(content);
-        var responseParts = A2UI.AgentSdk.Parser.Parser.ParseResponseToParts(content, validator);
+        var responseParts = A2uiResponseParser.ParseResponseToParts(content, validator);
         return ConvertResponseParts(responseParts);
     }
 
