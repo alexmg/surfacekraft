@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using A2UI.AgentSdk.Core;
+using A2UI.AgentSdk.Exceptions;
 
 namespace A2UI.AgentSdk.Schema;
 
@@ -13,8 +14,11 @@ public sealed class A2uiValidator(A2uiCatalog catalog)
 
     public A2uiVersion Version => catalog.Version;
 
-    public void Validate(JsonNode node, string? rootId = null, bool strictIntegrity = true)
+    public void Validate(JsonNode node, string? rootId = null, ValidationConfig config = null!)
     {
+        // Default to Strict if no config provided (backward compatible)
+        var effectiveConfig = config ?? ValidationConfig.Strict;
+        
         var messages = node as JsonArray ?? new JsonArray(node.DeepClone());
         var rootBySurface = CalculateRootIds(messages);
 
@@ -32,11 +36,17 @@ public sealed class A2uiValidator(A2uiCatalog catalog)
             {
                 ValidateComponentRequiredFields(components);
                 var effectiveRoot = rootId ?? (surfaceId is not null && rootBySurface.TryGetValue(surfaceId, out var value) ? value : null);
-                ValidateComponentIntegrity(components, effectiveRoot, strictIntegrity);
-                ValidateTopology(components, effectiveRoot, strictIntegrity);
+                ValidateComponentIntegrity(components, effectiveRoot, effectiveConfig.StrictIntegrity);
+                if (effectiveConfig.ValidateTopology)
+                {
+                    ValidateTopology(components, effectiveRoot, effectiveConfig.StrictIntegrity);
+                }
             }
 
-            ValidateRecursionAndPaths(msg, 0, 0);
+            if (effectiveConfig.ValidateRecursionAndPaths)
+            {
+                ValidateRecursionAndPaths(msg, 0, 0);
+            }
         }
     }
 
@@ -176,13 +186,6 @@ public sealed class A2uiValidator(A2uiCatalog catalog)
                 throw new InvalidOperationException("messages.0.version: Input should be 'v0.9' or 'v1.0'.");
             }
 
-            // v1.0 updateComponents cannot use version prefix (v0.9 only)
-            if (message["updateComponents"] is JsonObject && 
-                string.Equals(message["version"]?.GetValue<string>(), "v1.0", StringComparison.Ordinal))
-            {
-                throw new InvalidOperationException("updateComponents message requires version 'v0.9', not 'v1.0'.");
-            }
-
             // Validate required fields for v0.9/v1_0 message bodies using the s2c schema
             ValidateV09MessageBodyRequiredFields(message);
         }
@@ -238,7 +241,7 @@ public sealed class A2uiValidator(A2uiCatalog catalog)
         {
             if (!um.ContainsKey("value"))
             {
-                throw new InvalidOperationException(
+                throw new A2uiValidationError(
                     "'value' is a required property in 'updateDataModel' for v1.0.");
             }
         }
