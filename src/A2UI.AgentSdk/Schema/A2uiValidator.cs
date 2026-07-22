@@ -170,17 +170,20 @@ public sealed class A2uiValidator(A2uiCatalog catalog)
             }
 
             var version = message["version"]?.GetValue<string>();
-            if (!string.Equals(version, "v0.9", StringComparison.Ordinal))
+            if (!string.Equals(version, "v0.9", StringComparison.Ordinal) && 
+                !string.Equals(version, "v1.0", StringComparison.Ordinal))
             {
-                throw new InvalidOperationException("messages.0.version: Input should be 'v0.9'.");
+                throw new InvalidOperationException("messages.0.version: Input should be 'v0.9' or 'v1.0'.");
             }
 
-            if (message["updateComponents"] is JsonObject && message["version"]?.GetValue<string>() != "v0.9")
+            // v1.0 updateComponents cannot use version prefix (v0.9 only)
+            if (message["updateComponents"] is JsonObject && 
+                string.Equals(message["version"]?.GetValue<string>(), "v1.0", StringComparison.Ordinal))
             {
-                throw new InvalidOperationException("updateComponents message requires version 'v0.9'.");
+                throw new InvalidOperationException("updateComponents message requires version 'v0.9', not 'v1.0'.");
             }
 
-            // Validate required fields for v0.9 message bodies using the s2c schema
+            // Validate required fields for v0.9/v1_0 message bodies using the s2c schema
             ValidateV09MessageBodyRequiredFields(message);
         }
     }
@@ -228,6 +231,16 @@ public sealed class A2uiValidator(A2uiCatalog catalog)
             }
 
             ValidateBodyRequiredAndTypes(body, bodySchema, bodyKey);
+        }
+
+        // v1.0-specific: updateDataModel.value is required (not optional) for explicit null deletion semantics
+        if (Version == A2uiVersion.V10 && message["updateDataModel"] is JsonObject um)
+        {
+            if (!um.ContainsKey("value"))
+            {
+                throw new InvalidOperationException(
+                    "'value' is a required property in 'updateDataModel' for v1.0.");
+            }
         }
     }
 

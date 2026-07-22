@@ -36,6 +36,7 @@ public static class BasicCatalog
             [A2uiVersion.V08] = "specification/v0_8/json/standard_catalog_definition.json",
             [A2uiVersion.V09] = "specification/v0_9/catalogs/basic/catalog.json",
             [A2uiVersion.V091] = "specification/v0_9_1/catalogs/basic/catalog.json",
+            [A2uiVersion.V10] = "specification/v1_0/catalogs/basic/catalog.json",
         };
 
     public static CatalogConfig GetConfig(A2uiVersion version, string? examplesPath = null) =>
