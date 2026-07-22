@@ -20,6 +20,7 @@ public static class A2uiConstants
     public const string Version08 = "0.8";
     public const string Version09 = "0.9";
     public const string Version091 = "0.9.1";
+    public const string Version10 = "v1.0";
 
     public const string A2uiOpenTag = "<a2ui-json>";
     public const string A2uiCloseTag = "</a2ui-json>";
