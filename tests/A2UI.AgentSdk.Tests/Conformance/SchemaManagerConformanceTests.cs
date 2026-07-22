@@ -11,7 +11,7 @@ public sealed class SchemaManagerConformanceTests
     [Fact]
     public void SchemaManagerSuite_Conformance()
     {
-        var cases = ConformanceTestHelper.LoadSuite("schema_manager.yaml");
+        var cases = LoadSchemaManagerSuite();
 
         foreach (var testCaseNode in cases)
         {
@@ -154,6 +154,20 @@ public sealed class SchemaManagerConformanceTests
                 throw new Xunit.Sdk.XunitException($"Schema manager conformance case '{name}' failed: {ex.Message}");
             }
         }
+    }
+
+    private static JsonArray LoadSchemaManagerSuite()
+    {
+        foreach (var suiteName in new[] { "inference_format.yaml", "schema_manager.yaml" })
+        {
+            var suitePath = Path.Combine(ConformanceTestHelper.ConformanceDir, "suites", suiteName);
+            if (File.Exists(suitePath))
+            {
+                return ConformanceTestHelper.LoadSuite(suiteName);
+            }
+        }
+
+        throw new FileNotFoundException("Could not find an inference format conformance suite file.");
     }
 
     private static string NormalizeWhitespace(string value) => Regex.Replace(value.Trim(), "\\s+", string.Empty);
