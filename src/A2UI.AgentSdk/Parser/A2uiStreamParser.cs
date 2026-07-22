@@ -564,6 +564,8 @@ public abstract class A2uiStreamParser
         List<ResponsePart> output,
         bool strictIntegrity = true)
     {
+        var config = strictIntegrity ? ValidationConfig.Strict : ValidationConfig.Relaxed;
+        
         foreach (var m in messagesToYield)
         {
             if (!DeduplicateDataModel(m, strictIntegrity)) continue;
@@ -572,7 +574,7 @@ public abstract class A2uiStreamParser
             {
                 try
                 {
-                    Validator.Validate(m, rootId: RootId, strictIntegrity: strictIntegrity);
+                    Validator.Validate(m, rootId: RootId, config);
                 }
                 catch (InvalidOperationException ex)
                 {

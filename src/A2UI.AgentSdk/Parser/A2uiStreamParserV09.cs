@@ -64,7 +64,7 @@ internal sealed class A2uiStreamParserV09 : A2uiStreamParser
     {
         if (Validator is not null)
         {
-            try { Validator.Validate(obj, rootId: sid, strictIntegrity: false); }
+            try { Validator.Validate(obj, rootId: sid, ValidationConfig.Relaxed); }
             catch (InvalidOperationException ex)
             {
                 throw new InvalidOperationException($"Validation failed: {ex.Message}", ex);
