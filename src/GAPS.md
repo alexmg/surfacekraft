@@ -1,5 +1,7 @@
 # .NET Agent SDK — Implementation Gaps & Required Work
 
+**NOTE: THIS IS AN OLDER DOCUMENT - DON'T ASSUME ANYTHING IN THIS IS CORRECT OR UP TO DATE**
+
 This document tracks known gaps between the [Agent SDK Development Guide](https://github.com/a2ui-project/a2ui/blob/main/agent_sdks/agent_sdk_guide.md) and the current .NET implementation. It is intended to be updated as items are completed.
 
 ---
