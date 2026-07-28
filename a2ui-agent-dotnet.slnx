@@ -1,6 +1,5 @@
 <Solution>
   <Folder Name="/docs/">
-    <File Path="docs/GAPS.md" />
     <File Path="docs/net-vs-python-comparison.md" />
   </Folder>
   <Folder Name="/Solution Items/">
