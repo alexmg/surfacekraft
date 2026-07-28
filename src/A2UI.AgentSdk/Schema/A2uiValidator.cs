@@ -22,6 +22,12 @@ public sealed class A2uiValidator(A2uiCatalog catalog)
         var messages = node as JsonArray ?? new JsonArray(node.DeepClone());
         var rootBySurface = CalculateRootIds(messages);
 
+        // P2: Auto-detect incremental updates for v0.9+ only
+        // Only applies when there's no createSurface message (surface must have been created earlier)
+        // Does not apply to v0.8 which uses beginRendering/surfaceUpdate pattern
+        var hasCreateSurface = HasCreateSurfaceMessage(messages);
+        var effectiveAllowMissingRoot = !hasCreateSurface && Version != A2uiVersion.V08;
+
         foreach (var message in messages)
         {
             if (message is not JsonObject msg)
@@ -36,10 +42,13 @@ public sealed class A2uiValidator(A2uiCatalog catalog)
             {
                 ValidateComponentRequiredFields(components);
                 var effectiveRoot = rootId ?? (surfaceId is not null && rootBySurface.TryGetValue(surfaceId, out var value) ? value : null);
-                ValidateComponentIntegrity(components, effectiveRoot, effectiveConfig.StrictIntegrity);
+                
+                // Use auto-detected allowMissingRoot when no explicit root specified
+                var shouldCheckStrictIntegrity = !effectiveAllowMissingRoot && effectiveConfig.StrictIntegrity;
+                ValidateComponentIntegrity(components, effectiveRoot, shouldCheckStrictIntegrity);
                 if (effectiveConfig.ValidateTopology)
                 {
-                    ValidateTopology(components, effectiveRoot, effectiveConfig.StrictIntegrity);
+                    ValidateTopology(components, effectiveRoot, shouldCheckStrictIntegrity);
                 }
             }
 
@@ -341,6 +350,16 @@ public sealed class A2uiValidator(A2uiCatalog catalog)
         }
 
         return roots;
+    }
+
+    private static bool HasCreateSurfaceMessage(JsonArray messages)
+    {
+        foreach (var message in messages.OfType<JsonObject>())
+        {
+            if (message["createSurface"] is JsonObject)
+                return true;
+        }
+        return false;
     }
 
     private static (string? SurfaceId, JsonArray? Components) ExtractComponentPayload(JsonObject message)
