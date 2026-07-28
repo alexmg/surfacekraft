@@ -85,7 +85,7 @@ app.MapPost("/chat", async (HttpRequest httpReq, CancellationToken ct) =>
     if (req is null) return Results.BadRequest("Empty request body.");
 
     var contextId = req.ContextId ?? Guid.NewGuid().ToString("N");
-    var session = await sessions.GetOrAdd(
+    AgentSession session = await sessions.GetOrAdd(
         contextId,
         async _ => await agent.CreateSessionAsync());
 
