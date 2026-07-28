@@ -1,19 +1,25 @@
+using A2UI.AgentSdk.A2A;
+using A2UI.AgentSdk.AgentFramework;
+using A2UI.AgentSdk.Core;
+using A2UI.AgentSdk.Parser;
+using A2UI.AgentSdk.Schema;
+using Microsoft.Agents.AI;
+using Microsoft.Extensions.AI;
+using OpenAI;
+using System.ClientModel;
 using System.Collections.Concurrent;
 using System.ComponentModel;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
-using Azure.AI.OpenAI;
-using Azure.Identity;
-using A2UI.AgentSdk.A2A;
-using A2UI.AgentSdk.AgentFramework;
-using A2UI.AgentSdk.BasicCatalog;
-using A2UI.AgentSdk.Core;
-using A2UI.AgentSdk.Parser;
-using A2UI.AgentSdk.Schema;
 using BundledBasicCatalog = A2UI.AgentSdk.BasicCatalog.BasicCatalog;
-using Microsoft.Agents.AI;
-using Microsoft.Extensions.AI;
+
+var endpoint = Environment.GetEnvironmentVariable("OPENAI_ENDPOINT")
+    ?? throw new InvalidOperationException("OPENAI_ENDPOINT is not set.");
+var model = Environment.GetEnvironmentVariable("OPENAI_MODEL")
+    ?? throw new InvalidOperationException("OPENAI_MODEL is not set.");
+var apiKey = Environment.GetEnvironmentVariable("OPENAI_API_KEY")
+    ?? throw new InvalidOperationException("OPENAI_API_KEY is not set.");
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -31,10 +37,6 @@ builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase;
     options.SerializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull;
 });
-
-var endpoint = Environment.GetEnvironmentVariable("AZURE_OPENAI_ENDPOINT")
-    ?? throw new InvalidOperationException("AZURE_OPENAI_ENDPOINT is not set.");
-var deploymentName = Environment.GetEnvironmentVariable("AZURE_OPENAI_DEPLOYMENT_NAME") ?? "gpt-4o-mini";
 
 const string roleDescription =
     "You are a helpful travel assistant. You help users search flights and hotels, and guide them through passenger registration. Your final output MUST include A2UI UI JSON.";
@@ -58,15 +60,9 @@ var instruction = new A2uiAgentBuilder()
     .WithIncludeExamples()
     .BuildSystemPrompt();
 
-var apiKey = Environment.GetEnvironmentVariable("AZURE_OPENAI_API_KEY");
-
-var openAiClient = !string.IsNullOrWhiteSpace(apiKey)
-    ? new AzureOpenAIClient(new Uri(endpoint), new System.ClientModel.ApiKeyCredential(apiKey))
-    : new AzureOpenAIClient(new Uri(endpoint), new DefaultAzureCredential());
-
-var chatClient = openAiClient
-    .GetChatClient(deploymentName)
-    .AsIChatClient();
+var clientOptions = new OpenAIClientOptions { Endpoint = new Uri(endpoint) };
+var openAIClient = new OpenAIClient(new ApiKeyCredential(apiKey), clientOptions);
+IChatClient chatClient = openAIClient.GetChatClient(model).AsIChatClient();
 
 var agent = new ChatClientAgent(
     chatClient,

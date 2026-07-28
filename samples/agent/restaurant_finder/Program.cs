@@ -1,23 +1,27 @@
+using System.ClientModel;
 using System.Collections.Concurrent;
 using System.ComponentModel;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
-using Azure.AI.OpenAI;
-using Azure.Identity;
 using A2UI.AgentSdk.A2A;
 using A2UI.AgentSdk.AgentFramework;
-using A2UI.AgentSdk.BasicCatalog;
 using A2UI.AgentSdk.Core;
 using A2UI.AgentSdk.Parser;
 using A2UI.AgentSdk.Schema;
-using BundledBasicCatalog = A2UI.AgentSdk.BasicCatalog.BasicCatalog;
 using Microsoft.Agents.AI;
 using Microsoft.Extensions.AI;
-using OpenAI.Chat;
-using ChatMessage = Microsoft.Extensions.AI.ChatMessage;
+using OpenAI;
+using BundledBasicCatalog = A2UI.AgentSdk.BasicCatalog.BasicCatalog;
 
-var builder = WebApplication.CreateBuilder(args);
+var endpoint = Environment.GetEnvironmentVariable("OPENAI_ENDPOINT")
+    ?? throw new InvalidOperationException("OPENAI_ENDPOINT is not set.");
+var model = Environment.GetEnvironmentVariable("OPENAI_MODEL")
+    ?? throw new InvalidOperationException("OPENAI_MODEL is not set.");
+var apiKey = Environment.GetEnvironmentVariable("OPENAI_API_KEY")
+    ?? throw new InvalidOperationException("OPENAI_API_KEY is not set.");
+
+WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
 builder.Services.ConfigureHttpJsonOptions(options =>
 {
@@ -27,10 +31,6 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 
 builder.Services.AddCors(options =>
     options.AddDefaultPolicy(policy => policy.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod()));
-
-var endpoint = Environment.GetEnvironmentVariable("AZURE_OPENAI_ENDPOINT")
-    ?? throw new InvalidOperationException("AZURE_OPENAI_ENDPOINT is not set.");
-var deploymentName = Environment.GetEnvironmentVariable("AZURE_OPENAI_DEPLOYMENT_NAME") ?? "gpt-4o-mini";
 
 const string roleDescription =
     "You are a helpful restaurant finding assistant. Your final output MUST include A2UI UI JSON.";
@@ -53,17 +53,11 @@ var instruction = new A2uiAgentBuilder()
     .WithIncludeExamples()
     .BuildSystemPrompt();
 
-var apiKey = Environment.GetEnvironmentVariable("AZURE_OPENAI_API_KEY");
+var clientOptions = new OpenAIClientOptions { Endpoint = new Uri(endpoint) };
+var openAIClient = new OpenAIClient(new ApiKeyCredential(apiKey), clientOptions);
+IChatClient chatClient = openAIClient.GetChatClient(model).AsIChatClient();
 
-var openAiClient = !string.IsNullOrWhiteSpace(apiKey)
-    ? new AzureOpenAIClient(new Uri(endpoint), new System.ClientModel.ApiKeyCredential(apiKey))
-    : new AzureOpenAIClient(new Uri(endpoint), new DefaultAzureCredential());
-
-var chatClient = openAiClient
-    .GetChatClient(deploymentName)
-    .AsIChatClient();
-
-var agent = new ChatClientAgent(
+AIAgent agent = new ChatClientAgent(
     chatClient,
     instructions: instruction,
     name: "RestaurantFinderAgent",
@@ -93,7 +87,7 @@ app.MapPost("/chat", async (HttpRequest httpReq, CancellationToken ct) =>
     var contextId = req.ContextId ?? Guid.NewGuid().ToString("N");
     var session = await sessions.GetOrAdd(
         contextId,
-        async id => await agent.CreateSessionAsync(id));
+        async _ => await agent.CreateSessionAsync());
 
     string userText;
     if (req.Event is not null)

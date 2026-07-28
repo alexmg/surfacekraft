@@ -5,9 +5,8 @@
       "environmentVariables": {
         "ASPNETCORE_ENVIRONMENT": "Development",
         "ASPNETCORE_URLS": "http://localhost:5000",
-        "AZURE_OPENAI_ENDPOINT": "https://foundrylocaldev.services.ai.azure.com/openai/v1",
-        "AZURE_OPENAI_DEPLOYMENT_NAME": "gpt-5.4-mini",
-        "AZURE_TENANT_ID": "425a5546-5a6e-4f1b-ab62-23d91d07d893"
+        "OPENAI_ENDPOINT": "https://foundrylocaldev.cognitiveservices.azure.com/openai/v1/",
+        "OPENAI_MODEL": "gpt-4o-mini"
       }
     }
   }
