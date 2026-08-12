@@ -17,6 +17,7 @@ public sealed class AccessibilityConformanceTests
     public void AccessibilitySuite_RendererActionsAreSkipped()
     {
         var cases = ConformanceTestHelper.LoadSuite("accessibility.yaml");
+        Assert.NotEmpty(cases);
 
         foreach (var testCaseNode in cases)
         {
