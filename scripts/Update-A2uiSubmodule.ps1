@@ -26,8 +26,7 @@ Write-Host "Repository root: $repoRoot"
 Write-Host "Submodule path: $SubmodulePath"
 
 $patterns = @(
-    "/agent_sdks/conformance/**/*.json",
-    "/agent_sdks/conformance/**/*.yaml",
+    "/agent_sdks/**",
     "/specification/**/*.json"
 )
 
