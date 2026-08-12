@@ -20,7 +20,12 @@ public static class A2uiVersionExtensions
             _ => throw new ArgumentOutOfRangeException(nameof(version), version, null),
         };
 
-    public static string ServerToClientSchemaFile(this A2uiVersion version) => "server_to_client.json";
+    public static string ServerToClientSchemaFile(this A2uiVersion version) =>
+        version switch
+        {
+            A2uiVersion.V10 => "agent_to_renderer.json",
+            _ => "server_to_client.json",
+        };
 
     public static string? CommonTypesSchemaFile(this A2uiVersion version) =>
         version switch
