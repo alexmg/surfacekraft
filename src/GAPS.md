@@ -169,13 +169,15 @@ Create this file with tests for:
 
 ## Missing Conformance Test Harnesses
 
-The .NET test project covers only 2 of the 5 conformance suites. Add harnesses for:
+All currently applicable conformance suites now have harnesses.  The table below shows the full suite inventory after the submodule update to `7c70f259` (August 2026).
 
-| Suite file | Required harness | Notes |
+| Suite file | Harness | Status |
 |---|---|---|
-| `validator.yaml` | `Conformance/ValidatorConformanceTests.cs` | Blocked by submodule init |
-| `catalog.yaml` | `Conformance/CatalogConformanceTests.cs` | Blocked by submodule init |
-| `schema_manager.yaml` | `Conformance/SchemaManagerConformanceTests.cs` | Blocked by submodule init |
-| ~~`streaming_parser.yaml`~~ | ~~`Conformance/StreamingParserConformanceTests.cs`~~ | ✅ Completed — all 35 cases pass |
-
-> **Note:** The `A2UI` git submodule must be initialized (`git submodule update --init`) to access the conformance YAML files needed by the remaining harnesses.
+| `validator.yaml` | `Conformance/ValidatorConformanceTests.cs` | ✅ Passes |
+| `catalog.yaml` | `Conformance/CatalogConformanceTests.cs` | ✅ Passes |
+| `inference_format.yaml` (formerly `schema_manager.yaml`) | `Conformance/SchemaManagerConformanceTests.cs` | ✅ Passes |
+| `streaming_parser.yaml` | `Conformance/StreamingParserConformanceTests.cs` | ✅ Passes — all 35 cases |
+| `parser.yaml` | `Conformance/ParserConformanceTests.cs` | ✅ Passes |
+| `a2a_integration.yaml` | `Conformance/A2aIntegrationConformanceTests.cs` | ✅ Passes |
+| `adk_extensions.yaml` | `Conformance/AdkExtensionsConformanceTests.cs` | ✅ Passes |
+| `accessibility.yaml` | `Conformance/AccessibilityConformanceTests.cs` | ⚠️ Renderer-only — all `accessibility_check` cases are acknowledged and skipped (require axe-core / accessibility tree, not applicable to the agent SDK) |
