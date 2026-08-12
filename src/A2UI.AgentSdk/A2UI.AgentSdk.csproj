@@ -32,8 +32,8 @@
     <EmbeddedResource Include="..\..\A2UI\specification\v0_9_1\catalogs\basic\catalog.json">
       <Link>assets\0.9.1\catalog.json</Link>
     </EmbeddedResource>
-    <EmbeddedResource Include="..\..\A2UI\specification\v1_0\json\server_to_client.json">
-      <Link>assets\v1.0\server_to_client.json</Link>
+    <EmbeddedResource Include="..\..\A2UI\specification\v1_0\json\agent_to_renderer.json">
+      <Link>assets\v1.0\agent_to_renderer.json</Link>
     </EmbeddedResource>
     <EmbeddedResource Include="..\..\A2UI\specification\v1_0\json\common_types.json">
       <Link>assets\v1.0\common_types.json</Link>
