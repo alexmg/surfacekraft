@@ -25,13 +25,15 @@ Set-Location $repoRoot
 Write-Host "Repository root: $repoRoot"
 Write-Host "Submodule path: $SubmodulePath"
 
-# The conformance suites moved from agent_sdks/conformance/ to conformance/
-# in upstream (a2ui-project/A2UI #2250).
+# Keep only the files the .NET project consumes:
+# - specifications (JSON Schema)
+# - conformance tests (JSON/YAML)
+# - agent_sdks (reference implementations)
 $patterns = @(
     "/conformance/**/*.json",
     "/conformance/**/*.yaml",
-    "/agent_sdks/**",
-    "/specification/**/*.json"
+    "/specification/**/*.json",
+    "/agent_sdks/**"
 )
 
 Write-Host "Ensuring submodule is initialized..."
