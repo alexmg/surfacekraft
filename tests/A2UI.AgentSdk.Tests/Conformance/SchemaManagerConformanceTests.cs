@@ -160,7 +160,7 @@ public sealed class SchemaManagerConformanceTests
     {
         foreach (var suiteName in new[] { "inference_format.yaml", "schema_manager.yaml" })
         {
-            var suitePath = Path.Combine(ConformanceTestHelper.ConformanceDir, "suites", suiteName);
+            var suitePath = ConformanceTestHelper.ResolveSuitePath(suiteName);
             if (File.Exists(suitePath))
             {
                 return ConformanceTestHelper.LoadSuite(suiteName);

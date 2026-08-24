@@ -15,7 +15,29 @@ internal static class ConformanceTestHelper
 
     public static string SubmoduleRoot => Paths.GetSubmoduleRoot();
 
-    public static string ConformanceDir => Path.Combine(SubmoduleRoot, "agent_sdks", "conformance");
+    // Upstream moved the conformance suites from agent_sdks/conformance/ to a top-level
+    // conformance/ directory organized by domain (a2ui-project/A2UI #2250):
+    //   agent/       inference_format.yaml, parser.yaml, streaming_parser.yaml
+    //   core/        accessibility.yaml, catalog.yaml, validator.yaml
+    //   extensions/  a2a/a2a_integration.yaml, adk/adk_extensions.yaml
+    public static string ConformanceDir => Path.Combine(SubmoduleRoot, "conformance");
+
+    private static readonly Dictionary<string, string> SuiteSubDirectories = new()
+    {
+        ["parser.yaml"] = "agent",
+        ["streaming_parser.yaml"] = "agent",
+        ["inference_format.yaml"] = "agent",
+        ["catalog.yaml"] = "core",
+        ["validator.yaml"] = "core",
+        ["accessibility.yaml"] = "core",
+        ["a2a_integration.yaml"] = "extensions/a2a",
+        ["adk_extensions.yaml"] = "extensions/adk",
+    };
+
+    public static string ResolveSuitePath(string fileName) =>
+        SuiteSubDirectories.TryGetValue(fileName, out var subDirectory)
+            ? Path.Combine(ConformanceDir, subDirectory.Replace('/', Path.DirectorySeparatorChar), fileName)
+            : Path.Combine(ConformanceDir, fileName);
 
     public static string ResolveConformancePath(string relativePath) =>
         Path.Combine(ConformanceDir, relativePath.Replace('/', Path.DirectorySeparatorChar));
@@ -30,7 +52,7 @@ internal static class ConformanceTestHelper
 
     public static JsonArray LoadSuite(string fileName)
     {
-        var suitePath = Path.Combine(ConformanceDir, "suites", fileName);
+        var suitePath = ResolveSuitePath(fileName);
         var yaml = File.ReadAllText(suitePath);
         var deserialized = YamlDeserializer.Deserialize<object>(yaml);
         var node = ConvertToJsonNode(deserialized, new HashSet<object>(ReferenceEqualityComparer.Instance));
