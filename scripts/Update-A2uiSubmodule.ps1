@@ -25,7 +25,11 @@ Set-Location $repoRoot
 Write-Host "Repository root: $repoRoot"
 Write-Host "Submodule path: $SubmodulePath"
 
+# The conformance suites moved from agent_sdks/conformance/ to conformance/
+# in upstream (a2ui-project/A2UI #2250).
 $patterns = @(
+    "/conformance/**/*.json",
+    "/conformance/**/*.yaml",
     "/agent_sdks/**",
     "/specification/**/*.json"
 )
