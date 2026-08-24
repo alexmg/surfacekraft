@@ -2,14 +2,16 @@
   <Folder Name="/docs/">
     <File Path="docs/net-vs-python-comparison.md" />
   </Folder>
+  <Folder Name="/samples/">
+    <Project Path="samples/agent/restaurant_finder/RestaurantFinder.Sample.csproj" />
+    <Project Path="samples/agent/travel_agent/TravelAgent.Sample.csproj" />
+  </Folder>
   <Folder Name="/Solution Items/">
     <File Path=".gitattributes" />
     <File Path=".gitignore" />
     <File Path=".gitmodules" />
     <File Path="README.md" />
   </Folder>
-  <Project Path="samples/agent/restaurant_finder/RestaurantFinder.Sample.csproj" />
-  <Project Path="samples/agent/travel_agent/TravelAgent.Sample.csproj" />
   <Project Path="src/A2UI.AgentSdk/A2UI.AgentSdk.csproj" />
   <Project Path="tests/A2UI.AgentSdk.Tests/A2UI.AgentSdk.Tests.csproj" />
 </Solution>
