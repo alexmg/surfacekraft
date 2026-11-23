@@ -80,6 +80,11 @@ dotnet run --project samples\agent\a2ui_playground\A2uiPlayground.Sample.csproj
 
 Open **http://localhost:5100**.
 
+## Observability
+
+- **Structured console logging:** `CatalogService` passes `ILoggerFactory` into `CatalogConfig`, `A2uiGenerator`, and `ExpressDecompiler`. `appsettings.Development.json` sets `A2UI.AgentSdk` and `A2uiPlayground.Sample` to `Debug` (and `Yarp.ReverseProxy` / `Microsoft.AspNetCore` to `Warning`), so the console clearly shows catalog loading, processor creation (`express` vs `direct_json`), streaming parser open/close stats, compile retries/fallbacks, and `/api/express` decompilations.
+- **OpenTelemetry tracing & metrics:** `A2UI.AgentSdk` emits built-in `System.Diagnostics.ActivitySource` spans and `System.Diagnostics.Metrics.Meter` instruments with zero extra dependencies. Subscribe via `.AddSource(A2uiDiagnostics.ActivitySourceName)` and `.AddMeter(A2uiDiagnostics.MeterName)` (both `"A2UI.AgentSdk"`).
+
 ## Automated Tests
 
 ```powershell

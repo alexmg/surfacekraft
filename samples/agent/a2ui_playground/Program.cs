@@ -209,7 +209,7 @@ app.MapGet("/api/models", (PlaygroundOptions opts, HttpResponse response) =>
 });
 
 // A2UI 1.0 JSON -> Express decompiler endpoint powering the Playground's JSON/Express inspector tab.
-app.MapPost("/api/express", async (HttpRequest request, CatalogService catalogService) =>
+app.MapPost("/api/express", async (HttpRequest request, CatalogService catalogService, ILogger<Program> logger) =>
 {
     if (request.ContentLength > MaxExpressBodyBytes)
     {
@@ -268,16 +268,32 @@ app.MapPost("/api/express", async (HttpRequest request, CatalogService catalogSe
     try
     {
         var (express, renamed) = catalogService.DecompileToExpress(ops);
+        logger.LogInformation(
+            "Decompiled {OpCount} A2UI operation(s) via /api/express ({ComponentCount} components, renamed={Renamed}, expressChars={ExpressChars})",
+            ops.Count,
+            compCount,
+            renamed,
+            express.Length);
         return Results.Json(new { express, renamed });
     }
     catch (Exception ex)
     {
+        logger.LogWarning(ex, "Failed to decompile {OpCount} A2UI operation(s) via /api/express", ops.Count);
         return Results.UnprocessableEntity(new { error = ex.Message });
     }
 });
 
 // Forward everything else (Playground UI, /components, /watch, /_next/**, HMR WebSockets) to Next.js.
 app.MapReverseProxy();
+
+// Initialize CatalogService eagerly so catalog load diagnostics appear immediately on startup.
+var startupCatalog = app.Services.GetRequiredService<CatalogService>();
+app.Logger.LogInformation(
+    "A2UI Playground .NET host ready: catalog={CatalogId} ({ComponentCount} components), model={Model}, frontendProxy={FrontendUrl}",
+    startupCatalog.CatalogId,
+    startupCatalog.Catalog.Components.Count,
+    playgroundOptions.EffectiveModelName,
+    playgroundOptions.FrontendUrl);
 
 app.Run();
 

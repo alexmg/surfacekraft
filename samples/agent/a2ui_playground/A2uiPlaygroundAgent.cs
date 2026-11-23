@@ -106,6 +106,14 @@ public sealed partial class A2uiPlaygroundAgent : DelegatingAIAgent
         var surfaceId = priorSurface?.SurfaceId ?? $"ui-{Guid.NewGuid().ToString("N")[..6]}";
         var conversationSummary = BuildConversationSummary(runInput, historyMessages);
 
+        _logger.LogInformation(
+            "Starting A2UI Playground run: thread={ThreadId}, surface={SurfaceId} ({Operation}), format={Format}, model={Model}",
+            threadId,
+            surfaceId,
+            isUpdate ? "update" : "create",
+            requestedFormat,
+            modelName);
+
         var activeFormat = requestedFormat;
         var composeStopwatch = Stopwatch.StartNew();
         var surfaceCreated = false;
@@ -137,6 +145,11 @@ public sealed partial class A2uiPlaygroundAgent : DelegatingAIAgent
         // Express -> DirectJson fallback if Express failed even after retry
         if (!outcome.Succeeded && activeFormat == "express" && !ct.IsCancellationRequested)
         {
+            _logger.LogWarning(
+                "Express failed twice for surface {SurfaceId}; falling back to DirectJson: {Error}",
+                surfaceId,
+                outcome.ErrorMessage ?? "Unknown compilation error");
+
             yield return A2uiSurfaceEmitter.Pipeline(runStopwatch, "validate", new JsonObject
             {
                 ["ok"] = false,
@@ -173,12 +186,19 @@ public sealed partial class A2uiPlaygroundAgent : DelegatingAIAgent
 
         if (ct.IsCancellationRequested)
         {
+            _logger.LogInformation("Cancelled A2UI Playground run: thread={ThreadId}, surface={SurfaceId}", threadId, surfaceId);
             yield break;
         }
 
         if (!outcome.Succeeded)
         {
             var errMsg = outcome.ErrorMessage ?? "Could not compose a valid A2UI surface.";
+            _logger.LogWarning(
+                "A2UI Playground run failed: thread={ThreadId}, surface={SurfaceId}, format={Format}, error={Error}",
+                threadId,
+                surfaceId,
+                activeFormat,
+                errMsg);
             yield return A2uiSurfaceEmitter.Pipeline(runStopwatch, "error", new JsonObject
             {
                 ["message"] = errMsg,
@@ -253,6 +273,17 @@ public sealed partial class A2uiPlaygroundAgent : DelegatingAIAgent
             finalData,
             outcome.FirstTokenMs,
             composeStopwatch.ElapsedMilliseconds);
+
+        _logger.LogInformation(
+            "Completed A2UI Playground run: surface={SurfaceId}, format={Format}, components={ComponentCount}, expressChars={ExpressChars}, jsonChars={JsonChars}, firstTokenMs={FirstTokenMs}, totalMs={TotalMs}",
+            surfaceId,
+            activeFormat,
+            finalComponents.Count,
+            stats["expressChars"]?.GetValue<int>() ?? 0,
+            stats["jsonChars"]?.GetValue<int>() ?? 0,
+            outcome.FirstTokenMs ?? 0,
+            composeStopwatch.ElapsedMilliseconds);
+
         yield return A2uiSurfaceEmitter.Pipeline(runStopwatch, "format:stats", stats);
         yield return A2uiSurfaceEmitter.Pipeline(runStopwatch, "done");
     }
@@ -324,6 +355,11 @@ public sealed partial class A2uiPlaygroundAgent : DelegatingAIAgent
 
         var firstError = attempt1.ErrorMessage ?? "The reply did not compile.";
         var formatLabel = format == "express" ? "Express" : "A2UI JSON";
+        _logger.LogWarning(
+            "Retrying A2UI {Format} composition for surface {SurfaceId} after compile error: {Error}",
+            format,
+            surfaceId,
+            firstError);
         yield return A2uiSurfaceEmitter.Pipeline(runStopwatch, "validate", new JsonObject
         {
             ["ok"] = false,
@@ -396,6 +432,7 @@ public sealed partial class A2uiPlaygroundAgent : DelegatingAIAgent
         long? firstTokenMs = null;
 
         var sdkStream = processor.OpenStream(wrapped: true, afterRejectedBlock: "continue");
+        using var sdkStreamScope = sdkStream as IDisposable;
         var enumerator = _chatClient.GetStreamingResponseAsync(conversation, options: null, ct)
             .GetAsyncEnumerator(ct);
 

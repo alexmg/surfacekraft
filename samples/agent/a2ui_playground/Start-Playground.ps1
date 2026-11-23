@@ -106,6 +106,9 @@ try {
     Write-Host ""
 
     $env:PLAYGROUND_FRONTEND_URL = $frontendUrl
+    if ([string]::IsNullOrWhiteSpace($env:ASPNETCORE_ENVIRONMENT)) {
+        $env:ASPNETCORE_ENVIRONMENT = "Development"
+    }
     & dotnet run --project (Join-Path $sampleDir "A2uiPlayground.Sample.csproj") --urls $backendUrl
 }
 finally {

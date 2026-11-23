@@ -1,4 +1,9 @@
+using System.Diagnostics;
 using A2UI.AgentSdk.CatalogTransformers;
+using A2UI.AgentSdk.Core;
+using A2UI.AgentSdk.Diagnostics;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace A2UI.AgentSdk.Schema;
 
@@ -6,26 +11,35 @@ public sealed record CatalogConfig
 {
     private A2uiCatalog? _catalog;
     private A2uiCatalog? _transformedCatalog;
+    private readonly ILogger<CatalogConfig> _logger;
 
     public CatalogConfig(
         A2uiCatalog catalog,
-        IReadOnlyList<CatalogTransformer>? transformers = null)
+        IReadOnlyList<CatalogTransformer>? transformers = null,
+        ILoggerFactory? loggerFactory = null)
     {
         ArgumentNullException.ThrowIfNull(catalog);
         _catalog = catalog;
         Transformers = transformers?.ToList();
         Name = catalog.CatalogId;
         Provider = new InMemoryCatalogProvider(catalog.ToJson(), catalog.ProtocolVersion, catalog.CatalogId);
+        _logger = loggerFactory is not null
+            ? loggerFactory.CreateLogger<CatalogConfig>()
+            : NullLogger<CatalogConfig>.Instance;
     }
 
     public CatalogConfig(
         string name,
         IA2uiCatalogProvider provider,
-        string? examplesPath = null)
+        string? examplesPath = null,
+        ILoggerFactory? loggerFactory = null)
     {
         Name = name;
         Provider = provider;
         ExamplesPath = examplesPath;
+        _logger = loggerFactory is not null
+            ? loggerFactory.CreateLogger<CatalogConfig>()
+            : NullLogger<CatalogConfig>.Instance;
     }
 
     public string Name { get; }
@@ -47,17 +61,46 @@ public sealed record CatalogConfig
                 return _transformedCatalog;
             }
 
-            var current = Catalog;
-            if (Transformers is { Count: > 0 })
+            using var activity = A2uiDiagnostics.ActivitySource.StartActivity("a2ui.catalog.load");
+            try
             {
-                foreach (var transformer in Transformers)
-                {
-                    current = transformer.Transform(current);
-                }
-            }
+                var raw = Catalog;
+                var rawComponentCount = raw.Components.Count;
+                var current = raw;
+                var transformerCount = Transformers?.Count ?? 0;
 
-            _transformedCatalog = current;
-            return current;
+                if (Transformers is { Count: > 0 })
+                {
+                    foreach (var transformer in Transformers)
+                    {
+                        current = transformer.Transform(current);
+                    }
+                }
+
+                var version = current.Version.WireValue();
+                activity?.SetTag("a2ui.catalog.id", current.CatalogId);
+                activity?.SetTag("a2ui.version", version);
+                activity?.SetTag("a2ui.catalog.components_count", current.Components.Count);
+                activity?.SetTag("a2ui.catalog.functions_count", current.Functions.Count);
+                activity?.SetTag("a2ui.catalog.transformers_count", transformerCount);
+
+                A2uiLogMessages.CatalogLoaded(
+                    _logger,
+                    current.CatalogId,
+                    version,
+                    current.Components.Count,
+                    current.Functions.Count,
+                    transformerCount,
+                    rawComponentCount);
+
+                _transformedCatalog = current;
+                return current;
+            }
+            catch (Exception ex)
+            {
+                A2uiDiagnostics.RecordError(activity, ex);
+                throw;
+            }
         }
     }
 
@@ -65,13 +108,14 @@ public sealed record CatalogConfig
         string catalogPath,
         IReadOnlyList<CatalogTransformer>? transformers = null,
         string? protocolVersion = null,
-        string? catalogId = null)
+        string? catalogId = null,
+        ILoggerFactory? loggerFactory = null)
     {
         var catalog = new FileSystemCatalogProvider(
             catalogPath,
             protocolVersion: protocolVersion,
             catalogId: catalogId).Load();
-        return new CatalogConfig(catalog, transformers);
+        return new CatalogConfig(catalog, transformers, loggerFactory);
     }
 
     public static CatalogConfig FromPath(string name, string catalogPath, string? examplesPath = null)

@@ -39,7 +39,10 @@ public sealed partial class CatalogService
     private readonly ExpressDecompiler _decompiler;
     private readonly JsonObject _rendererCapabilities;
 
-    public CatalogService(PlaygroundOptions options, IHostEnvironment environment)
+    public CatalogService(
+        PlaygroundOptions options,
+        IHostEnvironment environment,
+        ILoggerFactory loggerFactory)
     {
         var catalogPath = ResolveCatalogPath(options.CatalogPath, environment.ContentRootPath);
         CatalogPath = catalogPath;
@@ -51,12 +54,13 @@ public sealed partial class CatalogService
 
         var config = new CatalogConfig(
             rawCatalog,
-            transformers: [new ComponentPruningTransformer(allowedComponents)]);
+            transformers: [new ComponentPruningTransformer(allowedComponents)],
+            loggerFactory: loggerFactory);
 
         Catalog = config.TransformedCatalog;
         CatalogId = Catalog.CatalogId;
-        _generator = new A2uiGenerator([config]);
-        _decompiler = new ExpressDecompiler([Catalog], "1.0");
+        _generator = new A2uiGenerator([config], loggerFactory: loggerFactory);
+        _decompiler = new ExpressDecompiler([Catalog], "1.0", loggerFactory: loggerFactory);
         _rendererCapabilities = new JsonObject
         {
             ["1.0"] = new JsonObject
