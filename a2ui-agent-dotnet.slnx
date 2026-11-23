@@ -3,6 +3,7 @@
     <File Path="docs/net-vs-python-comparison.md" />
   </Folder>
   <Folder Name="/samples/">
+    <Project Path="samples/agent/a2ui_playground/A2uiPlayground.Sample.csproj" />
     <Project Path="samples/agent/restaurant_finder/RestaurantFinder.Sample.csproj" />
     <Project Path="samples/agent/travel_agent/TravelAgent.Sample.csproj" />
   </Folder>
@@ -14,4 +15,5 @@
   </Folder>
   <Project Path="src/A2UI.AgentSdk/A2UI.AgentSdk.csproj" />
   <Project Path="tests/A2UI.AgentSdk.Tests/A2UI.AgentSdk.Tests.csproj" />
+  <Project Path="tests/A2uiPlayground.Sample.Tests/A2uiPlayground.Sample.Tests.csproj" />
 </Solution>

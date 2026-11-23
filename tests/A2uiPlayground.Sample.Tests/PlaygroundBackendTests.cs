@@ -1,0 +1,713 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Runtime.CompilerServices;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using A2uiPlayground.Sample;
+using FluentAssertions;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.AI;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+
+namespace A2uiPlayground.Sample.Tests;
+
+public sealed class PlaygroundBackendTests
+{
+    private const string PlaygroundCatalogId = "https://copilotkit.ai/a2ui/catalogs/playground/v1";
+
+    private sealed class FakeStreamingChatClient : IChatClient
+    {
+        private readonly Queue<Func<IReadOnlyList<ChatMessage>, CancellationToken, IAsyncEnumerable<ChatResponseUpdate>>> _handlers = new();
+
+        public List<IReadOnlyList<ChatMessage>> RecordedCalls { get; } = [];
+
+        public void EnqueueTextReply(string reply, int chunkSize = 24)
+        {
+            _handlers.Enqueue((_, ct) => StreamChunks(reply, chunkSize, ct));
+        }
+
+        public void EnqueueHandler(Func<IReadOnlyList<ChatMessage>, CancellationToken, IAsyncEnumerable<ChatResponseUpdate>> handler)
+        {
+            _handlers.Enqueue(handler);
+        }
+
+        public Task<ChatResponse> GetResponseAsync(
+            IEnumerable<ChatMessage> messages,
+            ChatOptions? options = null,
+            CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException("Sample agent uses streaming.");
+
+        public IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(
+            IEnumerable<ChatMessage> messages,
+            ChatOptions? options = null,
+            CancellationToken cancellationToken = default)
+        {
+            var list = messages.ToList();
+            RecordedCalls.Add(list);
+            if (_handlers.Count == 0)
+            {
+                throw new InvalidOperationException("No fake LLM reply queued.");
+            }
+
+            return _handlers.Dequeue()(list, cancellationToken);
+        }
+
+        public object? GetService(Type serviceType, object? serviceKey = null) => null;
+
+        public void Dispose()
+        {
+        }
+
+        private static async IAsyncEnumerable<ChatResponseUpdate> StreamChunks(
+            string reply,
+            int chunkSize,
+            [EnumeratorCancellation] CancellationToken ct = default)
+        {
+            for (var i = 0; i < reply.Length; i += chunkSize)
+            {
+                ct.ThrowIfCancellationRequested();
+                var slice = reply.Substring(i, Math.Min(chunkSize, reply.Length - i));
+                yield return new ChatResponseUpdate(ChatRole.Assistant, slice);
+                await Task.Yield();
+            }
+        }
+    }
+
+    private sealed class PlaygroundFactory(FakeStreamingChatClient chatClient, bool configureModel = true)
+        : WebApplicationFactory<Program>
+    {
+        protected override void ConfigureWebHost(IWebHostBuilder builder)
+        {
+            builder.UseSetting("OPENAI_ENDPOINT", configureModel ? "https://example.invalid/v1" : "");
+            builder.UseSetting("OPENAI_MODEL", configureModel ? "gpt-test-model" : "");
+            builder.UseSetting("OPENAI_API_KEY", configureModel ? "test-key" : "");
+            builder.UseSetting("PLAYGROUND_FRONTEND_URL", "http://127.0.0.1:3199");
+
+            builder.ConfigureServices(services =>
+            {
+                services.RemoveAll<IChatClient>();
+                services.AddSingleton<IChatClient>(chatClient);
+            });
+        }
+    }
+
+    private static async Task<List<JsonObject>> ParseSseEventsAsync(HttpResponseMessage response)
+    {
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        response.Content.Headers.ContentType?.MediaType.Should().Be("text/event-stream");
+
+        var raw = await response.Content.ReadAsStringAsync();
+        var events = new List<JsonObject>();
+        foreach (var line in raw.Split('\n'))
+        {
+            var trimmed = line.Trim();
+            if (!trimmed.StartsWith("data:", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            var json = trimmed["data:".Length..].Trim();
+            if (json.Length == 0 || json == "[DONE]")
+            {
+                continue;
+            }
+
+            if (JsonNode.Parse(json) is JsonObject obj)
+            {
+                events.Add(obj);
+            }
+        }
+
+        return events;
+    }
+
+    [Fact]
+    public async Task CompanionEndpoints_InfoModelsConnectAndStop_ReturnExpectedShapes()
+    {
+        var fakeLlm = new FakeStreamingChatClient();
+        using var factory = new PlaygroundFactory(fakeLlm, configureModel: true);
+        using var client = factory.CreateClient();
+
+        // GET /api/copilotkit/info
+        var infoResp = await client.GetAsync("/api/copilotkit/info");
+        infoResp.StatusCode.Should().Be(HttpStatusCode.OK);
+        var infoJson = JsonNode.Parse(await infoResp.Content.ReadAsStringAsync())!.AsObject();
+        infoJson["agents"]?["default"]?["name"]?.GetValue<string>().Should().Be("default");
+        infoJson["audioFileTranscriptionEnabled"]?.GetValue<bool>().Should().BeFalse();
+
+        // GET /api/models
+        var modelsResp = await client.GetAsync("/api/models");
+        modelsResp.StatusCode.Should().Be(HttpStatusCode.OK);
+        modelsResp.Headers.CacheControl?.NoStore.Should().BeTrue();
+        var modelsJson = JsonNode.Parse(await modelsResp.Content.ReadAsStringAsync())!.AsObject();
+        var models = modelsJson["models"]!.AsArray().OfType<JsonObject>().ToList();
+        models.Should().HaveCount(3);
+        var gpt = models.Single(m => m["id"]!.GetValue<string>() == "gpt");
+        gpt["available"]!.GetValue<bool>().Should().BeTrue();
+        gpt["note"]!.GetValue<string>().Should().Be("gpt-test-model");
+        models.Where(m => m["id"]!.GetValue<string>() != "gpt")
+            .Should().OnlyContain(m => m["available"]!.GetValue<bool>() == false);
+
+        // POST /api/copilotkit/agent/default/connect
+        var connectResp = await client.PostAsync(
+            "/api/copilotkit/agent/default/connect",
+            new StringContent("""{"threadId":"t-1"}""", Encoding.UTF8, "application/json"));
+        connectResp.StatusCode.Should().Be(HttpStatusCode.OK);
+        connectResp.Content.Headers.ContentType?.MediaType.Should().Be("text/event-stream");
+
+        // POST /api/copilotkit/agent/default/stop/{threadId} (idle thread)
+        var stopResp = await client.PostAsync(
+            "/api/copilotkit/agent/default/stop/t-idle",
+            new StringContent("{}", Encoding.UTF8, "application/json"));
+        stopResp.StatusCode.Should().Be(HttpStatusCode.OK);
+        var stopJson = JsonNode.Parse(await stopResp.Content.ReadAsStringAsync())!.AsObject();
+        stopJson["stopped"]!.GetValue<bool>().Should().BeFalse();
+
+        // Unknown body key rejected with 400
+        var badStopResp = await client.PostAsync(
+            "/api/copilotkit/agent/default/stop/t-idle",
+            new StringContent("""{"unknown":true}""", Encoding.UTF8, "application/json"));
+        badStopResp.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
+    public async Task ExpressEndpoint_DecompilesAndRenamesNonIdentifierIds()
+    {
+        var fakeLlm = new FakeStreamingChatClient();
+        using var factory = new PlaygroundFactory(fakeLlm);
+        using var client = factory.CreateClient();
+
+        var payload = new JsonObject
+        {
+            ["ops"] = new JsonArray
+            {
+                new JsonObject
+                {
+                    ["version"] = "1.0",
+                    ["createSurface"] = new JsonObject
+                    {
+                        ["surfaceId"] = "flight-1",
+                        ["catalogId"] = PlaygroundCatalogId,
+                        ["components"] = new JsonArray
+                        {
+                            new JsonObject { ["id"] = "hdr-1", ["component"] = "Heading", ["text"] = "Flights" },
+                            new JsonObject { ["id"] = "f-nonstop", ["component"] = "Badge", ["label"] = "Nonstop" },
+                            new JsonObject
+                            {
+                                ["id"] = "root",
+                                ["component"] = "Column",
+                                ["children"] = new JsonArray("hdr-1", "f-nonstop"),
+                            },
+                        },
+                    },
+                },
+            },
+        };
+
+        var resp = await client.PostAsync(
+            "/api/express",
+            new StringContent(payload.ToJsonString(), Encoding.UTF8, "application/json"));
+        resp.StatusCode.Should().Be(HttpStatusCode.OK);
+        var body = JsonNode.Parse(await resp.Content.ReadAsStringAsync())!.AsObject();
+        body["renamed"]!.GetValue<int>().Should().Be(2);
+        var express = body["express"]!.GetValue<string>();
+        express.Should().Contain("hdr_1 = Heading(");
+        express.Should().Contain("f_nonstop = Badge(");
+        express.Should().Contain("root = Column([hdr_1, f_nonstop])");
+
+        // Invalid payload -> 400
+        var badResp = await client.PostAsync(
+            "/api/express",
+            new StringContent("""{"ops":[]}""", Encoding.UTF8, "application/json"));
+        badResp.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
+    public async Task AguiRunEndpoint_ExpressMode_StreamsPipelineAndSurfaceEvents()
+    {
+        var fakeLlm = new FakeStreamingChatClient();
+        fakeLlm.EnqueueTextReply("""
+            <a2ui>
+            root = Column([hdr, kpi], gap="md")
+            hdr = Heading("Revenue Dashboard", subtitle="Q4 EMEA results")
+            kpi = Stat("ARR", "$4.2M", delta="+12%", trend="up")
+            </a2ui>
+            """, chunkSize: 19);
+
+        using var factory = new PlaygroundFactory(fakeLlm);
+        using var client = factory.CreateClient();
+
+        var runInput = new JsonObject
+        {
+            ["threadId"] = "thread-express-1",
+            ["runId"] = "run-express-1",
+            ["messages"] = new JsonArray
+            {
+                new JsonObject
+                {
+                    ["id"] = "msg-1",
+                    ["role"] = "user",
+                    ["content"] = "Show Q4 revenue KPIs",
+                },
+            },
+            ["forwardedProps"] = new JsonObject
+            {
+                ["mode"] = "auto",
+                ["model"] = "gpt",
+                ["format"] = "express",
+            },
+        };
+
+        var resp = await client.PostAsync(
+            "/api/copilotkit/agent/default/run",
+            new StringContent(runInput.ToJsonString(), Encoding.UTF8, "application/json"));
+
+        var events = await ParseSseEventsAsync(resp);
+        var types = events.Select(e => e["type"]?.GetValue<string>()).ToList();
+
+        types.Should().Contain("RUN_STARTED");
+        types.Should().Contain("RUN_FINISHED");
+        types.Should().Contain("ACTIVITY_SNAPSHOT");
+        types.Should().Contain("ACTIVITY_DELTA");
+        types.Should().Contain("CUSTOM");
+
+        var snapshot = events.First(e => e["type"]?.GetValue<string>() == "ACTIVITY_SNAPSHOT");
+        snapshot["activityType"]?.GetValue<string>().Should().Be("generative-ui-surface");
+        snapshot["messageId"]?.GetValue<string>().Should().StartWith("genui:ui-");
+        snapshot["content"]?["catalogId"]?.GetValue<string>().Should().Be(PlaygroundCatalogId);
+
+        var pipelineStages = events
+            .Where(e => e["type"]?.GetValue<string>() == "CUSTOM" && e["name"]?.GetValue<string>() == "a2ui.pipeline")
+            .Select(e => e["value"]?["stage"]?.GetValue<string>())
+            .ToList();
+
+        pipelineStages.Should().Contain(["run:start", "route:decided", "compose:start", "compose:first-token", "compose:component", "paint", "validate", "format:stats", "done"]);
+
+        var statsEvent = events.Last(e =>
+            e["type"]?.GetValue<string>() == "CUSTOM" &&
+            e["value"]?["stage"]?.GetValue<string>() == "format:stats");
+        statsEvent["value"]?["format"]?.GetValue<string>().Should().Be("express");
+        statsEvent["value"]?["jsonChars"]?.GetValue<int>().Should().BeGreaterThan(0);
+        statsEvent["value"]?["expressChars"]?.GetValue<int>().Should().BeGreaterThan(0);
+
+        // Final delta should close the surface with status "ready"
+        var lastDelta = events.Last(e => e["type"]?.GetValue<string>() == "ACTIVITY_DELTA");
+        lastDelta["patch"]!.AsArray().OfType<JsonObject>()
+            .Any(p =>
+                p["path"]?.GetValue<string>() == "/status" &&
+                p["value"]?.GetValue<string>() == "ready")
+            .Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task AguiRunEndpoint_DirectJsonMode_StreamsSurfaceEvents()
+    {
+        var fakeLlm = new FakeStreamingChatClient();
+        fakeLlm.EnqueueTextReply($$"""
+            <a2ui-json>
+            [
+              {
+                "version": "1.0",
+                "createSurface": {
+                  "surfaceId": "ignored-by-host-norm",
+                  "catalogId": "{{PlaygroundCatalogId}}"
+                }
+              },
+              {
+                "version": "1.0",
+                "updateComponents": {
+                  "surfaceId": "ignored-by-host-norm",
+                  "components": [
+                    { "id": "root", "component": "Column", "children": ["hdr"] },
+                    { "id": "hdr", "component": "Heading", "text": "JSON Mode Works" }
+                  ]
+                }
+              }
+            ]
+            </a2ui-json>
+            """, chunkSize: 31);
+
+        using var factory = new PlaygroundFactory(fakeLlm);
+        using var client = factory.CreateClient();
+
+        var runInput = new JsonObject
+        {
+            ["threadId"] = "thread-json-1",
+            ["runId"] = "run-json-1",
+            ["messages"] = new JsonArray
+            {
+                new JsonObject { ["id"] = "m1", ["role"] = "user", ["content"] = "Build in JSON mode" },
+            },
+            ["forwardedProps"] = new JsonObject { ["format"] = "json" },
+        };
+
+        var resp = await client.PostAsync(
+            "/api/copilotkit/agent/default/run",
+            new StringContent(runInput.ToJsonString(), Encoding.UTF8, "application/json"));
+
+        var events = await ParseSseEventsAsync(resp);
+        events.Any(e => e["type"]?.GetValue<string>() == "ACTIVITY_SNAPSHOT").Should().BeTrue();
+        var statsEvent = events.Last(e =>
+            e["type"]?.GetValue<string>() == "CUSTOM" &&
+            e["value"]?["stage"]?.GetValue<string>() == "format:stats");
+        statsEvent["value"]?["format"]?.GetValue<string>().Should().Be("json");
+    }
+
+    [Fact]
+    public async Task AguiRunEndpoint_ExpressCompileError_RetriesOnceAndSucceeds()
+    {
+        var fakeLlm = new FakeStreamingChatClient();
+        // Attempt 1: invalid component name
+        fakeLlm.EnqueueTextReply("""
+            <a2ui>
+            root = NotARealWidget("oops")
+            </a2ui>
+            """);
+        // Attempt 2: corrected valid Express
+        fakeLlm.EnqueueTextReply("""
+            <a2ui>
+            root = Column([hdr])
+            hdr = Heading("Recovered Successfully")
+            </a2ui>
+            """);
+
+        using var factory = new PlaygroundFactory(fakeLlm);
+        using var client = factory.CreateClient();
+
+        var runInput = new JsonObject
+        {
+            ["threadId"] = "thread-retry-1",
+            ["runId"] = "run-retry-1",
+            ["messages"] = new JsonArray
+            {
+                new JsonObject { ["id"] = "m1", ["role"] = "user", ["content"] = "Make a heading" },
+            },
+            ["forwardedProps"] = new JsonObject { ["format"] = "express" },
+        };
+
+        var resp = await client.PostAsync(
+            "/api/copilotkit/agent/default/run",
+            new StringContent(runInput.ToJsonString(), Encoding.UTF8, "application/json"));
+
+        var events = await ParseSseEventsAsync(resp);
+        fakeLlm.RecordedCalls.Should().HaveCount(2);
+        fakeLlm.RecordedCalls[1].Last().Text.Should().Contain("NotARealWidget");
+
+        events.Any(e =>
+            e["type"]?.GetValue<string>() == "CUSTOM" &&
+            e["value"]?["stage"]?.GetValue<string>() == "validate" &&
+            e["value"]?["retry"]?.GetValue<bool>() == true).Should().BeTrue();
+
+        events.Any(e =>
+            e["type"]?.GetValue<string>() == "CUSTOM" &&
+            e["value"]?["stage"]?.GetValue<string>() == "validate" &&
+            e["value"]?["ok"]?.GetValue<bool>() == true).Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task AguiRunEndpoint_InPlaceSurfaceUpdate_TargetsExistingSurfaceIdWithoutSnapshot()
+    {
+        var fakeLlm = new FakeStreamingChatClient();
+        fakeLlm.EnqueueTextReply("""
+            <a2ui>
+            root = Column([hdr])
+            hdr = Heading("Hello Updated")
+            </a2ui>
+            """);
+
+        using var factory = new PlaygroundFactory(fakeLlm);
+        using var client = factory.CreateClient();
+
+        var runInput = new JsonObject
+        {
+            ["threadId"] = "thread-update-1",
+            ["runId"] = "run-update-1",
+            ["messages"] = new JsonArray
+            {
+                new JsonObject
+                {
+                    ["id"] = "u0",
+                    ["role"] = "user",
+                    ["content"] = "Here is a surface I edited by hand in the JSON editor.",
+                },
+                new JsonObject
+                {
+                    ["id"] = "a0",
+                    ["role"] = "assistant",
+                    ["content"] = "",
+                    ["toolCalls"] = new JsonArray
+                    {
+                        new JsonObject
+                        {
+                            ["id"] = "tc-edited-1",
+                            ["type"] = "function",
+                            ["function"] = new JsonObject
+                            {
+                                ["name"] = "generate_a2ui",
+                                ["arguments"] = """{"prompt":"edited"}""",
+                            },
+                        },
+                    },
+                },
+                new JsonObject
+                {
+                    ["id"] = "genui:edited-abc123",
+                    ["role"] = "activity",
+                    ["activityType"] = "generative-ui-surface",
+                    ["content"] = new JsonObject
+                    {
+                        ["surfaceId"] = "edited-abc123",
+                        ["target"] = "chat",
+                        ["catalogId"] = PlaygroundCatalogId,
+                        ["status"] = "ready",
+                        ["operations"] = new JsonArray
+                        {
+                            new JsonObject
+                            {
+                                ["version"] = "1.0",
+                                ["createSurface"] = new JsonObject
+                                {
+                                    ["surfaceId"] = "edited-abc123",
+                                    ["catalogId"] = PlaygroundCatalogId,
+                                    ["components"] = new JsonArray
+                                    {
+                                        new JsonObject { ["id"] = "root", ["component"] = "Column", ["children"] = new JsonArray("hdr") },
+                                        new JsonObject { ["id"] = "hdr", ["component"] = "Heading", ["text"] = "Original" },
+                                    },
+                                },
+                            },
+                        },
+                    },
+                },
+                new JsonObject
+                {
+                    ["id"] = "t0",
+                    ["role"] = "tool",
+                    ["toolCallId"] = "tc-edited-1",
+                    ["content"] = """{"surface":{"surfaceId":"edited-abc123","components":[{"id":"root","component":"Column","children":["hdr"]},{"id":"hdr","component":"Heading","text":"Original"}],"data":{}}}""",
+                },
+                new JsonObject
+                {
+                    ["id"] = "u1",
+                    ["role"] = "user",
+                    ["content"] = "Make the title say Hello Updated",
+                },
+            },
+            ["forwardedProps"] = new JsonObject { ["format"] = "express" },
+        };
+
+        var resp = await client.PostAsync(
+            "/api/copilotkit/agent/default/run",
+            new StringContent(runInput.ToJsonString(), Encoding.UTF8, "application/json"));
+
+        var events = await ParseSseEventsAsync(resp);
+
+        // In-place update reopens and patches existing genui:edited-abc123 instead of creating a new snapshot
+        events.Any(e => e["type"]?.GetValue<string>() == "ACTIVITY_SNAPSHOT").Should().BeFalse();
+        var deltas = events.Where(e => e["type"]?.GetValue<string>() == "ACTIVITY_DELTA").ToList();
+        deltas.Should().NotBeEmpty();
+        deltas.All(d => d["messageId"]?.GetValue<string>() == "genui:edited-abc123").Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task AguiRunEndpoint_ExpressFailsTwice_FallsBackToDirectJson()
+    {
+        var fakeLlm = new FakeStreamingChatClient();
+        // Express attempt 1 fails
+        fakeLlm.EnqueueTextReply("<a2ui>\nroot = InvalidWidgetA()\n</a2ui>");
+        // Express attempt 2 fails
+        fakeLlm.EnqueueTextReply("<a2ui>\nroot = InvalidWidgetB()\n</a2ui>");
+        // DirectJson fallback succeeds
+        fakeLlm.EnqueueTextReply($$"""
+            <a2ui-json>
+            [
+              {
+                "version": "1.0",
+                "createSurface": {
+                  "surfaceId": "fallback-surface",
+                  "catalogId": "{{PlaygroundCatalogId}}"
+                }
+              },
+              {
+                "version": "1.0",
+                "updateComponents": {
+                  "surfaceId": "fallback-surface",
+                  "components": [
+                    { "id": "root", "component": "Column", "children": ["hdr"] },
+                    { "id": "hdr", "component": "Heading", "text": "Fallback JSON Succeeded" }
+                  ]
+                }
+              }
+            ]
+            </a2ui-json>
+            """);
+
+        using var factory = new PlaygroundFactory(fakeLlm);
+        using var client = factory.CreateClient();
+
+        var runInput = new JsonObject
+        {
+            ["threadId"] = "thread-fallback-1",
+            ["runId"] = "run-fallback-1",
+            ["messages"] = new JsonArray
+            {
+                new JsonObject { ["id"] = "m1", ["role"] = "user", ["content"] = "Build something" },
+            },
+            ["forwardedProps"] = new JsonObject { ["format"] = "express" },
+        };
+
+        var resp = await client.PostAsync(
+            "/api/copilotkit/agent/default/run",
+            new StringContent(runInput.ToJsonString(), Encoding.UTF8, "application/json"));
+
+        var events = await ParseSseEventsAsync(resp);
+        fakeLlm.RecordedCalls.Should().HaveCount(3);
+
+        var statsEvent = events.Last(e =>
+            e["type"]?.GetValue<string>() == "CUSTOM" &&
+            e["value"]?["stage"]?.GetValue<string>() == "format:stats");
+        statsEvent["value"]?["format"]?.GetValue<string>().Should().Be("json");
+        events.Any(e => e["type"]?.GetValue<string>() == "ACTIVITY_SNAPSHOT").Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task AguiRunEndpoint_StopEndpoint_CancelsInFlightRun()
+    {
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var cancelled = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        async IAsyncEnumerable<ChatResponseUpdate> HangingStream(
+            IReadOnlyList<ChatMessage> _,
+            [EnumeratorCancellation] CancellationToken ct)
+        {
+            started.TrySetResult();
+            yield return new ChatResponseUpdate(ChatRole.Assistant, "<a2ui>\n");
+            try
+            {
+                await Task.Delay(TimeSpan.FromSeconds(30), ct);
+            }
+            catch (OperationCanceledException)
+            {
+                cancelled.TrySetResult();
+                throw;
+            }
+        }
+
+        var fakeLlm = new FakeStreamingChatClient();
+        fakeLlm.EnqueueHandler(HangingStream);
+
+        using var factory = new PlaygroundFactory(fakeLlm);
+        using var client = factory.CreateClient();
+
+        var runInput = new JsonObject
+        {
+            ["threadId"] = "thread-stop-1",
+            ["runId"] = "run-stop-1",
+            ["messages"] = new JsonArray
+            {
+                new JsonObject { ["id"] = "m1", ["role"] = "user", ["content"] = "Stream slowly" },
+            },
+            ["forwardedProps"] = new JsonObject { ["format"] = "express" },
+        };
+
+        var runTask = client.PostAsync(
+            "/api/copilotkit/agent/default/run",
+            new StringContent(runInput.ToJsonString(), Encoding.UTF8, "application/json"));
+
+        await started.Task.WaitAsync(TimeSpan.FromSeconds(5));
+
+        var stopResp = await client.PostAsync(
+            "/api/copilotkit/agent/default/stop/thread-stop-1",
+            new StringContent("""{"runId":"run-stop-1"}""", Encoding.UTF8, "application/json"));
+        stopResp.StatusCode.Should().Be(HttpStatusCode.OK);
+        var stopJson = JsonNode.Parse(await stopResp.Content.ReadAsStringAsync())!.AsObject();
+        stopJson["stopped"]!.GetValue<bool>().Should().BeTrue();
+        stopJson["interrupt"]?["code"]?.GetValue<string>().Should().Be("STOPPED");
+
+        await cancelled.Task.WaitAsync(TimeSpan.FromSeconds(5));
+
+        using var runResp = await runTask.WaitAsync(TimeSpan.FromSeconds(5));
+        runResp.StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task AguiRunEndpoint_FollowUpWithPriorActivityMessage_UpdatesSurfaceInPlace()
+    {
+        var fakeLlm = new FakeStreamingChatClient();
+        fakeLlm.EnqueueTextReply("""
+            <a2ui>
+            root = Column([hdr])
+            hdr = Heading("Revenue 2026")
+            </a2ui>
+            """);
+
+        using var factory = new PlaygroundFactory(fakeLlm);
+        using var client = factory.CreateClient();
+
+        var runInput = new JsonObject
+        {
+            ["threadId"] = "thread-followup-1",
+            ["runId"] = "run-followup-2",
+            ["messages"] = new JsonArray
+            {
+                new JsonObject
+                {
+                    ["id"] = "u1",
+                    ["role"] = "user",
+                    ["content"] = "Show a revenue heading",
+                },
+                new JsonObject
+                {
+                    ["id"] = "genui:ui-99aabb",
+                    ["role"] = "activity",
+                    ["activityType"] = "generative-ui-surface",
+                    ["content"] = new JsonObject
+                    {
+                        ["surfaceId"] = "ui-99aabb",
+                        ["target"] = "chat",
+                        ["catalogId"] = PlaygroundCatalogId,
+                        ["status"] = "ready",
+                        ["operations"] = new JsonArray
+                        {
+                            new JsonObject
+                            {
+                                ["version"] = "1.0",
+                                ["createSurface"] = new JsonObject
+                                {
+                                    ["surfaceId"] = "ui-99aabb",
+                                    ["catalogId"] = PlaygroundCatalogId,
+                                    ["components"] = new JsonArray
+                                    {
+                                        new JsonObject { ["id"] = "root", ["component"] = "Column", ["children"] = new JsonArray("hdr") },
+                                        new JsonObject { ["id"] = "hdr", ["component"] = "Heading", ["text"] = "Revenue 2025" },
+                                    },
+                                },
+                            },
+                        },
+                    },
+                },
+                new JsonObject
+                {
+                    ["id"] = "u2",
+                    ["role"] = "user",
+                    ["content"] = "Change the title to Revenue 2026",
+                },
+            },
+            ["forwardedProps"] = new JsonObject { ["format"] = "express" },
+        };
+
+        var resp = await client.PostAsync(
+            "/api/copilotkit/agent/default/run",
+            new StringContent(runInput.ToJsonString(), Encoding.UTF8, "application/json"));
+
+        var events = await ParseSseEventsAsync(resp);
+        events.Any(e => e["type"]?.GetValue<string>() == "ACTIVITY_SNAPSHOT").Should().BeFalse();
+        var deltas = events.Where(e => e["type"]?.GetValue<string>() == "ACTIVITY_DELTA").ToList();
+        deltas.Should().NotBeEmpty();
+        deltas.All(d => d["messageId"]?.GetValue<string>() == "genui:ui-99aabb").Should().BeTrue();
+        fakeLlm.RecordedCalls[0].Last().Text.Should().Contain("Revenue 2025");
+    }
+}
