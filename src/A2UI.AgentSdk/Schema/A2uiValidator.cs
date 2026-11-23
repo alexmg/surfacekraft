@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using A2UI.AgentSdk.Core;
+using A2UI.AgentSdk.Diagnostics;
 using A2UI.AgentSdk.Exceptions;
 
 namespace A2UI.AgentSdk.Schema;
@@ -16,46 +17,62 @@ public sealed class A2uiValidator(A2uiCatalog catalog)
 
     public void Validate(JsonNode node, string? rootId = null, ValidationConfig config = null!)
     {
-        // Default to Strict if no config provided (backward compatible)
-        var effectiveConfig = config ?? ValidationConfig.Strict;
-        
-        var messages = node as JsonArray ?? new JsonArray(node.DeepClone());
-        var rootBySurface = CalculateRootIds(messages);
+        using var activity = A2uiDiagnostics.ActivitySource.StartActivity("a2ui.validate");
+        activity?.SetTag("a2ui.catalog.id", catalog.CatalogId);
+        activity?.SetTag("a2ui.version", Version.WireValue());
 
-        // P2: Auto-detect incremental updates for v0.9+ only
-        // Only applies when there's no createSurface message (surface must have been created earlier)
-        // Does not apply to v0.8 which uses beginRendering/surfaceUpdate pattern
-        var hasCreateSurface = HasCreateSurfaceMessage(messages);
-        var effectiveAllowMissingRoot = !hasCreateSurface && Version != A2uiVersion.V08;
-
-        foreach (var message in messages)
+        try
         {
-            if (message is not JsonObject msg)
-            {
-                continue;
-            }
+            // Default to Strict if no config provided (backward compatible)
+            var effectiveConfig = config ?? ValidationConfig.Strict;
 
-            ValidateMessageShape(msg);
+            var messages = node as JsonArray ?? new JsonArray(node.DeepClone());
+            activity?.SetTag("a2ui.messages.count", messages.Count);
+            var rootBySurface = CalculateRootIds(messages);
 
-            var (surfaceId, components) = ExtractComponentPayload(msg);
-            if (components is not null)
+            // P2: Auto-detect incremental updates for v0.9+ only
+            // Only applies when there's no createSurface message (surface must have been created earlier)
+            // Does not apply to v0.8 which uses beginRendering/surfaceUpdate pattern
+            var hasCreateSurface = HasCreateSurfaceMessage(messages);
+            var effectiveAllowMissingRoot = !hasCreateSurface && Version != A2uiVersion.V08;
+
+            foreach (var message in messages)
             {
-                ValidateComponentRequiredFields(components);
-                var effectiveRoot = rootId ?? (surfaceId is not null && rootBySurface.TryGetValue(surfaceId, out var value) ? value : null);
-                
-                // Use auto-detected allowMissingRoot when no explicit root specified
-                var shouldCheckStrictIntegrity = !effectiveAllowMissingRoot && effectiveConfig.StrictIntegrity;
-                ValidateComponentIntegrity(components, effectiveRoot, shouldCheckStrictIntegrity);
-                if (effectiveConfig.ValidateTopology)
+                if (message is not JsonObject msg)
                 {
-                    ValidateTopology(components, effectiveRoot, shouldCheckStrictIntegrity);
+                    continue;
+                }
+
+                ValidateMessageShape(msg);
+
+                var (surfaceId, components) = ExtractComponentPayload(msg);
+                if (components is not null)
+                {
+                    ValidateComponentRequiredFields(components);
+                    var effectiveRoot = rootId ?? (surfaceId is not null && rootBySurface.TryGetValue(surfaceId, out var value) ? value : null);
+
+                    // Use auto-detected allowMissingRoot when no explicit root specified
+                    var shouldCheckStrictIntegrity = !effectiveAllowMissingRoot && effectiveConfig.StrictIntegrity;
+                    ValidateComponentIntegrity(components, effectiveRoot, shouldCheckStrictIntegrity);
+                    if (effectiveConfig.ValidateTopology)
+                    {
+                        ValidateTopology(components, effectiveRoot, shouldCheckStrictIntegrity);
+                    }
+                }
+
+                if (effectiveConfig.ValidateRecursionAndPaths)
+                {
+                    ValidateRecursionAndPaths(msg, 0, 0);
                 }
             }
 
-            if (effectiveConfig.ValidateRecursionAndPaths)
-            {
-                ValidateRecursionAndPaths(msg, 0, 0);
-            }
+            activity?.SetTag("a2ui.validation.valid", true);
+        }
+        catch (Exception ex)
+        {
+            activity?.SetTag("a2ui.validation.valid", false);
+            A2uiDiagnostics.RecordError(activity, ex);
+            throw;
         }
     }
 

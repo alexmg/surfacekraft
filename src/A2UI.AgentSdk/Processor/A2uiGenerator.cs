@@ -13,6 +13,7 @@
 // limitations under the License.
 
 using System.Text.Json.Nodes;
+using A2UI.AgentSdk.Diagnostics;
 using A2UI.AgentSdk.Exceptions;
 using A2UI.AgentSdk.InferenceFormats;
 using A2UI.AgentSdk.InferenceFormats.DirectJson;
@@ -20,6 +21,8 @@ using A2UI.AgentSdk.InferenceFormats.Express;
 using A2UI.AgentSdk.InferenceFormats.Shared;
 using A2UI.AgentSdk.Schema;
 using A2UI.AgentSdk.Utils;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace A2UI.AgentSdk.Processor;
 
@@ -33,12 +36,15 @@ public sealed class A2uiGenerator
     private readonly IReadOnlyList<IReadOnlyList<JsonObject>>? _examples;
     private readonly InferenceFormatFactory _inferenceFormatFactory;
     private readonly bool _acceptsInlineCatalogs;
+    private readonly ILoggerFactory? _loggerFactory;
+    private readonly ILogger<A2uiGenerator> _logger;
 
     public A2uiGenerator(
         IEnumerable<CatalogConfig> catalogs,
         IEnumerable<IEnumerable<JsonObject>>? examples = null,
         InferenceFormatFactory? inferenceFormatFactory = null,
-        bool acceptsInlineCatalogs = false)
+        bool acceptsInlineCatalogs = false,
+        ILoggerFactory? loggerFactory = null)
     {
         ArgumentNullException.ThrowIfNull(catalogs);
         var catalogList = catalogs.ToList();
@@ -54,6 +60,10 @@ public sealed class A2uiGenerator
         _examples = examples?.Select(ex => (IReadOnlyList<JsonObject>)ex.Select(m => (JsonObject)m.DeepClone()).ToList()).ToList();
         _inferenceFormatFactory = inferenceFormatFactory ?? new ExpressFormatFactory();
         _acceptsInlineCatalogs = acceptsInlineCatalogs;
+        _loggerFactory = loggerFactory;
+        _logger = loggerFactory is not null
+            ? loggerFactory.CreateLogger<A2uiGenerator>()
+            : NullLogger<A2uiGenerator>.Instance;
     }
 
     /// <summary>
@@ -79,39 +89,60 @@ public sealed class A2uiGenerator
         InferenceFormatFactory? inferenceFormatFactory = null,
         RendererState? state = null)
     {
-        if (rendererCapabilities is null)
+        using var activity = A2uiDiagnostics.ActivitySource.StartActivity("a2ui.processor.create");
+        try
         {
-            throw new A2uiCatalogError(
-                "CreateProcessor requires renderer capabilities to negotiate against.");
-        }
-
-        var activeCatalogs = CatalogResolver.ResolveCatalogs(
-            _catalogs,
-            rendererCapabilities,
-            _acceptsInlineCatalogs);
-
-        if (_examples is not null)
-        {
-            foreach (var exampleMessages in _examples)
+            if (rendererCapabilities is null)
             {
-                try
+                throw new A2uiCatalogError(
+                    "CreateProcessor requires renderer capabilities to negotiate against.");
+            }
+
+            var activeCatalogs = CatalogResolver.ResolveCatalogs(
+                _catalogs,
+                rendererCapabilities,
+                _acceptsInlineCatalogs);
+
+            if (_examples is not null)
+            {
+                foreach (var exampleMessages in _examples)
                 {
-                    RendererState.ValidatePayload(activeCatalogs, exampleMessages);
-                }
-                catch (A2uiValidationError ex)
-                {
-                    throw new A2uiValidationError(
-                        $"Example is invalid for the negotiated catalogs: {ex.Message}",
-                        details: ex.Details,
-                        code: ex.Code,
-                        path: ex.Path,
-                        surfaceId: ex.SurfaceId,
-                        innerException: ex);
+                    try
+                    {
+                        RendererState.ValidatePayload(activeCatalogs, exampleMessages);
+                    }
+                    catch (A2uiValidationError ex)
+                    {
+                        throw new A2uiValidationError(
+                            $"Example is invalid for the negotiated catalogs: {ex.Message}",
+                            details: ex.Details,
+                            code: ex.Code,
+                            path: ex.Path,
+                            surfaceId: ex.SurfaceId,
+                            innerException: ex);
+                    }
                 }
             }
-        }
 
-        var factory = inferenceFormatFactory ?? _inferenceFormatFactory;
-        return new A2uiRequestProcessor(activeCatalogs, _examples, factory, state);
+            var factory = inferenceFormatFactory ?? _inferenceFormatFactory;
+            var processor = new A2uiRequestProcessor(activeCatalogs, _examples, factory, state, _loggerFactory);
+
+            var formatName = A2uiDiagnostics.GetFormatName(processor.Format);
+            var version = A2uiDiagnostics.GetPrimaryVersion(activeCatalogs);
+            var catalogId = A2uiDiagnostics.GetPrimaryCatalogId(activeCatalogs);
+
+            activity?.SetTag("a2ui.format", formatName);
+            activity?.SetTag("a2ui.version", version);
+            activity?.SetTag("a2ui.catalog.id", catalogId);
+            activity?.SetTag("a2ui.catalog.count", activeCatalogs.Count);
+
+            A2uiLogMessages.ProcessorCreated(_logger, formatName, version, catalogId, activeCatalogs.Count);
+            return processor;
+        }
+        catch (Exception ex)
+        {
+            A2uiDiagnostics.RecordError(activity, ex);
+            throw;
+        }
     }
 }
