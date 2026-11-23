@@ -26,7 +26,7 @@ public sealed class SchemaManagerConformanceTests
                 {
                     case "select_catalog":
                     {
-                        var supported = args["supported_catalogs"] as JsonArray ?? [];
+                        var supported = ConformanceTestHelper.GetProp(args, "supported_catalogs") as JsonArray ?? [];
                         var configs = new List<CatalogConfig>();
                         foreach (var catNode in supported.OfType<JsonObject>())
                         {
@@ -35,15 +35,17 @@ public sealed class SchemaManagerConformanceTests
                             configs.Add(new CatalogConfig(nameOrId, new MemoryCatalogProvider(schema)));
                         }
 
-                        var acceptsInline = args.ContainsKey("accepts_inline_catalogs") && ConformanceTestHelper.AsBool(args["accepts_inline_catalogs"]);
+                        var acceptsInlineNode = ConformanceTestHelper.GetProp(args, "accepts_inline_catalogs");
+                        var acceptsInline = acceptsInlineNode is not null && ConformanceTestHelper.AsBool(acceptsInlineNode);
                         var manager = new A2uiSchemaManager(A2uiVersion.V09, configs, acceptsInline);
-                        var clientCaps = ConformanceTestHelper.AsObject(args["client_capabilities"]);
+                        var clientCaps = ConformanceTestHelper.AsObject(ConformanceTestHelper.GetProp(args, "client_capabilities"));
+                        var expectErrorNode = ConformanceTestHelper.GetProp(testCase, "expect_error");
 
-                        if (ConformanceTestHelper.HasExpectError(testCase["expect_error"]))
+                        if (ConformanceTestHelper.HasExpectError(expectErrorNode))
                         {
                             var ex = Assert.ThrowsAny<Exception>(() => manager.GetSelectedCatalog(clientCaps));
-                            var expectedMessage = ConformanceTestHelper.AsErrorMessage(testCase["expect_error"])
-                                                  ?? ConformanceTestHelper.AsString(testCase["expect_error"]);
+                            var expectedMessage = ConformanceTestHelper.AsErrorMessage(expectErrorNode)
+                                                  ?? ConformanceTestHelper.AsString(expectErrorNode);
                             if (!string.IsNullOrWhiteSpace(expectedMessage))
                             {
                                 AssertMessageMatches(expectedMessage!, ex.Message, name);
@@ -52,14 +54,17 @@ public sealed class SchemaManagerConformanceTests
                         else
                         {
                             var selected = manager.GetSelectedCatalog(clientCaps);
-                            if (testCase["expect_selected"] is not null)
+                            var expectSelectedNode = ConformanceTestHelper.GetProp(testCase, "expect_selected");
+                            if (expectSelectedNode is not null)
                             {
-                                Assert.Equal(ConformanceTestHelper.AsString(testCase["expect_selected"]), selected.CatalogId);
+                                Assert.Equal(ConformanceTestHelper.AsString(expectSelectedNode), selected.CatalogId);
                             }
 
-                            if (testCase["expect_catalog_schema"] is not null)
+                            var expectCatalogSchemaNode = ConformanceTestHelper.GetProp(testCase, "expect_catalog_schema")
+                                                          ?? ConformanceTestHelper.GetProp(testCase, "expect");
+                            if (expectCatalogSchemaNode is not null)
                             {
-                                AssertJsonContains(selected.CatalogSchema, testCase["expect_catalog_schema"]!);
+                                AssertJsonContains(selected.CatalogSchema, expectCatalogSchemaNode);
                             }
                         }
 
@@ -67,7 +72,7 @@ public sealed class SchemaManagerConformanceTests
                     }
                     case "load_catalog":
                     {
-                        var catalogConfigs = testCase["catalog_configs"] as JsonArray ?? [];
+                        var catalogConfigs = ConformanceTestHelper.GetProp(testCase, "catalog_configs") as JsonArray ?? [];
                         var configs = new List<CatalogConfig>();
                         foreach (var configNode in catalogConfigs.OfType<JsonObject>())
                         {
@@ -79,7 +84,7 @@ public sealed class SchemaManagerConformanceTests
                         }
 
                         var schemaModifiers = new List<Func<JsonObject, JsonObject>>();
-                        var modifiers = (testCase["modifiers"] as JsonArray)?.Select(n => n!.GetValue<string>()).ToList() ?? [];
+                        var modifiers = (ConformanceTestHelper.GetProp(testCase, "modifiers") as JsonArray)?.Select(n => n!.GetValue<string>()).ToList() ?? [];
                         if (modifiers.Contains("remove_strict_validation", StringComparer.Ordinal))
                         {
                             schemaModifiers.Add(SchemaModifiers.RemoveStrictValidation);
@@ -87,14 +92,16 @@ public sealed class SchemaManagerConformanceTests
 
                         var manager = new A2uiSchemaManager(A2uiVersion.V08, configs, schemaModifiers: schemaModifiers);
                         var selected = manager.GetSelectedCatalog();
-                        var expected = ConformanceTestHelper.AsObject(testCase["expect"]) ?? new JsonObject();
+                        var expected = ConformanceTestHelper.AsObject(ConformanceTestHelper.GetProp(testCase, "expect")) ?? new JsonObject();
 
-                        if (expected["catalog_schema"] is not null)
+                        var expectedCatalogSchema = ConformanceTestHelper.GetProp(expected, "catalog_schema") ?? expected;
+                        if (expectedCatalogSchema is JsonObject expectedCatObj &&
+                            (expectedCatObj.ContainsKey("components") || expectedCatObj.ContainsKey("catalogId")))
                         {
-                            AssertJsonContains(selected.CatalogSchema, expected["catalog_schema"]!);
+                            AssertJsonContains(selected.CatalogSchema, expectedCatObj);
                         }
 
-                        if (expected["supported_catalog_ids"] is JsonArray expectedIds)
+                        if (ConformanceTestHelper.GetProp(expected, "supported_catalog_ids") is JsonArray expectedIds)
                         {
                             var actualIds = manager.SupportedCatalogIds;
                             Assert.Equal(expectedIds.Select(n => n!.GetValue<string>()), actualIds);
@@ -104,15 +111,18 @@ public sealed class SchemaManagerConformanceTests
                     }
                     case "generate_prompt":
                     {
-                        var version = ConformanceTestHelper.ParseVersion(ConformanceTestHelper.AsString(args["version"]) ?? "0.8");
-                        var role = ConformanceTestHelper.AsString(args["role_description"]) ?? string.Empty;
-                        var workflow = ConformanceTestHelper.AsString(args["workflow_description"]) ?? string.Empty;
-                        var ui = ConformanceTestHelper.AsString(args["ui_description"]) ?? string.Empty;
-                        var includeSchema = args.ContainsKey("include_schema") && ConformanceTestHelper.AsBool(args["include_schema"]);
-                        var includeExamples = args.ContainsKey("include_examples") && ConformanceTestHelper.AsBool(args["include_examples"]);
-                        var acceptsInline = args.ContainsKey("accepts_inline_catalogs") && ConformanceTestHelper.AsBool(args["accepts_inline_catalogs"]);
+                        var version = ConformanceTestHelper.ParseVersion(ConformanceTestHelper.AsString(ConformanceTestHelper.GetProp(args, "version")) ?? "0.8");
+                        var role = ConformanceTestHelper.AsString(ConformanceTestHelper.GetProp(args, "role_description")) ?? string.Empty;
+                        var workflow = ConformanceTestHelper.AsString(ConformanceTestHelper.GetProp(args, "workflow_description")) ?? string.Empty;
+                        var ui = ConformanceTestHelper.AsString(ConformanceTestHelper.GetProp(args, "ui_description")) ?? string.Empty;
+                        var includeSchemaNode = ConformanceTestHelper.GetProp(args, "include_schema");
+                        var includeSchema = includeSchemaNode is not null && ConformanceTestHelper.AsBool(includeSchemaNode);
+                        var includeExamplesNode = ConformanceTestHelper.GetProp(args, "include_examples");
+                        var includeExamples = includeExamplesNode is not null && ConformanceTestHelper.AsBool(includeExamplesNode);
+                        var acceptsInlineNode = ConformanceTestHelper.GetProp(args, "accepts_inline_catalogs");
+                        var acceptsInline = acceptsInlineNode is not null && ConformanceTestHelper.AsBool(acceptsInlineNode);
 
-                        var examplesPath = ConformanceTestHelper.AsString(args["examples_path"]);
+                        var examplesPath = ConformanceTestHelper.AsString(ConformanceTestHelper.GetProp(args, "examples_path"));
                         var resolvedExamplesPath = examplesPath is null ? null : ConformanceTestHelper.ResolveConformancePath(examplesPath);
                         var config = BasicCatalog.BasicCatalog.GetConfig(version, resolvedExamplesPath);
 
@@ -122,14 +132,14 @@ public sealed class SchemaManagerConformanceTests
                             roleDescription: role,
                             workflowDescription: workflow,
                             uiDescription: ui,
-                            clientUiCapabilities: ConformanceTestHelper.AsObject(args["client_ui_capabilities"]),
-                            allowedComponents: (args["allowed_components"] as JsonArray)?.Select(n => n!.GetValue<string>()).ToList(),
-                            allowedMessages: (args["allowed_messages"] as JsonArray)?.Select(n => n!.GetValue<string>()).ToList(),
+                            clientUiCapabilities: ConformanceTestHelper.AsObject(ConformanceTestHelper.GetProp(args, "client_ui_capabilities")),
+                            allowedComponents: (ConformanceTestHelper.GetProp(args, "allowed_components") as JsonArray)?.Select(n => n!.GetValue<string>()).ToList(),
+                            allowedMessages: (ConformanceTestHelper.GetProp(args, "allowed_messages") as JsonArray)?.Select(n => n!.GetValue<string>()).ToList(),
                             includeSchema: includeSchema,
                             includeExamples: includeExamples);
 
                         var normalizedOutput = NormalizeWhitespace(output);
-                        var expectedContains = (testCase["expect_contains"] as JsonArray)?.Select(n => n!.GetValue<string>()).ToList() ?? [];
+                        var expectedContains = (ConformanceTestHelper.GetProp(testCase, "expect_contains") as JsonArray)?.Select(n => n!.GetValue<string>()).ToList() ?? [];
                         foreach (var expected in expectedContains)
                         {
                             var normalizedExpected = NormalizeWhitespace(expected);
@@ -145,6 +155,11 @@ public sealed class SchemaManagerConformanceTests
 
                         break;
                     }
+                    case "process_chunk":
+                    case "parse_full":
+                        // These v1.0 format cases in legacy/inference_format.yaml are superseded by
+                        // direct_json/response_streaming.yaml, express/compiler.yaml, elemental/compiler.yaml, and atom/compiler.yaml.
+                        break;
                     default:
                         throw new InvalidOperationException($"Unsupported schema manager conformance action: {action}");
                 }

@@ -26,14 +26,17 @@ Write-Host "Repository root: $repoRoot"
 Write-Host "Submodule path: $SubmodulePath"
 
 # Keep only the files the .NET project consumes:
-# - specifications (JSON Schema)
-# - conformance tests (JSON/YAML)
-# - agent_sdks (reference implementations)
+# - specifications (JSON Schema, Markdown docs, Express grammar)
+# - catalogs (basic, minimal, vegachart, mcp catalogs and examples)
+# - conformance tests (JSON/YAML/TXT/MD fixtures)
+# - blueprints and reference implementations (Python and TypeScript Agent SDKs)
 $patterns = @(
-    "/conformance/**/*.json",
-    "/conformance/**/*.yaml",
-    "/specification/**/*.json",
-    "/agent_sdks/**"
+    "/conformance/**",
+    "/specification/**",
+    "/catalogs/**",
+    "/blueprints/**",
+    "/python/**",
+    "/typescript/agents/**"
 )
 
 Write-Host "Ensuring submodule is initialized..."

@@ -20,8 +20,16 @@ public sealed class StreamingParserConformanceTests
 
             try
             {
+                if (testCase["catalog"] is null)
+                {
+                    // Multi-catalog v1.0 streaming cases are covered by DirectJsonResponseStreamConformanceTests (direct_json/response_streaming.yaml).
+                    continue;
+                }
+
                 var catalog = SetupCatalog(testCase["catalog"]!);
-                var parser = A2uiStreamParser.Create(catalog);
+                var disableValNode = ConformanceTestHelper.GetProp(testCase, "disable_validation");
+                var disableVal = disableValNode is not null && ConformanceTestHelper.AsBool(disableValNode);
+                var parser = A2uiStreamParser.Create(catalog, disableVal);
 
                 var steps = testCase["steps"] as JsonArray ?? new JsonArray();
 
@@ -29,8 +37,8 @@ public sealed class StreamingParserConformanceTests
                 {
                     var step = ConformanceTestHelper.AsObject(stepNode)!;
                     var input = ConformanceTestHelper.AsString(step["input"]) ?? "";
-                    var expectError = ConformanceTestHelper.AsErrorMessage(step["expect_error"])
-                                     ?? ConformanceTestHelper.AsErrorMessage(testCase["expect_error"]);
+                    var expectError = ConformanceTestHelper.AsErrorMessage(ConformanceTestHelper.GetProp(step, "expect_error"))
+                                     ?? ConformanceTestHelper.AsErrorMessage(ConformanceTestHelper.GetProp(testCase, "expect_error"));
 
                     if (expectError is not null)
                     {
@@ -97,85 +105,6 @@ public sealed class StreamingParserConformanceTests
         return string.Join(", ", descriptions);
     }
 
-    private static A2uiCatalog SetupCatalog(JsonNode catalogNode)
-    {
-        var catalog = (JsonObject)catalogNode;
-        var versionStr = ConformanceTestHelper.AsString(catalog["version"]) ?? "0.8";
-        var version = versionStr.TrimStart('0', '.') switch
-        {
-            "8" => A2uiVersion.V08,
-            "0.8" => A2uiVersion.V08,
-            "9" => A2uiVersion.V09,
-            "0.9" => A2uiVersion.V09,
-            _ => A2uiVersion.V08,
-        };
-
-        // Actually parse version string properly
-        version = versionStr switch
-        {
-            "0.8" => A2uiVersion.V08,
-            "0.9" => A2uiVersion.V09,
-            "0.9.1" => A2uiVersion.V091,
-            _ when versionStr.StartsWith("0.9", StringComparison.Ordinal) => A2uiVersion.V09,
-            _ => A2uiVersion.V08,
-        };
-
-        var s2cSchemaNode = catalog["s2c_schema"];
-        JsonObject s2cSchema;
-        if (s2cSchemaNode is JsonValue s2cPath)
-        {
-            var path = s2cPath.GetValue<string>();
-            s2cSchema = LoadJsonFile(path);
-        }
-        else
-        {
-            s2cSchema = (s2cSchemaNode as JsonObject) ?? new JsonObject();
-        }
-
-        var commonTypesNode = catalog["common_types_schema"];
-        JsonObject commonTypesSchema;
-        if (commonTypesNode is JsonValue ctPath)
-        {
-            var path = ctPath.GetValue<string>();
-            commonTypesSchema = LoadJsonFile(path);
-        }
-        else
-        {
-            commonTypesSchema = (commonTypesNode as JsonObject) ?? new JsonObject();
-        }
-
-        var catalogSchemaNode = catalog["catalog_schema"];
-        JsonObject catalogSchema;
-        if (catalogSchemaNode is JsonValue csPath)
-        {
-            var path = csPath.GetValue<string>();
-            catalogSchema = LoadJsonFile(path);
-        }
-        else
-        {
-            catalogSchema = (catalogSchemaNode as JsonObject) ?? new JsonObject();
-        }
-
-        var customCuttableKeys = new List<string>();
-        if (catalog["custom_cuttable_keys"] is JsonArray cuttableKeys)
-        {
-            foreach (var keyNode in cuttableKeys)
-            {
-                if (keyNode is JsonValue keyValue && keyValue.TryGetValue<string>(out var key) && !string.IsNullOrWhiteSpace(key))
-                {
-                    customCuttableKeys.Add(key);
-                }
-            }
-        }
-
-        return new A2uiCatalog(version, "test_catalog", s2cSchema, commonTypesSchema, catalogSchema, customCuttableKeys);
-    }
-
-    private static JsonObject LoadJsonFile(string relativePath)
-    {
-        var fullPath = Path.Combine(ConformanceTestHelper.ConformanceDir, relativePath.Replace('/', Path.DirectorySeparatorChar));
-        var json = File.ReadAllText(fullPath);
-        return JsonNode.Parse(json) as JsonObject
-               ?? throw new InvalidOperationException($"Failed to parse JSON file: {fullPath}");
-    }
+    private static A2uiCatalog SetupCatalog(JsonNode catalogNode) =>
+        ConformanceTestHelper.SetupCatalog((JsonObject)catalogNode);
 }

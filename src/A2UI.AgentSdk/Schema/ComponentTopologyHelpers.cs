@@ -65,8 +65,13 @@ public static class ComponentTopologyHelpers
                 if (!visited.Contains(neighbor))
                     Dfs(neighbor, depth + 1);
                 else if (stack.Contains(neighbor))
+                {
+                    var cycleNodes = stack.SkipWhile(id => id != neighbor).ToList();
+                    cycleNodes.Add(neighbor);
+                    var cycleStr = string.Join(" -> ", cycleNodes);
                     throw new InvalidOperationException(
-                        $"Circular reference detected involving component '{neighbor}'");
+                        $"Circular reference detected involving component '{neighbor}' (cycle: {cycleStr})");
+                }
             }
 
             stack.Remove(nodeId);

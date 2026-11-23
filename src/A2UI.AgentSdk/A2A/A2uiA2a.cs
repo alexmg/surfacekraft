@@ -44,7 +44,7 @@ public static class A2uiA2a
         }
 
         return new A2uiAgentExtension(
-            $"{A2uiExtensionBaseUri}/v{version.Value()}",
+            $"{A2uiExtensionBaseUri}/v{version.CanonicalValue()}",
             "Provides agent driven UI using the A2UI JSON format.",
             parameters.Count > 0 ? parameters : null);
     }
@@ -143,24 +143,8 @@ public static class A2uiA2a
         return TryMapKnownVersion(value, out version);
     }
 
-    private static bool TryMapKnownVersion(string version, out A2uiVersion mapped)
-    {
-        switch (version)
-        {
-            case A2uiConstants.Version08:
-                mapped = A2uiVersion.V08;
-                return true;
-            case A2uiConstants.Version09:
-                mapped = A2uiVersion.V09;
-                return true;
-            case A2uiConstants.Version091:
-                mapped = A2uiVersion.V091;
-                return true;
-            default:
-                mapped = default;
-                return false;
-        }
-    }
+    private static bool TryMapKnownVersion(string version, out A2uiVersion mapped) =>
+        A2uiVersionExtensions.TryToProtocolVersion(version, out mapped);
 
     private static bool TryExtractExtensionVersion(string uri, out string version)
     {

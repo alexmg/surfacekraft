@@ -12,7 +12,7 @@ internal sealed class A2uiStreamParserV09 : A2uiStreamParser
 {
     private readonly HashSet<string> _yieldedCreateSurfaces = new(StringComparer.Ordinal);
 
-    public A2uiStreamParserV09(A2uiCatalog? catalog) : base(catalog)
+    public A2uiStreamParserV09(A2uiCatalog? catalog, bool disableValidation = false) : base(catalog, disableValidation)
     {
         DefaultRootId = "root";
     }
@@ -86,6 +86,26 @@ internal sealed class A2uiStreamParserV09 : A2uiStreamParser
             RootId = csBody["root"]?.GetValue<string>() ?? RootId ?? DefaultRootId ?? "root";
             BufferedStartMessage = obj;
 
+            if (csBody["components"] is JsonArray inlineComponents)
+            {
+                if (!YieldedIds.ContainsKey(sid))
+                {
+                    YieldedIds[sid] = new HashSet<string>(StringComparer.Ordinal);
+                }
+
+                foreach (var comp in inlineComponents.OfType<JsonObject>())
+                {
+                    if (comp["id"]?.GetValue<string>() is { } compId)
+                    {
+                        SeenComponents[compId] = comp;
+                        YieldedIds[sid].Add(compId);
+                        RecordYieldedContent(sid, compId, comp);
+                    }
+                }
+
+                TopologyDirty = false;
+            }
+
             if (!YieldedStartMessages.Contains(sid))
             {
                 YieldMessages([obj], messages);
@@ -151,7 +171,7 @@ internal sealed class A2uiStreamParserV09 : A2uiStreamParser
         payload["components"] = arr;
         return new JsonObject
         {
-            ["version"] = "v0.9",
+            ["version"] = CatalogVersion.WireValue(),
             ["updateComponents"] = payload,
         };
     }
@@ -172,7 +192,7 @@ internal sealed class A2uiStreamParserV09 : A2uiStreamParser
     }
 
     protected override JsonObject ConstructSniffedDataModelMessage(string activeMsgType, JsonObject deltaPayload) =>
-        new() { ["version"] = "v0.9", [activeMsgType] = deltaPayload };
+        new() { ["version"] = CatalogVersion.WireValue(), [activeMsgType] = deltaPayload };
 
     protected override void SniffPartialDataModel(List<ResponsePart> messages)
     {
