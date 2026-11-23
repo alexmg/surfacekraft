@@ -1,4 +1,5 @@
 using A2UI.AgentSdk.Core;
+using A2UI.AgentSdk.Exceptions;
 using A2UI.AgentSdk.Parser;
 
 namespace A2UI.AgentSdk.Tests;
@@ -23,7 +24,7 @@ public sealed class ParserTests
     [Fact]
     public void ParseResponseToParts_ThrowsForMissingTags()
     {
-        var ex = Assert.Throws<InvalidOperationException>(() => A2UI.AgentSdk.Parser.A2uiResponseParser.ParseResponseToParts("only text"));
+        var ex = Assert.Throws<A2uiParseError>(() => A2UI.AgentSdk.Parser.A2uiResponseParser.ParseResponseToParts("only text"));
         Assert.Contains("not found in response", ex.Message);
     }
 

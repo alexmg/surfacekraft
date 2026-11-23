@@ -7,8 +7,9 @@ public static class SchemaResourceLoader
 {
     public static JsonObject LoadFromBundledResource(string version, string filename)
     {
+        var normalizedVersion = version.TrimStart('v', 'V');
         var assembly = typeof(SchemaResourceLoader).Assembly;
-        var suffix = $"assets.{version}.{filename}".Replace('\\', '.').Replace('/', '.');
+        var suffix = $"assets.{normalizedVersion}.{filename}".Replace('\\', '.').Replace('/', '.');
         var name = assembly.GetManifestResourceNames()
             .FirstOrDefault(n => n.EndsWith(suffix, StringComparison.OrdinalIgnoreCase));
 
@@ -47,13 +48,15 @@ public static class SchemaResourceLoader
 
     private static string? FindFallbackPath(string version, string filename)
     {
+        var normalizedVersion = version.TrimStart('v', 'V');
         var current = new DirectoryInfo(AppContext.BaseDirectory);
         while (current is not null)
         {
             var submodule = Path.Combine(current.FullName, "A2UI");
             if (Directory.Exists(submodule))
             {
-                var versionDir = Path.Combine(submodule, "specification", $"v{version.Replace('.', '_')}");
+                var versionSlug = $"v{normalizedVersion.Replace('.', '_')}";
+                var versionDir = Path.Combine(submodule, "specification", versionSlug);
 
                 var jsonPath = Path.Combine(versionDir, "json", filename);
                 if (File.Exists(jsonPath))
@@ -61,10 +64,17 @@ public static class SchemaResourceLoader
                     return jsonPath;
                 }
 
-                var catalogPath = Path.Combine(versionDir, "catalogs", "basic", filename);
-                if (File.Exists(catalogPath))
+                var catalogVersionSlug = normalizedVersion is "1.0" ? "v1" : versionSlug;
+                var topLevelCatalogPath = Path.Combine(submodule, "catalogs", "basic", catalogVersionSlug, filename);
+                if (File.Exists(topLevelCatalogPath))
                 {
-                    return catalogPath;
+                    return topLevelCatalogPath;
+                }
+
+                var legacyCatalogPath = Path.Combine(versionDir, "catalogs", "basic", filename);
+                if (File.Exists(legacyCatalogPath))
+                {
+                    return legacyCatalogPath;
                 }
 
                 return jsonPath;

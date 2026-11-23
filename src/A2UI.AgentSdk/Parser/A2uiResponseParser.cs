@@ -1,44 +1,80 @@
 using System.Text.RegularExpressions;
 using A2UI.AgentSdk.Core;
+using A2UI.AgentSdk.Exceptions;
 using A2UI.AgentSdk.Schema;
 
 namespace A2UI.AgentSdk.Parser;
 
 public static class A2uiResponseParser
 {
-    private static readonly Regex BlockPattern = new(
-        $"{Regex.Escape(A2uiConstants.A2uiOpenTag)}(.*?){Regex.Escape(A2uiConstants.A2uiCloseTag)}",
-        RegexOptions.Singleline | RegexOptions.Compiled);
+    private static readonly Regex OpenTagPattern = new(
+        @"<a2ui-json(?:\s[^>]*)?>",
+        RegexOptions.IgnoreCase | RegexOptions.Singleline | RegexOptions.Compiled);
 
-    public static bool HasA2uiParts(string content) =>
-        content.Contains(A2uiConstants.A2uiOpenTag, StringComparison.Ordinal) &&
-        content.Contains(A2uiConstants.A2uiCloseTag, StringComparison.Ordinal);
+    private static readonly Regex CloseTagPattern = new(
+        @"</a2ui-json\s*>",
+        RegexOptions.IgnoreCase | RegexOptions.Singleline | RegexOptions.Compiled);
+
+    private static readonly Regex LeadingFencePattern = new(
+        @"^```[a-zA-Z0-9_-]*\s*",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    private static readonly Regex TrailingFencePattern = new(
+        @"\s*```[a-zA-Z0-9_-]*$",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    public static bool HasA2uiParts(string content)
+    {
+        var openMatch = OpenTagPattern.Match(content);
+        if (!openMatch.Success)
+        {
+            return false;
+        }
+
+        return ScanCloseTag(content, openMatch.Index + openMatch.Length) is not null;
+    }
 
     public static IReadOnlyList<ResponsePart> ParseResponseToParts(string content, A2uiValidator? validator = null)
     {
-        var matches = BlockPattern.Matches(content);
-        if (matches.Count == 0)
-        {
-            throw new InvalidOperationException(
-                $"A2UI tags '{A2uiConstants.A2uiOpenTag}' and '{A2uiConstants.A2uiCloseTag}' not found in response.");
-        }
-
         var parts = new List<ResponsePart>();
         var lastEnd = 0;
-        foreach (Match match in matches)
+        var foundBlock = false;
+
+        while (lastEnd < content.Length)
         {
-            var textPart = content[lastEnd..match.Index].Trim();
-            var jsonString = match.Groups[1].Value;
+            var openMatch = OpenTagPattern.Match(content, lastEnd);
+            if (!openMatch.Success)
+            {
+                break;
+            }
+
+            var bodyStart = openMatch.Index + openMatch.Length;
+            var closeTagSpan = ScanCloseTag(content, bodyStart);
+            if (closeTagSpan is null)
+            {
+                break;
+            }
+
+            foundBlock = true;
+            var (closeStart, closeEnd) = closeTagSpan.Value;
+            var textPart = content[lastEnd..openMatch.Index].Trim();
+            var jsonString = content[bodyStart..closeStart];
             var cleaned = SanitizeJsonString(jsonString);
             if (string.IsNullOrWhiteSpace(cleaned))
             {
-                throw new InvalidOperationException("A2UI JSON part is empty.");
+                throw new A2uiParseError("A2UI JSON part is empty.");
             }
 
             var json = PayloadFixer.ParseAndFix(cleaned);
             validator?.Validate(json);
             parts.Add(new ResponsePart(textPart, json));
-            lastEnd = match.Index + match.Length;
+            lastEnd = closeEnd;
+        }
+
+        if (!foundBlock)
+        {
+            throw new A2uiParseError(
+                $"A2UI tags '{A2uiConstants.A2uiOpenTag}' and '{A2uiConstants.A2uiCloseTag}' not found in response.");
         }
 
         var trailing = content[lastEnd..].Trim();
@@ -50,9 +86,63 @@ public static class A2uiResponseParser
         return parts;
     }
 
-    public static string SanitizeJsonString(string json) =>
-        json.Trim()
-            .Replace("```json", string.Empty, StringComparison.Ordinal)
-            .Replace("```", string.Empty, StringComparison.Ordinal)
-            .Trim();
+    private static (int Start, int End)? ScanCloseTag(string content, int start)
+    {
+        var i = start;
+        var n = content.Length;
+        var inString = false;
+
+        while (i < n)
+        {
+            if (inString)
+            {
+                if (content[i] == '\\')
+                {
+                    i += 2;
+                    continue;
+                }
+
+                if (content[i] == '"')
+                {
+                    inString = false;
+                }
+
+                i++;
+                continue;
+            }
+
+            if (content[i] == '"')
+            {
+                inString = true;
+                i++;
+                continue;
+            }
+
+            if (content[i] == '<')
+            {
+                var closeMatch = CloseTagPattern.Match(content, i);
+                if (closeMatch.Success && closeMatch.Index == i)
+                {
+                    return (i, i + closeMatch.Length);
+                }
+            }
+
+            i++;
+        }
+
+        return null;
+    }
+
+    public static string SanitizeJsonString(string json)
+    {
+        if (string.IsNullOrWhiteSpace(json))
+        {
+            return string.Empty;
+        }
+
+        var trimmed = json.Trim();
+        trimmed = LeadingFencePattern.Replace(trimmed, string.Empty, 1);
+        trimmed = TrailingFencePattern.Replace(trimmed, string.Empty, 1);
+        return trimmed.Trim().Trim('`').Trim();
+    }
 }

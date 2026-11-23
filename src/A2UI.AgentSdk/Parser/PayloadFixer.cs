@@ -1,10 +1,15 @@
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
+using A2UI.AgentSdk.Exceptions;
 
 namespace A2UI.AgentSdk.Parser;
 
 public static class PayloadFixer
 {
+    private static readonly Regex UnescapedBackslashPattern = new(
+        @"\\(?![/""\\bfnrt]|u[0-9a-fA-F]{4})",
+        RegexOptions.Compiled);
+
     public static JsonArray ParseAndFix(string payload)
     {
         var normalized = NormalizeSmartQuotes(payload);
@@ -29,21 +34,32 @@ public static class PayloadFixer
     public static string RemoveTrailingCommas(string value) =>
         Regex.Replace(value, @",(?=\s*[\]}])", string.Empty, RegexOptions.Compiled);
 
+    public static string FixMissingClosingBrackets(string value)
+    {
+        var trimmed = value.TrimEnd();
+        if (trimmed.StartsWith('[') && !trimmed.EndsWith(']'))
+            return trimmed + "]";
+        return value;
+    }
+
     private static JsonArray Parse(string payload)
     {
         try
         {
-            var node = JsonNode.Parse(payload) ?? throw new InvalidOperationException("Payload is empty.");
+            var node = JsonNode.Parse(payload) ?? throw new A2uiParseError("Payload is empty.");
             return node switch
             {
                 JsonArray array => array,
                 JsonObject obj => new JsonArray(obj),
-                _ => throw new InvalidOperationException("Payload must be a JSON object or array."),
+                _ => throw new A2uiParseError("Payload must be a JSON object or array."),
             };
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not A2uiParseError)
         {
-            throw new InvalidOperationException($"Failed to parse JSON: {ex.Message}", ex);
+            var hint = UnescapedBackslashPattern.IsMatch(payload)
+                ? " Unescaped backslash found in JSON string literal (use '\\\\' for literal backslashes)."
+                : string.Empty;
+            throw new A2uiParseError($"Failed to parse JSON: {ex.Message}{hint}");
         }
     }
 }

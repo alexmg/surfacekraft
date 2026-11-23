@@ -26,8 +26,42 @@ public sealed class AdkExtensionsConformanceTests
                 {
                     case "convert_event":
                     {
-                        var hasCatalog = args.ContainsKey("has_catalog") && ConformanceTestHelper.AsBool(args["has_catalog"]);
-                        var expectEmpty = testCase["expect_empty"] is not null && ConformanceTestHelper.AsBool(testCase["expect_empty"]);
+                        var subagent = ConformanceTestHelper.AsString(args["subagent"]);
+                        if (!string.IsNullOrEmpty(subagent) && args["message"] is JsonObject msgObj)
+                        {
+                            var stateDict = ToStateDictionary(args["state"] as JsonObject);
+                            var expectErr = testCase["expectError"] ?? testCase["expect_error"];
+                            if (ConformanceTestHelper.HasExpectError(expectErr))
+                            {
+                                var ex = Assert.Throws<SurfaceIdAlreadyExistsError>(() =>
+                                    A2uiSubagentMap.UpdateFromServerEvent(msgObj, subagent!, stateDict));
+                                var expectedMsg = ConformanceTestHelper.AsErrorMessage(expectErr);
+                                if (!string.IsNullOrEmpty(expectedMsg))
+                                {
+                                    Assert.Contains(expectedMsg, ex.Message, StringComparison.OrdinalIgnoreCase);
+                                }
+
+                                break;
+                            }
+
+                            var delta = A2uiSubagentMap.UpdateFromServerEvent(msgObj, subagent!, stateDict);
+                            var expectedDelta = ConformanceTestHelper.AsObject(testCase["expect"]?["stateDelta"] ?? testCase["expect"]?["state_delta"]);
+                            if (expectedDelta is not null)
+                            {
+                                foreach (var kv in expectedDelta)
+                                {
+                                    Assert.True(delta.TryGetValue(kv.Key, out var actualVal));
+                                    Assert.Equal(ConformanceTestHelper.AsString(kv.Value), actualVal);
+                                }
+                            }
+
+                            break;
+                        }
+
+                        var hasCatalogNode = args["hasCatalog"] ?? args["has_catalog"];
+                        var hasCatalog = hasCatalogNode is not null && ConformanceTestHelper.AsBool(hasCatalogNode);
+                        var expectEmptyNode = testCase["expectEmpty"] ?? testCase["expect_empty"];
+                        var expectEmpty = expectEmptyNode is not null && ConformanceTestHelper.AsBool(expectEmptyNode);
 
                         var events = ConvertEvent(hasCatalog, args);
                         if (expectEmpty)
@@ -47,9 +81,10 @@ public sealed class AdkExtensionsConformanceTests
                     {
                         var expect = ConformanceTestHelper.AsObject(testCase["expect"]) ?? new JsonObject();
                         var expectSuccess = ConformanceTestHelper.AsBool(expect["success"]);
+                        var a2uiJsonNode = args["a2uiJson"] ?? args["a2ui_json"];
 
                         IReadOnlyDictionary<string, object> result;
-                        if (!args.ContainsKey("a2ui_json"))
+                        if (a2uiJsonNode is null)
                         {
                             result = new Dictionary<string, object>
                             {
@@ -61,7 +96,7 @@ public sealed class AdkExtensionsConformanceTests
                             try
                             {
                                 // Upstream conformance test mocks validator.validate(); emulate that here.
-                                var payload = PayloadFixer.ParseAndFix(ConformanceTestHelper.AsString(args["a2ui_json"]) ?? string.Empty);
+                                var payload = PayloadFixer.ParseAndFix(ConformanceTestHelper.AsString(a2uiJsonNode) ?? string.Empty);
                                 result = new Dictionary<string, object>
                                 {
                                     [SendA2uiToClientToolset.ValidatedA2uiJsonKey] = payload,
@@ -81,7 +116,8 @@ public sealed class AdkExtensionsConformanceTests
                             Assert.False(result.ContainsKey(SendA2uiToClientToolset.ToolErrorKey));
                             Assert.True(result.ContainsKey(SendA2uiToClientToolset.ValidatedA2uiJsonKey));
 
-                            if (expect["contains_validated_json"] is not null && ConformanceTestHelper.AsBool(expect["contains_validated_json"]))
+                            var containsValNode = expect["containsValidatedJson"] ?? expect["contains_validated_json"];
+                            if (containsValNode is not null && ConformanceTestHelper.AsBool(containsValNode))
                             {
                                 var payload = result[SendA2uiToClientToolset.ValidatedA2uiJsonKey] as JsonNode;
                                 Assert.NotNull(payload);
@@ -91,13 +127,23 @@ public sealed class AdkExtensionsConformanceTests
                         else
                         {
                             Assert.True(result.ContainsKey(SendA2uiToClientToolset.ToolErrorKey));
-                            var expectedContains = ConformanceTestHelper.AsString(expect["error_contains"]);
+                            var expectedContains = ConformanceTestHelper.AsString(expect["errorContains"] ?? expect["error_contains"]);
                             if (!string.IsNullOrWhiteSpace(expectedContains))
                             {
                                 Assert.Contains(expectedContains, result[SendA2uiToClientToolset.ToolErrorKey]?.ToString(), StringComparison.OrdinalIgnoreCase);
                             }
                         }
 
+                        break;
+                    }
+                    case "data_model":
+                    {
+                        var subagent = ConformanceTestHelper.AsString(args["subagent"]);
+                        var stateDict = ToStateDictionary(args["state"] as JsonObject);
+                        var clientDataModel = (JsonObject)(args["clientDataModel"] ?? args["client_data_model"] ?? new JsonObject()).DeepClone();
+                        A2uiSubagentMap.StripUnownedSurfacesFromDataModel(subagent, clientDataModel, stateDict);
+                        var expectedModel = testCase["expect"]?["clientDataModel"] ?? testCase["expect"]?["client_data_model"];
+                        Assert.True(JsonNode.DeepEquals(expectedModel, clientDataModel));
                         break;
                     }
                     default:
@@ -111,6 +157,22 @@ public sealed class AdkExtensionsConformanceTests
         }
     }
 
+    private static IDictionary<string, object?> ToStateDictionary(JsonObject? stateNode)
+    {
+        var dict = new Dictionary<string, object?>(StringComparer.Ordinal);
+        if (stateNode is null)
+        {
+            return dict;
+        }
+
+        foreach (var kv in stateNode)
+        {
+            dict[kv.Key] = kv.Value is JsonValue val && val.TryGetValue<string>(out var s) ? s : kv.Value?.ToString();
+        }
+
+        return dict;
+    }
+
     private static IReadOnlyList<ConformanceEvent> ConvertEvent(bool hasCatalog, JsonObject args)
     {
         if (!hasCatalog)
@@ -118,14 +180,14 @@ public sealed class AdkExtensionsConformanceTests
             return [];
         }
 
-        if (args["error_code"] is not null)
+        if ((args["errorCode"] ?? args["error_code"]) is not null)
         {
-            return [new ConformanceEvent("TaskStatusUpdateEvent", "FAILED", ConformanceTestHelper.AsString(args["error_message"]) ?? "An error occurred during processing")];
+            return [new ConformanceEvent("TaskStatusUpdateEvent", "FAILED", ConformanceTestHelper.AsString(args["errorMessage"] ?? args["error_message"]) ?? "An error occurred during processing")];
         }
 
-        if (args["content_text"] is not null)
+        if ((args["contentText"] ?? args["content_text"]) is not null)
         {
-            return [new ConformanceEvent("TaskStatusUpdateEvent", "WORKING", ConformanceTestHelper.AsString(args["content_text"]) ?? string.Empty)];
+            return [new ConformanceEvent("TaskStatusUpdateEvent", "WORKING", ConformanceTestHelper.AsString(args["contentText"] ?? args["content_text"]) ?? string.Empty)];
         }
 
         return [];

@@ -52,12 +52,24 @@ public sealed class A2uiA2aTests
     [Fact]
     public void TryActivate_PreservesActivationForUnknownVersionAndReturnsNullEnumVersion()
     {
+        var requested = new[] { "https://a2ui.org/a2a-extension/a2ui/v9.9" };
+        var advertised = new[] { "https://a2ui.org/a2a-extension/a2ui/v9.9" };
+
+        var result = A2uiA2a.TryActivate(requested, advertised);
+
+        Assert.Equal("https://a2ui.org/a2a-extension/a2ui/v9.9", result.Activated);
+        Assert.Null(result.Version);
+    }
+
+    [Fact]
+    public void TryActivate_MapsV10ToA2uiVersionV10()
+    {
         var requested = new[] { "https://a2ui.org/a2a-extension/a2ui/v1.0" };
         var advertised = new[] { "https://a2ui.org/a2a-extension/a2ui/v1.0" };
 
         var result = A2uiA2a.TryActivate(requested, advertised);
 
         Assert.Equal("https://a2ui.org/a2a-extension/a2ui/v1.0", result.Activated);
-        Assert.Null(result.Version);
+        Assert.Equal(A2uiVersion.V10, result.Version);
     }
 }

@@ -2,6 +2,7 @@ using System.Text.Json.Nodes;
 using A2UI.AgentSdk.Core;
 using A2UI.AgentSdk.Exceptions;
 using A2UI.AgentSdk.Schema;
+using A2UI.AgentSdk.Utils;
 using Xunit.Abstractions;
 
 namespace A2UI.AgentSdk.Tests;
@@ -143,9 +144,11 @@ public sealed class V10ValidatorTests
     }
 
     [Fact]
-    public void A2uiVersion_V10Value_ReturnsV10()
+    public void A2uiVersion_V10Value_Returns10()
     {
-        Assert.Equal("v1.0", A2uiVersion.V10.Value());
+        Assert.Equal("1.0", A2uiVersion.V10.Value());
+        Assert.Equal("1.0", A2uiVersion.V10.WireValue());
+        Assert.Equal("1.0", A2uiVersion.V10.CanonicalValue());
     }
 
     [Fact]
@@ -244,6 +247,39 @@ public sealed class ValidationConfigTests
             },
         };
         return new A2uiCatalog(A2uiVersion.V09, "test", s2c, new JsonObject(), catalogSchema);
+    }
+
+    [Fact]
+    public void DataModel_ParsePath_RejectsInvalidJsonPointer_ThrowsA2uiValidationError()
+    {
+        var ex1 = Assert.Throws<A2uiValidationError>(() => DataModel.ParsePath("not_a_pointer"));
+        Assert.Equal("VALIDATION_FAILED", ex1.Code);
+        Assert.Equal("/path", ex1.Path);
+        Assert.Contains("path", ex1.Message, StringComparison.OrdinalIgnoreCase);
+
+        var ex2 = Assert.Throws<A2uiValidationError>(() => DataModel.ParsePath("/invalid~2escape"));
+        Assert.Equal("VALIDATION_FAILED", ex2.Code);
+        Assert.Equal("/path", ex2.Path);
+    }
+
+    [Fact]
+    public void PayloadValidator_RejectsAdditionalComponentProperties_InStrictMode()
+    {
+        var catalog = BasicCatalog.BasicCatalog.GetCatalog(A2uiVersion.V10);
+        var validator = new PayloadValidator(catalog, ValidationConfig.Strict);
+
+        var comp = new JsonObject
+        {
+            ["id"] = "root",
+            ["component"] = "Text",
+            ["text"] = "Hello",
+            ["unknownExtraProp"] = true,
+        };
+
+        var ex = Assert.Throws<A2uiValidationError>(() => validator.ValidateComponent(comp, componentIndex: 0, surfaceId: "main"));
+        Assert.Equal("/components/0/unknownExtraProp", ex.Path);
+        Assert.Equal("main", ex.SurfaceId);
+        Assert.Contains("unknownExtraProp", ex.Message, StringComparison.OrdinalIgnoreCase);
     }
 }
 

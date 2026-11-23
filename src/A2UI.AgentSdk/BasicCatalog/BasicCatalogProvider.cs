@@ -4,9 +4,11 @@ using A2UI.AgentSdk.Schema;
 
 namespace A2UI.AgentSdk.BasicCatalog;
 
-public sealed class BundledCatalogProvider(A2uiVersion version) : IA2uiCatalogProvider
+public sealed class BundledCatalogProvider(A2uiVersion version) : CatalogProvider, IA2uiCatalogProvider
 {
-    public JsonObject Load()
+    public override A2uiCatalog Load() => BasicCatalog.GetCatalog(version);
+
+    JsonObject IA2uiCatalogProvider.Load()
     {
         if (!BasicCatalog.BasicCatalogPaths.TryGetValue(version, out var specPath))
         {
@@ -38,6 +40,27 @@ public static class BasicCatalog
             [A2uiVersion.V091] = "specification/v0_9_1/catalogs/basic/catalog.json",
             [A2uiVersion.V10] = "specification/v1_0/catalogs/basic/catalog.json",
         };
+
+    public static A2uiCatalog GetCatalog(string version) =>
+        GetCatalog(A2uiVersionExtensions.ToProtocolVersion(version));
+
+    public static A2uiCatalog GetCatalog(A2uiVersion version)
+    {
+        if (!BasicCatalogPaths.TryGetValue(version, out var specPath))
+        {
+            throw new InvalidOperationException($"Unsupported A2UI version: {version.Value()}");
+        }
+
+        var filename = Path.GetFileName(specPath);
+        var rawResource = SchemaResourceLoader.LoadFromBundledResource(version.Value(), filename);
+        var defaultCatalogId = rawResource[A2uiConstants.CatalogIdKey]?.GetValue<string>()
+            ?? $"{A2uiConstants.BaseSchemaUrl}{specPath.Replace("/json/", "/")}";
+
+        return A2uiCatalog.FromJson(
+            rawResource,
+            protocolVersion: version.CanonicalValue(),
+            catalogId: defaultCatalogId);
+    }
 
     public static CatalogConfig GetConfig(A2uiVersion version, string? examplesPath = null) =>
         new(BasicCatalogName, new BundledCatalogProvider(version), CatalogConfig.ResolveExamplesPath(examplesPath));

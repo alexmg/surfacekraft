@@ -18,7 +18,7 @@ public sealed class ParserConformanceTests
             var name = ConformanceTestHelper.AsString(testCase["name"]) ?? "unnamed";
             var action = ConformanceTestHelper.AsString(testCase["action"]) ?? "parse_full";
             var input = ConformanceTestHelper.AsString(testCase["input"]) ?? string.Empty;
-            var expectedError = ConformanceTestHelper.AsErrorMessage(testCase["expect_error"]);
+            var expectedError = ConformanceTestHelper.AsErrorMessage(ConformanceTestHelper.GetProp(testCase, "expect_error"));
 
             try
             {

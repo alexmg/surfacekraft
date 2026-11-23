@@ -28,7 +28,7 @@ public sealed class A2aIntegrationConformanceTests
                         var data = args["data"] ?? new JsonObject();
                         var versionString = ConformanceTestHelper.AsString(args["version"]);
                         var version = versionString is null ? null : (A2uiVersion?)ParseVersion(versionString);
-                        var expectedMime = ConformanceTestHelper.AsString(testCase["expect"]?["mime_type"])!;
+                        var expectedMime = ConformanceTestHelper.AsString(testCase["expect"]?["mimeType"] ?? testCase["expect"]?["mime_type"])!;
                         var part = A2uiA2a.CreateA2uiPart(data, version);
                         Assert.True(part.Metadata.TryGetValue(A2uiA2a.MimeTypeKey, out var mimeObj));
                         Assert.Equal(expectedMime, mimeObj as string);
@@ -36,7 +36,7 @@ public sealed class A2aIntegrationConformanceTests
                     }
                     case "is_a2ui_part":
                     {
-                        var mimeType = ConformanceTestHelper.AsString(args["mime_type"])!;
+                        var mimeType = ConformanceTestHelper.AsString(args["mimeType"] ?? args["mime_type"])!;
                         var part = new A2uiDataPart(new JsonObject(), new Dictionary<string, object>
                         {
                             [A2uiA2a.MimeTypeKey] = mimeType,
@@ -49,10 +49,9 @@ public sealed class A2aIntegrationConformanceTests
                     case "get_extension":
                     {
                         var version = ParseVersion(ConformanceTestHelper.AsString(args["version"]) ?? "0.8");
-                        var acceptsInline = args.ContainsKey("accepts_inline_catalogs")
-                            ? ConformanceTestHelper.AsBool(args["accepts_inline_catalogs"])
-                            : false;
-                        var supportedCatalogIds = (args["supported_catalog_ids"] as JsonArray)?.Select(n => n!.GetValue<string>()).ToList();
+                        var acceptsInlineNode = args["acceptsInlineCatalogs"] ?? args["accepts_inline_catalogs"];
+                        var acceptsInline = acceptsInlineNode is not null && ConformanceTestHelper.AsBool(acceptsInlineNode);
+                        var supportedCatalogIds = ((args["supportedCatalogIds"] ?? args["supported_catalog_ids"]) as JsonArray)?.Select(n => n!.GetValue<string>()).ToList();
                         var extension = A2uiA2a.GetA2uiAgentExtension(version, acceptsInline, supportedCatalogIds);
 
                         var expected = ConformanceTestHelper.AsObject(testCase["expect"])!;
@@ -156,9 +155,10 @@ public sealed class A2aIntegrationConformanceTests
     private static A2uiVersion ParseVersion(string value) =>
         value switch
         {
-            "0.8" => A2uiVersion.V08,
-            "0.9" => A2uiVersion.V09,
-            "0.9.1" => A2uiVersion.V091,
+            "0.8" or "v0.8" => A2uiVersion.V08,
+            "0.9" or "v0.9" => A2uiVersion.V09,
+            "0.9.1" or "v0.9.1" => A2uiVersion.V091,
+            "1.0" or "v1.0" => A2uiVersion.V10,
             _ => throw new InvalidOperationException($"Unsupported A2UI version '{value}'."),
         };
 

@@ -462,7 +462,10 @@ public sealed class A2uiValidator(A2uiCatalog catalog)
                     }
                     else if (stack.Contains(neighbor))
                     {
-                        throw new InvalidOperationException($"Circular reference detected involving component '{neighbor}'.");
+                        var cycleNodes = stack.SkipWhile(x => x != neighbor).ToList();
+                        cycleNodes.Add(neighbor);
+                        var cycleStr = string.Join(" -> ", cycleNodes);
+                        throw new InvalidOperationException($"Circular reference detected involving component '{neighbor}' (cycle: {cycleStr}).");
                     }
                 }
             }

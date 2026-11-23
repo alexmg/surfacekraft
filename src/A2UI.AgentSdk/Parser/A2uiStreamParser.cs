@@ -74,8 +74,9 @@ public abstract class A2uiStreamParser
     protected readonly IReadOnlyDictionary<string, (HashSet<string> Single, HashSet<string> List)> RefFieldsMap;
     protected readonly IReadOnlyDictionary<string, HashSet<string>> RequiredFieldsMap;
     protected readonly HashSet<string> CuttableKeySet = new(StringComparer.Ordinal);
+    protected readonly bool CanUsePlaceholder;
 
-    protected A2uiStreamParser(A2uiCatalog? catalog)
+    protected A2uiStreamParser(A2uiCatalog? catalog, bool disableValidation = false)
     {
         CatalogVersion = catalog?.Version ?? A2uiVersion.V08;
 
@@ -87,7 +88,10 @@ public abstract class A2uiStreamParser
             ? ComponentTopologyHelpers.ExtractComponentRequiredFields(catalog)
             : new Dictionary<string, HashSet<string>>();
 
-        Validator = catalog is not null ? new A2uiValidator(catalog) : null;
+        Validator = (catalog is not null && !disableValidation) ? new A2uiValidator(catalog) : null;
+
+        var compsObj = catalog?.CatalogSchema["components"] as JsonObject;
+        CanUsePlaceholder = compsObj is null || compsObj.Count == 0 || compsObj.ContainsKey("Row");
 
         foreach (var key in CuttableKeys.Defaults)
         {
@@ -109,10 +113,10 @@ public abstract class A2uiStreamParser
     /// <summary>
     /// Creates a version-appropriate streaming parser for the given catalog.
     /// </summary>
-    public static A2uiStreamParser Create(A2uiCatalog? catalog)
+    public static A2uiStreamParser Create(A2uiCatalog? catalog, bool disableValidation = false)
     {
-        if (catalog?.Version is A2uiVersion.V09 or A2uiVersion.V091)
-            return new A2uiStreamParserV09(catalog);
+        if (catalog?.Version is A2uiVersion.V09 or A2uiVersion.V091 or A2uiVersion.V10)
+            return new A2uiStreamParserV09(catalog, disableValidation);
         return new A2uiStreamParserV08(catalog);
     }
 
@@ -512,6 +516,19 @@ public abstract class A2uiStreamParser
         // Auto-close open strings for cuttable keys only
         if (inString && lastQuoteIdx >= 0)
         {
+            if (escaped)
+            {
+                // Trailing backslash at the end of a chunk cannot be closed until the next character arrives.
+                return "";
+            }
+
+            // Also check for an incomplete \uXXXX escape at the tail of the string
+            var strContent = fixed_[(lastQuoteIdx + 1)..];
+            if (Regex.IsMatch(strContent, @"(?<!\\)\\u[0-9a-fA-F]{0,3}$"))
+            {
+                return "";
+            }
+
             var prefix = fixed_[..lastQuoteIdx].TrimEnd();
             if (prefix.EndsWith(":", StringComparison.Ordinal))
             {
@@ -522,15 +539,15 @@ public abstract class A2uiStreamParser
                     if (!CuttableKeySet.Contains(key)) return "";
 
                     // Don't cut URL-like values
+                    var strVal = fixed_[(lastQuoteIdx + 1)..];
+                    if (strVal.StartsWith("http://", StringComparison.Ordinal) ||
+                        strVal.StartsWith("https://", StringComparison.Ordinal) ||
+                        strVal.StartsWith("data:", StringComparison.Ordinal) ||
+                        (key == "valueString" && strVal.StartsWith("/", StringComparison.Ordinal)))
+                        return "";
+
                     if (key == "valueString")
                     {
-                        var strVal = fixed_[(lastQuoteIdx + 1)..];
-                        if (strVal.StartsWith("http://", StringComparison.Ordinal) ||
-                            strVal.StartsWith("https://", StringComparison.Ordinal) ||
-                            strVal.StartsWith("data:", StringComparison.Ordinal) ||
-                            strVal.StartsWith("/", StringComparison.Ordinal))
-                            return "";
-
                         // Check if key-name in data model suggests URL
                         var prevKeyMatches = Regex.Matches(prefix[^Math.Min(200, prefix.Length)..], @"""key""\s*:\s*""([^""]+)""");
                         if (prevKeyMatches.Count > 0)
@@ -552,11 +569,65 @@ public abstract class A2uiStreamParser
         fixed_ = fixed_.TrimEnd();
         if (fixed_.EndsWith(',')) fixed_ = fixed_[..^1].TrimEnd();
 
+        // Check for incomplete number literal at end of fragment (e.g. "-", "42.", "1e", "1e-")
+        if (!inString && Regex.IsMatch(fixed_, @"[:\[,]\s*(?:-|\d+\.|\d+(?:\.\d+)?[eE][+-]?)$"))
+        {
+            return "";
+        }
+
         // Close open brackets/braces
         for (var i = stack.Count - 1; i >= 0; i--)
             fixed_ += stack[i] == '{' ? '}' : ']';
 
-        return fixed_;
+        return Regex.Replace(
+            fixed_,
+            @"(?<!\\)\\u([dD][89a-bA-B][0-9a-fA-F]{2})(?!\\u[dD][c-fC-F][0-9a-fA-F]{2})",
+            "__A2UI_LONE_SURROGATE_$1__");
+    }
+
+    private static void RestoreLoneSurrogates(JsonNode? node)
+    {
+        switch (node)
+        {
+            case JsonObject obj:
+                foreach (var kv in obj.ToList())
+                {
+                    if (kv.Value is JsonValue val && val.TryGetValue<string>(out var s) &&
+                        s.Contains("__A2UI_LONE_SURROGATE_", StringComparison.Ordinal))
+                    {
+                        var restored = Regex.Replace(
+                            s,
+                            @"__A2UI_LONE_SURROGATE_([0-9a-fA-F]{4})__",
+                            m => ((char)Convert.ToInt32(m.Groups[1].Value, 16)).ToString());
+                        obj[kv.Key] = JsonValue.Create(restored);
+                    }
+                    else
+                    {
+                        RestoreLoneSurrogates(kv.Value);
+                    }
+                }
+
+                break;
+            case JsonArray arr:
+                for (var i = 0; i < arr.Count; i++)
+                {
+                    if (arr[i] is JsonValue val && val.TryGetValue<string>(out var s) &&
+                        s.Contains("__A2UI_LONE_SURROGATE_", StringComparison.Ordinal))
+                    {
+                        var restored = Regex.Replace(
+                            s,
+                            @"__A2UI_LONE_SURROGATE_([0-9a-fA-F]{4})__",
+                            m => ((char)Convert.ToInt32(m.Groups[1].Value, 16)).ToString());
+                        arr[i] = JsonValue.Create(restored);
+                    }
+                    else
+                    {
+                        RestoreLoneSurrogates(arr[i]);
+                    }
+                }
+
+                break;
+        }
     }
 
     protected void YieldMessages(
@@ -683,6 +754,7 @@ public abstract class A2uiStreamParser
             try
             {
                 var parsed = JsonNode.Parse(fixedFragment);
+                RestoreLoneSurrogates(parsed);
                 if (parsed is JsonObject obj &&
                     obj["id"]?.GetValue<string>() is { } _ &&
                     obj["component"] is not null)
@@ -749,6 +821,12 @@ public abstract class A2uiStreamParser
                 processedComponents.Add(comp);
             }
 
+            if (extraComponents.Count > 0 && !CanUsePlaceholder)
+            {
+                // Cannot synthesize placeholder components when the catalog doesn't define the placeholder component type.
+                return;
+            }
+
             processedComponents.AddRange(extraComponents);
 
             if (IsDeleted(sid)) return;
@@ -788,7 +866,7 @@ public abstract class A2uiStreamParser
                 foreach (var comp in processedComponents)
                 {
                     var cid = comp["id"]?.GetValue<string>() ?? "";
-                    _yieldedContents[(sid, cid)] = comp.ToJsonString(new JsonSerializerOptions { WriteIndented = false });
+                    RecordYieldedContent(sid, cid, comp);
                 }
             }
         }
@@ -801,6 +879,11 @@ public abstract class A2uiStreamParser
             if (raiseOnOrphans || msg.Contains("recursion", StringComparison.OrdinalIgnoreCase) || checkRoot)
                 throw;
         }
+    }
+
+    protected void RecordYieldedContent(string sid, string cid, JsonObject comp)
+    {
+        _yieldedContents[(sid, cid)] = comp.ToJsonString(new JsonSerializerOptions { WriteIndented = false });
     }
 
     private string GetPlaceholderId(string childId) => $"loading_{childId}";
