@@ -26,7 +26,23 @@ Keep current submodule commit, only enforce sparse-checkout:
 Target a different submodule path:
 
 ```powershell
-Update-A2uiSubmodule.ps1 -SubmodulePath A2UI
+./scripts/Update-A2uiSubmodule.ps1 -SubmodulePath A2UI
+```
+
+## Checkout CopilotKit submodule
+
+The CopilotKit A2UI Playground sample (`samples/agent/a2ui_playground`) uses the unmodified frontend from the `CopilotKit` submodule with a shallow, blob-filtered sparse checkout restricted to `examples/showcases/a2ui-playground/`.
+
+Initialize/update the submodule:
+
+```powershell
+./scripts/Update-CopilotKitSubmodule.ps1
+```
+
+Keep the pinned commit and only enforce sparse-checkout:
+
+```powershell
+./scripts/Update-CopilotKitSubmodule.ps1 -SkipRemoteUpdate
 ```
 
 ## Resources
