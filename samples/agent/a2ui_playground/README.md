@@ -80,6 +80,48 @@ dotnet run --project samples\agent\a2ui_playground\A2uiPlayground.Sample.csproj
 
 Open **http://localhost:5100**.
 
+## Example Prompts
+
+Copy and paste any of these prompts into the Playground to exercise the catalog's charts, maps, interactive forms, flashcards, math, timelines, and streaming Express compilation:
+
+### Data Viz & Dashboards
+
+1. **Cloud Incident War Room** (`PulseIndicator`, `StatGroup`, `LineChart`, `Heatmap`, `Timeline`, `Alert`)
+   > Build a live Kubernetes production incident war room dashboard for a `payments-api` latency spike: an error callout banner with a live pulse indicator, 4 KPI stats (p99 latency, error rate, pods restarting, requests/sec), a 60-minute latency line chart, a region-by-AZ error heatmap, and an incident response timeline with a "Trigger Rollback" button.
+
+2. **Personal Finance & Cash-Flow Breakdown** (`SankeyChart`, `Gauge`, `AreaChart`, `ReceiptCard`, `DataTable`)
+   > Create a monthly personal finance overview with a Sankey diagram showing $8,500 net income flowing into housing, taxes, food, investments, and savings; a savings-rate gauge; a 6-month net worth area chart; and a searchable table of recent transactions plus a highlighted receipt card for a $142.80 grocery run.
+
+3. **Crypto / Equities Trading Terminal** (`StockTicker`, `CandlestickChart`, `Treemap`, `RadialProgress`, `SegmentedControl`, `Form`)
+   > Design a compact trading desk view for NVDA, MSFT, and AAPL with live stock tickers, a 14-day OHLC candlestick chart, a portfolio allocation treemap, a risk-score radial progress meter, and an interactive Buy/Sell order form with a quantity slider and limit-price toggle.
+
+### Interactive Apps & Tools
+
+4. **Interactive Cloud Cost Calculator** (`Form`, `Slider`, `SegmentedControl`, `Switch`, `StatGroup`, `BarChart`)
+   > Build an interactive LLM API cost estimator where I can pick a model tier with a segmented control, adjust monthly input/output token sliders, toggle prompt caching and batch API switches, and see estimated monthly spend, cost-per-request stats, and a provider comparison bar chart.
+
+5. **Spaced-Repetition Study Deck** (`FlashcardFlip`, `Math`, `CodeBlock`, `Progress`, `Rating`, `Kbd`)
+   > Create a C# & Algorithms study session card: show session progress at the top, a flippable flashcard explaining Big-O amortized complexity with a LaTeX math formula on the front and a C# `List<T>` growth code block on the back, keyboard shortcut badges (`Space` to flip, `1`–`4` to rate), and a difficulty rating control.
+
+6. **Interactive Feature Comparison Matrix** (`ComparisonTable`, `Tabs`, `Badge`, `RadarChart`, `Accordion`)
+   > Build a comparison guide for .NET AI Agent frameworks (Microsoft Agent Framework, Semantic Kernel, LangChain, CrewAI) with tabs for "Overview", "Benchmarks", and "FAQ": include a feature comparison table with status badges, a 5-axis capability radar chart (Streaming, Tool Calling, Observability, Type Safety, Ecosystem), and an FAQ accordion.
+
+### Maps, Travel & Lifestyle
+
+7. **Tokyo 3-Day Food & Architecture Itinerary** (`RouteMap`, `Agenda`, `PlaceList`, `LocationCard`, `WeatherCard`, `Tabs`)
+   > Plan a 3-day Tokyo itinerary in tabbed days with a route map connecting Shibuya, Yanaka, and Tsukiji, a Tokyo weather card, a time-slotted daily agenda, and a curated place list with ratings and location cards for coffee, ramen, and museums.
+
+8. **Interactive Sourdough Recipe Workbench** (`RecipeCard`, `Slider`, `CheckBox`, `Timeline`, `Callout`, `TagList`)
+   > Create an interactive artisan sourdough bread guide with a recipe summary card, a hydration percentage slider (65%–85%) and loaf count selector, a checkable ingredients list, a fermentation timeline from autolyse to bake, and a chef's tip callout.
+
+### Stress-Testing Streaming & Express DSL
+
+9. **Multi-Surface Dense Analytics Report** *(great for watching progressive `Blueprint` frames and Express compilation logs)*
+   > Build a comprehensive SaaS Q3 board deck with 4 tabs: Executive Summary (KPI stat group + revenue area chart + cohort heatmap), Sales Funnel (Sankey chart + deal stage bar chart), Product Health (NPS gauge + feature usage scatter plot + top accounts data table), and Risks & Next Steps (callouts + timeline + follow-up action chips).
+
+10. **Follow-Up Mutation Test** *(run right after any prompt above to test incremental updates)*
+    > Add a dark-mode alert callout at the top summarizing the key takeaway, convert the main table into a compact key-value summary, and add 3 follow-up suggestion chips at the bottom.
+
 ## Observability
 
 - **Structured console logging:** `CatalogService` passes `ILoggerFactory` into `CatalogConfig`, `A2uiGenerator`, and `ExpressDecompiler`. `appsettings.Development.json` sets `A2UI.AgentSdk` and `A2uiPlayground.Sample` to `Debug` (and `Yarp.ReverseProxy` / `Microsoft.AspNetCore` to `Warning`), so the console clearly shows catalog loading, processor creation (`express` vs `direct_json`), streaming parser open/close stats, compile retries/fallbacks, and `/api/express` decompilations.
