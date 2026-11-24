@@ -1,8 +1,10 @@
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
 
-namespace A2uiPlayground.Sample;
+namespace A2UI.Hosting.AGUI;
 
 /// <summary>
 /// Extracts incoming <c>"role": "activity"</c> messages from AG-UI <c>RunAgentInput</c> payloads
@@ -12,12 +14,12 @@ namespace A2uiPlayground.Sample;
 /// Workaround for <c>AGUI.Abstractions</c> 1.0.0: <c>AGUIChatMessageExtensions.MapChatRole</c>
 /// throws <see cref="InvalidOperationException"/> (<c>Unknown chat role: activity</c>) when
 /// <c>RunAgentInputExtensions.ToChatRequestContext</c> converts multi-turn conversations that
-/// include prior <c>generative-ui-surface</c> activity messages back from the browser.
+/// include prior A2UI surface activity messages back from the client.
 /// Extracted activity messages are preserved under <c>forwardedProps._activityMessages</c> so
-/// <see cref="A2uiPlaygroundAgent"/> still sees every prior surface in full.
+/// <see cref="AguiConversationInspector"/> still sees every prior surface in full.
 /// Remove this middleware once upstream <c>AGUI.Abstractions</c> maps the <c>activity</c> role.
 /// </remarks>
-internal static class AguiActivityMessageMiddleware
+public static class AguiActivityMessageMiddleware
 {
     public const string StashedActivitiesKey = "_activityMessages";
     public const string OriginalMessageCountKey = "_originalMessageCount";
@@ -26,6 +28,8 @@ internal static class AguiActivityMessageMiddleware
         this IApplicationBuilder app,
         PathString runPath)
     {
+        ArgumentNullException.ThrowIfNull(app);
+
         return app.Use(async (context, next) =>
         {
             if (!HttpMethods.IsPost(context.Request.Method) ||
@@ -51,8 +55,10 @@ internal static class AguiActivityMessageMiddleware
         });
     }
 
-    internal static byte[] RewriteIfContainsActivityMessages(byte[] bodyBytes)
+    public static byte[] RewriteIfContainsActivityMessages(byte[] bodyBytes)
     {
+        ArgumentNullException.ThrowIfNull(bodyBytes);
+
         if (bodyBytes.Length == 0)
         {
             return bodyBytes;

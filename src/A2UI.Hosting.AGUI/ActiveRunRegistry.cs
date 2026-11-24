@@ -1,10 +1,9 @@
 using System.Collections.Concurrent;
 
-namespace A2uiPlayground.Sample;
+namespace A2UI.Hosting.AGUI;
 
 /// <summary>
-/// Tracks active AG-UI runs per thread so <c>POST /api/copilotkit/agent/{agentId}/stop/{threadId}</c>
-/// can cancel in-flight LLM generation immediately.
+/// Tracks active AG-UI runs per thread so in-flight runs can be cancelled or superseded by thread/run ID.
 /// </summary>
 public sealed class ActiveRunRegistry
 {
@@ -14,11 +13,13 @@ public sealed class ActiveRunRegistry
 
     public Registration Register(string threadId, string? runId, CancellationToken requestCancellation)
     {
+        ArgumentException.ThrowIfNullOrWhiteSpace(threadId);
+
         var linked = CancellationTokenSource.CreateLinkedTokenSource(requestCancellation);
         var entry = new ActiveRun(runId, linked);
         if (_runs.TryRemove(threadId, out var previous))
         {
-            TryCancelAndDispose(previous);
+            TryCancelOnly(previous);
         }
 
         _runs[threadId] = entry;
@@ -27,7 +28,7 @@ public sealed class ActiveRunRegistry
 
     public bool TryStop(string threadId, string? runId = null)
     {
-        if (!_runs.TryGetValue(threadId, out var current))
+        if (string.IsNullOrWhiteSpace(threadId) || !_runs.TryGetValue(threadId, out var current))
         {
             return false;
         }
@@ -50,7 +51,13 @@ public sealed class ActiveRunRegistry
     private void Release(string threadId, ActiveRun entry)
     {
         _runs.TryRemove(new KeyValuePair<string, ActiveRun>(threadId, entry));
-        entry.Cts.Dispose();
+        try
+        {
+            entry.Cts.Dispose();
+        }
+        catch (ObjectDisposedException)
+        {
+        }
     }
 
     private static void TryCancelOnly(ActiveRun run)
@@ -58,18 +65,6 @@ public sealed class ActiveRunRegistry
         try
         {
             run.Cts.Cancel();
-        }
-        catch (ObjectDisposedException)
-        {
-        }
-    }
-
-    private static void TryCancelAndDispose(ActiveRun run)
-    {
-        TryCancelOnly(run);
-        try
-        {
-            run.Cts.Dispose();
         }
         catch (ObjectDisposedException)
         {
@@ -88,9 +83,10 @@ public sealed class ActiveRunRegistry
             _registry = registry;
             _threadId = threadId;
             _entry = entry;
+            Token = entry.Cts.Token;
         }
 
-        public CancellationToken Token => _entry.Cts.Token;
+        public CancellationToken Token { get; }
 
         public void Dispose()
         {
