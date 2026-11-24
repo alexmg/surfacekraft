@@ -1,12 +1,12 @@
 # CopilotKit A2UI Playground (.NET Backend via MAF AG-UI)
 
-This sample runs CopilotKit's unmodified [A2UI Playground](../../../CopilotKit/examples/showcases/a2ui-playground) frontend against a .NET backend powered by:
+This sample runs the forked [A2UI Playground](../../client/playground) frontend against a .NET backend powered by:
 
 - **`A2UI.Extensions.AI`** (`A2uiChatClient` / `ChatClientBuilderExtensions.UseA2ui(...)` delegating `IChatClient` middleware for prompt snippet injection, streaming parsing, macro expansion, compile retries, Express-to-DirectJson fallback, and OpenTelemetry diagnostics)
 - **`A2UI.Hosting.AGUI`** (generic AG-UI hosting: `A2uiAguiAgent`, `A2uiSurfaceEmitter`, `A2uiPendingChildFrameBuilder`, `A2uiProgressiveSurfaceSession`, `AguiActivityMessageMiddleware`, `ActiveRunRegistry`, `IA2uiAguiRunObserver`, and `MapA2uiExpressEndpoint`)
 - **`A2UI.Hosting.CopilotKit`** (CopilotKit Runtime v2 & Generative UI v2 integration: `UseCopilotKit(...)`, `CopilotKitSurfaceEnvelope`, `CopilotKitConversationHelper`, and `MapCopilotKitRuntimeEndpoints`)
 - **`A2UI.AgentSdk`** (`FileSystemCatalogProvider`, `CatalogConfig`, `A2uiGenerator`, `ExpressFormatFactory`, `DirectJsonFormatFactory`, `MacroExpander`, and `ExpressDecompiler`)
-- **`Yarp.ReverseProxy`** forwarding non-API browser traffic and Next.js HMR WebSockets to the unmodified Playground UI
+- **`Yarp.ReverseProxy`** forwarding non-API browser traffic and Next.js HMR WebSockets to the Playground UI
 
 ## Architecture
 
@@ -24,7 +24,7 @@ Browser (http://localhost:5100)
 
 ### How the Libraries Are Exercised
 
-- **Catalog loading & server-side macros (`CatalogService` + `PlaygroundMacros`):** Loads `CopilotKit/examples/showcases/a2ui-playground/src/a2ui/export/inference-catalog.json` via `FileSystemCatalogProvider`, keeps `FlightCard` and `ProductCard` in the inference catalog (pruning only the external-API `WeatherReport` macro), and wires `MacroExpander` into `A2uiChatClientOptions` to expand `FlightCard` and `ProductCard` server-side into standard Playground primitives (`Card`, `Row`, `Column`, `Title`, `Text`, `Caption`, `Badge`, `Icon`, `Divider`, `Button`, `Image`, `List`) before emitting AG-UI events.
+- **Catalog loading & server-side macros (`CatalogService` + `PlaygroundMacros`):** Loads `samples/client/playground/src/a2ui/export/inference-catalog.json` via `FileSystemCatalogProvider`, keeps `FlightCard` and `ProductCard` in the inference catalog (pruning only the external-API `WeatherReport` macro), and wires `MacroExpander` into `A2uiChatClientOptions` to expand `FlightCard` and `ProductCard` server-side into standard Playground primitives (`Card`, `Row`, `Column`, `Title`, `Text`, `Caption`, `Badge`, `Icon`, `Divider`, `Button`, `Image`, `List`) before emitting AG-UI events.
 - **Dual inference formats, retry & fallback (`A2uiChatClient`):** Switches between `ExpressFormatFactory` (`express` mode) and `DirectJsonFormatFactory` (`json` mode) per request via `ChatOptions.WithA2ui(...)`, feeds token deltas into `processor.OpenStream(wrapped: true, afterRejectedBlock: "continue")`, re-parses errors via `processor.ParseResponse(...)` for exact diagnostics, retries once, and falls back to DirectJson if Express fails a second time.
 - **Progressive streaming (`A2uiAguiAgent` + `A2uiProgressiveSurfaceSession` + `UseCopilotKit`):** Emits AG-UI `ACTIVITY_SNAPSHOT` / `ACTIVITY_DELTA` JSON patches using CopilotKit's `generative-ui-surface` envelope; the sample configures `PendingChildPlaceholderFactory` for Playground's `Blueprint` placeholders and `PlaygroundPipelineObserver` (`IA2uiAguiRunObserver`) for Playground's `a2ui.pipeline` inspector events.
 - **Decompilation (`MapA2uiExpressEndpoint`):** Renames non-identifier IDs using `ExpressIdentifierNormalizer` and `A2uiCatalog.ComponentRefMap`, then decompiles A2UI 1.0 operations back to Express via `A2uiExpressDecompilerService`.
@@ -33,11 +33,7 @@ Browser (http://localhost:5100)
 
 1. .NET 8 SDK (and optionally the [.NET Aspire CLI](https://aspire.dev/) for `aspire run`)
 2. Node.js >= 22 and `pnpm` (`pnpm@10`)
-3. Initialized `CopilotKit` sparse submodule (from the repository root):
-   ```powershell
-   .\scripts\Update-CopilotKitSubmodule.ps1 -SkipRemoteUpdate
-   ```
-4. OpenAI-compatible model credentials:
+3. OpenAI-compatible model credentials:
    ```powershell
    $env:OPENAI_ENDPOINT = "https://api.openai.com/v1"
    $env:OPENAI_MODEL    = "gpt-4o"
@@ -48,15 +44,15 @@ Optional environment variables:
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `PLAYGROUND_FRONTEND_URL` | `http://localhost:3100` (injected automatically by Aspire) | Upstream URL for the unmodified Next.js Playground frontend |
-| `PLAYGROUND_CATALOG_PATH` | Submodule `inference-catalog.json` | Override path to the A2UI 1.0 catalog JSON |
+| `PLAYGROUND_FRONTEND_URL` | `http://localhost:3100` (injected automatically by Aspire) | Upstream URL for the Next.js Playground frontend |
+| `PLAYGROUND_CATALOG_PATH` | `samples/client/playground` `inference-catalog.json` | Override path to the A2UI 1.0 catalog JSON |
 | `OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT` | `false` | Set to `true` to include LLM prompt and completion payloads in `Microsoft.Extensions.AI` OpenTelemetry spans |
 
 ## Running the Playground
 
 ### With .NET Aspire (recommended — includes OpenTelemetry Dashboard)
 
-The repository includes `samples/A2UI.AppHost` and `samples/A2UI.ServiceDefaults`, which orchestrate both `A2uiPlayground.Sample` and the unmodified CopilotKit Next.js Playground frontend (installing `pnpm` dependencies on first run without mutating the `CopilotKit` submodule) and stream OpenTelemetry traces, metrics, and structured logs into the Aspire Dashboard.
+The repository includes `samples/A2UI.AppHost` and `samples/A2UI.ServiceDefaults`, which orchestrate both `A2uiPlayground.Sample` and the `samples/client/playground` Next.js frontend (installing `pnpm` dependencies on first run) and stream OpenTelemetry traces, metrics, and structured logs into the Aspire Dashboard.
 
 From the repository root, launch with the Aspire CLI (`aspire.config.json` points to `samples/A2UI.AppHost/A2UI.AppHost.csproj`):
 
@@ -93,14 +89,14 @@ From the repository root:
 .\samples\agent\a2ui_playground\Start-Playground.ps1
 ```
 
-Then open **http://localhost:5100** in your browser. The launcher installs frontend dependencies on first run if needed, starts the unmodified Next.js dev server on `:3100`, starts the .NET host on `:5100`, and stops both on `Ctrl+C`.
+Then open **http://localhost:5100** in your browser. The launcher installs frontend dependencies on first run if needed, starts the Next.js dev server on `:3100`, starts the .NET host on `:5100`, and stops both on `Ctrl+C`.
 
 ### Running in two terminals
 
-Terminal 1 (unmodified Next.js frontend):
+Terminal 1 (Next.js frontend):
 
 ```powershell
-cd CopilotKit\examples\showcases\a2ui-playground
+cd samples\client\playground
 pnpm install
 pnpm exec next dev --port 3100
 ```

@@ -25,13 +25,12 @@ public sealed class AspireAppHostTests
             .Should().ContainSingle(r => r.Name == "playground-frontend").Subject;
 
         frontend.WorkingDirectory.Replace('\\', '/')
-            .Should().EndWith("CopilotKit/examples/showcases/a2ui-playground");
+            .Should().EndWith("samples/client/playground");
 
         // Verify pnpm installer child resource is wired by WithPnpm()
         model.Resources.Should().Contain(r => r.Name == "playground-frontend-installer");
 
-        // Verify frontend exposes an HTTP endpoint and runs `pnpm exec next dev --port <targetPort>`
-        // (avoiding `pnpm run dev` / `predev` so the CopilotKit submodule is never mutated).
+        // Verify frontend exposes an HTTP endpoint and runs `pnpm exec next dev --port <targetPort>`.
         frontend.Annotations.OfType<EndpointAnnotation>()
             .Should().Contain(e => e.Name == "http");
 

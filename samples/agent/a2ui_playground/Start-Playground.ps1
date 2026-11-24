@@ -8,15 +8,12 @@ $ErrorActionPreference = "Stop"
 
 $sampleDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $repoRoot = (Resolve-Path (Join-Path $sampleDir "..\..\..")).Path
-$frontendDir = Join-Path $repoRoot "CopilotKit\examples\showcases\a2ui-playground"
+$frontendDir = Join-Path $repoRoot "samples\client\playground"
 
 if (-not (Test-Path (Join-Path $frontendDir "package.json"))) {
     throw @"
-CopilotKit A2UI Playground submodule files were not found at:
+A2UI Playground frontend files were not found at:
   $frontendDir
-
-Initialize the sparse-checked-out submodule from the repository root first:
-  .\scripts\Update-CopilotKitSubmodule.ps1 -SkipRemoteUpdate
 "@
 }
 
