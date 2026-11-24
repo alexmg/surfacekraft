@@ -6,16 +6,26 @@ using A2UI.AgentSdk.InferenceFormats.DirectJson;
 using A2UI.AgentSdk.InferenceFormats.Express;
 using A2UI.AgentSdk.Processor;
 using A2UI.AgentSdk.Schema;
+using A2UI.AgentSdk.Transformers.Macros;
 
 namespace A2uiPlayground.Sample;
 
 /// <summary>
-/// Loads CopilotKit Playground's exported A2UI 1.0 catalog from the submodule, prunes server-only
-/// macro components, and exposes <see cref="A2uiGenerator"/>, <see cref="ExpressDecompiler"/>,
-/// pending-child inspection, and identifier normalization for <c>POST /api/express</c>.
+/// Loads CopilotKit Playground's exported A2UI 1.0 catalog from the submodule, expands
+/// server-side macros (<c>FlightCard</c>, <c>ProductCard</c>) via <see cref="MacroExpander"/>,
+/// prunes unimplemented external-API macros (<c>WeatherReport</c>), and exposes
+/// <see cref="A2uiGenerator"/>, <see cref="ExpressDecompiler"/>, pending-child inspection,
+/// and identifier normalization for <c>POST /api/express</c>.
 /// </summary>
 public sealed partial class CatalogService
 {
+    /// <summary>Macros that require external data loaders not wired into this sample and are pruned from inference.</summary>
+    public static readonly IReadOnlySet<string> PrunedServerMacros = new HashSet<string>(StringComparer.Ordinal)
+    {
+        "WeatherReport",
+    };
+
+    /// <summary>All server-only macro components absent from the client transport catalog.</summary>
     public static readonly IReadOnlySet<string> ServerOnlyMacros = new HashSet<string>(StringComparer.Ordinal)
     {
         "FlightCard",
@@ -37,6 +47,7 @@ public sealed partial class CatalogService
 
     private readonly A2uiGenerator _generator;
     private readonly ExpressDecompiler _decompiler;
+    private readonly MacroExpander _macroExpander;
     private readonly JsonObject _rendererCapabilities;
 
     public CatalogService(
@@ -48,18 +59,33 @@ public sealed partial class CatalogService
         CatalogPath = catalogPath;
 
         var rawCatalog = new FileSystemCatalogProvider(catalogPath).Load();
-        var allowedComponents = rawCatalog.Components.Keys
+
+        var inferenceComponents = rawCatalog.Components.Keys
+            .Where(name => !PrunedServerMacros.Contains(name))
+            .ToList();
+        var transportComponents = rawCatalog.Components.Keys
             .Where(name => !ServerOnlyMacros.Contains(name))
             .ToList();
 
-        var config = new CatalogConfig(
+        var inferenceConfig = new CatalogConfig(
             rawCatalog,
-            transformers: [new ComponentPruningTransformer(allowedComponents)],
+            transformers: [new ComponentPruningTransformer(inferenceComponents)],
+            loggerFactory: loggerFactory);
+        var transportCatalog = new ComponentPruningTransformer(transportComponents).Transform(rawCatalog);
+
+        Catalog = inferenceConfig.TransformedCatalog;
+        TransportCatalog = transportCatalog;
+        CatalogId = Catalog.CatalogId;
+
+        _macroExpander = new MacroExpander(
+            macros: PlaygroundMacros.All,
+            catalogId: CatalogId,
+            baseCatalogs: [transportCatalog],
+            protocolVersion: "1.0",
+            onError: MacroErrorPolicy.Passthrough,
             loggerFactory: loggerFactory);
 
-        Catalog = config.TransformedCatalog;
-        CatalogId = Catalog.CatalogId;
-        _generator = new A2uiGenerator([config], loggerFactory: loggerFactory);
+        _generator = new A2uiGenerator([inferenceConfig], loggerFactory: loggerFactory);
         _decompiler = new ExpressDecompiler([Catalog], "1.0", loggerFactory: loggerFactory);
         _rendererCapabilities = new JsonObject
         {
@@ -73,6 +99,7 @@ public sealed partial class CatalogService
     public string CatalogPath { get; }
     public string CatalogId { get; }
     public A2uiCatalog Catalog { get; }
+    public A2uiCatalog TransportCatalog { get; }
 
     public A2uiRequestProcessor CreateProcessor(string surfaceId, string format)
     {
@@ -81,6 +108,39 @@ public sealed partial class CatalogService
             : new ExpressFormatFactory(surfaceId: surfaceId);
 
         return _generator.CreateProcessor(_rendererCapabilities, factory);
+    }
+
+    /// <summary>
+    /// Expands server-side macro components (<c>FlightCard</c>, <c>ProductCard</c>) inside
+    /// compiled A2UI operations into standard Playground primitives before transport delivery.
+    /// </summary>
+    public IReadOnlyList<JsonObject> ExpandMacros(IReadOnlyList<JsonObject> operations, string surfaceId)
+    {
+        if (operations.Count == 0)
+        {
+            return operations;
+        }
+
+        var surfaceCatalogs = new Dictionary<string, string?>(StringComparer.Ordinal)
+        {
+            [surfaceId] = CatalogId,
+        };
+
+        foreach (var op in operations)
+        {
+            foreach (var key in new[] { "createSurface", "updateComponents" })
+            {
+                if (op[key] is JsonObject body &&
+                    body["surfaceId"] is JsonValue sidVal &&
+                    sidVal.TryGetValue<string>(out var opSurfaceId) &&
+                    !string.IsNullOrEmpty(opSurfaceId))
+                {
+                    surfaceCatalogs[opSurfaceId] = CatalogId;
+                }
+            }
+        }
+
+        return _macroExpander.TransformToTransport(operations, surfaceCatalogs: surfaceCatalogs);
     }
 
     public string DecompileRaw(IEnumerable<JsonObject> operations) =>

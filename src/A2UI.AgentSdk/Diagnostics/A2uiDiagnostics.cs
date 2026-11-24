@@ -67,6 +67,16 @@ public static class A2uiDiagnostics
         unit: "{request}",
         description: "Number of A2UI Express decompilation operations by version and result.");
 
+    internal static readonly Histogram<double> MacroExpandDurationMs = Meter.CreateHistogram<double>(
+        name: "a2ui.macro.duration",
+        unit: "ms",
+        description: "Duration of A2UI macro expansion passes.");
+
+    internal static readonly Counter<long> MacroExpansions = Meter.CreateCounter<long>(
+        name: "a2ui.macro.expansions",
+        unit: "{expansion}",
+        description: "Number of A2UI macro component expansions by macro name and result.");
+
     internal static string GetFormatName(InferenceFormat format) =>
         format switch
         {

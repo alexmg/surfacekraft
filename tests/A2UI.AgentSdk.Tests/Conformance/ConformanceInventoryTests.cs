@@ -29,6 +29,7 @@ public sealed class ConformanceInventoryTests
             ["agent/legacy/inference_format.yaml"] = "SchemaManagerConformanceTests",
             ["agent/legacy/parser.yaml"] = "ParserConformanceTests",
             ["agent/legacy/streaming_parser.yaml"] = "StreamingParserConformanceTests",
+            ["agent/macros/macros.yaml"] = "MacrosConformanceTests",
             ["agent/multi_catalog_formats.yaml"] = "FormatAndProcessorConformanceTests",
             ["agent/renderer_capabilities.yaml"] = "CatalogAndCapabilitiesConformanceTests",
             ["agent/renderer_function_calls.yaml"] = "RendererFunctionCallsConformanceTests",
@@ -65,7 +66,6 @@ public sealed class ConformanceInventoryTests
             ["agent/atom/compiler.yaml"] = "Experimental Atom S-expression inference format not implemented in A2UI.AgentSdk.",
             ["agent/builder/builder.yaml"] = "Fluent component builder API not implemented in A2UI.AgentSdk.",
             ["agent/elemental/compiler.yaml"] = "Experimental Elemental HTML-like inference format not implemented in A2UI.AgentSdk.",
-            ["agent/macros/macros.yaml"] = "Component macro expansion preprocessor not implemented in A2UI.AgentSdk.",
             ["core/accessibility.yaml"] = "UI framework accessibility tree & axe-core runtime suite (action inventory verified in AccessibilityConformanceTests).",
             ["core/actions.yaml"] = "Client renderer action dispatch & event context resolution runtime.",
             ["core/adapter_conformance.yaml"] = "Client UI framework adapter view-tree conformance suite.",
@@ -105,8 +105,8 @@ public sealed class ConformanceInventoryTests
         var executed = ExecutedSuites.Keys.ToHashSet(StringComparer.Ordinal);
         var outOfScope = ExplicitlyOutOfScopeSuites.Keys.ToHashSet(StringComparer.Ordinal);
 
-        Assert.Equal(45, executed.Count);
-        Assert.Equal(25, outOfScope.Count);
+        Assert.Equal(46, executed.Count);
+        Assert.Equal(24, outOfScope.Count);
 
         var overlap = executed.Intersect(outOfScope, StringComparer.Ordinal).ToList();
         Assert.Empty(overlap);

@@ -710,4 +710,154 @@ public sealed class PlaygroundBackendTests
         deltas.All(d => d["messageId"]?.GetValue<string>() == "genui:ui-99aabb").Should().BeTrue();
         fakeLlm.RecordedCalls[0].Last().Text.Should().Contain("Revenue 2025");
     }
+
+    [Fact]
+    public async Task AguiRunEndpoint_ExpressMode_ExpandsFlightCardAndProductCardMacrosServerSide()
+    {
+        var fakeLlm = new FakeStreamingChatClient();
+        fakeLlm.EnqueueTextReply("""
+            <a2ui>
+            flight1 = FlightCard(airline="United", flightNumber="UA 863", from="SFO", to="SYD", fromCity="San Francisco", toCity="Sydney", depart="22:55", arrive="07:45", duration="14h 50m", stops=0, price="$1,240", cabin="Polaris", date="Tue, May 19", badge="Best value", onAction=Event("select_flight", {flight: "UA863"}))
+            prod1 = ProductCard(name="Studio Headphones", price="$349", compareAt="$429", rating=4.8, reviews=1240, badge="Editor's pick", specs=["ANC", "40h battery"], onAction=Event("add_to_cart", {sku: "hp-1"}))
+            root = Column([flight1, prod1], gap="md")
+            </a2ui>
+            """, chunkSize: 37);
+
+        using var factory = new PlaygroundFactory(fakeLlm);
+        using var client = factory.CreateClient();
+
+        var runInput = new JsonObject
+        {
+            ["threadId"] = "thread-macro-express-1",
+            ["runId"] = "run-macro-express-1",
+            ["messages"] = new JsonArray
+            {
+                new JsonObject { ["id"] = "m1", ["role"] = "user", ["content"] = "Compare a flight and headphones" },
+            },
+            ["forwardedProps"] = new JsonObject { ["format"] = "express" },
+        };
+
+        var resp = await client.PostAsync(
+            "/api/copilotkit/agent/default/run",
+            new StringContent(runInput.ToJsonString(), Encoding.UTF8, "application/json"));
+
+        var events = await ParseSseEventsAsync(resp);
+        var upsertedComponents = events
+            .Where(e => e["type"]?.GetValue<string>() == "ACTIVITY_DELTA")
+            .SelectMany(e => e["patch"]!.AsArray().OfType<JsonObject>())
+            .Where(p => p["path"]?.GetValue<string>() == "/operations/-")
+            .Select(p => p["value"] as JsonObject)
+            .Where(op => op?["updateComponents"] is JsonObject)
+            .SelectMany(op => op!["updateComponents"]!["components"]!.AsArray().OfType<JsonObject>())
+            .ToList();
+
+        upsertedComponents.Should().NotBeEmpty();
+        upsertedComponents.Any(c => c["component"]?.GetValue<string>() is "FlightCard" or "ProductCard").Should().BeFalse();
+
+        var flightRoot = upsertedComponents.Last(c => c["id"]?.GetValue<string>() == "flight1");
+        flightRoot["component"]!.GetValue<string>().Should().Be("Card");
+        upsertedComponents.Any(c =>
+            c["id"]!.GetValue<string>().StartsWith("flight1__", StringComparison.Ordinal) &&
+            c["component"]?.GetValue<string>() == "Badge" &&
+            c["label"]?.GetValue<string>() == "Nonstop").Should().BeTrue();
+        upsertedComponents.Any(c =>
+            c["id"]!.GetValue<string>().StartsWith("flight1__", StringComparison.Ordinal) &&
+            c["component"]?.GetValue<string>() == "Caption" &&
+            c["text"]?.GetValue<string>() == "UA 863  ·  Polaris").Should().BeTrue();
+
+        var prodRoot = upsertedComponents.Last(c => c["id"]?.GetValue<string>() == "prod1");
+        prodRoot["component"]!.GetValue<string>().Should().Be("Card");
+        upsertedComponents.Any(c =>
+            c["id"]!.GetValue<string>().StartsWith("prod1__", StringComparison.Ordinal) &&
+            c["component"]?.GetValue<string>() == "Text" &&
+            c["text"]?.GetValue<string>() == "4.8").Should().BeTrue();
+        upsertedComponents.Any(c =>
+            c["id"]!.GetValue<string>().StartsWith("prod1__", StringComparison.Ordinal) &&
+            c["component"]?.GetValue<string>() == "Caption" &&
+            c["text"]?.GetValue<string>() == "(1,240 reviews)").Should().BeTrue();
+        upsertedComponents.Any(c =>
+            c["id"]!.GetValue<string>().StartsWith("prod1__", StringComparison.Ordinal) &&
+            c["component"]?.GetValue<string>() == "List").Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task AguiRunEndpoint_DirectJsonMode_ExpandsDynamicBoundFlightCardMacro()
+    {
+        var fakeLlm = new FakeStreamingChatClient();
+        fakeLlm.EnqueueTextReply($$"""
+            <a2ui-json>
+            [
+              {
+                "version": "1.0",
+                "createSurface": {
+                  "surfaceId": "dyn-flight",
+                  "catalogId": "{{PlaygroundCatalogId}}"
+                }
+              },
+              {
+                "version": "1.0",
+                "updateComponents": {
+                  "surfaceId": "dyn-flight",
+                  "components": [
+                    { "id": "root", "component": "Column", "children": ["flight_dyn"] },
+                    {
+                      "id": "flight_dyn",
+                      "component": "FlightCard",
+                      "airline": { "@path": "/flight/airline" },
+                      "flightNumber": { "@path": "/flight/number" },
+                      "cabin": "Business",
+                      "from": "SFO",
+                      "to": "NRT",
+                      "depart": "11:15",
+                      "arrive": "15:20",
+                      "stops": { "@path": "/flight/stops" }
+                    }
+                  ]
+                }
+              }
+            ]
+            </a2ui-json>
+            """);
+
+        using var factory = new PlaygroundFactory(fakeLlm);
+        using var client = factory.CreateClient();
+
+        var runInput = new JsonObject
+        {
+            ["threadId"] = "thread-macro-json-1",
+            ["runId"] = "run-macro-json-1",
+            ["messages"] = new JsonArray
+            {
+                new JsonObject { ["id"] = "m1", ["role"] = "user", ["content"] = "Show bound flight" },
+            },
+            ["forwardedProps"] = new JsonObject { ["format"] = "json" },
+        };
+
+        var resp = await client.PostAsync(
+            "/api/copilotkit/agent/default/run",
+            new StringContent(runInput.ToJsonString(), Encoding.UTF8, "application/json"));
+
+        var events = await ParseSseEventsAsync(resp);
+        var upsertedComponents = events
+            .Where(e => e["type"]?.GetValue<string>() == "ACTIVITY_DELTA")
+            .SelectMany(e => e["patch"]!.AsArray().OfType<JsonObject>())
+            .Where(p => p["path"]?.GetValue<string>() == "/operations/-")
+            .Select(p => p["value"] as JsonObject)
+            .Where(op => op?["updateComponents"] is JsonObject)
+            .SelectMany(op => op!["updateComponents"]!["components"]!.AsArray().OfType<JsonObject>())
+            .ToList();
+
+        upsertedComponents.Any(c => c["component"]?.GetValue<string>() == "FlightCard").Should().BeFalse();
+        upsertedComponents.Any(c =>
+            c["id"]!.GetValue<string>().StartsWith("flight_dyn__", StringComparison.Ordinal) &&
+            c["component"]?.GetValue<string>() == "Badge" &&
+            c["label"] is JsonObject lbl &&
+            lbl["@call"]?.GetValue<string>() == "calc").Should().BeTrue();
+        upsertedComponents.Any(c =>
+            c["id"]!.GetValue<string>().StartsWith("flight_dyn__", StringComparison.Ordinal) &&
+            c["component"]?.GetValue<string>() == "Caption" &&
+            c["text"] is JsonObject txt &&
+            txt["@call"]?.GetValue<string>() == "formatString" &&
+            txt["args"]?["value"]?.GetValue<string>() == "${/flight/number}  ·  Business").Should().BeTrue();
+    }
 }
