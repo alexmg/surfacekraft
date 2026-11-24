@@ -11,6 +11,7 @@ public sealed class ConformanceInventoryTests
         new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["agent/agent_functions.yaml"] = "AgentFunctionsConformanceTests",
+            ["agent/builder/builder.yaml"] = "BuilderConformanceTests",
             ["agent/catalog_provider.yaml"] = "CatalogAndCapabilitiesConformanceTests",
             ["agent/catalog_resolution.yaml"] = "CatalogAndCapabilitiesConformanceTests",
             ["agent/catalog_transformer.yaml"] = "CatalogAndCapabilitiesConformanceTests",
@@ -64,7 +65,6 @@ public sealed class ConformanceInventoryTests
             ["adapter/adapter_conformance_v0_9.yaml"] = "Client UI framework adapter runtime suite (requires mounted UI framework view tree).",
             ["adapter/markdown_subset.yaml"] = "Client UI framework rich-text markdown rendering suite.",
             ["agent/atom/compiler.yaml"] = "Experimental Atom S-expression inference format not implemented in A2UI.AgentSdk.",
-            ["agent/builder/builder.yaml"] = "Fluent component builder API not implemented in A2UI.AgentSdk.",
             ["agent/elemental/compiler.yaml"] = "Experimental Elemental HTML-like inference format not implemented in A2UI.AgentSdk.",
             ["core/accessibility.yaml"] = "UI framework accessibility tree & axe-core runtime suite (action inventory verified in AccessibilityConformanceTests).",
             ["core/actions.yaml"] = "Client renderer action dispatch & event context resolution runtime.",
@@ -105,8 +105,8 @@ public sealed class ConformanceInventoryTests
         var executed = ExecutedSuites.Keys.ToHashSet(StringComparer.Ordinal);
         var outOfScope = ExplicitlyOutOfScopeSuites.Keys.ToHashSet(StringComparer.Ordinal);
 
-        Assert.Equal(46, executed.Count);
-        Assert.Equal(24, outOfScope.Count);
+        Assert.Equal(47, executed.Count);
+        Assert.Equal(23, outOfScope.Count);
 
         var overlap = executed.Intersect(outOfScope, StringComparer.Ordinal).ToList();
         Assert.Empty(overlap);
