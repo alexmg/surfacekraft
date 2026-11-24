@@ -4,7 +4,7 @@ import { MACROS } from "@/a2ui/macros/macros";
 import { expandSample, MACRO_SAMPLES } from "@/a2ui/macros/samples";
 import { MacroPreview } from "@/components/docs/macro-preview";
 import { CodeBlock } from "@/components/start/code-block";
-import { toExpress } from "@/agent/express";
+import { toExpress } from "@/lib/express-decompile";
 
 export const metadata = {
   title: "Macros | A2UI Components",

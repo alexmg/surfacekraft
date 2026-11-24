@@ -39,7 +39,7 @@ const useNarrow = () =>
     () => false,
   );
 
-/** The visitor's choice of side panel, kept for the next visit (not in an embed, which always starts collapsed). */
+/** The visitor's choice of side panel, kept for the next visit. */
 const PANE_KEY = "a2ui-writes-pane";
 type Pane = "open" | "collapsed";
 
@@ -48,11 +48,8 @@ type Pane = "open" | "collapsed";
  * and beside it the lines the model wrote for the selected surface, linked both ways. The side panel
  * collapses to a rail. On a phone the conversation is the whole screen and the lines open from the chip
  * under a surface.
- *
- * `embed` (`?embed=1`, an iframe on CopilotKit's site or docs): the panel starts collapsed, so a small
- * frame shows the conversation and its UI, and the choice is not remembered.
  */
-export function Workbench({ embed = false }: { embed?: boolean }) {
+export function Workbench() {
   const turns = useTurns();
   const { model } = useMode();
   const narrow = useNarrow();
@@ -107,10 +104,9 @@ export function Workbench({ embed = false }: { embed?: boolean }) {
   const [tab, setTab] = useState<WritesTab>("lines");
 
   // 900px and up: the side panel, open or collapsed to a rail. Unknown (null) until the stored choice is
-  // read, before the first paint; an embed knows from the server render.
-  const [pane, setPane] = useState<Pane | null>(embed ? "collapsed" : null);
+  // read, before the first paint.
+  const [pane, setPane] = useState<Pane | null>(null);
   useLayoutEffect(() => {
-    if (embed) return;
     let stored: string | null = null;
     try {
       stored = localStorage.getItem(PANE_KEY);
@@ -118,20 +114,16 @@ export function Workbench({ embed = false }: { embed?: boolean }) {
       // Storage blocked: the panel starts open.
     }
     setPane(stored === "collapsed" ? "collapsed" : "open");
-  }, [embed]);
+  }, []);
   const collapsed = pane === "collapsed";
-  const setCollapsed = useCallback(
-    (next: boolean) => {
-      setPane(next ? "collapsed" : "open");
-      if (embed) return;
-      try {
-        localStorage.setItem(PANE_KEY, next ? "collapsed" : "open");
-      } catch {
-        // Storage blocked (a private window, a sandboxed frame): the choice lasts until the page reloads.
-      }
-    },
-    [embed],
-  );
+  const setCollapsed = useCallback((next: boolean) => {
+    setPane(next ? "collapsed" : "open");
+    try {
+      localStorage.setItem(PANE_KEY, next ? "collapsed" : "open");
+    } catch {
+      // Storage blocked (a private window, a sandboxed frame): the choice lasts until the page reloads.
+    }
+  }, []);
   // Focus follows the control: collapsing lands on the rail that brings the panel back, and the rail lands
   // on the panel's collapse button.
   const rail = useRef<HTMLButtonElement>(null);
@@ -231,9 +223,8 @@ export function Workbench({ embed = false }: { embed?: boolean }) {
   const onSent = useCallback(() => {
     setPicked(null);
     setCodeOpen(false);
-    if (emptyChat.current && !embed && !matchMedia(NARROW).matches)
-      setPane("open");
-  }, [embed]);
+    if (emptyChat.current && !matchMedia(NARROW).matches) setPane("open");
+  }, []);
 
   // The JSON editor's "Ask the model to change this" sends the request: show the conversation it lands in.
   useEffect(() => {
