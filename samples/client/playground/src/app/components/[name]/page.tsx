@@ -8,7 +8,7 @@ import { CATALOG_ID } from "@/a2ui/catalog/ids";
 import { firstSentence } from "@/a2ui/catalog/prompt-trim";
 import { sampleFor, sampleOps } from "@/a2ui/catalog/samples";
 import type { Sample } from "@/a2ui/catalog/samples/types";
-import { toExpress } from "@/agent/express";
+import { toExpress } from "@/lib/express-decompile";
 import {
   CATEGORY_SLUG,
   FLAT,
@@ -21,7 +21,6 @@ import {
   definitionSource,
   propRows,
   rendererSource,
-  templatesUsing,
 } from "@/components/docs/source";
 import {
   isStandardName,
@@ -173,7 +172,6 @@ function PlaygroundComponent({ name }: { name: ComponentName }) {
     ...p,
     description: p.description ?? PROP_HINTS[p.name] ?? null,
   }));
-  const usedBy = templatesUsing(name);
   const i = FLAT.indexOf(name);
 
   return (
@@ -220,36 +218,6 @@ function PlaygroundComponent({ name }: { name: ComponentName }) {
           <PropsTable rows={props} />
         </section>
 
-        <section id="templates" className="mt-14 scroll-mt-20">
-          <h2 className="text-[21px] font-semibold tracking-[-0.015em]">
-            Used by templates
-          </h2>
-          {usedBy.length ? (
-            <>
-              <p className="mt-2 text-[14px] text-muted-foreground">
-                Fixed-schema templates that include {name}. Try them in the
-                playground.
-              </p>
-              <div className="mt-4 flex flex-wrap gap-2">
-                {usedBy.map((t) => (
-                  <Link
-                    key={t}
-                    href="/playground"
-                    className="rounded-md border border-border bg-secondary/40 px-2.5 py-1 text-[13px] text-foreground/85 transition-colors hover:bg-secondary hover:text-foreground"
-                  >
-                    {t}
-                  </Link>
-                ))}
-              </div>
-            </>
-          ) : (
-            <p className="mt-2 text-[14px] text-muted-foreground">
-              No fixed template uses {name} yet. The dynamic composer can still
-              place it in any surface.
-            </p>
-          )}
-        </section>
-
         <Pager prev={FLAT[i - 1]} next={FLAT[i + 1]} />
       </article>
 
@@ -257,7 +225,6 @@ function PlaygroundComponent({ name }: { name: ComponentName }) {
         links={[
           ...(sample ? [["#preview", "Preview"] as const] : []),
           ["#props", `Props (${props.length})`],
-          ["#templates", "Used by templates"],
         ]}
       />
     </div>

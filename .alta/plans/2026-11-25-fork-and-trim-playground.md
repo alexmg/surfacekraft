@@ -40,11 +40,11 @@ Move ownership of the playground frontend into `samples/client/playground` (matc
 - [x] Update `samples/agent/a2ui_playground/README.md` to reflect the new `samples/client/playground` path.
 
 ### Phase 2: Trim Upstream Baggage & Rebrand
-- [ ] Remove unused routes and modules: `src/app/jev/`, `src/components/jev/`, `src/jev/`, `src/app/adk/`, `src/app/minimal/`, `src/app/evals/`, `src/evals/`, `src/app/skills/`, `src/app/snapshot/`, `src/app/api/`, `src/agent/`, `src/proxy.ts`, `src/data/evals.json`, and upstream-only scripts (`evals.ts`, `drive.mjs`, etc.).
-- [ ] Prune unused npm packages from `samples/client/playground/package.json` (such as `openai`, `@typesafe-ai/sdk`, `puppeteer-core`, `@copilotkit/runtime` if not imported client-side) and regenerate `pnpm-lock.yaml`.
-- [ ] Simplify `next.config.ts` (remove `copilotkit.ai` `frame-ancestors`, `/build` → `/watch` redirect if not needed or keep clean, remove `@copilotkit/runtime` from `serverExternalPackages`).
-- [ ] Rebrand `src/components/site/site-header.tsx`, `src/app/layout.tsx`, and `src/app/playground/page.tsx` for **A2UI.NET Playground** (remove `?embed=1` CopilotKit-docs iframe header logic and upstream `SOURCE_URL` pointing to CopilotKit).
-- [ ] Verify `pnpm typecheck` and `pnpm build` succeed cleanly after trimming.
+- [x] Remove unused routes and modules: `src/app/jev/`, `src/components/jev/`, `src/jev/`, `src/app/adk/`, `src/app/minimal/`, `src/app/evals/`, `src/evals/`, `src/app/skills/`, `src/app/snapshot/`, `src/app/api/`, `src/agent/`, `src/proxy.ts`, `src/data/evals.json`, and upstream-only scripts (`evals.ts`, `drive.mjs`, etc.).
+- [x] Prune unused npm packages from `samples/client/playground/package.json` (such as `openai`, `@typesafe-ai/sdk`, `puppeteer-core`, `@copilotkit/runtime` if not imported client-side) and regenerate `pnpm-lock.yaml`.
+- [x] Simplify `next.config.ts` (remove `copilotkit.ai` `frame-ancestors`, `/build` → `/watch` redirect if not needed or keep clean, remove `@copilotkit/runtime` from `serverExternalPackages`).
+- [x] Rebrand `src/components/site/site-header.tsx`, `src/app/layout.tsx`, and `src/app/playground/page.tsx` for **A2UI.NET Playground** (remove `?embed=1` CopilotKit-docs iframe header logic and upstream `SOURCE_URL` pointing to CopilotKit).
+- [x] Verify `pnpm typecheck` and `pnpm build` succeed cleanly after trimming.
 
 ### Phase 3: Decouple Hardcoded Models, Prompts & Onboarding
 - [ ] Replace the hardcoded `gemini`/`gemma`/`gpt` options in `src/lib/model-options.ts` and `src/components/app/providers.tsx` with dynamic models returned by `GET /api/models` (id, display label, provider/endpoint note, availability, reason).

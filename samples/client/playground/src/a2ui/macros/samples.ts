@@ -4,10 +4,10 @@
  * anywhere, with no network.
  */
 import { A2UI_VERSION } from "@copilotkit/shared";
-import type { Weather } from "@/agent/apis";
 import { flatten } from "./macro";
 import type { FlatNode } from "./macro";
 import { macros, MACROS } from "./macros";
+import type { Weather } from "./macros";
 
 const ev = (name: string, context?: Record<string, unknown>) => ({
   event: { name, ...(context ? { context } : {}) },

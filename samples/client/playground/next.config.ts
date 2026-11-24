@@ -4,10 +4,9 @@ import type { NextConfig } from "next";
 const ORIGIN = /^https:\/\/(\*\.)?[a-z0-9-]+(\.[a-z0-9-]+)+(:\d+)?$/i;
 
 /**
- * Who may show the playground in an iframe: CopilotKit's website and docs embed it. More origins (a preview
- * deploy, say) go in FRAME_ANCESTORS, space-separated; it is read at build time. Anything that is not a plain
- * https origin is dropped, so the variable can neither add a CSP directive (`;`) nor open framing to any site
- * (`*`, `https:`).
+ * Origins allowed to embed the playground in an iframe. More origins go in
+ * FRAME_ANCESTORS (space-separated, read at build time). Anything that is not a
+ * plain https origin is dropped.
  */
 const extraAncestors = (process.env.FRAME_ANCESTORS ?? "")
   .split(/\s+/)
@@ -17,12 +16,7 @@ const extraAncestors = (process.env.FRAME_ANCESTORS ?? "")
     console.warn(`FRAME_ANCESTORS: ignoring "${source}", not an https origin`);
     return false;
   });
-const FRAME_ANCESTORS = [
-  "'self'",
-  "https://copilotkit.ai",
-  "https://*.copilotkit.ai",
-  ...extraAncestors,
-].join(" ");
+const FRAME_ANCESTORS = ["'self'", ...extraAncestors].join(" ");
 
 /**
  * Sent with every response. The CSP only limits framing: a full policy would
@@ -47,7 +41,6 @@ const SECURITY_HEADERS = [
 ];
 
 const nextConfig: NextConfig = {
-  serverExternalPackages: ["@copilotkit/runtime"],
   devIndicators: false,
   poweredByHeader: false,
   async headers() {

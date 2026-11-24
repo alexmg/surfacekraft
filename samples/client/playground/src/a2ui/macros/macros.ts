@@ -5,7 +5,6 @@
  * Badge, Icon, Divider, Button, Image, List, Chart).
  */
 import { z } from "zod";
-import type { Weather } from "@/agent/apis";
 import {
   defineMacro,
   derive,
@@ -238,6 +237,37 @@ const WEATHER_ICONS: Record<string, string> = {
 };
 const weatherIcon = (key: string) => WEATHER_ICONS[key] ?? "cloud";
 
+export type Weather = {
+  place: { name: string; country: string; lat: number; lon: number };
+  current: {
+    temp: number;
+    feels: number;
+    humidity: number;
+    wind: number;
+    code: number;
+    condition: string;
+    icon: string;
+    isDay: boolean;
+    time: string;
+  };
+  hourly: Array<{
+    time: string;
+    label: string;
+    temp: number;
+    precip: number;
+    icon: string;
+  }>;
+  daily: Array<{
+    date: string;
+    label: string;
+    min: number;
+    max: number;
+    precip: number;
+    condition: string;
+    icon: string;
+  }>;
+};
+
 export const WeatherReport = defineMacro({
   name: "WeatherReport",
   description:
@@ -247,8 +277,9 @@ export const WeatherReport = defineMacro({
     unit: z.enum(["C", "F"]).optional(),
   }),
   load: async (p) => {
-    const { getWeather } = await import("@/agent/apis");
-    return getWeather(String(p.location));
+    throw new Error(
+      `Live WeatherReport data loading for "${String(p.location)}" is not available in the client; configure a server-side tool instead.`,
+    );
   },
   expand: (p, w: Weather) => {
     const f = p.unit === "F";

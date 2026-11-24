@@ -156,20 +156,6 @@
     font-size: 12px;
   }
 
-  /* The smallest embeds (480px tall or less, a 320 to 480 square on a phone or in a docs column): the answer
-     needs every row it can get. The suggestions and the Design menu go (the placeholder still suggests one),
-     leaving the prompt, the model and Build. The pickers and "start without AI" are in the full playground, and `?ds=`
-     still picks the design system for the frame. */
-  @media (max-height: 480px) {
-    .wb-page[data-embed] [data-wb-chips-wrap],
-    .wb-page[data-embed] [data-wb-plus] {
-      display: none;
-    }
-    .wb-page[data-embed] #wb-prompt {
-      padding-inline: 8px;
-    }
-  }
-
   /* The side panel (and the sheet it becomes under 900px): a shorter header and tab row. */
   .wb-page [data-wb-pane-head] {
     height: 44px;

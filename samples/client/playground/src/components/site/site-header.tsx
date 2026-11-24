@@ -3,13 +3,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import type { SyntheticEvent } from "react";
 import { Dialog as DialogPrimitive } from "radix-ui";
 import {
   BookOpen,
   ChevronDown,
   LayoutGrid,
-  Maximize2,
   MessagesSquare,
   Menu,
   Moon,
@@ -18,15 +16,14 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import "@/app/site.css";
-import { readStoredDesignSystem } from "@/design-systems/context";
 import { setTheme, useTheme } from "@/lib/theme";
 import { cn, focusRing } from "@/lib/utils";
 import { SOURCE_URL } from "@/components/start/links";
-import { A2UIMark, CopilotKitKite } from "./brand";
+import { A2UIMark } from "./brand";
 import { GROUPS } from "@/components/docs/catalog-index";
 import { useStandardNames } from "@/components/docs/use-standard-names";
 
-type Active = "playground" | "build" | "components" | "evals" | "start";
+type Active = "playground" | "build" | "components" | "start";
 /** `icon`: shown beside the label in the menu sheet only. */
 type Item = { id: Active; label: string; href: string; icon: LucideIcon };
 
@@ -49,18 +46,9 @@ const SQUARE =
 
 /**
  * Global site navbar: 64px, sticky, hairline bottom border. Below 960px (the width the links need) the links
- * move into a menu sheet. The playground shrinks it to 48px in a short window (compact.css). `embed` (the
- * playground in an iframe): no nav or menu, which would navigate inside the frame; see EmbedHeader.
+ * move into a menu sheet. The playground shrinks it to 48px in a short window (compact.css).
  */
-export function SiteHeader({
-  active,
-  embed,
-}: {
-  active?: Active;
-  /** The page's query without `embed`, for the link out to the full playground. */
-  embed?: { query: string };
-}) {
-  if (embed) return <EmbedHeader query={embed.query} />;
+export function SiteHeader({ active }: { active?: Active }) {
   return (
     <header className={BAR}>
       <div
@@ -69,19 +57,16 @@ export function SiteHeader({
       >
         <Link
           href="/"
-          aria-label="A2UI Playground by CopilotKit, home"
+          aria-label="A2UI.NET Playground, home"
           className="flex min-w-0 flex-none items-center gap-2.5 text-foreground"
         >
           <A2UIMark className="size-[26px] flex-none" data-site-mark />
-          {/* "by CopilotKit" credits the work without branding the page, set small under the name. */}
           <span className="flex min-w-0 flex-col gap-0.5 whitespace-nowrap">
             <span className="text-[16px] font-semibold leading-none tracking-tight">
-              A2UI Playground
+              A2UI.NET Playground
             </span>
-            <span className="inline-flex items-center gap-1 text-[11.5px] leading-none text-muted-foreground">
-              by
-              <CopilotKitKite className="size-[11px]" />
-              CopilotKit
+            <span className="text-[11.5px] leading-none text-muted-foreground">
+              Microsoft Agent Framework &amp; AG-UI
             </span>
           </span>
         </Link>
@@ -137,68 +122,6 @@ function NavLink({
     >
       {item.label}
     </Link>
-  );
-}
-
-/**
- * The playground in an iframe on CopilotKit's site or docs: 48px, the mark, the theme toggle and a way out to
- * the full playground in a new tab. Nothing here navigates inside the frame.
- */
-function EmbedHeader({ query }: { query: string }) {
-  const path = usePathname() || "/";
-  const theme = useTheme();
-  // The page as the visitor sees it now, without `embed`: read again on hover, focus and click, so a theme
-  // or design system picked inside the frame carries over. Both go in the link, since a frame on another
-  // site keeps its storage apart from the new tab's.
-  const refresh = (e: SyntheticEvent<HTMLAnchorElement>) => {
-    try {
-      const url = new URL(window.location.href);
-      url.searchParams.delete("embed");
-      url.searchParams.set("theme", theme);
-      const ds = readStoredDesignSystem();
-      if (ds) url.searchParams.set("ds", ds);
-      e.currentTarget.href = url.toString();
-    } catch {
-      // Keep the server's link.
-    }
-  };
-  return (
-    <header className={BAR} data-embed>
-      <div
-        className="site-container flex h-[48px] min-w-0 items-center gap-2"
-        data-site-bar
-      >
-        <span className="flex min-w-0 items-center gap-2 text-foreground">
-          <A2UIMark className="size-[22px] flex-none" />
-          <span className="truncate text-[15px] font-semibold leading-tight tracking-tight">
-            A2UI Playground
-          </span>
-          <span className="hidden flex-none items-center gap-1 whitespace-nowrap text-[12.5px] leading-tight text-muted-foreground min-[560px]:inline-flex">
-            by
-            <CopilotKitKite className="size-[12px] translate-y-[1px]" />
-            CopilotKit
-          </span>
-        </span>
-        <div className="ml-auto flex flex-none items-center gap-1.5">
-          <ThemeToggle />
-          <a
-            href={`${path}${query ? `?${query}` : ""}`}
-            target="_blank"
-            rel="noopener"
-            onPointerEnter={refresh}
-            onFocus={refresh}
-            onClick={refresh}
-            data-open-full
-            // A quiet icon button beside the theme toggle, so the frame's header stays out of the answer's way.
-            aria-label="Open full playground (opens in a new tab)"
-            title="Open full playground"
-            className="flex size-8 flex-none items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-          >
-            <Maximize2 className="size-[16px]" aria-hidden />
-          </a>
-        </div>
-      </div>
-    </header>
   );
 }
 
@@ -274,7 +197,7 @@ function MenuSheet({ active }: { active?: Active }) {
           <div className="flex h-16 flex-none items-center justify-between border-b border-border pl-5 pr-4">
             <DialogPrimitive.Title className="flex items-center gap-2.5 text-[15px] font-semibold tracking-tight">
               <A2UIMark className="size-[22px] flex-none" />
-              A2UI Playground
+              A2UI.NET Playground
             </DialogPrimitive.Title>
             <DialogPrimitive.Close
               aria-label="Close menu"

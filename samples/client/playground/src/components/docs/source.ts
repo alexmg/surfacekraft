@@ -12,7 +12,6 @@ import type { PropRow } from "./props-table";
 const ROOT = process.cwd();
 const DEF_DIR = "src/a2ui/catalog/definitions";
 const REN_DIR = "src/a2ui/catalog/renderers";
-const TEMPLATES = "src/agent/surfaces/templates.ts";
 
 function read(rel: string): string | null {
   try {
@@ -128,52 +127,6 @@ export function rendererSource(name: ComponentName): SourceSlice {
     .replace(" display", "")
     .replace(" ", "-");
   return { file: `${REN_DIR}/${cat}.tsx`, code: null };
-}
-
-/* ---------- templates ---------- */
-
-const TEMPLATE_LABEL: Record<string, string> = {
-  WEATHER: "Weather",
-  PLACES: "Places",
-  ROUTE: "Route",
-  FX: "Currency (FX)",
-  STOCK: "Stock",
-  FLIGHTS: "Flights",
-  PROFILE: "Profile",
-  RECEIPT: "Receipt",
-  EVENT: "Event",
-  SIGNUP: "Signup",
-  RECIPE_TEMPLATE: "Recipe",
-};
-
-let templateCache: Array<{
-  id: string;
-  label: string;
-  components: Set<string>;
-}> | null = null;
-
-function templates() {
-  if (templateCache) return templateCache;
-  const src = read(TEMPLATES) ?? "";
-  const parts = src.split(/^export const /m).slice(1);
-  templateCache = parts
-    .map((chunk) => {
-      const id = chunk.match(/^([A-Z_]+)/)?.[1] ?? "";
-      const components = new Set(
-        Array.from(chunk.matchAll(/component:\s*"([A-Za-z]+)"/g)).map(
-          (m) => m[1],
-        ),
-      );
-      return { id, label: TEMPLATE_LABEL[id] ?? id, components };
-    })
-    .filter((t) => t.id && TEMPLATE_LABEL[t.id] && t.components.size);
-  return templateCache;
-}
-
-export function templatesUsing(name: string): string[] {
-  return templates()
-    .filter((t) => t.components.has(name))
-    .map((t) => t.label);
 }
 
 /* ---------- props table ---------- */

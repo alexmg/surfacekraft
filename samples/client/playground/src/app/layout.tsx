@@ -12,9 +12,9 @@ const geist = Geist({ subsets: ["latin"], variable: "--font-sans" });
 const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-mono" });
 
 export const metadata = {
-  title: "A2UI Playground by CopilotKit",
+  title: "A2UI.NET Playground",
   description:
-    "Ask an agent for an interface and watch it write A2UI 1.0, then draw the same answer with CopilotKit's standard catalog, shadcn/ui or your own components.",
+    "Ask a .NET agent for an interface and watch it write A2UI 1.0, then draw the same answer with CopilotKit's standard catalog, shadcn/ui, Material 3, or your own components.",
 };
 
 export default function RootLayout({
