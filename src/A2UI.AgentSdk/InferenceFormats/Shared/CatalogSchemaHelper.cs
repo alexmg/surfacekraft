@@ -771,14 +771,15 @@ public sealed class CatalogSchemaHelper
         }
 
         var resolved = ResolveRef(propSchema);
-        var propType = resolved["type"]?.GetValue<string>();
-        if (propType is "number" or "integer")
+        if (resolved["type"] is JsonValue typeVal &&
+            typeVal.TryGetValue<string>(out var propType) &&
+            propType is "number" or "integer")
         {
             return true;
         }
 
         if (resolved["type"] is JsonArray typeArr &&
-            typeArr.Any(t => t?.GetValue<string>() is "number" or "integer"))
+            typeArr.Any(t => t is JsonValue tv && tv.TryGetValue<string>(out var s) && s is "number" or "integer"))
         {
             return true;
         }

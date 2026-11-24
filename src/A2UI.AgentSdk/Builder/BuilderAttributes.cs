@@ -87,11 +87,25 @@ public sealed class BuilderValidationOptions
     /// </summary>
     public static readonly BuilderValidationOptions OpenEnums = new(allowOpenEnums: true);
 
-    public BuilderValidationOptions(bool allowOpenEnums = false)
+    public BuilderValidationOptions(bool allowOpenEnums = false, Func<string, Type?>? componentResolver = null)
     {
         AllowOpenEnums = allowOpenEnums;
+        ComponentResolver = componentResolver;
     }
 
     /// <summary>When true, unrecognized string enum values are preserved instead of throwing.</summary>
     public bool AllowOpenEnums { get; }
+
+    /// <summary>
+    /// Optional catalog-scoped component resolver consulted first when deserializing nested
+    /// <see cref="ComponentBuilderNode"/> instances.
+    /// </summary>
+    public Func<string, Type?>? ComponentResolver { get; init; }
+
+    /// <summary>Returns a copy of these options with the specified <paramref name="componentResolver"/>.</summary>
+    public BuilderValidationOptions WithComponentResolver(Func<string, Type?> componentResolver)
+    {
+        ArgumentNullException.ThrowIfNull(componentResolver);
+        return new BuilderValidationOptions(AllowOpenEnums, componentResolver);
+    }
 }

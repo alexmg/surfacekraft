@@ -1,0 +1,130 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://enterprise.example.com/a2ui/v1.0/catalog.json",
+  "title": "Enterprise Approval Catalog",
+  "description": "Custom enterprise A2UI v1.0 catalog for workflow approvals and audit cards.",
+  "catalogId": "https://enterprise.example.com/a2ui/v1.0/catalog.json",
+  "$defs": {
+    "Priority": {
+      "type": "string",
+      "enum": ["low", "medium", "high-priority", "critical"]
+    },
+    "ApprovalStatus": {
+      "type": "string",
+      "enum": ["draft", "in-progress", "waiting-approval", "approved", "rejected"]
+    },
+    "AuditEntry": {
+      "type": "object",
+      "properties": {
+        "actor": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "timestamp": {
+          "type": "string"
+        },
+        "note": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        }
+      },
+      "required": ["actor", "timestamp"]
+    }
+  },
+  "components": {
+    "ApprovalCard": {
+      "type": "object",
+      "description": "Displays an approval request with status, priority, body slot, and action.",
+      "allOf": [
+        { "$ref": "common_types.json#/$defs/ComponentCommon" },
+        {
+          "type": "object",
+          "properties": {
+            "component": { "const": "ApprovalCard" },
+            "title": {
+              "$ref": "common_types.json#/$defs/DynamicString",
+              "description": "Headline of the approval request."
+            },
+            "amount": {
+              "$ref": "common_types.json#/$defs/DynamicNumber",
+              "description": "Monetary amount requested."
+            },
+            "urgent": {
+              "$ref": "common_types.json#/$defs/DynamicBoolean"
+            },
+            "priority": {
+              "$ref": "#/$defs/Priority"
+            },
+            "status": {
+              "anyOf": [
+                { "$ref": "#/$defs/ApprovalStatus" },
+                { "$ref": "common_types.json#/$defs/DataBinding" },
+                { "$ref": "common_types.json#/$defs/FunctionCall" }
+              ]
+            },
+            "body": {
+              "$ref": "common_types.json#/$defs/ComponentId",
+              "description": "Optional child component rendered inside the card body."
+            },
+            "details": {
+              "$ref": "common_types.json#/$defs/ChildList",
+              "description": "Optional child components rendered in the details stack."
+            },
+            "auditTrail": {
+              "type": "array",
+              "items": { "$ref": "#/$defs/AuditEntry" }
+            },
+            "onApprove": {
+              "$ref": "common_types.json#/$defs/Action"
+            },
+            "tags": {
+              "$ref": "common_types.json#/$defs/DynamicStringList"
+            }
+          },
+          "required": ["component", "title", "priority"]
+        }
+      ]
+    },
+    "ApprovalCommentInput": {
+      "type": "object",
+      "description": "A validated comment input for reviewers.",
+      "allOf": [
+        { "$ref": "common_types.json#/$defs/ComponentCommon" },
+        { "$ref": "common_types.json#/$defs/Checkable" },
+        {
+          "type": "object",
+          "properties": {
+            "component": { "const": "ApprovalCommentInput" },
+            "label": { "$ref": "common_types.json#/$defs/DynamicString" },
+            "value": { "$ref": "common_types.json#/$defs/DynamicString" },
+            "maxLength": { "type": "integer" }
+          },
+          "required": ["component", "label"]
+        }
+      ]
+    }
+  },
+  "functions": {
+    "formatCurrency": {
+      "description": "Formats a numeric amount in the specified ISO currency.",
+      "returnType": "string",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "amount": { "$ref": "common_types.json#/$defs/DynamicNumber" },
+          "currency": { "$ref": "common_types.json#/$defs/DynamicString" }
+        },
+        "required": ["amount", "currency"]
+      }
+    },
+    "hasPermission": {
+      "description": "Checks whether the current user holds the requested role.",
+      "returnType": "boolean",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "role": { "$ref": "common_types.json#/$defs/DynamicString" }
+        },
+        "required": ["role"]
+      }
+    }
+  }
+}
