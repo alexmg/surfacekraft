@@ -47,7 +47,7 @@ public sealed class ServiceDefaultsTelemetryTests
     private sealed class TelemetryPlaygroundFactory(
         List<Activity> exportedActivities,
         List<Metric> exportedMetrics,
-        string reply) : WebApplicationFactory<Program>
+        string reply) : WebApplicationFactory<A2uiPlaygroundAgent>
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {

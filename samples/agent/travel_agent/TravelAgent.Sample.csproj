@@ -1,10 +1,4 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
-  <PropertyGroup>
-    <TargetFramework>net8.0</TargetFramework>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>enable</Nullable>
-  </PropertyGroup>
-
   <ItemGroup>
     <ProjectReference Include="..\..\A2UI.ServiceDefaults\A2UI.ServiceDefaults.csproj" />
     <ProjectReference Include="..\..\..\src\A2UI.AgentSdk\A2UI.AgentSdk.csproj" />

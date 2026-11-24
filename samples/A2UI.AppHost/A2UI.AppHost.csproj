@@ -2,9 +2,6 @@
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <TargetFramework>net8.0</TargetFramework>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>enable</Nullable>
     <UserSecretsId>a2ui-dotnet-apphost</UserSecretsId>
     <!-- Keep NuGet-bundled Dashboard/DCP packages so both `dotnet run` and `aspire run` work out of the box. -->
     <NoWarn>$(NoWarn);ASPIRE010</NoWarn>

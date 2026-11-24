@@ -132,14 +132,18 @@ app.MapDefaultEndpoints();
 // Forward everything else (Playground UI, /components, /watch, /_next/**, HMR WebSockets) to Next.js.
 app.MapReverseProxy();
 
-// Initialize CatalogService eagerly so catalog load diagnostics appear immediately on startup.
-var startupCatalog = app.Services.GetRequiredService<CatalogService>();
-app.Logger.LogInformation(
-    "A2UI Playground .NET host ready: catalog={CatalogId} ({ComponentCount} components), model={Model}, frontendProxy={FrontendUrl}",
-    startupCatalog.CatalogId,
-    startupCatalog.Catalog.Components.Count,
-    playgroundOptions.EffectiveModelName,
-    playgroundOptions.FrontendUrl);
+// Initialize CatalogService eagerly once the host has started (so OpenTelemetry listeners
+// registered by AddServiceDefaults are already active) so catalog load diagnostics are captured.
+app.Lifetime.ApplicationStarted.Register(() =>
+{
+    var startupCatalog = app.Services.GetRequiredService<CatalogService>();
+    app.Logger.LogInformation(
+        "A2UI Playground .NET host ready: catalog={CatalogId} ({ComponentCount} components), model={Model}, frontendProxy={FrontendUrl}",
+        startupCatalog.CatalogId,
+        startupCatalog.Catalog.Components.Count,
+        playgroundOptions.EffectiveModelName,
+        playgroundOptions.FrontendUrl);
+});
 
 app.Run();
 
