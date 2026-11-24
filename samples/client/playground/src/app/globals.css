@@ -745,7 +745,7 @@ main[tabindex="-1"]:focus {
 }
 .wb-tabs .t-tab {
   height: 28px;
-  padding: 2px 11px;
+  padding: 2px 8.5px;
 }
 .wb-tabs .t-tabs-pill {
   height: 28px;

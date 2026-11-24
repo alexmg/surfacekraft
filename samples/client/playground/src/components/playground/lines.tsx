@@ -29,12 +29,21 @@ import { useDecompiled } from "./json-tab";
 import { sendable } from "./sendable";
 
 export type LineFormat = "express" | "json";
+export type LineViewMode = "authored" | "expanded";
+export type ShownMacro = {
+  id: string;
+  macro: string;
+  components: number;
+  expandedIds?: string[];
+};
 export type ShownLine = {
   key: string;
   kind: "line" | "divider";
   text: string;
   id?: string;
   format: LineFormat;
+  isMacro?: boolean;
+  macroName?: string;
   n?: number;
 };
 
@@ -54,6 +63,10 @@ export type Shown = {
   compare: { label: string; chars: number } | null;
   /** Component id -> the number of the line that defines it (its latest attempt). */
   lineOf: Map<string, number>;
+  /** Whether the run authored any server-expanded macro components (FlightCard, ProductCard, ...). */
+  hasMacros: boolean;
+  macros: ShownMacro[];
+  lineView: LineViewMode;
 };
 
 export const kChars = (n: number) =>
@@ -87,6 +100,9 @@ export const EMPTY_SHOWN: Shown = {
   chars: 0,
   compare: null,
   lineOf: new Map(),
+  hasMacros: false,
+  macros: [],
+  lineView: "authored",
 };
 
 /** The surface as one createSurface, as it would be sent, and its size in JSON. */
@@ -124,6 +140,7 @@ export function decompiledLines(express: string, ops: A2UIOp[]): RawLine[] {
 
 const STATUS_KINDS = new Set(["route", "tool", "data", "compose", "skeleton"]);
 const NO_LINES: RunLine[] = [];
+const NO_MACROS: ShownMacro[] = [];
 
 /** What a run is doing: its latest step ("First token" is a timing mark, not a step). */
 export const runStatus = (run: RunRecord) =>
@@ -132,29 +149,53 @@ export const runStatus = (run: RunRecord) =>
     .find((e) => STATUS_KINDS.has(e.kind) && e.label !== "First token")
     ?.label ?? "Sending the prompt";
 
+function macroOfId(id: string | undefined, macros: ShownMacro[]): string | undefined {
+  if (!id || !macros.length) return undefined;
+  for (const m of macros) {
+    if (
+      m.expandedIds?.includes(id) ||
+      id === m.id ||
+      id.startsWith(`${m.id}__`)
+    ) {
+      return m.macro;
+    }
+  }
+  return undefined;
+}
+
 /**
  * The lines of a run, or of a surface no model wrote line by line (`ops`, decompiled).
  * `handEdited`: the surface came from the JSON editor, for the note.
+ * `lineView`: when macros were authored, `"expanded"` decompiles the post-MacroExpander surface.
  */
 export function useShownLines({
   run,
   ops,
   handEdited,
+  lineView = "authored",
 }: {
   run: RunRecord | undefined;
   ops: A2UIOp[] | null;
   handEdited: boolean;
+  lineView?: LineViewMode;
 }): Shown {
   const running = run?.status === "running";
   const written = run?.lines ?? NO_LINES;
+  const macros = run?.macros ?? NO_MACROS;
+  const hasMacros = useMemo(
+    () => macros.length > 0 || written.some((l) => l.isMacro),
+    [macros.length, written],
+  );
+  const wantExpanded = !running && hasMacros && lineView === "expanded";
+  const needDecompile = !running && (!written.length || wantExpanded);
   const sent = useMemo(
-    () => (running || written.length ? null : sentOf(ops)),
-    [running, written.length, ops],
+    () => (needDecompile ? sentOf(ops) : null),
+    [needDecompile, ops],
   );
   const decompiled = useDecompiled(sent ? sent.json : null);
 
   return useMemo<Shown>(() => {
-    if (written.length) {
+    if (written.length && !wantExpanded) {
       const { lines, lineOf } = numbered(
         written.map((l: RunLine) => ({
           kind: l.kind,
@@ -162,6 +203,8 @@ export function useShownLines({
           id:
             l.id ?? (l.kind === "line" ? lineId(l.text, l.format) : undefined),
           format: l.format ?? "express",
+          isMacro: l.isMacro,
+          macroName: l.isMacro ? l.component : undefined,
         })),
       );
       const format: LineFormat =
@@ -190,6 +233,9 @@ export function useShownLines({
         status: null,
         chars: p && !running ? p.outputChars : chars,
         compare,
+        hasMacros,
+        macros,
+        lineView: "authored",
       };
     }
     if (running) {
@@ -205,11 +251,17 @@ export function useShownLines({
         source: "live",
         status,
         format: run?.format === "json" ? "json" : "express",
+        hasMacros,
+        macros,
+        lineView: "authored",
       };
     }
-    if (!sent) return EMPTY_SHOWN;
-    const note =
-      run?.path === "fixed"
+    if (!sent) {
+      return { ...EMPTY_SHOWN, hasMacros, macros, lineView };
+    }
+    const note = wantExpanded
+      ? "Expanded on the .NET server by MacroExpander into standard A2UI 1.0 components."
+      : run?.path === "fixed"
         ? "Decompiled from a template: the model picked it and filled in the data."
         : handEdited
           ? "Decompiled from the JSON you edited."
@@ -221,16 +273,30 @@ export function useShownLines({
         ...EMPTY_SHOWN,
         source: "decompiled",
         note,
-        status: "Decompiling",
+        status: wantExpanded ? "Expanding macros" : "Decompiling",
+        hasMacros,
+        macros,
+        lineView: wantExpanded ? "expanded" : "authored",
       };
     if ("error" in decompiled)
       return {
         ...EMPTY_SHOWN,
         source: "decompiled",
         note: `This surface could not be written as Express: ${decompiled.error}`,
+        hasMacros,
+        macros,
+        lineView: wantExpanded ? "expanded" : "authored",
       };
-    const { lines, lineOf } = numbered(
-      decompiledLines(decompiled.express, sent.ops),
+    const rawExpanded = decompiledLines(decompiled.express, sent.ops).map(
+      (l) => {
+        const fromMacro = wantExpanded ? macroOfId(l.id, macros) : undefined;
+        return fromMacro ? { ...l, macroName: fromMacro } : l;
+      },
+    );
+    const { lines, lineOf } = numbered(rawExpanded);
+    const writtenChars = written.reduce(
+      (a, l) => a + (l.kind === "line" ? l.text.length : 0),
+      0,
     );
     return {
       lines,
@@ -241,9 +307,28 @@ export function useShownLines({
       note,
       status: null,
       chars: decompiled.express.length,
-      compare: { label: "the same UI as JSON", chars: sent.jsonChars },
+      compare: wantExpanded
+        ? {
+            label: "authored with macros",
+            chars: run?.payload?.outputChars ?? writtenChars,
+          }
+        : { label: "the same UI as JSON", chars: sent.jsonChars },
+      hasMacros,
+      macros,
+      lineView: wantExpanded ? "expanded" : "authored",
     };
-  }, [written, running, run, sent, decompiled, handEdited]);
+  }, [
+    written,
+    running,
+    run,
+    sent,
+    decompiled,
+    handEdited,
+    wantExpanded,
+    hasMacros,
+    macros,
+    lineView,
+  ]);
 }
 
 /* ───────────────────────── line <-> component ───────────────────────── */

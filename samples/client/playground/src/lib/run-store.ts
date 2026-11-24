@@ -41,6 +41,33 @@ export type RunLine = {
   id?: string;
   component?: string;
   format?: "express" | "json";
+  isMacro?: boolean;
+};
+
+/** One model composition + validation attempt inside a run (initial attempt, repair retry, or Express -> JSON fallback). */
+export type AttemptRecord = {
+  attempt: number;
+  format: "express" | "json";
+  isFallback: boolean;
+  model?: string;
+  status: "running" | "failed" | "succeeded";
+  error?: string;
+  fallbackTo?: "json";
+  tStart: number;
+  tEnd?: number;
+};
+
+/** A userAction dispatched from a rendered A2UI surface to the .NET backend. */
+export type UserActionRecord = {
+  id: string;
+  t: number;
+  timestamp: number;
+  runId: string | null;
+  surfaceId: string | null;
+  name: string;
+  sourceComponentId: string | null;
+  context: unknown;
+  payload: unknown;
 };
 
 /** What a composed surface cost (the agent's `format:stats` mark). */
@@ -54,6 +81,9 @@ export type PayloadStats = {
   firstTokenMs: number | null;
   composeMs: number;
   macros: number;
+  attempts?: number;
+  retries?: number;
+  usedFallback?: boolean;
   /** The Express text the model wrote (Express runs only). */
   express?: string;
 };
@@ -68,7 +98,13 @@ export type RunRecord = {
   router: string | null;
   composer: string | null;
   payload: PayloadStats | null;
-  macros: Array<{ id: string; macro: string; components: number }>;
+  macros: Array<{
+    id: string;
+    macro: string;
+    components: number;
+    expandedIds?: string[];
+  }>;
+  attemptList?: AttemptRecord[];
   startedAt: number;
   events: TimelineEvent[];
   path: "fixed" | "dynamic" | "text" | null;
@@ -101,10 +137,17 @@ type State = {
   surfaces: Record<string, SurfaceRecord>;
   surfaceOrder: string[];
   runs: RunRecord[];
+  actions: UserActionRecord[];
   selected: string | null;
 };
 
-let state: State = { surfaces: {}, surfaceOrder: [], runs: [], selected: null };
+let state: State = {
+  surfaces: {},
+  surfaceOrder: [],
+  runs: [],
+  actions: [],
+  selected: null,
+};
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
 const set = (next: Partial<State>) => {
@@ -232,6 +275,7 @@ export const runStore = {
       composer: null,
       payload: null,
       macros: [],
+      attemptList: [],
       startedAt: performance.now(),
       events: [
         {
@@ -415,9 +459,36 @@ export const runStore = {
     });
   },
 
+  /** Records a client userAction sent to the .NET backend. */
+  addAction(
+    action: Omit<UserActionRecord, "id" | "timestamp" | "t"> & { t?: number },
+  ) {
+    const run = state.runs.find((r) => r.id === action.runId) ?? runStore.current();
+    const t =
+      action.t ??
+      (run ? Math.round(performance.now() - run.startedAt) : 0);
+    const rec: UserActionRecord = {
+      ...action,
+      id: `act-${Date.now()}-${state.actions.length}`,
+      timestamp: Date.now(),
+      t,
+    };
+    set({ actions: [...state.actions, rec].slice(-50) });
+  },
+
+  clearActions() {
+    set({ actions: [] });
+  },
+
   /** Forgets every run and surface: the chat started over. */
   reset() {
-    set({ surfaces: {}, surfaceOrder: [], runs: [], selected: null });
+    set({
+      surfaces: {},
+      surfaceOrder: [],
+      runs: [],
+      actions: [],
+      selected: null,
+    });
   },
 };
 

@@ -15,9 +15,11 @@ import { useMode } from "@/components/app/providers";
 import { modelLabel } from "@/lib/model-options";
 import { runStore, useRunStore } from "@/lib/run-store";
 import { cn } from "@/lib/utils";
+import { CatalogDrawer } from "./catalog-drawer";
 import { Composer, focusRing } from "./composer";
 import { editorMemory } from "./json-editor";
 import { LinkContext, useLinkState, useShownLines } from "./lines";
+import type { LineViewMode } from "./lines";
 import { LinesBeside, Thread, useAgentPulse } from "./thread";
 import type { OnSelect, Selection } from "./thread";
 import { isHandEdited, runOf, surfaceOfTurn, useTurns } from "./turns";
@@ -68,10 +70,14 @@ export function Workbench() {
       surfaceKey ? s.surfaces[surfaceKey]?.ops : undefined,
     ) ?? null;
 
+  const [lineView, setLineView] = useState<LineViewMode>("authored");
+  const [catalogOpen, setCatalogOpen] = useState(false);
+
   const shown = useShownLines({
     run,
     ops: surfaceOps,
     handEdited: !!turn && isHandEdited(turn),
+    lineView,
   });
 
   // The JSON tab shows the selected surface.
@@ -79,12 +85,13 @@ export function Workbench() {
     if (surfaceKey) runStore.select(surfaceKey);
   }, [surfaceKey]);
 
-  // The line <-> component link starts over with each surface.
+  // The line <-> component link and macro toggle start over with each surface.
   const link = useLinkState();
   const { setHover, togglePin, pinned } = link;
   const linkScope = surfaceKey ?? turn?.id ?? "";
   useEffect(() => {
     setHover(null);
+    setLineView("authored");
     if (pinned) togglePin(pinned);
     // Only when the surface on screen changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -319,6 +326,7 @@ export function Workbench() {
                   noAILine={!hand}
                   onSent={onSent}
                   onStartWithoutAI={startWithoutAI}
+                  onOpenCatalog={() => setCatalogOpen(true)}
                 />
               </div>
             </div>
@@ -331,6 +339,8 @@ export function Workbench() {
                 title={title}
                 linesLabel={linesLabel}
                 shown={shown}
+                lineView={lineView}
+                onLineView={setLineView}
                 tab={tab}
                 onTab={setTab}
                 runId={run ? run.id : turn ? null : undefined}
@@ -342,6 +352,7 @@ export function Workbench() {
                 onDone={doneEditing}
                 onBack={closeCode}
                 onCollapse={collapse}
+                onOpenCatalog={() => setCatalogOpen(true)}
                 collapseRef={collapseBtn}
                 className={cn(
                   "bg-[var(--pg-bg)] max-[899px]:absolute max-[899px]:inset-0 max-[899px]:z-30",
@@ -380,6 +391,7 @@ export function Workbench() {
             </>
           )}
         </main>
+        <CatalogDrawer open={catalogOpen} onOpenChange={setCatalogOpen} />
       </LinesBeside.Provider>
     </LinkContext.Provider>
   );

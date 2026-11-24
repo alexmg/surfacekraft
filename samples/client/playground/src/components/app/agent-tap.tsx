@@ -249,6 +249,58 @@ export function AgentTap() {
                 tone: "data",
               });
               break;
+            case "user:action": {
+              runStore.addAction({
+                runId: run.id,
+                surfaceId: v.surfaceId ? String(v.surfaceId) : null,
+                name: String(v.name ?? "action"),
+                sourceComponentId: v.sourceComponentId
+                  ? String(v.sourceComponentId)
+                  : null,
+                context: v.context ?? null,
+                payload: v.payload ?? null,
+                t: v.t,
+              });
+              runStore.addEvent({
+                kind: "data",
+                label: `Action ${String(v.name ?? "userAction")}`,
+                detail: v.sourceComponentId
+                  ? `#${String(v.sourceComponentId)}`
+                  : undefined,
+                tone: "data",
+                t: v.t,
+              });
+              break;
+            }
+            case "attempt:start":
+              runStore.patchRun(run.id, (r) => ({
+                attemptList: [
+                  ...(r.attemptList ?? []),
+                  {
+                    attempt: Number(v.attempt) || (r.attemptList?.length ?? 0) + 1,
+                    format: v.format === "json" ? "json" : "express",
+                    isFallback: Boolean(v.isFallback),
+                    model: v.model ? String(v.model) : undefined,
+                    status: "running",
+                    tStart:
+                      typeof v.t === "number"
+                        ? v.t
+                        : Math.round(performance.now() - r.startedAt),
+                  },
+                ],
+              }));
+              if (Number(v.attempt) > 1 || v.isFallback) {
+                runStore.addEvent({
+                  kind: "compose",
+                  label: v.isFallback
+                    ? "Falling back to A2UI JSON"
+                    : `Retry attempt ${Number(v.attempt)}`,
+                  detail: v.model ? String(v.model) : undefined,
+                  tone: "dynamic",
+                  t: v.t,
+                });
+              }
+              break;
             case "compose:start":
               runStore.addEvent({
                 kind: "compose",
@@ -268,6 +320,9 @@ export function AgentTap() {
                     id: String(v.id),
                     macro: String(v.macro),
                     components: Number(v.components),
+                    ...(Array.isArray(v.expandedIds)
+                      ? { expandedIds: v.expandedIds.map(String) }
+                      : {}),
                   },
                 ],
               }));
@@ -333,6 +388,7 @@ export function AgentTap() {
                   id: String(v.id),
                   component: String(v.component),
                   format: v.format === "json" ? "json" : "express",
+                  ...(v.isMacro ? { isMacro: true } : {}),
                 });
               break;
             case "compose:line":
@@ -371,20 +427,42 @@ export function AgentTap() {
               break;
             }
             case "validate": {
+              const errors = Array.isArray(v.errors)
+                ? (v.errors as string[])
+                : [];
+              const rawError =
+                typeof v.rawError === "string" ? v.rawError : errors.join("; ");
+              runStore.patchRun(run.id, (r) => {
+                const list = [...(r.attemptList ?? [])];
+                let idx = list.findLastIndex((a) => a.status === "running");
+                if (idx === -1 && list.length > 0) idx = list.length - 1;
+                if (idx >= 0) {
+                  list[idx] = {
+                    ...list[idx],
+                    status: v.ok ? "succeeded" : "failed",
+                    tEnd:
+                      typeof v.t === "number"
+                        ? v.t
+                        : Math.round(performance.now() - r.startedAt),
+                    ...(!v.ok && rawError ? { error: rawError } : {}),
+                    ...(v.fallbackTo === "json" ? { fallbackTo: "json" } : {}),
+                  };
+                }
+                return { attemptList: list };
+              });
               runStore.addEvent({
                 kind: "validate",
                 label: v.ok ? "Validated" : "Validation issues",
                 detail: v.ok
                   ? `${v.components} components`
-                  : (v.errors as string[]).join("; "),
+                  : errors.join("; "),
                 tone: v.ok ? "muted" : "error",
               });
               // Express that did not compile is written again, then as JSON: the live view marks where each attempt starts.
-              const errors = Array.isArray(v.errors)
-                ? (v.errors as string[])
-                : [];
               if (v.retry) {
-                const toJson = errors.some((e) => /as JSON instead/.test(e));
+                const toJson =
+                  v.fallbackTo === "json" ||
+                  errors.some((e) => /as JSON instead/.test(e));
                 runStore.addLine({
                   kind: "divider",
                   text: toJson
@@ -403,7 +481,25 @@ export function AgentTap() {
               });
               // The run can't produce its UI: it ends as failed, with the message the chat shows.
               if (v.failed)
-                runStore.patchRun(run.id, { error: String(v.message) });
+                runStore.patchRun(run.id, (r) => {
+                  const list = [...(r.attemptList ?? [])];
+                  const idx = list.findLastIndex((a) => a.status === "running");
+                  if (idx >= 0) {
+                    list[idx] = {
+                      ...list[idx],
+                      status: "failed",
+                      tEnd:
+                        typeof v.t === "number"
+                          ? v.t
+                          : Math.round(performance.now() - r.startedAt),
+                      error: String(v.detail ?? v.message),
+                    };
+                  }
+                  return {
+                    error: String(v.message),
+                    attemptList: list,
+                  };
+                });
               break;
           }
         }

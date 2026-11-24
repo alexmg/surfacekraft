@@ -421,12 +421,24 @@ public sealed class PlaygroundBackendTests
         events.Any(e =>
             e["type"]?.GetValue<string>() == "CUSTOM" &&
             e["value"]?["stage"]?.GetValue<string>() == "validate" &&
-            e["value"]?["retry"]?.GetValue<bool>() == true).Should().BeTrue();
+            e["value"]?["retry"]?.GetValue<bool>() == true &&
+            e["value"]?["rawError"]?.GetValue<string>()?.Contains("NotARealWidget") == true).Should().BeTrue();
+
+        events.Count(e =>
+            e["type"]?.GetValue<string>() == "CUSTOM" &&
+            e["value"]?["stage"]?.GetValue<string>() == "attempt:start").Should().Be(2);
 
         events.Any(e =>
             e["type"]?.GetValue<string>() == "CUSTOM" &&
             e["value"]?["stage"]?.GetValue<string>() == "validate" &&
             e["value"]?["ok"]?.GetValue<bool>() == true).Should().BeTrue();
+
+        var statsEvent = events.Last(e =>
+            e["type"]?.GetValue<string>() == "CUSTOM" &&
+            e["value"]?["stage"]?.GetValue<string>() == "format:stats");
+        statsEvent["value"]?["attempts"]?.GetValue<int>().Should().Be(2);
+        statsEvent["value"]?["retries"]?.GetValue<int>().Should().Be(1);
+        statsEvent["value"]?["usedFallback"]?.GetValue<bool>().Should().BeFalse();
     }
 
     [Fact]
@@ -592,6 +604,12 @@ public sealed class PlaygroundBackendTests
             e["type"]?.GetValue<string>() == "CUSTOM" &&
             e["value"]?["stage"]?.GetValue<string>() == "format:stats");
         statsEvent["value"]?["format"]?.GetValue<string>().Should().Be("json");
+        statsEvent["value"]?["attempts"]?.GetValue<int>().Should().Be(3);
+        statsEvent["value"]?["usedFallback"]?.GetValue<bool>().Should().BeTrue();
+        events.Any(e =>
+            e["type"]?.GetValue<string>() == "CUSTOM" &&
+            e["value"]?["stage"]?.GetValue<string>() == "validate" &&
+            e["value"]?["fallbackTo"]?.GetValue<string>() == "json").Should().BeTrue();
         events.Any(e => e["type"]?.GetValue<string>() == "ACTIVITY_SNAPSHOT").Should().BeTrue();
     }
 
@@ -800,6 +818,19 @@ public sealed class PlaygroundBackendTests
         upsertedComponents.Any(c =>
             c["id"]!.GetValue<string>().StartsWith("prod1__", StringComparison.Ordinal) &&
             c["component"]?.GetValue<string>() == "List").Should().BeTrue();
+
+        var macroEvents = events
+            .Where(e => e["type"]?.GetValue<string>() == "CUSTOM" && e["value"]?["stage"]?.GetValue<string>() == "macro")
+            .Select(e => e["value"]!)
+            .ToList();
+        macroEvents.Should().HaveCount(2);
+        macroEvents.Should().Contain(m => m["id"]!.GetValue<string>() == "flight1" && m["macro"]!.GetValue<string>() == "FlightCard" && m["components"]!.GetValue<int>() > 1);
+        macroEvents.Should().Contain(m => m["id"]!.GetValue<string>() == "prod1" && m["macro"]!.GetValue<string>() == "ProductCard" && m["components"]!.GetValue<int>() > 1);
+
+        var statsEvent = events.Last(e =>
+            e["type"]?.GetValue<string>() == "CUSTOM" &&
+            e["value"]?["stage"]?.GetValue<string>() == "format:stats");
+        statsEvent["value"]?["macros"]?.GetValue<int>().Should().Be(2);
     }
 
     [Fact]
@@ -881,5 +912,186 @@ public sealed class PlaygroundBackendTests
             c["text"] is JsonObject txt &&
             txt["@call"]?.GetValue<string>() == "formatString" &&
             txt["args"]?["value"]?.GetValue<string>() == "${/flight/number}  ·  Business").Should().BeTrue();
+
+        var macroEvent = events.FirstOrDefault(e =>
+            e["type"]?.GetValue<string>() == "CUSTOM" &&
+            e["value"]?["stage"]?.GetValue<string>() == "macro");
+        macroEvent.Should().NotBeNull();
+        macroEvent!["value"]?["id"]?.GetValue<string>().Should().Be("flight_dyn");
+        macroEvent["value"]?["expandedIds"]?.AsArray().Count.Should().BeGreaterThan(1);
+
+        var statsEvent = events.Last(e =>
+            e["type"]?.GetValue<string>() == "CUSTOM" &&
+            e["value"]?["stage"]?.GetValue<string>() == "format:stats");
+        statsEvent["value"]?["macros"]?.GetValue<int>().Should().Be(1);
+    }
+
+    [Fact]
+    public async Task CatalogEndpoint_ReturnsPlaygroundAndBundledCatalogsWithPromptSnippets()
+    {
+        var fakeLlm = new FakeStreamingChatClient();
+        using var factory = new PlaygroundFactory(fakeLlm);
+        using var client = factory.CreateClient();
+
+        var resp = await client.GetAsync("/api/catalog");
+        resp.StatusCode.Should().Be(HttpStatusCode.OK);
+        resp.Headers.CacheControl?.NoStore.Should().BeTrue();
+
+        var body = JsonNode.Parse(await resp.Content.ReadAsStringAsync())!.AsObject();
+        body["activeCatalogId"]!.GetValue<string>().Should().Be(PlaygroundCatalogId);
+
+        var catalogs = body["catalogs"]!.AsArray().OfType<JsonObject>().ToList();
+        catalogs.Should().HaveCount(3);
+
+        var inference = catalogs.Single(c => c["id"]!.GetValue<string>() == "playground-inference");
+        inference["componentCount"]!.GetValue<int>().Should().Be(123);
+        inference["macroCount"]!.GetValue<int>().Should().Be(2);
+        inference["prunedComponents"]!.AsArray().Select(n => n!.GetValue<string>()).Should().Contain("WeatherReport");
+        inference["prompts"]?["express"]?["chars"]?.GetValue<int>().Should().BeGreaterThan(100);
+        inference["prompts"]?["express"]?["snippet"]?.GetValue<string>().Should().Contain("FlightCard");
+        inference["prompts"]?["json"]?["chars"]?.GetValue<int>().Should().BeGreaterThan(100);
+
+        var transport = catalogs.Single(c => c["id"]!.GetValue<string>() == "playground-transport");
+        transport["componentCount"]!.GetValue<int>().Should().Be(121);
+        transport["macroCount"]!.GetValue<int>().Should().Be(0);
+
+        var basic = catalogs.Single(c => c["id"]!.GetValue<string>() == "basic-v10");
+        basic["componentCount"]!.GetValue<int>().Should().BeGreaterThan(10);
+    }
+
+    [Fact]
+    public async Task CSharpEndpoint_FormatsSurfaceOperationsAsPlaygroundCatalogBuilder()
+    {
+        var fakeLlm = new FakeStreamingChatClient();
+        using var factory = new PlaygroundFactory(fakeLlm);
+        using var client = factory.CreateClient();
+
+        var payload = new JsonObject
+        {
+            ["ops"] = new JsonArray
+            {
+                new JsonObject
+                {
+                    ["version"] = "1.0",
+                    ["createSurface"] = new JsonObject
+                    {
+                        ["surfaceId"] = "rev-dash",
+                        ["catalogId"] = PlaygroundCatalogId,
+                        ["dataModel"] = new JsonObject
+                        {
+                            ["metrics"] = new JsonObject { ["revenue"] = "$4.2M" },
+                        },
+                        ["components"] = new JsonArray
+                        {
+                            new JsonObject { ["id"] = "hdr", ["component"] = "Heading", ["text"] = "Revenue" },
+                            new JsonObject
+                            {
+                                ["id"] = "stat1",
+                                ["component"] = "Stat",
+                                ["label"] = "ARR",
+                                ["value"] = new JsonObject { ["@path"] = "/metrics/revenue" },
+                            },
+                            new JsonObject
+                            {
+                                ["id"] = "act",
+                                ["component"] = "Button",
+                                ["label"] = "Export",
+                                ["onClick"] = new JsonObject
+                                {
+                                    ["event"] = new JsonObject
+                                    {
+                                        ["name"] = "export_report",
+                                        ["context"] = new JsonObject { ["quarter"] = "Q4" },
+                                    },
+                                },
+                            },
+                            new JsonObject
+                            {
+                                ["id"] = "root",
+                                ["component"] = "Column",
+                                ["gap"] = "md",
+                                ["children"] = new JsonArray("hdr", "stat1", "act"),
+                            },
+                        },
+                    },
+                },
+            },
+        };
+
+        var resp = await client.PostAsync(
+            "/api/csharp",
+            new StringContent(payload.ToJsonString(), Encoding.UTF8, "application/json"));
+        resp.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var body = JsonNode.Parse(await resp.Content.ReadAsStringAsync())!.AsObject();
+        body["surfaceId"]!.GetValue<string>().Should().Be("rev-dash");
+        body["componentCount"]!.GetValue<int>().Should().Be(4);
+        var code = body["code"]!.GetValue<string>();
+        code.Should().Contain("PlaygroundCatalog.Column(");
+        code.Should().Contain("PlaygroundCatalog.Heading(");
+        code.Should().Contain("PlaygroundCatalog.Path(\"/metrics/revenue\")");
+        code.Should().Contain("PlaygroundCatalog.Event(\"export_report\"");
+        code.Should().Contain("PlaygroundCatalog.BuildSurfaceMessages(\"rev-dash\", root, dataModel: dataModel)");
+
+        var badResp = await client.PostAsync(
+            "/api/csharp",
+            new StringContent("""{"ops":[]}""", Encoding.UTF8, "application/json"));
+        badResp.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
+    public async Task AguiRunEndpoint_WithCopilotKitUiAction_EmitsUserActionPipelineEvent()
+    {
+        var fakeLlm = new FakeStreamingChatClient();
+        fakeLlm.EnqueueTextReply("""
+            <a2ui>
+            root = Column([hdr])
+            hdr = Heading("Selection Confirmed")
+            </a2ui>
+            """);
+
+        using var factory = new PlaygroundFactory(fakeLlm);
+        using var client = factory.CreateClient();
+
+        var runInput = new JsonObject
+        {
+            ["threadId"] = "thread-action-1",
+            ["runId"] = "run-action-1",
+            ["messages"] = new JsonArray
+            {
+                new JsonObject { ["id"] = "m1", ["role"] = "user", ["content"] = "Select flight UA863" },
+            },
+            ["forwardedProps"] = new JsonObject
+            {
+                ["format"] = "express",
+                ["copilotkit"] = new JsonObject
+                {
+                    ["ui"] = new JsonObject
+                    {
+                        ["action"] = new JsonObject
+                        {
+                            ["name"] = "select_flight",
+                            ["surfaceId"] = "ui-flight-1",
+                            ["sourceComponentId"] = "btn_select",
+                            ["context"] = new JsonObject { ["flight"] = "UA863" },
+                        },
+                    },
+                },
+            },
+        };
+
+        var resp = await client.PostAsync(
+            "/api/copilotkit/agent/default/run",
+            new StringContent(runInput.ToJsonString(), Encoding.UTF8, "application/json"));
+
+        var events = await ParseSseEventsAsync(resp);
+        var actionEvent = events.FirstOrDefault(e =>
+            e["type"]?.GetValue<string>() == "CUSTOM" &&
+            e["value"]?["stage"]?.GetValue<string>() == "user:action");
+        actionEvent.Should().NotBeNull();
+        actionEvent!["value"]?["name"]?.GetValue<string>().Should().Be("select_flight");
+        actionEvent["value"]?["surfaceId"]?.GetValue<string>().Should().Be("ui-flight-1");
+        actionEvent["value"]?["sourceComponentId"]?.GetValue<string>().Should().Be("btn_select");
+        actionEvent["value"]?["context"]?["flight"]?.GetValue<string>().Should().Be("UA863");
     }
 }
