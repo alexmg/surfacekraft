@@ -3,19 +3,17 @@ using Aspire.Hosting.JavaScript;
 var builder = DistributedApplication.CreateBuilder(args);
 
 var repoRoot = Path.GetFullPath(Path.Combine(builder.AppHostDirectory, "..", ".."));
-var frontendPath = Path.Combine(repoRoot, "CopilotKit", "examples", "showcases", "a2ui-playground");
+var frontendPath = Path.Combine(repoRoot, "samples", "client", "playground");
 
 if (!File.Exists(Path.Combine(frontendPath, "package.json")))
 {
     throw new DirectoryNotFoundException(
-        $"CopilotKit A2UI Playground submodule files were not found at '{frontendPath}'. " +
-        "Initialize the sparse-checked-out submodule from the repository root first: " +
-        "./scripts/Update-CopilotKitSubmodule.ps1 -SkipRemoteUpdate");
+        $"A2UI Playground frontend files were not found at '{frontendPath}'.");
 }
 
-// Unmodified CopilotKit Next.js Playground frontend managed via pnpm.
+// Playground Next.js frontend managed via pnpm.
 // Uses `pnpm exec next dev --port <port>` rather than `pnpm run dev` so Next.js binds Aspire's
-// allocated port and does not trigger `predev` (`catalog:export`) inside the CopilotKit submodule.
+// allocated port directly.
 var playgroundFrontend = builder
     .AddJavaScriptApp("playground-frontend", frontendPath, runScriptName: "dev")
     .WithPnpm(install: true, installArgs: ["--frozen-lockfile"])

@@ -8,7 +8,7 @@ using A2UI.Hosting.AGUI;
 namespace A2uiPlayground.Sample;
 
 /// <summary>
-/// Loads CopilotKit Playground's exported A2UI 1.0 catalog from the submodule, configures
+/// Loads the Playground's exported A2UI 1.0 catalog from <c>samples/client/playground</c>, configures
 /// server-side macro expansion (<c>FlightCard</c>, <c>ProductCard</c>) via <see cref="MacroExpander"/>,
 /// prunes unimplemented external-API macros (<c>WeatherReport</c>), and exposes
 /// <see cref="A2uiGenerator"/> and <see cref="A2uiExpressDecompilerService"/>.
@@ -31,10 +31,9 @@ public sealed class CatalogService
 
     private static readonly string[] RelativeCatalogSegments =
     [
-        "CopilotKit",
-        "examples",
-        "showcases",
-        "a2ui-playground",
+        "samples",
+        "client",
+        "playground",
         "src",
         "a2ui",
         "export",
