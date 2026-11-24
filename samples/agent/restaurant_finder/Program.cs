@@ -22,6 +22,7 @@ var apiKey = Environment.GetEnvironmentVariable("OPENAI_API_KEY")
     ?? throw new InvalidOperationException("OPENAI_API_KEY is not set.");
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
+builder.AddServiceDefaults();
 
 builder.Services.ConfigureHttpJsonOptions(options =>
 {
@@ -55,7 +56,12 @@ var instruction = new A2uiAgentBuilder()
 
 var clientOptions = new OpenAIClientOptions { Endpoint = new Uri(endpoint) };
 var openAIClient = new OpenAIClient(new ApiKeyCredential(apiKey), clientOptions);
-IChatClient chatClient = openAIClient.GetChatClient(model).AsIChatClient();
+IChatClient chatClient = openAIClient
+    .GetChatClient(model)
+    .AsIChatClient()
+    .AsBuilder()
+    .UseOpenTelemetry()
+    .Build();
 
 AIAgent agent = new ChatClientAgent(
     chatClient,
@@ -69,6 +75,7 @@ var sessions = new ConcurrentDictionary<string, Task<AgentSession>>();
 var app = builder.Build();
 app.UseCors();
 app.UseStaticFiles();
+app.MapDefaultEndpoints();
 
 app.MapPost("/chat", async (HttpRequest httpReq, CancellationToken ct) =>
 {
