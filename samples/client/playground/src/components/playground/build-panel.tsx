@@ -288,6 +288,7 @@ export function BuildPanel({ runId }: { runId?: string | null } = {}) {
           />
         </div>
         <PayloadCard run={run} runs={runs} />
+        <AttemptsCard run={run} />
       </div>
 
       <div className="flex min-h-0 flex-1 flex-col">
@@ -699,6 +700,14 @@ function PayloadCard({ run, runs }: { run: RunRecord; runs: RunRecord[] }) {
             on the wire
           </span>
         ) : null}
+        {p.retries ? (
+          <span className="text-[var(--wb-amber)]">
+            {p.retries} {p.retries === 1 ? "retry" : "retries"}
+          </span>
+        ) : null}
+        {p.usedFallback ? (
+          <span className="text-[var(--wb-amber)]">Express → JSON fallback</span>
+        ) : null}
       </div>
       {history.length > 1 ? (
         <div className="@container">
@@ -760,6 +769,139 @@ function PayloadCard({ run, runs }: { run: RunRecord; runs: RunRecord[] }) {
             </tbody>
           </table>
         </div>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * Per-attempt validation and Express -> DirectJson fallback diagnostics from
+ * `A2uiChatClient` + `A2uiValidator` lifecycle events.
+ */
+function AttemptsCard({ run }: { run: RunRecord }) {
+  const attempts = run.attemptList ?? [];
+  const [expanded, setExpanded] = useState(false);
+  if (attempts.length === 0) return null;
+
+  const hasIssues =
+    attempts.length > 1 ||
+    attempts.some((a) => a.status === "failed" || a.isFallback);
+  const latest = attempts[attempts.length - 1];
+
+  if (!hasIssues && !expanded) {
+    return (
+      <div
+        data-attempts
+        className="flex items-center justify-between gap-2 rounded-lg border border-[var(--pg-line)] px-3.5 py-2 font-mono text-[12px] text-muted-foreground"
+      >
+        <span className="flex items-center gap-2">
+          <span
+            className={cn(
+              "size-1.5 rounded-full",
+              latest.status === "succeeded"
+                ? "bg-[var(--pg-fixed)]"
+                : "bg-[var(--pg-dynamic)]",
+            )}
+            aria-hidden
+          />
+          Attempt {latest.attempt} ·{" "}
+          {latest.format === "express" ? "Express" : "DirectJson"} ·{" "}
+          {latest.status === "succeeded" ? "Validated" : "Validating"}
+        </span>
+        <span className="tabular-nums text-[var(--pg-faint)]">
+          {latest.tEnd != null
+            ? fmt(Math.max(0, latest.tEnd - latest.tStart))
+            : "..."}
+        </span>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      data-attempts
+      className="space-y-2 rounded-lg border border-[var(--pg-line)] px-3.5 py-2.5"
+    >
+      <div className="flex items-center justify-between gap-2 text-[12px]">
+        <span className="font-medium text-foreground">
+          Attempts &amp; validation
+        </span>
+        <span className="font-mono text-[11.5px] text-[var(--pg-dim)]">
+          {attempts.length} {attempts.length === 1 ? "attempt" : "attempts"}
+        </span>
+      </div>
+      <ol className="max-h-40 space-y-2 overflow-y-auto pr-1">
+        {attempts.map((a, idx) => {
+          const duration =
+            a.tEnd != null ? fmt(Math.max(0, a.tEnd - a.tStart)) : "...";
+          return (
+            <li
+              key={`${a.attempt}-${idx}`}
+              className={cn(
+                "rounded-md border px-2.5 py-2 font-mono text-[11.5px]",
+                a.status === "failed"
+                  ? "border-[var(--wb-red-line)] bg-[var(--wb-red-wash)]"
+                  : "border-[var(--pg-line)] bg-[var(--pg-surface)]",
+              )}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-1.5">
+                <div className="flex items-center gap-1.5">
+                  <span className="font-semibold text-foreground">
+                    #{a.attempt}
+                  </span>
+                  <span className="rounded border border-[var(--pg-line)] px-1.5 py-0 text-[10.5px] text-muted-foreground">
+                    {a.format === "express" ? "Express" : "DirectJson"}
+                  </span>
+                  {a.attempt > 1 && !a.isFallback ? (
+                    <span className="rounded bg-[oklch(0.53_0.12_70/14%)] px-1.5 py-0 text-[10.5px] text-[var(--wb-amber)]">
+                      retry
+                    </span>
+                  ) : null}
+                  {a.isFallback ? (
+                    <span className="rounded bg-[oklch(0.53_0.12_70/14%)] px-1.5 py-0 text-[10.5px] text-[var(--wb-amber)]">
+                      fallback
+                    </span>
+                  ) : null}
+                </div>
+                <span
+                  className={cn(
+                    "tabular-nums",
+                    a.status === "succeeded"
+                      ? "text-[var(--pg-fixed)]"
+                      : a.status === "failed"
+                        ? "text-[var(--wb-red)]"
+                        : "text-[var(--pg-dim)]",
+                  )}
+                >
+                  {a.status === "succeeded"
+                    ? `passed · ${duration}`
+                    : a.status === "failed"
+                      ? `failed · ${duration}`
+                      : "running…"}
+                </span>
+              </div>
+              {a.error ? (
+                <p className="mt-1.5 whitespace-pre-wrap break-words text-[11px] leading-snug text-[var(--wb-red)]">
+                  {a.error}
+                </p>
+              ) : null}
+              {a.fallbackTo === "json" ? (
+                <p className="mt-1 text-[11px] text-[var(--wb-amber)]">
+                  Falling back to DirectJson…
+                </p>
+              ) : null}
+            </li>
+          );
+        })}
+      </ol>
+      {!hasIssues ? (
+        <button
+          type="button"
+          onClick={() => setExpanded(false)}
+          className="font-mono text-[11px] text-[var(--pg-dim)] hover:text-foreground"
+        >
+          Collapse
+        </button>
       ) : null}
     </div>
   );

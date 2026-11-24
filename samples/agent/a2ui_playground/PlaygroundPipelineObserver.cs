@@ -22,6 +22,8 @@ internal sealed partial class PlaygroundPipelineObserver : IA2uiAguiRunObserver
     private readonly Stopwatch _composeStopwatch = new();
     private readonly StringBuilder _attemptRawText = new();
     private readonly HashSet<string> _announcedJsonComponentIds = new(StringComparer.Ordinal);
+    private readonly List<(string Id, string Macro)> _authoredMacros = [];
+    private readonly HashSet<string> _recordedMacroIds = new(StringComparer.Ordinal);
     private int _announcedExpressCount;
 
     public PlaygroundPipelineObserver(string modelName, A2uiExpressDecompilerService decompilerService)
@@ -33,6 +35,11 @@ internal sealed partial class PlaygroundPipelineObserver : IA2uiAguiRunObserver
     public IEnumerable<AgentResponseUpdate> OnRunStarting(A2uiAguiRunContext context)
     {
         var mode = ParsePlaygroundMode(context.RunInput?.ForwardedProperties);
+
+        if (TryExtractUserAction(context.RunInput?.ForwardedProperties) is { } actionPayload)
+        {
+            yield return Pipeline(context.RunStopwatch, "user:action", actionPayload);
+        }
 
         yield return Pipeline(context.RunStopwatch, "run:start", new JsonObject
         {
@@ -62,8 +69,18 @@ internal sealed partial class PlaygroundPipelineObserver : IA2uiAguiRunObserver
                 _attemptRawText.Clear();
                 _announcedExpressCount = 0;
                 _announcedJsonComponentIds.Clear();
+                _authoredMacros.Clear();
+                _recordedMacroIds.Clear();
 
-                if (lifecycle.Attempt == 1)
+                updates.Add(Pipeline(context.RunStopwatch, "attempt:start", new JsonObject
+                {
+                    ["attempt"] = lifecycle.Attempt,
+                    ["format"] = lifecycle.Format.ToWireName(),
+                    ["isFallback"] = lifecycle.IsFallback,
+                    ["model"] = _modelName,
+                }));
+
+                if (lifecycle.Attempt == 1 && !lifecycle.IsFallback)
                 {
                     updates.Add(Pipeline(context.RunStopwatch, "compose:start", new JsonObject
                     {
@@ -85,6 +102,10 @@ internal sealed partial class PlaygroundPipelineObserver : IA2uiAguiRunObserver
                 updates.Add(Pipeline(context.RunStopwatch, "validate", new JsonObject
                 {
                     ["ok"] = false,
+                    ["attempt"] = lifecycle.Attempt,
+                    ["format"] = lifecycle.Format.ToWireName(),
+                    ["isFallback"] = lifecycle.IsFallback,
+                    ["rawError"] = errMsg,
                     ["errors"] = new JsonArray($"{lifecycle.Format.ToDisplayName()} did not compile: {errMsg}"),
                     ["components"] = 0,
                     ["retry"] = lifecycle.WillRetry,
@@ -98,6 +119,11 @@ internal sealed partial class PlaygroundPipelineObserver : IA2uiAguiRunObserver
                 updates.Add(Pipeline(context.RunStopwatch, "validate", new JsonObject
                 {
                     ["ok"] = false,
+                    ["attempt"] = lifecycle.Attempt,
+                    ["format"] = lifecycle.Format.ToWireName(),
+                    ["isFallback"] = lifecycle.IsFallback,
+                    ["rawError"] = fallbackErr,
+                    ["fallbackTo"] = "json",
                     ["errors"] = new JsonArray(
                         $"Express did not compile again: {fallbackErr}",
                         "Writing the surface as JSON instead."),
@@ -135,6 +161,8 @@ internal sealed partial class PlaygroundPipelineObserver : IA2uiAguiRunObserver
 
     public IEnumerable<AgentResponseUpdate> OnMessagesReceived(A2uiAguiRunContext context, A2uiMessagesContent content)
     {
+        RecordAuthoredMacros(content.RawMessages);
+
         if (content.Format != A2uiInferenceFormat.DirectJson)
         {
             return [];
@@ -172,6 +200,9 @@ internal sealed partial class PlaygroundPipelineObserver : IA2uiAguiRunObserver
             ["message"] = errorMessage,
             ["detail"] = errorMessage,
             ["failed"] = true,
+            ["attempts"] = result?.Attempts ?? 0,
+            ["retries"] = result?.RetryCount ?? 0,
+            ["usedFallback"] = result?.UsedFallback ?? false,
         }),
     ];
 
@@ -181,11 +212,42 @@ internal sealed partial class PlaygroundPipelineObserver : IA2uiAguiRunObserver
         IReadOnlyList<JsonObject> finalComponents,
         JsonObject finalData)
     {
+        var macroCount = 0;
+        foreach (var (macroId, macroName) in _authoredMacros)
+        {
+            var prefix = $"{macroId}__";
+            var expandedIds = finalComponents
+                .Select(c => c["id"]?.GetValue<string>())
+                .Where(id => !string.IsNullOrEmpty(id) &&
+                    (string.Equals(id, macroId, StringComparison.Ordinal) ||
+                     id!.StartsWith(prefix, StringComparison.Ordinal)))
+                .Cast<string>()
+                .ToList();
+
+            if (expandedIds.Count == 0)
+            {
+                continue;
+            }
+
+            macroCount++;
+            yield return Pipeline(context.RunStopwatch, "macro", new JsonObject
+            {
+                ["id"] = macroId,
+                ["macro"] = macroName,
+                ["components"] = expandedIds.Count,
+                ["expandedIds"] = new JsonArray(expandedIds.Select(id => JsonValue.Create(id)).ToArray()),
+            });
+        }
+
         yield return Pipeline(context.RunStopwatch, "validate", new JsonObject
         {
             ["ok"] = true,
             ["errors"] = new JsonArray(),
             ["components"] = finalComponents.Count,
+            ["attempts"] = result.Attempts,
+            ["retries"] = result.RetryCount,
+            ["usedFallback"] = result.UsedFallback,
+            ["format"] = result.Format.ToWireName(),
         });
 
         var stats = BuildFormatStats(
@@ -197,7 +259,11 @@ internal sealed partial class PlaygroundPipelineObserver : IA2uiAguiRunObserver
             finalComponents,
             finalData,
             result.FirstTokenMs,
-            _composeStopwatch.ElapsedMilliseconds);
+            _composeStopwatch.ElapsedMilliseconds,
+            macroCount,
+            result.Attempts,
+            result.RetryCount,
+            result.UsedFallback);
 
         yield return Pipeline(context.RunStopwatch, "format:stats", stats);
     }
@@ -227,6 +293,91 @@ internal sealed partial class PlaygroundPipelineObserver : IA2uiAguiRunObserver
         }
 
         return "compose";
+    }
+
+    private static JsonObject? TryExtractUserAction(JsonElement? forwardedProps)
+    {
+        if (forwardedProps is not { ValueKind: JsonValueKind.Object } root ||
+            !root.TryGetProperty("copilotkit", out var ck) ||
+            ck.ValueKind != JsonValueKind.Object ||
+            !ck.TryGetProperty("ui", out var ui) ||
+            ui.ValueKind != JsonValueKind.Object ||
+            !ui.TryGetProperty("action", out var actionEl) ||
+            actionEl.ValueKind != JsonValueKind.Object)
+        {
+            return null;
+        }
+
+        var parsed = JsonNode.Parse(actionEl.GetRawText()) as JsonObject;
+        if (parsed is null)
+        {
+            return null;
+        }
+
+        var actionName = parsed["name"]?.GetValue<string>()
+            ?? parsed["action"]?["name"]?.GetValue<string>()
+            ?? "action";
+        var surfaceId = parsed["surfaceId"]?.GetValue<string>()
+            ?? (ui.TryGetProperty("surfaceId", out var directSid) && directSid.ValueKind == JsonValueKind.String
+                ? directSid.GetString()
+                : null);
+        var sourceComponentId = parsed["sourceComponentId"]?.GetValue<string>();
+        var contextNode = parsed["context"]?.DeepClone();
+
+        var payload = new JsonObject
+        {
+            ["name"] = actionName,
+            ["payload"] = parsed,
+        };
+        if (!string.IsNullOrEmpty(surfaceId))
+        {
+            payload["surfaceId"] = surfaceId;
+        }
+
+        if (!string.IsNullOrEmpty(sourceComponentId))
+        {
+            payload["sourceComponentId"] = sourceComponentId;
+        }
+
+        if (contextNode is not null)
+        {
+            payload["context"] = contextNode;
+        }
+
+        return payload;
+    }
+
+    private void RecordAuthoredMacros(IReadOnlyList<JsonObject> rawMessages)
+    {
+        foreach (var msg in rawMessages)
+        {
+            var list = msg["createSurface"]?["components"] as JsonArray
+                ?? msg["updateComponents"]?["components"] as JsonArray;
+            if (list is null)
+            {
+                continue;
+            }
+
+            foreach (var item in list)
+            {
+                if (item is not JsonObject comp)
+                {
+                    continue;
+                }
+
+                var id = comp["id"]?.GetValue<string>();
+                var type = comp["component"]?.GetValue<string>();
+                if (string.IsNullOrEmpty(id) ||
+                    string.IsNullOrEmpty(type) ||
+                    !PlaygroundMacros.ExpandedMacroNames.Contains(type) ||
+                    !_recordedMacroIds.Add(id))
+                {
+                    continue;
+                }
+
+                _authoredMacros.Add((id, type));
+            }
+        }
     }
 
     private void FlushTrailingExpressStatements(
@@ -261,15 +412,22 @@ internal sealed partial class PlaygroundPipelineObserver : IA2uiAguiRunObserver
             var match = ExpressAssignmentRegex().Match(line);
             if (match.Success)
             {
-                updates.Add(Pipeline(runStopwatch, "compose:component", new JsonObject
+                var compType = match.Groups[2].Value;
+                var detail = new JsonObject
                 {
                     ["id"] = match.Groups[1].Value,
-                    ["component"] = match.Groups[2].Value,
+                    ["component"] = compType,
                     ["n"] = statements.Count,
                     ["chars"] = line.Length,
                     ["line"] = line,
                     ["format"] = "express",
-                }));
+                };
+                if (PlaygroundMacros.ExpandedMacroNames.Contains(compType))
+                {
+                    detail["isMacro"] = true;
+                }
+
+                updates.Add(Pipeline(runStopwatch, "compose:component", detail));
             }
             else
             {
@@ -313,7 +471,7 @@ internal sealed partial class PlaygroundPipelineObserver : IA2uiAguiRunObserver
                 }
 
                 var serialized = comp.ToJsonString();
-                yield return Pipeline(runStopwatch, "compose:component", new JsonObject
+                var detail = new JsonObject
                 {
                     ["id"] = id,
                     ["component"] = type,
@@ -321,7 +479,13 @@ internal sealed partial class PlaygroundPipelineObserver : IA2uiAguiRunObserver
                     ["chars"] = serialized.Length,
                     ["line"] = serialized,
                     ["format"] = "json",
-                });
+                };
+                if (PlaygroundMacros.ExpandedMacroNames.Contains(type))
+                {
+                    detail["isMacro"] = true;
+                }
+
+                yield return Pipeline(runStopwatch, "compose:component", detail);
             }
         }
     }
@@ -335,7 +499,11 @@ internal sealed partial class PlaygroundPipelineObserver : IA2uiAguiRunObserver
         IReadOnlyList<JsonObject> components,
         JsonObject dataModel,
         long? firstTokenMs,
-        long composeMs)
+        long composeMs,
+        int macroCount,
+        int attempts,
+        int retries,
+        bool usedFallback)
     {
         var createPayload = new JsonObject
         {
@@ -378,7 +546,10 @@ internal sealed partial class PlaygroundPipelineObserver : IA2uiAguiRunObserver
             ["wireChars"] = jsonChars,
             ["firstTokenMs"] = firstTokenMs,
             ["composeMs"] = composeMs,
-            ["macros"] = 0,
+            ["macros"] = macroCount,
+            ["attempts"] = attempts,
+            ["retries"] = retries,
+            ["usedFallback"] = usedFallback,
         };
 
         if (format == A2uiInferenceFormat.Express && !string.IsNullOrWhiteSpace(rawReply))

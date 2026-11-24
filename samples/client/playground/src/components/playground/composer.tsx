@@ -13,6 +13,7 @@ import { useAgent, useCopilotKit } from "@copilotkit/react-core/v2";
 import { DropdownMenu } from "radix-ui";
 import {
   ArrowUp,
+  BookOpen,
   Check,
   ChevronDown,
   ChevronLeft,
@@ -306,6 +307,7 @@ export function Composer({
   empty,
   onSent,
   onStartWithoutAI,
+  onOpenCatalog,
 }: {
   /** The empty chat's landing: starter cards above the box, centered, instead of the chips. */
   landing?: boolean;
@@ -314,6 +316,7 @@ export function Composer({
   empty: boolean;
   onSent: () => void;
   onStartWithoutAI: () => void;
+  onOpenCatalog?: () => void;
 }) {
   const { model, setModel, format, setFormat, models } = useMode();
   const designSystem = useDesignSystem();
@@ -765,6 +768,18 @@ export function Composer({
                       >
                         {lists.prompts}
                       </Opens>
+                      {onOpenCatalog ? (
+                        <DropdownMenu.Item
+                          data-inspect-catalog
+                          onSelect={() => {
+                            onOpenCatalog();
+                          }}
+                          className={menuItem}
+                        >
+                          <BookOpen aria-hidden />
+                          Inspect catalog &amp; prompt
+                        </DropdownMenu.Item>
+                      ) : null}
                     </>
                   )}
                 </DropdownMenu.Content>

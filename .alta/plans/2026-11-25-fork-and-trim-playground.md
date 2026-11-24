@@ -56,18 +56,18 @@ Move ownership of the playground frontend into `samples/client/playground` (matc
   - Show NuGet installation (`A2UI.AgentSdk`, `A2UI.Extensions.AI`, `A2UI.Hosting.AGUI`, `A2UI.SourceGenerator`), `IChatClient` + `.UseA2ui(...)`, `A2uiAguiAgent` + `MapAGUIServer(...)`, and strongly-typed catalog generation via `A2UI.SourceGenerator`.
 
 ### Phase 4: Add `.NET`-First Showcase Features
-- [ ] **Macro Expansion Inspector (`MacroExpander`):**
+- [x] **Macro Expansion Inspector (`MacroExpander`):**
   - Update `PlaygroundPipelineObserver.cs` to report real expanded macro counts (replacing hardcoded `["macros"] = 0`) and emit macro expansion metadata (authored macro call vs. expanded primitive components).
   - Add an **Authored / Expanded** toggle in the frontend Lines/JSON inspector so users can see the single macro line the LLM wrote vs. the expanded A2UI 1.0 primitives sent to the browser.
-- [ ] **Retry, Repair & Fallback Trace (`A2uiChatClient` + `A2uiValidator`):**
+- [x] **Retry, Repair & Fallback Trace (`A2uiChatClient` + `A2uiValidator`):**
   - Emit structured attempt diagnostics in `PlaygroundPipelineObserver.cs` (`AttemptStarted`, `ValidationFailed` with exact compiler/validator errors, `FallbackToDirectJson`).
   - Surface per-attempt history in the **Run** tab so users can see Express compile failures, retry prompts, and Express → DirectJson fallback in action.
-- [ ] **Catalog & Prompt Snippet Inspector (`CatalogConfig` + `PromptGenerator`):**
+- [x] **Catalog & Prompt Snippet Inspector (`CatalogConfig` + `PromptGenerator`):**
   - Add a backend endpoint (`GET /api/catalog`) exposing available catalogs (Full Playground v1.0, Basic Catalog v0.9/v1.0, or pruned subset) and the generated `PromptSnippet` + character/component counts.
   - Add a **Catalog / Prompt** view (or drawer) in the playground so developers can inspect what `A2uiGenerator` actually sends to the LLM.
-- [ ] **Live `dataModel` & Client Action Log:**
+- [x] **Live `dataModel` & Client Action Log:**
   - Add a **Data & Actions** tab (or sub-panel) in the right pane showing the selected surface's live `dataModel` JSON and a stream of `userAction` payloads sent when interacting with buttons, sliders, and forms.
-- [ ] **C# Builder / Source Generator Code Tab:**
+- [x] **C# Builder / Source Generator Code Tab:**
   - Add a **C#** tab alongside **Express** and **JSON** showing equivalent `A2UI.AgentSdk.Builder` / `A2UI.SourceGenerator` fluent C# code for the selected surface (via a backend endpoint or formatter).
 - [ ] *(Optional follow-on)* **Tool-Calling Mode (`SendA2uiToClientToolset`):**
   - Add a preset or toggle demonstrating `IChatClient` tool calling against local sample data (e.g., flights/products/weather mock tools) before composing A2UI.

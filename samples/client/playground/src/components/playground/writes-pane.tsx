@@ -9,16 +9,18 @@ import {
   useState,
 } from "react";
 import type { KeyboardEvent, Ref } from "react";
-import { ArrowLeft, PanelRightClose } from "lucide-react";
+import { ArrowLeft, BookOpen, PanelRightClose } from "lucide-react";
 import { highlightExpress, highlightJson } from "@/components/app/json-view";
 import { cn } from "@/lib/utils";
 import { BuildPanel } from "./build-panel";
 import { focusRing } from "./composer";
+import { CSharpTab } from "./csharp-tab";
+import { DataTab } from "./data-tab";
 import { JsonTab } from "./json-tab";
 import { activeId, kChars, useLink } from "./lines";
-import type { Shown, ShownLine } from "./lines";
+import type { LineViewMode, Shown, ShownLine } from "./lines";
 
-export type WritesTab = "lines" | "json" | "run";
+export type WritesTab = "lines" | "json" | "csharp" | "data" | "run";
 
 const reducedMotion = () =>
   typeof matchMedia === "function" &&
@@ -112,7 +114,7 @@ function SlidingTabs({
           tabIndex={tab === t ? 0 : -1}
           onClick={() => onChange(t)}
           onKeyDown={(e) => rovingKeyDown(e, ids, tab, onChange)}
-          className={cn("t-tab text-[13px] font-medium", focusRing)}
+          className={cn("t-tab text-[12.5px] font-medium", focusRing)}
         >
           {label}
         </button>
@@ -123,8 +125,9 @@ function SlidingTabs({
 
 /**
  * "<Model> writes": the lines of the selected surface as the model writes them (Express, or JSON for a
- * JSON run), the whole surface as JSON with the editor, and the run's timings. Beside the conversation
- * from 900px, where it collapses to a rail; on a phone it opens over it, with a way back.
+ * JSON run), the whole surface as JSON with the editor, equivalent C# builder code, live dataModel/actions,
+ * and the run's timings. Beside the conversation from 900px, where it collapses to a rail; on a phone it
+ * opens over it, with a way back.
  *
  * Editing by hand (the JSON tab's editor, or "Start without AI") is a mode of its own: no model wrote
  * these lines, so the tabs for the model's lines and its run go, and Done goes back to them.
@@ -135,6 +138,8 @@ export const WritesPane = forwardRef<HTMLButtonElement, WritesPaneProps>(
       title,
       linesLabel,
       shown,
+      lineView,
+      onLineView,
       tab,
       onTab,
       runId,
@@ -146,6 +151,7 @@ export const WritesPane = forwardRef<HTMLButtonElement, WritesPaneProps>(
       onDone,
       onBack,
       onCollapse,
+      onOpenCatalog,
       collapseRef,
       className,
     },
@@ -154,6 +160,8 @@ export const WritesPane = forwardRef<HTMLButtonElement, WritesPaneProps>(
     const tabs: Array<[WritesTab, string]> = [
       ["lines", linesLabel],
       ["json", "JSON"],
+      ["csharp", "C#"],
+      ["data", "Data"],
       ["run", "Run"],
     ];
     const hand = tab === "json" && editing;
@@ -177,7 +185,7 @@ export const WritesPane = forwardRef<HTMLButtonElement, WritesPaneProps>(
         }}
       >
         <div
-          className="flex h-[52px] flex-none items-center justify-between gap-3 border-b border-[var(--pg-line)] px-5 max-[899px]:pl-2 max-[899px]:pr-4 min-[900px]:pr-2.5"
+          className="flex h-[52px] flex-none items-center justify-between gap-2 border-b border-[var(--pg-line)] px-5 max-[899px]:pl-2 max-[899px]:pr-4 min-[900px]:pr-2.5"
           data-wb-pane-head
         >
           <div className="flex min-w-0 items-center gap-1">
@@ -205,7 +213,7 @@ export const WritesPane = forwardRef<HTMLButtonElement, WritesPaneProps>(
               {title}
             </h2>
           </div>
-          <div className="flex min-w-0 flex-none items-center gap-1.5">
+          <div className="flex min-w-0 flex-none items-center gap-1">
             <span
               className="min-w-0 flex-none truncate font-mono text-[12px] text-[var(--pg-dim)]"
               data-lines-label
@@ -228,6 +236,21 @@ export const WritesPane = forwardRef<HTMLButtonElement, WritesPaneProps>(
                 )}
               >
                 Done
+              </button>
+            ) : null}
+            {onOpenCatalog ? (
+              <button
+                type="button"
+                onClick={onOpenCatalog}
+                aria-label="Inspect catalog & prompt"
+                title="Inspect catalog & prompt"
+                data-open-catalog
+                className={cn(
+                  "inline-flex size-8 flex-none items-center justify-center rounded-md text-[var(--pg-dim)] transition-colors hover:bg-[oklch(var(--ink)/5%)] hover:text-foreground",
+                  focusRing,
+                )}
+              >
+                <BookOpen className="size-4" aria-hidden />
               </button>
             ) : null}
             {/* Beside the conversation only: folds the panel to the rail at the window's edge. */}
@@ -264,7 +287,11 @@ export const WritesPane = forwardRef<HTMLButtonElement, WritesPaneProps>(
           className="flex min-h-0 flex-1 flex-col"
         >
           {tab === "lines" ? (
-            <LinesView shown={shown} />
+            <LinesView
+              shown={shown}
+              lineView={lineView}
+              onLineView={onLineView}
+            />
           ) : tab === "json" ? (
             <JsonTab
               key={jsonKey}
@@ -274,6 +301,10 @@ export const WritesPane = forwardRef<HTMLButtonElement, WritesPaneProps>(
               onEditing={onEditing}
               jsonOnly
             />
+          ) : tab === "csharp" ? (
+            <CSharpTab />
+          ) : tab === "data" ? (
+            <DataTab />
           ) : (
             <BuildPanel runId={runId} />
           )}
@@ -287,6 +318,8 @@ type WritesPaneProps = {
   title: string;
   linesLabel: string;
   shown: Shown;
+  lineView: LineViewMode;
+  onLineView: (v: LineViewMode) => void;
   tab: WritesTab;
   onTab: (t: WritesTab) => void;
   runId: string | null | undefined;
@@ -302,11 +335,21 @@ type WritesPaneProps = {
   onBack: () => void;
   /** 900px and up: fold the panel away, leaving the conversation the full width. */
   onCollapse: () => void;
+  /** Opens the Catalog & Prompt Inspector drawer. */
+  onOpenCatalog?: () => void;
   collapseRef?: Ref<HTMLButtonElement>;
   className?: string;
 };
 
-function LinesView({ shown }: { shown: Shown }) {
+function LinesView({
+  shown,
+  lineView,
+  onLineView,
+}: {
+  shown: Shown;
+  lineView: LineViewMode;
+  onLineView: (v: LineViewMode) => void;
+}) {
   const link = useLink();
   const active = activeId(link);
   const scroller = useRef<HTMLDivElement>(null);
@@ -319,6 +362,22 @@ function LinesView({ shown }: { shown: Shown }) {
   const [focusKey, setFocusKey] = useState<string | null>(null);
   const tabbable = focusKey && ids.includes(focusKey) ? focusKey : ids[0];
   const count = lines.filter((l) => l.kind === "line").length;
+
+  const macroSummary = useMemo(() => {
+    if (!shown.macros.length) return [];
+    const byName = new Map<string, { count: number; components: number }>();
+    for (const m of shown.macros) {
+      const prev = byName.get(m.macro) ?? { count: 0, components: 0 };
+      byName.set(m.macro, {
+        count: prev.count + 1,
+        components: prev.components + m.components,
+      });
+    }
+    return [...byName.entries()].map(([macro, stats]) => ({
+      macro,
+      ...stats,
+    }));
+  }, [shown.macros]);
 
   // Follow the newest line while the model writes, unless the visitor scrolled up to read.
   useLayoutEffect(() => {
@@ -373,6 +432,65 @@ function LinesView({ shown }: { shown: Shown }) {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
+      {shown.hasMacros && !shown.writing ? (
+        <div
+          className="flex flex-none flex-wrap items-center justify-between gap-2 border-b border-[var(--pg-line)] bg-[var(--pg-surface)] px-5 py-2 max-[899px]:px-4"
+          data-macro-bar
+        >
+          <div className="flex flex-wrap items-center gap-1.5 font-mono text-[11px]">
+            {macroSummary.length ? (
+              macroSummary.map((m) => (
+                <span
+                  key={m.macro}
+                  className="inline-flex items-center gap-1 rounded border border-[oklch(0.53_0.12_70/30%)] bg-[oklch(0.53_0.12_70/10%)] px-1.5 py-0.5 text-[var(--wb-amber)]"
+                  title="Server-expanded macro component (MacroExpander)"
+                >
+                  <span>
+                    {m.macro} ×{m.count}
+                  </span>
+                  <span className="text-[var(--pg-dim)]">
+                    → {m.components} primitives
+                  </span>
+                </span>
+              ))
+            ) : (
+              <span className="inline-flex items-center rounded border border-[oklch(0.53_0.12_70/30%)] bg-[oklch(0.53_0.12_70/10%)] px-1.5 py-0.5 text-[var(--wb-amber)]">
+                Server macro expanded
+              </span>
+            )}
+          </div>
+          <div
+            role="radiogroup"
+            aria-label="Macro view"
+            className="flex flex-none items-center rounded-full border border-[var(--pg-line)] bg-[var(--pg-panel)] p-0.5"
+          >
+            {(
+              [
+                ["authored", "Authored"],
+                ["expanded", "Expanded"],
+              ] as const
+            ).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                role="radio"
+                aria-checked={lineView === id}
+                onClick={() => onLineView(id)}
+                data-macro-view={id}
+                className={cn(
+                  "rounded-full px-2.5 py-0.5 font-mono text-[11px] font-medium transition-colors",
+                  lineView === id
+                    ? "bg-[var(--pg-raised)] text-foreground"
+                    : "text-muted-foreground hover:text-foreground",
+                  focusRing,
+                )}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : null}
       {shown.note ? (
         <p
           className="flex-none border-b border-[var(--pg-line)] px-5 py-2.5 text-[12.5px] leading-snug text-[var(--pg-dim)] max-[899px]:px-4"
@@ -477,13 +595,24 @@ function Line({
   const body = (
     <>
       <span className="wb-ln">{line.n}</span>
-      <code
-        className={cn(
-          "wb-code pg-json",
-          line.format === "json" && "wb-code-json",
-        )}
-        dangerouslySetInnerHTML={{ __html: html }}
-      />
+      <span className="min-w-0">
+        {line.isMacro ? (
+          <span className="mb-0.5 inline-block rounded border border-[oklch(0.53_0.12_70/30%)] bg-[oklch(0.53_0.12_70/10%)] px-1 font-sans text-[10px] font-medium leading-[1.35] text-[var(--wb-amber)]">
+            macro{line.macroName ? ` · ${line.macroName}` : ""}
+          </span>
+        ) : line.macroName ? (
+          <span className="mb-0.5 inline-block rounded border border-[var(--pg-line)] px-1 font-sans text-[10px] leading-[1.35] text-[var(--pg-dim)]">
+            from {line.macroName}
+          </span>
+        ) : null}
+        <code
+          className={cn(
+            "wb-code pg-json block",
+            line.format === "json" && "wb-code-json",
+          )}
+          dangerouslySetInnerHTML={{ __html: html }}
+        />
+      </span>
     </>
   );
   if (!line.id) return <li className="wb-line wb-line-plain">{body}</li>;

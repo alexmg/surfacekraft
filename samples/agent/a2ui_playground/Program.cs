@@ -121,6 +121,89 @@ app.MapGet("/api/models", (PlaygroundOptions opts, HttpResponse response) =>
     });
 });
 
+// Catalog & PromptSnippet inspector endpoint powering the playground's Catalog / Prompt drawer.
+app.MapGet("/api/catalog", (CatalogService catalogService, HttpResponse response) =>
+{
+    response.Headers.CacheControl = "no-store";
+    return Results.Json(catalogService.GetCatalogInspection());
+});
+
+// A2UI 1.0 JSON -> A2UI.SourceGenerator / PlaygroundCatalog C# builder code formatter.
+app.MapPost("/api/csharp", async (HttpContext httpContext, CatalogService catalogService) =>
+{
+    const int MaxBodyBytes = 512 * 1024;
+    const int MaxComponents = 200;
+
+    var request = httpContext.Request;
+    if (request.ContentLength > MaxBodyBytes)
+    {
+        return Results.Json(
+            new { error = "The surface is too large to format as C# here." },
+            statusCode: StatusCodes.Status413PayloadTooLarge);
+    }
+
+    using var ms = new MemoryStream();
+    var buffer = new byte[8192];
+    var totalRead = 0;
+    int read;
+    while ((read = await request.Body.ReadAsync(buffer, httpContext.RequestAborted)) > 0)
+    {
+        totalRead += read;
+        if (totalRead > MaxBodyBytes)
+        {
+            return Results.Json(
+                new { error = "The surface is too large to format as C# here." },
+                statusCode: StatusCodes.Status413PayloadTooLarge);
+        }
+
+        ms.Write(buffer, 0, read);
+    }
+
+    System.Text.Json.Nodes.JsonNode? parsed;
+    try
+    {
+        parsed = System.Text.Json.Nodes.JsonNode.Parse(ms.ToArray());
+    }
+    catch (JsonException)
+    {
+        return Results.BadRequest(new { error = "Expected JSON: { ops: [...] }" });
+    }
+
+    if (parsed is not System.Text.Json.Nodes.JsonObject root ||
+        root["ops"] is not System.Text.Json.Nodes.JsonArray opsArr ||
+        opsArr.Count == 0 ||
+        !opsArr.All(item => item is System.Text.Json.Nodes.JsonObject))
+    {
+        return Results.BadRequest(new { error = "Expected a non-empty list of A2UI operations in ops." });
+    }
+
+    var ops = opsArr.OfType<System.Text.Json.Nodes.JsonObject>().ToList();
+    var compCount = ops.Sum(op => (op["createSurface"]?["components"] as System.Text.Json.Nodes.JsonArray)?.Count ?? 0) +
+        ops.Sum(op => (op["updateComponents"]?["components"] as System.Text.Json.Nodes.JsonArray)?.Count ?? 0);
+
+    if (compCount > MaxComponents)
+    {
+        return Results.Json(
+            new { error = $"The surface has more than {MaxComponents} components to format here." },
+            statusCode: StatusCodes.Status413PayloadTooLarge);
+    }
+
+    try
+    {
+        var formatted = CSharpSurfaceFormatter.Format(ops, catalogService.Catalog);
+        return Results.Json(new
+        {
+            code = formatted.Code,
+            surfaceId = formatted.SurfaceId,
+            componentCount = formatted.ComponentCount,
+        });
+    }
+    catch (Exception ex)
+    {
+        return Results.UnprocessableEntity(new { error = ex.Message });
+    }
+});
+
 // A2UI 1.0 JSON -> Express decompiler endpoint powering the Playground's JSON/Express inspector tab.
 app.MapA2uiExpressEndpoint(sp => sp.GetRequiredService<CatalogService>().DecompilerService);
 

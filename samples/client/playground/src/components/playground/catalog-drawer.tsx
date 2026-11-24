@@ -1,0 +1,448 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import { BookOpen, Check, Copy, Search, X } from "lucide-react";
+import { copyText } from "@/lib/copy-text";
+import { cn } from "@/lib/utils";
+import { focusRing } from "./composer";
+
+type CatalogPromptVariant = {
+  snippet: string;
+  charCount: number;
+};
+
+type CatalogComponentInfo = {
+  name: string;
+  description?: string | null;
+  isMacro: boolean;
+};
+
+type CatalogMacroInfo = {
+  name: string;
+  description?: string | null;
+  parameters: Array<{ name: string; kind: string; required: boolean }>;
+};
+
+type CatalogInspectionEntry = {
+  id: string;
+  name: string;
+  catalogId: string;
+  protocolVersion: string;
+  description: string;
+  componentCount: number;
+  macroCount: number;
+  prunedComponents: string[];
+  macros: CatalogMacroInfo[];
+  components: CatalogComponentInfo[];
+  prompts: {
+    express: CatalogPromptVariant;
+    json: CatalogPromptVariant;
+  };
+};
+
+type CatalogInspectionPayload = {
+  activeCatalogId: string;
+  catalogs: CatalogInspectionEntry[];
+};
+
+let cachedCatalogPayload: CatalogInspectionPayload | null = null;
+
+/**
+ * Modal drawer inspecting the backend's active `CatalogConfig` entries
+ * (Playground Inference vs. Transport vs. Bundled Basic v1.0), active/pruned
+ * macros, searchable components, and generated Express / DirectJson `PromptSnippet`s.
+ */
+export function CatalogDrawer({
+  open,
+  onOpenChange,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const [payload, setPayload] = useState<CatalogInspectionPayload | null>(
+    cachedCatalogPayload,
+  );
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string>("playground-inference");
+  const [section, setSection] = useState<"catalog" | "prompt">("catalog");
+  const [promptFormat, setPromptFormat] = useState<"express" | "json">(
+    "express",
+  );
+  const [query, setQuery] = useState("");
+  const [copied, setCopied] = useState(false);
+  const closeBtn = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!open || cachedCatalogPayload) return;
+    const ctl = new AbortController();
+    setLoading(true);
+    setError(null);
+    fetch("/api/catalog", { cache: "no-store", signal: ctl.signal })
+      .then(async (res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = (await res.json()) as CatalogInspectionPayload;
+        cachedCatalogPayload = data;
+        setPayload(data);
+        setLoading(false);
+      })
+      .catch((err: Error) => {
+        if (err.name === "AbortError") return;
+        setError(err.message || "Failed to load catalog inspection.");
+        setLoading(false);
+      });
+    return () => ctl.abort();
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const prev = document.activeElement as HTMLElement | null;
+    requestAnimationFrame(() => closeBtn.current?.focus());
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        onOpenChange(false);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      if (prev?.isConnected) prev.focus();
+    };
+  }, [open, onOpenChange]);
+
+  const active = useMemo(() => {
+    if (!payload?.catalogs.length) return null;
+    return (
+      payload.catalogs.find((c) => c.id === selectedId) ?? payload.catalogs[0]
+    );
+  }, [payload, selectedId]);
+
+  const filteredComponents = useMemo(() => {
+    if (!active) return [];
+    const q = query.trim().toLowerCase();
+    if (!q) return active.components;
+    return active.components.filter(
+      (c) =>
+        c.name.toLowerCase().includes(q) ||
+        (c.description?.toLowerCase().includes(q) ?? false),
+    );
+  }, [active, query]);
+
+  if (!open) return null;
+
+  const snippetVariant = active
+    ? promptFormat === "express"
+      ? active.prompts.express
+      : active.prompts.json
+    : null;
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-[2px]"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onOpenChange(false);
+      }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="catalog-inspector-title"
+        data-catalog-drawer
+        className="flex max-h-[min(86vh,780px)] w-full max-w-[780px] flex-col overflow-hidden rounded-2xl border border-[var(--pg-line-strong)] bg-[var(--pg-bg)] text-foreground shadow-[0_24px_60px_-20px_var(--pg-shadow)]"
+      >
+        {/* Header */}
+        <div className="flex flex-none items-center justify-between gap-3 border-b border-[var(--pg-line)] bg-[var(--pg-panel)] px-5 py-3.5">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span className="flex size-8 flex-none items-center justify-center rounded-lg border border-[var(--pg-line)] bg-[var(--pg-surface)] text-[var(--pg-dim)]">
+              <BookOpen className="size-4" aria-hidden />
+            </span>
+            <div className="min-w-0">
+              <h2
+                id="catalog-inspector-title"
+                className="truncate text-[14.5px] font-semibold"
+              >
+                Catalog &amp; Prompt Inspector
+              </h2>
+              <p className="truncate font-mono text-[11.5px] text-[var(--pg-dim)]">
+                {active
+                  ? `${active.catalogId} · A2UI ${active.protocolVersion}`
+                  : "A2UI.AgentSdk CatalogConfig & PromptGenerator"}
+              </p>
+            </div>
+          </div>
+          <button
+            ref={closeBtn}
+            type="button"
+            onClick={() => onOpenChange(false)}
+            aria-label="Close catalog inspector"
+            className={cn(
+              "inline-flex size-8 flex-none items-center justify-center rounded-lg text-[var(--pg-dim)] transition-colors hover:bg-[oklch(var(--ink)/6%)] hover:text-foreground",
+              focusRing,
+            )}
+          >
+            <X className="size-4" aria-hidden />
+          </button>
+        </div>
+
+        {/* Catalog & View Switcher */}
+        {payload ? (
+          <div className="flex flex-none flex-wrap items-center justify-between gap-2 border-b border-[var(--pg-line)] bg-[var(--pg-surface)] px-5 py-2.5">
+            <div
+              className="flex flex-wrap items-center gap-1.5"
+              role="radiogroup"
+              aria-label="Catalog preset"
+            >
+              {payload.catalogs.map((cat) => (
+                <button
+                  key={cat.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={active?.id === cat.id}
+                  onClick={() => setSelectedId(cat.id)}
+                  className={cn(
+                    "rounded-md border px-2.5 py-1 text-[12px] font-medium transition-colors",
+                    active?.id === cat.id
+                      ? "border-[var(--pg-line-strong)] bg-[var(--pg-panel)] text-foreground"
+                      : "border-transparent text-[var(--pg-dim)] hover:text-foreground",
+                    focusRing,
+                  )}
+                >
+                  {cat.name}
+                </button>
+              ))}
+            </div>
+
+            <div
+              role="radiogroup"
+              aria-label="Inspector view"
+              className="flex items-center rounded-full border border-[var(--pg-line)] bg-[var(--pg-panel)] p-0.5"
+            >
+              {(
+                [
+                  ["catalog", "Components"],
+                  ["prompt", "PromptSnippet"],
+                ] as const
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  role="radio"
+                  aria-checked={section === id}
+                  onClick={() => setSection(id)}
+                  className={cn(
+                    "rounded-full px-2.5 py-0.5 text-[12px] font-medium transition-colors",
+                    section === id
+                      ? "bg-[var(--pg-raised)] text-foreground"
+                      : "text-muted-foreground hover:text-foreground",
+                    focusRing,
+                  )}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : null}
+
+        {/* Body */}
+        <div className="wb-scroll min-h-0 flex-1 overflow-y-auto p-5">
+          {loading ? (
+            <p className="font-mono text-[12.5px] text-[var(--pg-dim)]">
+              Loading catalogs from GET /api/catalog…
+            </p>
+          ) : error ? (
+            <p className="text-[13px] text-[var(--wb-red)]">{error}</p>
+          ) : active && section === "catalog" ? (
+            <div className="space-y-4">
+              <div className="rounded-xl border border-[var(--pg-line)] bg-[var(--pg-panel)] p-3.5">
+                <p className="text-[13px] leading-snug text-foreground/90">
+                  {active.description}
+                </p>
+                <div className="mt-2.5 flex flex-wrap items-center gap-2 font-mono text-[11.5px] text-[var(--pg-dim)]">
+                  <span className="rounded border border-[var(--pg-line)] px-2 py-0.5 text-foreground">
+                    {active.componentCount} components
+                  </span>
+                  <span className="rounded border border-[var(--pg-line)] px-2 py-0.5">
+                    {active.macroCount}{" "}
+                    {active.macroCount === 1 ? "macro" : "macros"}
+                  </span>
+                  {active.prunedComponents.length > 0 ? (
+                    <span className="rounded border border-[oklch(0.53_0.12_70/30%)] bg-[oklch(0.53_0.12_70/8%)] px-2 py-0.5 text-[var(--wb-amber)]">
+                      Pruned: {active.prunedComponents.join(", ")}
+                    </span>
+                  ) : null}
+                </div>
+              </div>
+
+              {active.macros.length > 0 ? (
+                <div className="space-y-2">
+                  <h3 className="text-[12px] font-semibold uppercase tracking-wide text-[var(--pg-dim)]">
+                    Server-side macros (MacroExpander)
+                  </h3>
+                  <div className="grid gap-2.5 sm:grid-cols-2">
+                    {active.macros.map((m) => (
+                      <div
+                        key={m.name}
+                        className="rounded-lg border border-[var(--pg-line)] bg-[var(--pg-panel)] p-3"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-mono text-[13px] font-semibold text-foreground">
+                            {m.name}
+                          </span>
+                          <span className="rounded bg-[oklch(0.53_0.12_70/12%)] px-1.5 py-0.5 font-mono text-[10.5px] text-[var(--wb-amber)]">
+                            macro
+                          </span>
+                        </div>
+                        {m.description ? (
+                          <p className="mt-1 text-[12px] leading-snug text-[var(--pg-dim)]">
+                            {m.description}
+                          </p>
+                        ) : null}
+                        <div className="mt-2 flex flex-wrap gap-1">
+                          {m.parameters.map((p) => (
+                            <span
+                              key={p.name}
+                              className="rounded border border-[var(--pg-line)] px-1.5 py-0.5 font-mono text-[10.5px] text-muted-foreground"
+                              title={`${p.kind}${p.required ? " (required)" : ""}`}
+                            >
+                              {p.name}
+                              {p.required ? "*" : ""}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-3">
+                  <h3 className="text-[12px] font-semibold uppercase tracking-wide text-[var(--pg-dim)]">
+                    Registered components ({filteredComponents.length})
+                  </h3>
+                  <label className="relative flex w-56 items-center">
+                    <Search
+                      className="pointer-events-none absolute left-2.5 size-3.5 text-[var(--pg-dim)]"
+                      aria-hidden
+                    />
+                    <input
+                      type="search"
+                      value={query}
+                      onChange={(e) => setQuery(e.target.value)}
+                      placeholder="Filter components…"
+                      aria-label="Filter components"
+                      className={cn(
+                        "h-8 w-full rounded-lg border border-[var(--pg-line)] bg-[var(--pg-panel)] pl-8 pr-2.5 text-[12.5px] text-foreground placeholder:text-[var(--pg-faint)]",
+                        focusRing,
+                      )}
+                    />
+                  </label>
+                </div>
+                <ul className="divide-y divide-[var(--pg-line)] rounded-xl border border-[var(--pg-line)] bg-[var(--pg-panel)]">
+                  {filteredComponents.map((c) => (
+                    <li
+                      key={c.name}
+                      className="flex items-baseline justify-between gap-3 px-3.5 py-2 text-[12.5px]"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2">
+                          <span className="font-mono font-medium text-foreground">
+                            {c.name}
+                          </span>
+                          {c.isMacro ? (
+                            <span className="rounded bg-[oklch(0.53_0.12_70/12%)] px-1.5 py-0 font-mono text-[10px] text-[var(--wb-amber)]">
+                              macro
+                            </span>
+                          ) : null}
+                        </div>
+                        {c.description ? (
+                          <p className="mt-0.5 text-[12px] leading-snug text-[var(--pg-dim)]">
+                            {c.description}
+                          </p>
+                        ) : null}
+                      </div>
+                    </li>
+                  ))}
+                  {filteredComponents.length === 0 ? (
+                    <li className="px-3.5 py-4 text-center text-[12.5px] text-[var(--pg-dim)]">
+                      No components match “{query}”.
+                    </li>
+                  ) : null}
+                </ul>
+              </div>
+            </div>
+          ) : active && snippetVariant ? (
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <div
+                    role="radiogroup"
+                    aria-label="Prompt snippet format"
+                    className="flex items-center rounded-full border border-[var(--pg-line)] bg-[var(--pg-panel)] p-0.5"
+                  >
+                    {(
+                      [
+                        ["express", "Express"],
+                        ["json", "DirectJson"],
+                      ] as const
+                    ).map(([id, label]) => (
+                      <button
+                        key={id}
+                        type="button"
+                        role="radio"
+                        aria-checked={promptFormat === id}
+                        onClick={() => setPromptFormat(id)}
+                        className={cn(
+                          "rounded-full px-2.5 py-0.5 font-mono text-[11.5px] font-medium transition-colors",
+                          promptFormat === id
+                            ? "bg-[var(--pg-raised)] text-foreground"
+                            : "text-muted-foreground hover:text-foreground",
+                          focusRing,
+                        )}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                  <span className="font-mono text-[12px] text-[var(--pg-dim)] tabular-nums">
+                    {snippetVariant.charCount.toLocaleString()} chars
+                  </span>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    void copyText(snippetVariant.snippet).then((ok) => {
+                      if (!ok) return;
+                      setCopied(true);
+                      setTimeout(() => setCopied(false), 1200);
+                    });
+                  }}
+                  className={cn(
+                    "inline-flex h-7 items-center gap-1.5 rounded-md border border-[var(--pg-line)] bg-[var(--pg-panel)] px-2.5 font-mono text-[11.5px] text-muted-foreground transition-colors hover:border-[var(--pg-line-strong)] hover:text-foreground",
+                    focusRing,
+                  )}
+                >
+                  {copied ? (
+                    <Check className="size-3" />
+                  ) : (
+                    <Copy className="size-3" />
+                  )}
+                  {copied ? "Copied" : "Copy prompt"}
+                </button>
+              </div>
+
+              <div className="rounded-xl border border-[var(--pg-line)] bg-[var(--pg-panel)] p-4">
+                <pre className="whitespace-pre-wrap break-words font-mono text-[12px] leading-[1.6] text-foreground/90">
+                  {snippetVariant.snippet}
+                </pre>
+              </div>
+            </div>
+          ) : null}
+        </div>
+      </div>
+    </div>
+  );
+}
