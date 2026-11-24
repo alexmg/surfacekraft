@@ -5,11 +5,10 @@
  *
  * The surface goes into the chat the way the agent's own surfaces do: a user
  * turn, an assistant `generate_a2ui` call, the `generative-ui-surface`
- * activity (so it renders in the chat) and the tool result. The agent reads
- * surfaces back from tool results (`readSurfaceResult` in
- * `src/agent/agent.ts`), so the router sees this one as the last surface and
- * an update request changes it in place. The request itself is then sent like
- * any chat prompt.
+ * activity (so it renders in the chat) and the tool result. The .NET backend
+ * reads surfaces back from tool results (`AguiConversationInspector` /
+ * `FindHandEditedSurfaceId` in `A2uiPlaygroundAgent.cs`), so the agent updates
+ * this surface in place. The request itself is then sent like any chat prompt.
  */
 import { useId, useState } from "react";
 import type { FormEvent } from "react";
@@ -22,13 +21,12 @@ import {
   generativeUISurfaceMessageId,
 } from "@copilotkit/shared";
 import type { GenerativeUISurfaceContent } from "@copilotkit/shared";
-import { useMode } from "@/components/app/providers";
 import { useSend } from "@/components/app/use-send";
 import { runStore } from "@/lib/run-store";
 import type { A2UIOp } from "@/lib/run-store";
 import { sendable } from "./sendable";
 
-/** The agent's composer tool (`GENERATE_A2UI_TOOL_NAME` in `src/agent/composer.ts`, server-only). */
+/** The agent's composer tool name for seeded edited surfaces. */
 const GENERATE_TOOL = "generate_a2ui";
 
 /** Puts `ops` in the chat as a new surface the agent can update. Returns its activity message id (the run store's surface key). */
@@ -123,17 +121,14 @@ export function AskModel({
 }) {
   const { agent } = useAgent({ agentId: "default" });
   const { send, running } = useSend();
-  const { mode } = useMode();
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const noteId = useId();
   const blocked = !ops
     ? "Fix the problems first, then ask the model."
-    : mode === "fixed"
-      ? "Templates mode only fills templates. Switch to Auto or Composed to ask for a change."
-      : running || busy
-        ? "Wait for the current run to finish."
-        : null;
+    : running || busy
+      ? "Wait for the current run to finish."
+      : null;
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();

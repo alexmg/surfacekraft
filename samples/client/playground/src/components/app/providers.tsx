@@ -6,16 +6,10 @@ import type { GenerativeUIConfig } from "@copilotkit/react-core/v2/generative-ui
 import { playgroundUI } from "@/a2ui/catalog/catalog";
 import { useDesignSystem } from "@/design-systems/context";
 import { DESIGN_SYSTEM_THEMES } from "@/design-systems/themes";
-import { MODEL_OPTIONS } from "@/lib/model-options";
 import type { Format, ModelChoice, ModelId } from "@/lib/model-options";
 import { surfaceRenderer } from "./surface-renderer";
 
-export type Mode = "auto" | "fixed" | "dynamic";
-
-const DEFAULT_CHOICES: ModelChoice[] = MODEL_OPTIONS.map((m) => ({
-  ...m,
-  available: true,
-}));
+export type Mode = "compose" | "dynamic" | "auto";
 
 type Settings = {
   mode: Mode;
@@ -24,52 +18,68 @@ type Settings = {
   setModel: (m: ModelId) => void;
   format: Format;
   setFormat: (f: Format) => void;
-  /** Every model, with whether it can run on this server (`GET /api/models`). */
+  /** Models discovered from the .NET server (`GET /api/models`). */
   models: ModelChoice[];
 };
+
 const ModeContext = createContext<Settings>({
-  mode: "auto",
+  mode: "compose",
   setMode: () => {},
-  model: "gemini",
+  model: "",
   setModel: () => {},
   format: "express",
   setFormat: () => {},
-  models: DEFAULT_CHOICES,
+  models: [],
 });
-/** The run settings: mode (fixed, dynamic or auto), model and the format the composer writes. */
+/** The run settings: composition mode, configured model, and A2UI format (Express vs JSON). */
 export const useMode = () => useContext(ModeContext);
 
-/** Which models can run here, from the server. Until it answers (or if it can't), every model shows as available. */
+/** Which models can run on the .NET backend (`GET /api/models`). */
 function useModelChoices() {
-  const [models, setModels] = useState(DEFAULT_CHOICES);
+  const [state, setState] = useState<{
+    defaultModel: ModelId | null;
+    models: ModelChoice[];
+  }>({ defaultModel: null, models: [] });
   useEffect(() => {
     let live = true;
-    fetch("/api/models")
+    fetch("/api/models", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
-      .then((body: { models?: Array<Omit<ModelChoice, "label">> } | null) => {
-        if (!live || !Array.isArray(body?.models)) return;
-        const byId = new Map(body.models.map((m) => [m.id, m]));
-        setModels(
-          DEFAULT_CHOICES.map((m) => ({
-            ...m,
-            ...byId.get(m.id),
-            label: m.label,
-          })),
-        );
-      })
+      .then(
+        (
+          body: {
+            defaultModel?: string;
+            models?: Array<Partial<ModelChoice> & { id: string }>;
+          } | null,
+        ) => {
+          if (!live || !Array.isArray(body?.models)) return;
+          const normalized: ModelChoice[] = body.models
+            .filter((m) => typeof m?.id === "string" && m.id.length > 0)
+            .map((m) => ({
+              id: m.id,
+              label: m.label ?? m.id,
+              note: m.note ?? "",
+              available: Boolean(m.available),
+              reason: m.reason ?? null,
+            }));
+          setState({
+            defaultModel: body.defaultModel ?? normalized[0]?.id ?? null,
+            models: normalized,
+          });
+        },
+      )
       .catch(() => {});
     return () => {
       live = false;
     };
   }, []);
-  return models;
+  return state;
 }
 
 const SETTINGS_KEY = "a2ui-run-settings";
 
 /** Model and format, kept for this viewer across visits. */
 function useStoredChoice() {
-  const [model, setModelState] = useState<ModelId>("gemini");
+  const [model, setModelState] = useState<ModelId>("");
   const [format, setFormatState] = useState<Format>("express");
   useEffect(() => {
     try {
@@ -77,7 +87,7 @@ function useStoredChoice() {
         model?: ModelId;
         format?: Format;
       };
-      if (saved.model && MODEL_OPTIONS.some((m) => m.id === saved.model))
+      if (typeof saved.model === "string" && saved.model.length > 0)
         setModelState(saved.model);
       if (saved.format === "json" || saved.format === "express")
         setFormatState(saved.format);
@@ -130,18 +140,23 @@ function useGenerativeUIConfig(): GenerativeUIConfig {
 
 export function Providers({ children }: { children: React.ReactNode }) {
   const generativeUI = useGenerativeUIConfig();
-  const [mode, setMode] = useState<Mode>("auto");
+  const [mode, setMode] = useState<Mode>("compose");
   const { model, setModel, format, setFormat, setModelForNow } =
     useStoredChoice();
-  const models = useModelChoices();
-  // The saved model can't run here: use the first one that can, without overwriting the visitor's choice.
+  const { defaultModel, models } = useModelChoices();
+  // Select the server's default or first available model when no valid stored model matches.
   useEffect(() => {
-    if (models.find((m) => m.id === model)?.available !== false) return;
-    const next = models.find((m) => m.available);
-    if (next) setModelForNow(next.id);
-  }, [models, model, setModelForNow]);
+    if (!models.length) return;
+    const current = models.find((m) => m.id === model);
+    if (current?.available) return;
+    const next =
+      (defaultModel ? models.find((m) => m.id === defaultModel && m.available) : undefined) ??
+      models.find((m) => m.available) ??
+      models.find((m) => m.id === defaultModel) ??
+      models[0];
+    if (next && next.id !== model) setModelForNow(next.id);
+  }, [models, defaultModel, model, setModelForNow]);
   useEffect(() => {
-    // Test hooks for the headless driver (scripts/drive.mjs).
     const w = window as unknown as {
       __setMode?: (m: Mode) => void;
       __a2uiMode?: Mode;
@@ -157,7 +172,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
     w.__a2uiModel = model;
     w.__a2uiFormat = format;
   }, [mode, model, format, setFormat, setModel]);
-  // `properties` reach the agent as `forwardedProps`: the router reads `mode`, `model` and `format` from there.
+  // `properties` reach the agent as `forwardedProps`.
   const properties = useMemo(
     () => ({ mode, model, format }),
     [mode, model, format],

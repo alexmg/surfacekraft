@@ -47,12 +47,12 @@ Move ownership of the playground frontend into `samples/client/playground` (matc
 - [x] Verify `pnpm typecheck` and `pnpm build` succeed cleanly after trimming.
 
 ### Phase 3: Decouple Hardcoded Models, Prompts & Onboarding
-- [ ] Replace the hardcoded `gemini`/`gemma`/`gpt` options in `src/lib/model-options.ts` and `src/components/app/providers.tsx` with dynamic models returned by `GET /api/models` (id, display label, provider/endpoint note, availability, reason).
-- [ ] Update `samples/agent/a2ui_playground/Program.cs` `GET /api/models` (and `PlaygroundOptions`) to emit the real configured model(s) instead of shoehorning into the `gpt` slot.
-- [ ] Clean up `src/components/playground/composer.tsx`:
+- [x] Replace the hardcoded `gemini`/`gemma`/`gpt` options in `src/lib/model-options.ts` and `src/components/app/providers.tsx` with dynamic models returned by `GET /api/models` (id, display label, provider/endpoint note, availability, reason).
+- [x] Update `samples/agent/a2ui_playground/Program.cs` `GET /api/models` (and `PlaygroundOptions`) to emit the real configured model(s) instead of shoehorning into the `gpt` slot.
+- [x] Clean up `src/components/playground/composer.tsx`:
   - Replace hardcoded `fixed`/`dynamic`/`auto` router state with `.NET`-relevant execution controls (format: `Express` vs `DirectJson`, plus optional catalog/tool toggles).
   - Fix `STARTERS` and `SUGGESTIONS` so every prompt works out-of-the-box against the .NET backend (exercise `FlightCard` and `ProductCard` macros; remove broken `WeatherReport` / `fixed` template suggestions unless backed by a sample .NET tool).
-- [ ] Rewrite `src/components/start/` (`/start`) for `.NET`:
+- [x] Rewrite `src/components/start/` (`/start`) for `.NET`:
   - Show NuGet installation (`A2UI.AgentSdk`, `A2UI.Extensions.AI`, `A2UI.Hosting.AGUI`, `A2UI.SourceGenerator`), `IChatClient` + `.UseA2ui(...)`, `A2uiAguiAgent` + `MapAGUIServer(...)`, and strongly-typed catalog generation via `A2UI.SourceGenerator`.
 
 ### Phase 4: Add `.NET`-First Showcase Features

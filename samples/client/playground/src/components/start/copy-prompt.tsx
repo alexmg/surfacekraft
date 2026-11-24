@@ -237,21 +237,16 @@ export function CopyPrompt() {
           ),
         },
         {
-          title: "Add a Gemini key and run your app",
+          title: "Configure your model and run your app",
           help: (
             <>
-              Put a{" "}
-              <a
-                href="https://aistudio.google.com/apikey"
-                target="_blank"
-                rel="noreferrer"
-                className="text-foreground underline decoration-foreground/30 underline-offset-4 hover:decoration-foreground"
-              >
-                Gemini API key
-              </a>{" "}
-              in <code className="font-mono text-[13px]">.env.local</code> as{" "}
-              <code className="font-mono text-[13px]">GOOGLE_API_KEY</code>,
-              then ask the chat for &ldquo;a dashboard of this week&apos;s
+              Set{" "}
+              <code className="font-mono text-[13px]">OPENAI_ENDPOINT</code>,{" "}
+              <code className="font-mono text-[13px]">OPENAI_MODEL</code>, and{" "}
+              <code className="font-mono text-[13px]">OPENAI_API_KEY</code> via{" "}
+              <code className="font-mono text-[13px]">dotnet user-secrets</code>{" "}
+              or environment variables, start your .NET host and frontend, then
+              ask the chat for &ldquo;a dashboard of this week&apos;s
               signups&rdquo;.
             </>
           ),

@@ -18,18 +18,18 @@ import {
   ChevronLeft,
   ChevronRight,
   CodeXml,
+  Cpu,
+  Headphones,
   Lightbulb,
+  MapPin,
+  Plane,
   Square,
   SwatchBook,
   ChartColumn,
-  Globe,
-  LifeBuoy,
-  Users,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { forgetChat } from "@/components/app/agent-tap";
 import { useMode } from "@/components/app/providers";
-import type { Mode } from "@/components/app/providers";
 import { useSend } from "@/components/app/use-send";
 import { DesignSystemLogo } from "@/components/site/design-system-logo";
 import { useDesignSystem } from "@/design-systems/context";
@@ -40,35 +40,44 @@ import type { Format, ModelId } from "@/lib/model-options";
 import { runStore } from "@/lib/run-store";
 import { cn } from "@/lib/utils";
 
-type Tag = "macro" | "template";
+type Tag = "macro";
 
-/** The landing's starters: variations on one prompt that draws well (a dashboard of numbers, a chart and a table). */
+/** The landing's starters: prompts verified against A2uiPlaygroundAgent and PlaygroundMacros. */
 const STARTERS: Array<{ text: string; Icon: LucideIcon }> = [
   { text: "Q3 sales by region as a dashboard", Icon: ChartColumn },
-  { text: "Monthly signups by plan as a dashboard", Icon: Users },
-  { text: "Website traffic by channel as a dashboard", Icon: Globe },
-  { text: "Support tickets by priority as a dashboard", Icon: LifeBuoy },
+  { text: "Compare three flights from SFO to JFK on Friday", Icon: Plane },
+  { text: "Compare three noise-cancelling headphones", Icon: Headphones },
+  { text: "Plan a 3-day Tokyo trip with a map", Icon: MapPin },
 ];
 
-/** Macros always compose (they expand on the server), whatever the router would pick. Flights is a ready-made template. */
+/** Macros expand server-side via A2UI.AgentSdk's MacroExpander into standard primitives. */
 const SUGGESTIONS: Array<{ text: string; tag?: Tag }> = [
   { text: "Q3 sales by region as a dashboard" },
   { text: "Compare three noise-cancelling headphones", tag: "macro" },
-  { text: "Live weather report for Lisbon", tag: "macro" },
+  { text: "Compare three flights from SFO to JFK on Friday", tag: "macro" },
   { text: "Plan a 3-day Tokyo trip with a map" },
-  { text: "Flights from SFO to JFK on Friday", tag: "template" },
+  { text: "Interactive cloud cost calculator form" },
 ];
 
-/** Each model's maker, as its logo (public/brand/models, LobeHub icons). One-colour marks follow the text colour. */
-const MODEL_LOGO: Record<ModelId, { file: string; color: boolean }> = {
-  gemini: { file: "gemini-color", color: true },
-  gemma: { file: "gemma-color", color: true },
-  gpt: { file: "openai", color: false },
-};
+function resolveModelLogo(id: string): { file: string; color: boolean } | null {
+  const lower = id.toLowerCase();
+  if (lower.includes("gemini")) return { file: "gemini-color", color: true };
+  if (lower.includes("gemma")) return { file: "gemma-color", color: true };
+  if (/^(gpt|o[134]|chatgpt|openai)|openai/.test(lower))
+    return { file: "openai", color: false };
+  return null;
+}
 
 function ModelLogo({ id, small }: { id: ModelId; small?: boolean }) {
-  const logo = MODEL_LOGO[id];
-  if (!logo) return null;
+  const logo = id ? resolveModelLogo(id) : null;
+  if (!logo) {
+    return (
+      <Cpu
+        aria-hidden
+        className={small ? "size-[13px] flex-none" : "mt-[2px] size-4 flex-none"}
+      />
+    );
+  }
   if (logo.color)
     return (
       // eslint-disable-next-line @next/next/no-img-element
@@ -273,19 +282,12 @@ function Choice({
 }
 const choice = cn(menuItem, "items-start");
 
-/** The mono tag on a starter prompt that does not go through the usual compose. */
+/** The mono tag on a starter prompt that uses server-side macro expansion. */
 function SuggestionTag({ tag }: { tag: Tag }) {
   return (
     <span
-      className={cn(
-        "flex-none font-mono text-[11px]",
-        tag === "macro" ? "text-[var(--wb-amber)]" : "text-[var(--pg-fixed)]",
-      )}
-      title={
-        tag === "macro"
-          ? "One line from the model, expanded into standard components on the server"
-          : "A ready-made layout: the model fills in data only"
-      }
+      className="flex-none font-mono text-[11px] text-[var(--wb-amber)]"
+      title="One macro line from the model, expanded into standard components on the .NET server by MacroExpander"
     >
       {tag}
     </span>
@@ -319,9 +321,7 @@ export function Composer({
   const { agent } = useAgent({ agentId: "default", updates: [] });
   const { copilotkit } = useCopilotKit();
   const [text, setText] = useState("");
-  const [queued, setQueued] = useState<{ text: string; mode?: Mode } | null>(
-    null,
-  );
+  const [queued, setQueued] = useState<string | null>(null);
   const box = useRef<HTMLTextAreaElement>(null);
   const chips = useRef<HTMLUListElement>(null);
   const noteId = useId();
@@ -382,18 +382,18 @@ export function Composer({
     if (running || !queued) return;
     setQueued(null);
     onSent();
-    void send(queued.text, queued.mode ? { mode: queued.mode } : {});
+    void send(queued);
   }, [running, queued, send, onSent]);
 
-  const go = (prompt: string, mode?: Mode) => {
+  const go = (prompt: string) => {
     const clean = prompt.trim();
     if (!clean) return;
     if (running) {
-      setQueued({ text: clean, mode });
+      setQueued(clean);
       return;
     }
     onSent();
-    void send(clean, mode ? { mode } : {});
+    void send(clean);
   };
 
   const submit = (e?: FormEvent) => {
@@ -436,6 +436,10 @@ export function Composer({
     }
   };
 
+  const formatLabel =
+    FORMAT_OPTIONS.find((f) => f.id === format)?.label ?? "Express";
+  const currentModelLabel = modelLabel(model, models) || "Loading…";
+
   // What the menus open: the design system, format and model pickers, and the starter prompts. The model
   // picker is a menu of its own; the rest are entries of the Design menu.
   const lists: Record<List, ReactNode> = {
@@ -460,36 +464,37 @@ export function Composer({
         ))}
       </DropdownMenu.RadioGroup>
     ),
-    model: (
-      <DropdownMenu.RadioGroup
-        value={model}
-        onValueChange={(v) => {
-          toPrompt.current = true;
-          setModel(v as ModelId);
-        }}
-      >
-        {models.map((m) => (
-          <DropdownMenu.RadioItem
-            key={m.id}
-            value={m.id}
-            data-model={m.id}
-            disabled={!m.available}
-            className={choice}
-          >
-            <ModelLogo id={m.id} />
-            <Choice
-              label={m.label}
-              note={m.note}
-              hint={
-                !m.available && m.reason
-                  ? `Not available here. ${m.reason}`
-                  : undefined
-              }
-            />
-          </DropdownMenu.RadioItem>
-        ))}
-      </DropdownMenu.RadioGroup>
-    ),
+    model:
+      models.length === 0 ? (
+        <div className="px-2.5 py-2 text-[12.5px] text-[var(--pg-dim)]">
+          Loading configured models…
+        </div>
+      ) : (
+        <DropdownMenu.RadioGroup
+          value={model}
+          onValueChange={(v) => {
+            toPrompt.current = true;
+            setModel(v as ModelId);
+          }}
+        >
+          {models.map((m) => (
+            <DropdownMenu.RadioItem
+              key={m.id}
+              value={m.id}
+              data-model={m.id}
+              disabled={!m.available}
+              className={choice}
+            >
+              <ModelLogo id={m.id} />
+              <Choice
+                label={m.label}
+                note={m.note}
+                hint={!m.available && m.reason ? m.reason : undefined}
+              />
+            </DropdownMenu.RadioItem>
+          ))}
+        </DropdownMenu.RadioGroup>
+      ),
     format: (
       <DropdownMenu.RadioGroup
         value={format}
@@ -515,7 +520,7 @@ export function Composer({
         key={s.text}
         onSelect={() => {
           toPrompt.current = true;
-          go(s.text, s.tag === "macro" ? "dynamic" : undefined);
+          go(s.text);
         }}
         className={menuItem}
       >
@@ -583,9 +588,7 @@ export function Composer({
                   <button
                     type="button"
                     data-suggestion={s.text}
-                    onClick={() =>
-                      go(s.text, s.tag === "macro" ? "dynamic" : undefined)
-                    }
+                    onClick={() => go(s.text)}
                     className={cn(
                       "flex max-w-full items-center gap-2 rounded-[9px] border border-[var(--pg-line)] px-3 py-1.5 text-[13px] leading-snug text-[var(--pg-dim)] transition-colors hover:border-[var(--pg-line-strong)] hover:bg-[oklch(var(--ink)/3%)] dark:hover:bg-white/[0.025] hover:text-foreground max-[899px]:rounded-full",
                       focusRing,
@@ -606,13 +609,13 @@ export function Composer({
             className="mb-2 flex items-center gap-3 text-[13px] text-[var(--pg-dim)]"
           >
             <span className="min-w-0 truncate">
-              Next: <span className="text-foreground">{queued.text}</span>. It
-              sends when this answer is done.
+              Next: <span className="text-foreground">{queued}</span>. It sends
+              when this answer is done.
             </span>
             <button
               type="button"
               onClick={() => {
-                setText(queued.text);
+                setText(queued);
                 setQueued(null);
               }}
               className={cn(
@@ -660,7 +663,7 @@ export function Composer({
             Enter builds it. Shift and Enter adds a line. While a run is going,
             Enter queues the prompt.
           </p>
-          {/* The second row: the A2UI design settings on the left, the model and Build on the right. */}
+          {/* The second row: the A2UI design settings on the left, format + model and Build on the right. */}
           <div className="flex items-center gap-0.5">
             <DropdownMenu.Root
               open={menuOpen}
@@ -745,9 +748,7 @@ export function Composer({
                       <Opens
                         list="format"
                         icon={<CodeXml aria-hidden />}
-                        value={
-                          FORMAT_OPTIONS.find((f) => f.id === format)?.label
-                        }
+                        value={formatLabel}
                         inPlace={narrow}
                         onOpen={setList}
                         portal={portal}
@@ -772,15 +773,47 @@ export function Composer({
             <div className="ml-auto flex items-center gap-1">
               <DropdownMenu.Root>
                 <DropdownMenu.Trigger
-                  aria-label={`Model: ${modelLabel(model)}`}
+                  aria-label={`Format: ${formatLabel}`}
+                  title="A2UI output format"
+                  data-wb-format
+                  className={cn(pickerTrigger, focusRing, "max-[519px]:hidden")}
+                >
+                  <CodeXml className="size-3.5 opacity-75" aria-hidden />
+                  <span>{formatLabel}</span>
+                  <ChevronDown className="size-3.5 opacity-60" aria-hidden />
+                </DropdownMenu.Trigger>
+                <DropdownMenu.Portal container={portal}>
+                  <DropdownMenu.Content
+                    side="top"
+                    align="end"
+                    sideOffset={8}
+                    onPointerDown={(e) => {
+                      touched.current = e.pointerType === "touch";
+                    }}
+                    onKeyDown={() => {
+                      touched.current = false;
+                    }}
+                    onCloseAutoFocus={onMenuClose}
+                    className={cn(menu, "max-[639px]:w-[18rem]")}
+                  >
+                    <DropdownMenu.Label className="px-2 pb-1 pt-1.5 text-[12px] font-medium text-[var(--pg-dim)]">
+                      Format
+                    </DropdownMenu.Label>
+                    {lists.format}
+                  </DropdownMenu.Content>
+                </DropdownMenu.Portal>
+              </DropdownMenu.Root>
+              <DropdownMenu.Root>
+                <DropdownMenu.Trigger
+                  aria-label={`Model: ${currentModelLabel}`}
                   data-wb-model
                   className={cn(pickerTrigger, focusRing)}
                 >
                   <span className="pick-logo inline-flex">
                     <ModelLogo id={model} small />
                   </span>
-                  <span className="max-[379px]:hidden">
-                    {modelLabel(model)}
+                  <span className="max-w-[14ch] truncate max-[379px]:hidden">
+                    {currentModelLabel}
                   </span>
                   <ChevronDown className="size-3.5 opacity-60" aria-hidden />
                 </DropdownMenu.Trigger>

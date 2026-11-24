@@ -143,13 +143,13 @@ public sealed class PlaygroundBackendTests
         modelsResp.StatusCode.Should().Be(HttpStatusCode.OK);
         modelsResp.Headers.CacheControl?.NoStore.Should().BeTrue();
         var modelsJson = JsonNode.Parse(await modelsResp.Content.ReadAsStringAsync())!.AsObject();
+        modelsJson["defaultModel"]!.GetValue<string>().Should().Be("gpt-test-model");
         var models = modelsJson["models"]!.AsArray().OfType<JsonObject>().ToList();
-        models.Should().HaveCount(3);
-        var gpt = models.Single(m => m["id"]!.GetValue<string>() == "gpt");
-        gpt["available"]!.GetValue<bool>().Should().BeTrue();
-        gpt["note"]!.GetValue<string>().Should().Be("gpt-test-model");
-        models.Where(m => m["id"]!.GetValue<string>() != "gpt")
-            .Should().OnlyContain(m => m["available"]!.GetValue<bool>() == false);
+        var model = models.Should().ContainSingle().Subject;
+        model["id"]!.GetValue<string>().Should().Be("gpt-test-model");
+        model["label"]!.GetValue<string>().Should().Be("gpt-test-model");
+        model["available"]!.GetValue<bool>().Should().BeTrue();
+        model["note"]!.GetValue<string>().Should().Be("example.invalid");
 
         // POST /api/copilotkit/agent/default/connect
         var connectResp = await client.PostAsync(
@@ -171,6 +171,23 @@ public sealed class PlaygroundBackendTests
             "/api/copilotkit/agent/default/stop/t-idle",
             new StringContent("""{"unknown":true}""", Encoding.UTF8, "application/json"));
         badStopResp.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
+    public async Task ModelsEndpoint_WhenUnconfigured_ReturnsUnavailableEntry()
+    {
+        var fakeLlm = new FakeStreamingChatClient();
+        using var factory = new PlaygroundFactory(fakeLlm, configureModel: false);
+        using var client = factory.CreateClient();
+
+        var modelsResp = await client.GetAsync("/api/models");
+        modelsResp.StatusCode.Should().Be(HttpStatusCode.OK);
+        var modelsJson = JsonNode.Parse(await modelsResp.Content.ReadAsStringAsync())!.AsObject();
+        modelsJson["defaultModel"]!.GetValue<string>().Should().Be("unconfigured");
+        var model = modelsJson["models"]!.AsArray().OfType<JsonObject>().Should().ContainSingle().Subject;
+        model["id"]!.GetValue<string>().Should().Be("unconfigured");
+        model["available"]!.GetValue<bool>().Should().BeFalse();
+        model["reason"]!.GetValue<string>().Should().Contain("OPENAI_");
     }
 
     [Fact]
@@ -285,6 +302,11 @@ public sealed class PlaygroundBackendTests
             .ToList();
 
         pipelineStages.Should().Contain(["run:start", "route:decided", "compose:start", "compose:first-token", "compose:component", "paint", "validate", "format:stats", "done"]);
+
+        var runStartEvent = events.First(e =>
+            e["type"]?.GetValue<string>() == "CUSTOM" &&
+            e["value"]?["stage"]?.GetValue<string>() == "run:start");
+        runStartEvent["value"]?["model"]?.GetValue<string>().Should().Be("gpt-test-model");
 
         var statsEvent = events.Last(e =>
             e["type"]?.GetValue<string>() == "CUSTOM" &&

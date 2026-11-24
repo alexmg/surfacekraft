@@ -83,7 +83,7 @@ function startRunFromWindow({
     __a2uiModel?: string;
     __a2uiFormat?: string;
   };
-  return runStore.startRun(prompt, String(w.__a2uiMode ?? "auto"), {
+  return runStore.startRun(prompt, String(w.__a2uiMode ?? "compose"), {
     model: w.__a2uiModel,
     format: w.__a2uiFormat,
     messageId,

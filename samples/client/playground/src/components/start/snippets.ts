@@ -1,11 +1,93 @@
 /**
- * The code in the Get started prompt. The snippets type-check against the
- * installed @copilotkit/* 1.85.0 typings.
+ * The code shown on /start and in the setup prompt. Frontend snippets type-check
+ * against @copilotkit/react-core@1.85.0; backend snippets target A2UI.NET.
  */
 
-/** The packages to install, for any package manager's add command. */
-export const PACKAGES =
-  "@copilotkit/react-core@1.85.0 @copilotkit/runtime@1.85.0 zod@3.25.76";
+/** Frontend React packages to install, for any Node package manager's add command. */
+export const FRONTEND_PACKAGES = "@copilotkit/react-core@1.85.0 zod@3.25.76";
+
+/** Core .NET NuGet packages for building and hosting an A2UI agent. */
+export const DOTNET_PACKAGES = [
+  "A2UI.AgentSdk",
+  "A2UI.Extensions.AI",
+  "A2UI.Hosting.AGUI",
+  "A2UI.Hosting.CopilotKit",
+] as const;
+
+export const DOTNET_INSTALL = DOTNET_PACKAGES.map(
+  (pkg) => `dotnet add package ${pkg}`,
+).join(" && ");
+
+/** Optional Roslyn source generator for strongly-typed catalog helpers. */
+export const DOTNET_SOURCEGEN_INSTALL = "dotnet add package A2UI.SourceGenerator";
+
+export const DOTNET_USER_SECRETS = `dotnet user-secrets set "OPENAI_ENDPOINT" "https://api.openai.com/v1"
+dotnet user-secrets set "OPENAI_MODEL" "gpt-4o-mini"
+dotnet user-secrets set "OPENAI_API_KEY" "<your-key>"`;
+
+export const DOTNET_PROGRAM = `using System.ClientModel;
+using A2UI.AgentSdk.Processor;
+using A2UI.AgentSdk.Schema;
+using A2UI.Extensions.AI;
+using A2UI.Hosting.AGUI;
+using A2UI.Hosting.CopilotKit;
+using Microsoft.Agents.AI.Hosting.AGUI.AspNetCore;
+using Microsoft.Extensions.AI;
+using OpenAI;
+
+var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddA2uiCopilotKitHosting();
+
+// 1. Configure your Microsoft.Extensions.AI IChatClient
+builder.Services.AddSingleton<IChatClient>(_ =>
+    new OpenAIClient(
+        new ApiKeyCredential(builder.Configuration["OPENAI_API_KEY"]!),
+        new OpenAIClientOptions { Endpoint = new Uri(builder.Configuration["OPENAI_ENDPOINT"]!) })
+        .GetChatClient(builder.Configuration["OPENAI_MODEL"]!)
+        .AsIChatClient());
+
+// 2. Load an A2UI catalog and register the AG-UI agent
+var rawCatalog = new FileSystemCatalogProvider("catalog.json").Load();
+var catalogConfig = new CatalogConfig(rawCatalog);
+var generator = new A2uiGenerator([catalogConfig]);
+
+builder.Services.AddSingleton(sp => new A2uiAguiAgent(
+    sp.GetRequiredService<IChatClient>(),
+    new A2uiAguiAgentOptions
+    {
+        Catalog = catalogConfig.TransformedCatalog,
+        ChatClientOptions = new A2uiChatClientOptions { Generator = generator },
+    }.UseCopilotKit(),
+    sp.GetRequiredService<ActiveRunRegistry>(),
+    sp.GetRequiredService<ILoggerFactory>()));
+
+var app = builder.Build();
+
+// 3. Expose AG-UI & CopilotKit runtime v2 endpoints for the React frontend
+app.UseAguiActivityMessageCompatibility("/api/copilotkit/agent/default/run");
+app.MapAGUIServer(
+    "/api/copilotkit/agent/default/run",
+    (HttpContext ctx) => ctx.RequestServices.GetRequiredService<A2uiAguiAgent>());
+app.MapCopilotKitRuntimeEndpoints(opts => opts.AgentId = "default");
+
+app.Run();`;
+
+export const CSPROJ_SOURCEGEN = `<ItemGroup>
+  <AdditionalFiles Include="catalog.json"
+                   A2uiCatalog="true"
+                   A2uiNamespace="MyApp.A2UI"
+                   A2uiClassName="AppCatalog" />
+</ItemGroup>`;
+
+export const CSHARP_SOURCEGEN = `using MyApp.A2UI;
+
+var root = AppCatalog.Column(
+    AppCatalog.Heading("Weekly signups"),
+    AppCatalog.Row(
+        AppCatalog.Stat("Signups", AppCatalog.Path("/metrics/signups")),
+        AppCatalog.Stat("Delta", AppCatalog.Literal("+14%"))));
+
+var messages = AppCatalog.BuildSurfaceMessages("signups-card", root);`;
 
 export const CATALOG = `"use client";
 import { createGenerativeUI, standardUI } from "@copilotkit/react-core/v2/generative-ui";
@@ -52,7 +134,7 @@ export default function Page() {
   );
 }`;
 
-/** The provider with CopilotKit's standard catalog as it ships: no catalog file of your own. */
+/** The provider with the standard catalog as it ships: no catalog file of your own. */
 export const PROVIDER_STANDARD = `"use client";
 import "@copilotkit/react-core/v2/styles.css";
 import { CopilotChat, CopilotKitProvider } from "@copilotkit/react-core/v2";
@@ -196,20 +278,3 @@ export const ui = createGenerativeUI({
   },
   components: {},
 });`;
-
-export const ROUTE = `import {
-  BuiltInAgent,
-  CopilotRuntime,
-  createCopilotRuntimeHandler,
-} from "@copilotkit/runtime/v2";
-
-const copilotRuntime = new CopilotRuntime({
-  agents: { default: new BuiltInAgent({ model: "google/gemini-3.8-flash" }) },
-});
-
-const handler = createCopilotRuntimeHandler({
-  runtime: copilotRuntime,
-  basePath: "/api/copilotkit",
-});
-export const GET = handler;
-export const POST = handler;`;
