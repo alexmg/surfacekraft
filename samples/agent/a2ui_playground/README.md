@@ -2,8 +2,10 @@
 
 This sample runs CopilotKit's unmodified [A2UI Playground](../../../CopilotKit/examples/showcases/a2ui-playground) frontend against a .NET backend powered by:
 
-- **Microsoft Agent Framework AG-UI hosting** (`Microsoft.Agents.AI.Hosting.AGUI.AspNetCore`, `AddAGUIServer()` + `MapAGUIServer(...)`)
-- **`A2UI.AgentSdk`** (`FileSystemCatalogProvider`, `CatalogConfig`, `A2uiGenerator`, `ExpressFormatFactory`, `DirectJsonFormatFactory`, and `ExpressDecompiler`)
+- **`A2UI.Extensions.AI`** (`A2uiChatClient` / `ChatClientBuilderExtensions.UseA2ui(...)` delegating `IChatClient` middleware for prompt snippet injection, streaming parsing, macro expansion, compile retries, Express-to-DirectJson fallback, and OpenTelemetry diagnostics)
+- **`A2UI.Hosting.AGUI`** (generic AG-UI hosting: `A2uiAguiAgent`, `A2uiSurfaceEmitter`, `A2uiPendingChildFrameBuilder`, `A2uiProgressiveSurfaceSession`, `AguiActivityMessageMiddleware`, `ActiveRunRegistry`, `IA2uiAguiRunObserver`, and `MapA2uiExpressEndpoint`)
+- **`A2UI.Hosting.CopilotKit`** (CopilotKit Runtime v2 & Generative UI v2 integration: `UseCopilotKit(...)`, `CopilotKitSurfaceEnvelope`, `CopilotKitConversationHelper`, and `MapCopilotKitRuntimeEndpoints`)
+- **`A2UI.AgentSdk`** (`FileSystemCatalogProvider`, `CatalogConfig`, `A2uiGenerator`, `ExpressFormatFactory`, `DirectJsonFormatFactory`, `MacroExpander`, and `ExpressDecompiler`)
 - **`Yarp.ReverseProxy`** forwarding non-API browser traffic and Next.js HMR WebSockets to the unmodified Playground UI
 
 ## Architecture
@@ -11,22 +13,21 @@ This sample runs CopilotKit's unmodified [A2UI Playground](../../../CopilotKit/e
 ```
 Browser (http://localhost:5100)
    │
-   ├── POST /api/copilotkit/agent/default/run       ──▶ MapAGUIServer (A2uiPlaygroundAgent + A2UI.AgentSdk)
-   ├── GET  /api/copilotkit/info                    ──▶ Minimal API (CopilotKit Runtime v2 metadata)
-   ├── POST /api/copilotkit/agent/{id}/connect      ──▶ Minimal API (idle SSE stream)
-   ├── POST /api/copilotkit/agent/{id}/stop/{tid}   ──▶ Minimal API (cancels per-thread run CTS)
+   ├── POST /api/copilotkit/agent/default/run       ──▶ MapAGUIServer (A2uiPlaygroundAgent : A2uiAguiAgent)
+   ├── GET  /api/copilotkit/info                    ──▶ MapCopilotKitRuntimeEndpoints (CopilotKit Runtime v2 metadata)
+   ├── POST /api/copilotkit/agent/{id}/connect      ──▶ MapCopilotKitRuntimeEndpoints (idle SSE stream)
+   ├── POST /api/copilotkit/agent/{id}/stop/{tid}   ──▶ MapCopilotKitRuntimeEndpoints (ActiveRunRegistry cancellation)
    ├── GET  /api/models                             ──▶ Minimal API (maps OPENAI_* to picker slot `gpt`)
-   ├── POST /api/express                            ──▶ Minimal API (WithIdentifierIds + ExpressDecompiler)
+   ├── POST /api/express                            ──▶ MapA2uiExpressEndpoint (ExpressIdentifierNormalizer + ExpressDecompiler)
    └── /{**catch-all}                               ──▶ YARP Reverse Proxy ──▶ Next.js (http://localhost:3100)
 ```
 
-### How `A2UI.AgentSdk` Is Exercised
+### How the Libraries Are Exercised
 
-- **Catalog loading & server-side macros (`CatalogService` + `PlaygroundMacros`):** Loads `CopilotKit/examples/showcases/a2ui-playground/src/a2ui/export/inference-catalog.json` via `FileSystemCatalogProvider`, keeps `FlightCard` and `ProductCard` in the inference catalog (pruning only the external-API `WeatherReport` macro), and wires `MacroExpander` to expand `FlightCard` and `ProductCard` server-side into standard Playground primitives (`Card`, `Row`, `Column`, `Title`, `Text`, `Caption`, `Badge`, `Icon`, `Divider`, `Button`, `Image`, `List`) before emitting AG-UI events.
-- **Dual inference formats (`A2uiPlaygroundAgent`):** Switches between `ExpressFormatFactory` (`express` mode) and `DirectJsonFormatFactory` (`json` mode) per request via `RunAgentInput.ForwardedProperties`.
-- **Progressive streaming:** Feeds LLM token deltas into `processor.OpenStream(wrapped: true, afterRejectedBlock: "continue")`, expands macros via `CatalogService.ExpandMacros(...)`, and emits AG-UI `ACTIVITY_SNAPSHOT` / `ACTIVITY_DELTA` JSON patches with `Blueprint` placeholders for referenced-but-unwritten children and `CUSTOM` (`a2ui.pipeline`) events for the Playground's live Lines inspector and `format:stats` panel.
-- **Retry & fallback:** On Express compile errors, re-parses the full reply with `processor.ParseResponse(...)` for exact diagnostics, retries once, and falls back to `DirectJsonFormatFactory` if Express fails a second time.
-- **Decompilation (`POST /api/express`):** Renames non-identifier IDs using `A2uiCatalog.ComponentRefMap` and decompiles A2UI 1.0 operations back to Express via `ExpressDecompiler`.
+- **Catalog loading & server-side macros (`CatalogService` + `PlaygroundMacros`):** Loads `CopilotKit/examples/showcases/a2ui-playground/src/a2ui/export/inference-catalog.json` via `FileSystemCatalogProvider`, keeps `FlightCard` and `ProductCard` in the inference catalog (pruning only the external-API `WeatherReport` macro), and wires `MacroExpander` into `A2uiChatClientOptions` to expand `FlightCard` and `ProductCard` server-side into standard Playground primitives (`Card`, `Row`, `Column`, `Title`, `Text`, `Caption`, `Badge`, `Icon`, `Divider`, `Button`, `Image`, `List`) before emitting AG-UI events.
+- **Dual inference formats, retry & fallback (`A2uiChatClient`):** Switches between `ExpressFormatFactory` (`express` mode) and `DirectJsonFormatFactory` (`json` mode) per request via `ChatOptions.WithA2ui(...)`, feeds token deltas into `processor.OpenStream(wrapped: true, afterRejectedBlock: "continue")`, re-parses errors via `processor.ParseResponse(...)` for exact diagnostics, retries once, and falls back to DirectJson if Express fails a second time.
+- **Progressive streaming (`A2uiAguiAgent` + `A2uiProgressiveSurfaceSession` + `UseCopilotKit`):** Emits AG-UI `ACTIVITY_SNAPSHOT` / `ACTIVITY_DELTA` JSON patches using CopilotKit's `generative-ui-surface` envelope; the sample configures `PendingChildPlaceholderFactory` for Playground's `Blueprint` placeholders and `PlaygroundPipelineObserver` (`IA2uiAguiRunObserver`) for Playground's `a2ui.pipeline` inspector events.
+- **Decompilation (`MapA2uiExpressEndpoint`):** Renames non-identifier IDs using `ExpressIdentifierNormalizer` and `A2uiCatalog.ComponentRefMap`, then decompiles A2UI 1.0 operations back to Express via `A2uiExpressDecompilerService`.
 
 ## Prerequisites
 
