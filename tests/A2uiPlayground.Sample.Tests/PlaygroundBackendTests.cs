@@ -77,7 +77,7 @@ public sealed class PlaygroundBackendTests
     }
 
     private sealed class PlaygroundFactory(FakeStreamingChatClient chatClient, bool configureModel = true)
-        : WebApplicationFactory<Program>
+        : WebApplicationFactory<A2uiPlaygroundAgent>
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
