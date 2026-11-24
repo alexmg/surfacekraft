@@ -16,8 +16,8 @@ public sealed class CatalogGeneratorCompilationTests
         yield return new object[] { "A2UI/catalogs/vegachart/v0_9/catalog.json", "VegaChartV09", "VegaChartV09Catalog", null! };
         yield return new object[] { "A2UI/catalogs/vegachart/v1/catalog.json", "VegaChartV10", "VegaChartV10Catalog", null! };
         yield return new object[] { "A2UI/catalogs/mcp/v1/catalog.json", "McpV10", "McpV10Catalog", null! };
-        yield return new object[] { "CopilotKit/examples/showcases/a2ui-playground/src/a2ui/export/inference-catalog.json", "CopilotKitFull", "CopilotKitFullCatalog", null! };
-        yield return new object[] { "CopilotKit/examples/showcases/a2ui-playground/src/a2ui/export/inference-catalog.json", "CopilotKitPruned", "CopilotKitPrunedCatalog", "FlightCard,ProductCard,WeatherReport" };
+        yield return new object[] { "samples/client/playground/src/a2ui/export/inference-catalog.json", "PlaygroundFull", "PlaygroundFullCatalog", null! };
+        yield return new object[] { "samples/client/playground/src/a2ui/export/inference-catalog.json", "PlaygroundPruned", "PlaygroundPrunedCatalog", "FlightCard,ProductCard,WeatherReport" };
     }
 
     [Theory]

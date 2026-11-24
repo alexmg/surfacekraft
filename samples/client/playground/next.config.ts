@@ -40,16 +40,25 @@ const SECURITY_HEADERS = [
   },
 ];
 
+const isStaticExport = process.env.NEXT_OUTPUT === "export";
+
 const nextConfig: NextConfig = {
   devIndicators: false,
   poweredByHeader: false,
-  async headers() {
-    return [{ source: "/:path*", headers: SECURITY_HEADERS }];
-  },
-  // "Watch a build" lived at /build; the folder is named `watch` because monorepos often ignore `build/` directories.
-  async redirects() {
-    return [{ source: "/build", destination: "/watch", permanent: true }];
-  },
+  ...(isStaticExport
+    ? {
+        output: "export",
+        images: { unoptimized: true },
+      }
+    : {
+        async headers() {
+          return [{ source: "/:path*", headers: SECURITY_HEADERS }];
+        },
+        // "Watch a build" lived at /build; the folder is named `watch` because monorepos often ignore `build/` directories.
+        async redirects() {
+          return [{ source: "/build", destination: "/watch", permanent: true }];
+        },
+      }),
 };
 
 export default nextConfig;

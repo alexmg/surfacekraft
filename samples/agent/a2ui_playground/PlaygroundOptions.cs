@@ -1,11 +1,30 @@
 namespace A2uiPlayground.Sample;
 
+public enum PlaygroundFrontendMode
+{
+    Auto,
+    Proxy,
+    Static,
+}
+
 public sealed class PlaygroundOptions
 {
+    private static readonly string[] RelativeStaticOutSegments = ["samples", "client", "playground", "out"];
+
+    public static bool IsReleaseBuild =>
+#if DEBUG
+        false;
+#else
+        true;
+#endif
+
     public string? OpenAiEndpoint { get; set; }
     public string? OpenAiModel { get; set; }
     public string? OpenAiApiKey { get; set; }
     public string FrontendUrl { get; set; } = "http://localhost:3100";
+    public bool HasExplicitFrontendUrl { get; set; }
+    public PlaygroundFrontendMode FrontendMode { get; set; } = PlaygroundFrontendMode.Auto;
+    public string? StaticPath { get; set; }
     public string? CatalogPath { get; set; }
 
     public bool IsModelConfigured =>
@@ -21,18 +40,101 @@ public sealed class PlaygroundOptions
             ? (uri.IsDefaultPort ? uri.Host : $"{uri.Host}:{uri.Port}")
             : null;
 
-    public static PlaygroundOptions FromConfiguration(IConfiguration configuration) => new()
+    public bool ShouldUseStaticFrontend(IHostEnvironment environment, out string? staticRootPath)
     {
-        OpenAiEndpoint = FirstNonEmpty(configuration["OPENAI_ENDPOINT"], Environment.GetEnvironmentVariable("OPENAI_ENDPOINT")),
-        OpenAiModel = FirstNonEmpty(configuration["OPENAI_MODEL"], Environment.GetEnvironmentVariable("OPENAI_MODEL")),
-        OpenAiApiKey = FirstNonEmpty(configuration["OPENAI_API_KEY"], Environment.GetEnvironmentVariable("OPENAI_API_KEY")),
-        FrontendUrl = FirstNonEmpty(
+        staticRootPath = ResolveStaticRootPath(environment.ContentRootPath);
+
+        return FrontendMode switch
+        {
+            PlaygroundFrontendMode.Static => true,
+            PlaygroundFrontendMode.Proxy => false,
+            _ => !HasExplicitFrontendUrl &&
+                 (!string.IsNullOrWhiteSpace(StaticPath) || !environment.IsDevelopment() || IsReleaseBuild) &&
+                 staticRootPath is not null,
+        };
+    }
+
+    public string? ResolveStaticRootPath(string contentRootPath)
+    {
+        if (!string.IsNullOrWhiteSpace(StaticPath))
+        {
+            var resolved = Path.IsPathRooted(StaticPath)
+                ? Path.GetFullPath(StaticPath)
+                : Path.GetFullPath(Path.Combine(contentRootPath, StaticPath));
+            return Directory.Exists(resolved) ? resolved : null;
+        }
+
+        var wwwroot = Path.GetFullPath(Path.Combine(contentRootPath, "wwwroot"));
+        if (File.Exists(Path.Combine(wwwroot, "index.html")))
+        {
+            return wwwroot;
+        }
+
+        foreach (var startDir in new[] { contentRootPath, AppContext.BaseDirectory, Directory.GetCurrentDirectory() })
+        {
+            if (string.IsNullOrWhiteSpace(startDir))
+            {
+                continue;
+            }
+
+            var current = new DirectoryInfo(startDir);
+            while (current is not null)
+            {
+                var candidateDir = Path.Combine([current.FullName, .. RelativeStaticOutSegments]);
+                if (File.Exists(Path.Combine(candidateDir, "index.html")))
+                {
+                    return candidateDir;
+                }
+
+                current = current.Parent;
+            }
+        }
+
+        return null;
+    }
+
+    public static PlaygroundOptions FromConfiguration(IConfiguration configuration)
+    {
+        var configuredFrontendUrl = FirstNonEmpty(
             configuration["PLAYGROUND_FRONTEND_URL"],
-            Environment.GetEnvironmentVariable("PLAYGROUND_FRONTEND_URL")) ?? "http://localhost:3100",
-        CatalogPath = FirstNonEmpty(
-            configuration["PLAYGROUND_CATALOG_PATH"],
-            Environment.GetEnvironmentVariable("PLAYGROUND_CATALOG_PATH")),
-    };
+            Environment.GetEnvironmentVariable("PLAYGROUND_FRONTEND_URL"));
+        var configuredMode = FirstNonEmpty(
+            configuration["PLAYGROUND_FRONTEND_MODE"],
+            Environment.GetEnvironmentVariable("PLAYGROUND_FRONTEND_MODE"));
+
+        return new PlaygroundOptions
+        {
+            OpenAiEndpoint = FirstNonEmpty(configuration["OPENAI_ENDPOINT"], Environment.GetEnvironmentVariable("OPENAI_ENDPOINT")),
+            OpenAiModel = FirstNonEmpty(configuration["OPENAI_MODEL"], Environment.GetEnvironmentVariable("OPENAI_MODEL")),
+            OpenAiApiKey = FirstNonEmpty(configuration["OPENAI_API_KEY"], Environment.GetEnvironmentVariable("OPENAI_API_KEY")),
+            FrontendUrl = configuredFrontendUrl ?? "http://localhost:3100",
+            HasExplicitFrontendUrl = configuredFrontendUrl is not null,
+            FrontendMode = ParseFrontendMode(configuredMode),
+            StaticPath = FirstNonEmpty(
+                configuration["PLAYGROUND_STATIC_PATH"],
+                Environment.GetEnvironmentVariable("PLAYGROUND_STATIC_PATH")),
+            CatalogPath = FirstNonEmpty(
+                configuration["PLAYGROUND_CATALOG_PATH"],
+                Environment.GetEnvironmentVariable("PLAYGROUND_CATALOG_PATH")),
+        };
+    }
+
+    private static PlaygroundFrontendMode ParseFrontendMode(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return PlaygroundFrontendMode.Auto;
+        }
+
+        return value.Trim().ToLowerInvariant() switch
+        {
+            "auto" => PlaygroundFrontendMode.Auto,
+            "proxy" => PlaygroundFrontendMode.Proxy,
+            "static" => PlaygroundFrontendMode.Static,
+            _ => throw new InvalidOperationException(
+                $"Invalid PLAYGROUND_FRONTEND_MODE '{value}'. Expected 'auto', 'proxy', or 'static'."),
+        };
+    }
 
     private static string? FirstNonEmpty(params string?[] values) =>
         values.FirstOrDefault(v => !string.IsNullOrWhiteSpace(v))?.Trim();

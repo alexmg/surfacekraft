@@ -1,7 +1,8 @@
 param(
     [int]$BackendPort = 5100,
     [int]$FrontendPort = 3100,
-    [switch]$SkipInstall
+    [switch]$SkipInstall,
+    [switch]$Static
 )
 
 $ErrorActionPreference = "Stop"
@@ -9,6 +10,86 @@ $ErrorActionPreference = "Stop"
 $sampleDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $repoRoot = (Resolve-Path (Join-Path $sampleDir "..\..\..")).Path
 $frontendDir = Join-Path $repoRoot "samples\client\playground"
+$backendUrl = "http://localhost:$BackendPort"
+
+$missingEnv = @("OPENAI_ENDPOINT", "OPENAI_MODEL", "OPENAI_API_KEY") |
+    Where-Object { [string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable($_)) }
+
+if ($missingEnv.Count -gt 0) {
+    Write-Warning ("Missing OpenAI configuration env var(s): {0}. The Playground will start, " +
+        "but /api/models will show the model unavailable until all three are set.") -f ($missingEnv -join ", ")
+}
+
+function Find-PnpmExecutable {
+    $isWin = $env:OS -eq "Windows_NT"
+    if ($isWin) {
+        $cmd = Get-Command pnpm.exe, pnpm.cmd, pnpm.bat -CommandType Application -ErrorAction SilentlyContinue |
+            Select-Object -First 1
+    }
+    else {
+        $cmd = Get-Command pnpm -CommandType Application -ErrorAction SilentlyContinue |
+            Select-Object -First 1
+    }
+
+    if (-not $cmd) {
+        throw "pnpm was not found on PATH. Install Node.js >= 22 and pnpm (e.g. 'corepack enable' or 'npm install -g pnpm')."
+    }
+
+    return $cmd.Source
+}
+
+function Ensure-FrontendDeps([string]$pnpmExe) {
+    if (-not $SkipInstall -and -not (Test-Path (Join-Path $frontendDir "node_modules"))) {
+        Write-Host "Installing Playground frontend dependencies with pnpm..."
+        Push-Location $frontendDir
+        try {
+            & $pnpmExe install --frozen-lockfile
+            if ($LASTEXITCODE -ne 0) {
+                throw "pnpm install failed with exit code $LASTEXITCODE"
+            }
+        }
+        finally {
+            Pop-Location
+        }
+    }
+}
+
+if ($Static) {
+    $outIndex = Join-Path $frontendDir "out\index.html"
+    $wwwrootIndex = Join-Path $sampleDir "wwwroot\index.html"
+
+    if (-not (Test-Path $outIndex) -and -not (Test-Path $wwwrootIndex)) {
+        if (-not (Test-Path (Join-Path $frontendDir "package.json"))) {
+            throw "Static export not found at '$outIndex' or '$wwwrootIndex'."
+        }
+
+        $pnpmExe = Find-PnpmExecutable
+        Ensure-FrontendDeps $pnpmExe
+        Write-Host "Building static Next.js export into samples/client/playground/out ..."
+        Push-Location $frontendDir
+        try {
+            & $pnpmExe run build:static
+            if ($LASTEXITCODE -ne 0) {
+                throw "pnpm run build:static failed with exit code $LASTEXITCODE"
+            }
+        }
+        finally {
+            Pop-Location
+        }
+    }
+
+    Write-Host ""
+    Write-Host "Open A2UI.NET Playground (static frontend) at: $backendUrl"
+    Write-Host "Press Ctrl+C to stop the .NET host."
+    Write-Host ""
+
+    $env:PLAYGROUND_FRONTEND_MODE = "static"
+    if ([string]::IsNullOrWhiteSpace($env:ASPNETCORE_ENVIRONMENT)) {
+        $env:ASPNETCORE_ENVIRONMENT = "Production"
+    }
+    & dotnet run --no-launch-profile --project (Join-Path $sampleDir "A2uiPlayground.Sample.csproj") --urls $backendUrl
+    return
+}
 
 if (-not (Test-Path (Join-Path $frontendDir "package.json"))) {
     throw @"
@@ -17,49 +98,13 @@ A2UI Playground frontend files were not found at:
 "@
 }
 
-$isWin = $env:OS -eq "Windows_NT"
-if ($isWin) {
-    $pnpmCommand = Get-Command pnpm.exe, pnpm.cmd, pnpm.bat -CommandType Application -ErrorAction SilentlyContinue |
-        Select-Object -First 1
-}
-else {
-    $pnpmCommand = Get-Command pnpm -CommandType Application -ErrorAction SilentlyContinue |
-        Select-Object -First 1
-}
-
-if (-not $pnpmCommand) {
-    throw "pnpm was not found on PATH. Install Node.js >= 22 and pnpm (e.g. 'corepack enable' or 'npm install -g pnpm')."
-}
-$pnpmExe = $pnpmCommand.Source
-
-$missingEnv = @("OPENAI_ENDPOINT", "OPENAI_MODEL", "OPENAI_API_KEY") |
-    Where-Object { [string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable($_)) }
-
-if ($missingEnv.Count -gt 0) {
-    Write-Warning ("Missing OpenAI configuration env var(s): {0}. The Playground will start, " +
-        "but /api/models will show GPT unavailable until all three are set.") -f ($missingEnv -join ", ")
-}
-
-if (-not $SkipInstall -and -not (Test-Path (Join-Path $frontendDir "node_modules"))) {
-    Write-Host "Installing Playground frontend dependencies with pnpm..."
-    Push-Location $frontendDir
-    try {
-        & $pnpmExe install --frozen-lockfile
-        if ($LASTEXITCODE -ne 0) {
-            throw "pnpm install failed with exit code $LASTEXITCODE"
-        }
-    }
-    finally {
-        Pop-Location
-    }
-}
+$pnpmExe = Find-PnpmExecutable
+Ensure-FrontendDeps $pnpmExe
 
 $frontendUrl = "http://localhost:$FrontendPort"
-$backendUrl = "http://localhost:$BackendPort"
 
-Write-Host "Starting unmodified CopilotKit Playground frontend on $frontendUrl ..."
-# Disable interactive TTY prompts (e.g. Next.js 16's security upgrade menu) for the background
-# Next.js child process without modifying the CopilotKit submodule's next.config.
+Write-Host "Starting A2UI.NET Playground frontend on $frontendUrl ..."
+# Disable interactive TTY prompts (e.g. Next.js 16's security upgrade menu) for the background Next.js child process.
 $frontendPsi = [System.Diagnostics.ProcessStartInfo]::new($pnpmExe)
 $frontendPsi.WorkingDirectory = $frontendDir
 $frontendPsi.UseShellExecute = $false
@@ -98,7 +143,7 @@ try {
     }
 
     Write-Host ""
-    Write-Host "Open CopilotKit A2UI Playground (.NET backend) at: $backendUrl"
+    Write-Host "Open A2UI.NET Playground at: $backendUrl"
     Write-Host "Press Ctrl+C to stop both the .NET backend and Next.js frontend."
     Write-Host ""
 

@@ -25,20 +25,20 @@ internal static class Paths
         throw new InvalidOperationException("Could not find repository root containing submodule directory.");
     }
 
-    internal static string GetCopilotKitSubmoduleRoot()
+    internal static string GetPlaygroundRoot()
     {
         var current = new DirectoryInfo(AppContext.BaseDirectory);
         while (current is not null)
         {
-            var submodule = Path.Combine(current.FullName, "CopilotKit");
-            if (Directory.Exists(submodule))
+            var playground = Path.Combine(current.FullName, "samples", "client", "playground");
+            if (Directory.Exists(playground))
             {
-                return submodule;
+                return playground;
             }
 
             current = current.Parent;
         }
 
-        throw new InvalidOperationException("Could not find repository root containing CopilotKit submodule directory.");
+        throw new InvalidOperationException("Could not find repository root containing samples/client/playground directory.");
     }
 }

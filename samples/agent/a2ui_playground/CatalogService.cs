@@ -252,8 +252,8 @@ public sealed class CatalogService
         }
 
         throw new FileNotFoundException(
-            "Could not locate CopilotKit Playground's inference-catalog.json. " +
-            "Initialize the CopilotKit submodule (./scripts/Update-CopilotKitSubmodule.ps1) or set PLAYGROUND_CATALOG_PATH.");
+            "Could not locate Playground inference-catalog.json at samples/client/playground/src/a2ui/export/inference-catalog.json. " +
+            "Run 'pnpm catalog:export' in samples/client/playground or set PLAYGROUND_CATALOG_PATH.");
     }
 }
 

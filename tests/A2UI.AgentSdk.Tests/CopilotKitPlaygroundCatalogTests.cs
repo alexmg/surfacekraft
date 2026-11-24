@@ -23,10 +23,7 @@ public sealed class CopilotKitPlaygroundCatalogTests
 
     private static string GetInferenceCatalogPath() =>
         Path.Combine(
-            Paths.GetCopilotKitSubmoduleRoot(),
-            "examples",
-            "showcases",
-            "a2ui-playground",
+            Paths.GetPlaygroundRoot(),
             "src",
             "a2ui",
             "export",

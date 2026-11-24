@@ -1,12 +1,12 @@
-# CopilotKit A2UI Playground (.NET Backend via MAF AG-UI)
+# A2UI.NET Playground (.NET Backend via MAF AG-UI)
 
-This sample runs the forked [A2UI Playground](../../client/playground) frontend against a .NET backend powered by:
+This sample runs the [A2UI.NET Playground](../../client/playground) frontend against a .NET backend powered by:
 
 - **`A2UI.Extensions.AI`** (`A2uiChatClient` / `ChatClientBuilderExtensions.UseA2ui(...)` delegating `IChatClient` middleware for prompt snippet injection, streaming parsing, macro expansion, compile retries, Express-to-DirectJson fallback, and OpenTelemetry diagnostics)
 - **`A2UI.Hosting.AGUI`** (generic AG-UI hosting: `A2uiAguiAgent`, `A2uiSurfaceEmitter`, `A2uiPendingChildFrameBuilder`, `A2uiProgressiveSurfaceSession`, `AguiActivityMessageMiddleware`, `ActiveRunRegistry`, `IA2uiAguiRunObserver`, and `MapA2uiExpressEndpoint`)
 - **`A2UI.Hosting.CopilotKit`** (CopilotKit Runtime v2 & Generative UI v2 integration: `UseCopilotKit(...)`, `CopilotKitSurfaceEnvelope`, `CopilotKitConversationHelper`, and `MapCopilotKitRuntimeEndpoints`)
 - **`A2UI.AgentSdk`** (`FileSystemCatalogProvider`, `CatalogConfig`, `A2uiGenerator`, `ExpressFormatFactory`, `DirectJsonFormatFactory`, `MacroExpander`, and `ExpressDecompiler`)
-- **`Yarp.ReverseProxy`** forwarding non-API browser traffic and Next.js HMR WebSockets to the Playground UI
+- **`Yarp.ReverseProxy` or Static Export** forwarding non-API browser traffic and Next.js HMR WebSockets in dev mode, or serving the pre-built Next.js static export (`samples/client/playground/out` / `wwwroot`) in non-dev/Release mode
 
 ## Architecture
 
@@ -17,9 +17,11 @@ Browser (http://localhost:5100)
    ├── GET  /api/copilotkit/info                    ──▶ MapCopilotKitRuntimeEndpoints (CopilotKit Runtime v2 metadata)
    ├── POST /api/copilotkit/agent/{id}/connect      ──▶ MapCopilotKitRuntimeEndpoints (idle SSE stream)
    ├── POST /api/copilotkit/agent/{id}/stop/{tid}   ──▶ MapCopilotKitRuntimeEndpoints (ActiveRunRegistry cancellation)
-   ├── GET  /api/models                             ──▶ Minimal API (maps OPENAI_* to picker slot `gpt`)
+   ├── GET  /api/models                             ──▶ Minimal API (real configured OPENAI_MODEL availability)
+   ├── GET  /api/catalog                            ──▶ Minimal API (active/bundled catalogs + PromptSnippet inspector)
+   ├── POST /api/csharp                             ──▶ Minimal API (A2UI 1.0 JSON -> PlaygroundCatalog C# code)
    ├── POST /api/express                            ──▶ MapA2uiExpressEndpoint (ExpressIdentifierNormalizer + ExpressDecompiler)
-   └── /{**catch-all}                               ──▶ YARP Reverse Proxy ──▶ Next.js (http://localhost:3100)
+   └── /{**catch-all}                               ──▶ Static export (Release/static) or YARP Reverse Proxy ──▶ Next.js (:3100)
 ```
 
 ### How the Libraries Are Exercised
@@ -31,8 +33,8 @@ Browser (http://localhost:5100)
 
 ## Prerequisites
 
-1. .NET 8 SDK (and optionally the [.NET Aspire CLI](https://aspire.dev/) for `aspire run`)
-2. Node.js >= 22 and `pnpm` (`pnpm@10`)
+1. .NET 10 SDK (and optionally the [.NET Aspire CLI](https://aspire.dev/) for `aspire run`)
+2. Node.js >= 22 and `pnpm` (`pnpm@10`) *(not needed at runtime once built in static mode)*
 3. OpenAI-compatible model credentials:
    ```powershell
    $env:OPENAI_ENDPOINT = "https://api.openai.com/v1"
@@ -44,7 +46,9 @@ Optional environment variables:
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `PLAYGROUND_FRONTEND_URL` | `http://localhost:3100` (injected automatically by Aspire) | Upstream URL for the Next.js Playground frontend |
+| `PLAYGROUND_FRONTEND_URL` | `http://localhost:3100` (injected automatically by Aspire) | Upstream URL for the Next.js Playground frontend when proxying |
+| `PLAYGROUND_FRONTEND_MODE` | `auto` (`auto` \| `proxy` \| `static`) | Force static file serving vs YARP proxy; `auto` serves static files in non-dev/Release mode when `PLAYGROUND_FRONTEND_URL` is unset |
+| `PLAYGROUND_STATIC_PATH` | `wwwroot/` or `samples/client/playground/out/` | Override directory containing the Next.js static export (`pnpm build:static`) |
 | `PLAYGROUND_CATALOG_PATH` | `samples/client/playground` `inference-catalog.json` | Override path to the A2UI 1.0 catalog JSON |
 | `OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT` | `false` | Set to `true` to include LLM prompt and completion payloads in `Microsoft.Extensions.AI` OpenTelemetry spans |
 
@@ -81,7 +85,23 @@ dotnet user-secrets --project samples/A2UI.AppHost set OPENAI_MODEL "gpt-4o"
 dotnet user-secrets --project samples/A2UI.AppHost set OPENAI_API_KEY "<your-api-key>"
 ```
 
-### Single-command PowerShell launcher (without Aspire)
+### Static Hosting Mode (no Node/`pnpm` needed at runtime)
+
+Build the static Next.js export once (either into `samples/client/playground/out` or add `-- --wwwroot` to copy into `samples/agent/a2ui_playground/wwwroot`):
+
+```powershell
+pnpm --dir samples/client/playground build:static
+```
+
+Then run the .NET backend alone (automatically uses static export in Release/Production, or via `--launch-profile static`):
+
+```powershell
+dotnet run -c Release --project samples/agent/a2ui_playground/A2uiPlayground.Sample.csproj
+# or:
+.\samples\agent\a2ui_playground\Start-Playground.ps1 -Static
+```
+
+### Single-command PowerShell launcher (HMR dev mode, without Aspire)
 
 From the repository root:
 
@@ -91,7 +111,7 @@ From the repository root:
 
 Then open **http://localhost:5100** in your browser. The launcher installs frontend dependencies on first run if needed, starts the Next.js dev server on `:3100`, starts the .NET host on `:5100`, and stops both on `Ctrl+C`.
 
-### Running in two terminals
+### Running in two terminals (HMR dev mode)
 
 Terminal 1 (Next.js frontend):
 
