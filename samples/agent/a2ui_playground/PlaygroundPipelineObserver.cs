@@ -16,7 +16,6 @@ namespace A2uiPlayground.Sample;
 internal sealed partial class PlaygroundPipelineObserver : IA2uiAguiRunObserver
 {
     public const string PipelineEventName = "a2ui.pipeline";
-    public const string ModelSlot = "gpt";
 
     private readonly string _modelName;
     private readonly A2uiExpressDecompilerService _decompilerService;
@@ -38,7 +37,7 @@ internal sealed partial class PlaygroundPipelineObserver : IA2uiAguiRunObserver
         yield return Pipeline(context.RunStopwatch, "run:start", new JsonObject
         {
             ["mode"] = mode,
-            ["model"] = ModelSlot,
+            ["model"] = _modelName,
             ["router"] = _modelName,
             ["composer"] = _modelName,
             ["format"] = context.RequestedFormat.ToWireName(),
@@ -221,13 +220,13 @@ internal sealed partial class PlaygroundPipelineObserver : IA2uiAguiRunObserver
             modeProp.ValueKind == JsonValueKind.String)
         {
             var mode = modeProp.GetString();
-            if (mode is "fixed" or "dynamic" or "auto")
+            if (mode is "compose" or "dynamic" or "auto")
             {
                 return mode;
             }
         }
 
-        return "auto";
+        return "compose";
     }
 
     private void FlushTrailingExpressStatements(

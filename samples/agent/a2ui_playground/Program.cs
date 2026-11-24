@@ -88,39 +88,37 @@ app.MapCopilotKitRuntimeEndpoints(opts =>
     opts.AgentClassName = nameof(A2uiPlaygroundAgent);
 });
 
-// Model availability picker: maps the configured OpenAI-compatible model to the Playground's `gpt` slot.
+// Model availability picker: reflects the configured .NET IChatClient model instead of hardcoded slots.
 app.MapGet("/api/models", (PlaygroundOptions opts, HttpResponse response) =>
 {
     response.Headers.CacheControl = "no-store";
     var configured = opts.IsModelConfigured;
+    var id = configured ? opts.EffectiveModelName : "unconfigured";
+    var label = configured ? opts.EffectiveModelName : "Model not configured";
+    var note = configured
+        ? opts.EndpointDisplay ?? "OpenAI-compatible (.NET)"
+        : "Missing OPENAI_* configuration";
+    var reason = configured
+        ? (string?)null
+        : "Set OPENAI_ENDPOINT, OPENAI_MODEL, and OPENAI_API_KEY in user secrets or environment variables.";
+
     var models = new object[]
     {
         new
         {
-            id = "gemini",
-            available = false,
-            note = "Not configured on .NET host",
-            reason = "Configured via OPENAI_ENDPOINT / OPENAI_MODEL / OPENAI_API_KEY (select GPT).",
-        },
-        new
-        {
-            id = "gemma",
-            available = false,
-            note = "Not configured on .NET host",
-            reason = "Configured via OPENAI_ENDPOINT / OPENAI_MODEL / OPENAI_API_KEY (select GPT).",
-        },
-        new
-        {
-            id = "gpt",
+            id,
+            label,
+            note,
             available = configured,
-            note = configured ? opts.EffectiveModelName : "OpenAI-compatible (.NET)",
-            reason = configured
-                ? (string?)null
-                : "Set OPENAI_ENDPOINT, OPENAI_MODEL, and OPENAI_API_KEY.",
+            reason,
         },
     };
 
-    return Results.Json(new { models });
+    return Results.Json(new
+    {
+        defaultModel = id,
+        models,
+    });
 });
 
 // A2UI 1.0 JSON -> Express decompiler endpoint powering the Playground's JSON/Express inspector tab.

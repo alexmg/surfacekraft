@@ -583,16 +583,24 @@ function BlueprintMap({ root, parts }: { root: Rect | null; parts: Part[] }) {
 
 /** The models and format of the run, or of the next run before there is one. */
 function Models({ run }: { run?: RunRecord }) {
-  const { model, format } = useMode();
+  const { model, format, models } = useMode();
   const chips = run?.router
     ? run.path === "fixed"
       ? [`picks the tool: ${run.router}`, "pre-built template"]
-      : [
-          `picks the tool: ${run.router}`,
-          `writes the UI: ${run.composer}`,
-          run.format === "json" ? "A2UI JSON" : "A2UI Express",
-        ]
-    : [modelLabel(model), format === "json" ? "A2UI JSON" : "A2UI Express"];
+      : run.composer && run.router !== run.composer
+        ? [
+            `picks the tool: ${modelLabel(run.router, models)}`,
+            `writes the UI: ${modelLabel(run.composer, models)}`,
+            run.format === "json" ? "A2UI JSON" : "A2UI Express",
+          ]
+        : [
+            `model: ${modelLabel(run.composer ?? run.model, models)}`,
+            run.format === "json" ? "A2UI JSON" : "A2UI Express",
+          ]
+    : [
+        modelLabel(model, models) || "A2UI.NET",
+        format === "json" ? "A2UI JSON" : "A2UI Express",
+      ];
   return (
     <div className="flex flex-wrap items-center gap-1.5 font-mono text-[12.5px] text-muted-foreground">
       {[...chips, "A2UI 1.0"].map((c) => (
@@ -613,6 +621,7 @@ function Models({ run }: { run?: RunRecord }) {
  * after macros expanded, and the composed runs so far side by side.
  */
 function PayloadCard({ run, runs }: { run: RunRecord; runs: RunRecord[] }) {
+  const { models } = useMode();
   const p = run.payload;
   const history = runs.filter((r) => r.payload).slice(-5);
   if (!p) return null;
@@ -738,7 +747,7 @@ function PayloadCard({ run, runs }: { run: RunRecord; runs: RunRecord[] }) {
                     {r.payload!.format === "express" ? "Express" : "JSON"}
                   </td>
                   <td className="whitespace-nowrap pr-2 @max-[360px]:hidden">
-                    {modelLabel(r.model)}
+                    {modelLabel(r.model, models)}
                   </td>
                   <td className="whitespace-nowrap pr-2 text-right tabular-nums">
                     {kChars(r.payload!.outputChars)} ch

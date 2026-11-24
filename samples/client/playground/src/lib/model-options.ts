@@ -1,19 +1,16 @@
 /**
- * The models and formats the playground offers. The server's `src/agent/models.ts` holds how each one is
- * reached, and `GET /api/models` says which can run here (the notes below show until it answers).
+ * Models and formats offered by the playground. Models are discovered from the
+ * .NET backend via `GET /api/models` rather than hardcoded on the client.
  */
-export type ModelId = "gemini" | "gemma" | "gpt";
+export type ModelId = string;
 export type Format = "express" | "json";
 
-export const MODEL_OPTIONS: Array<{
-  id: ModelId;
-  label: string;
-  note: string;
-}> = [
-  { id: "gemini", label: "Gemini Flash", note: "Google, default" },
-  { id: "gemma", label: "Gemma 4", note: "Google, open model" },
-  { id: "gpt", label: "GPT-5.5", note: "OpenAI" },
-];
+/** Friendly display names for recorded /watch replays that predate live backend discovery. */
+const LEGACY_MODEL_LABELS: Record<string, string> = {
+  gemini: "Gemini Flash",
+  gemma: "Gemma 4",
+  gpt: "GPT",
+};
 
 export const FORMAT_OPTIONS: Array<{
   id: Format;
@@ -23,23 +20,32 @@ export const FORMAT_OPTIONS: Array<{
   {
     id: "express",
     label: "Express",
-    hint: "A2UI Express: one line per component, compiled by Google's A2UI SDK",
+    hint: "A2UI Express: one line per component, compiled by A2UI.AgentSdk on .NET",
   },
   {
     id: "json",
     label: "JSON",
-    hint: "A2UI JSON: the 1.0 operations written directly, as tool-call arguments",
+    hint: "A2UI JSON: direct A2UI 1.0 operations emitted in <a2ui-json>",
   },
 ];
 
-export const modelLabel = (id: string | null | undefined) =>
-  MODEL_OPTIONS.find((m) => m.id === id)?.label ?? id ?? "";
-
-/** One model as the picker shows it: the server's word on whether it can run here, or the defaults until it answers. */
+/** One model as the picker shows it, returned by `GET /api/models`. */
 export type ModelChoice = {
   id: ModelId;
   label: string;
   note: string;
   available: boolean;
-  reason?: string;
+  reason?: string | null;
+};
+
+export const modelLabel = (
+  id: string | null | undefined,
+  models?: ReadonlyArray<Pick<ModelChoice, "id" | "label">>,
+) => {
+  if (!id) return "";
+  return (
+    models?.find((m) => m.id === id)?.label ??
+    LEGACY_MODEL_LABELS[id] ??
+    id
+  );
 };

@@ -1,21 +1,25 @@
 /**
  * The Get started prompt: one block a visitor pastes into a coding agent (Claude Code, Codex, Cursor,
- * Antigravity CLI, OpenCode, Hermes) to add A2UI to their own app, written for the design system they picked. It carries the same code
- * the site runs (`./snippets.ts`), so the agent copies working setup instead of guessing an API.
+ * Antigravity CLI, OpenCode, Hermes) to add A2UI.NET to their app, written for the design system
+ * they picked. It carries the same snippets shown in ManualSetup (`./snippets.ts`).
  */
 import type { DesignSystemId } from "@/design-systems/registry";
 import { DOCS_URL } from "./links";
 import {
   CATALOG,
+  CSHARP_SOURCEGEN,
+  CSPROJ_SOURCEGEN,
+  DOTNET_INSTALL,
+  DOTNET_PROGRAM,
+  DOTNET_SOURCEGEN_INSTALL,
+  FRONTEND_PACKAGES,
   GENUI_MATERIAL,
   GENUI_SHADCN,
-  PACKAGES,
   PROVIDER,
   PROVIDER_STANDARD,
-  ROUTE,
 } from "./snippets";
 
-/** app/genui.tsx when you set A2UI up by hand. CopilotKit's standard catalog needs none: the page imports it. */
+/** app/genui.tsx when you set A2UI up by hand. The standard catalog needs none: the page imports it. */
 export const GENUI_SNIPPET: Record<DesignSystemId, string | null> = {
   copilotkit: null,
   shadcn: GENUI_SHADCN,
@@ -44,7 +48,7 @@ const GENUI_FILE = `Create app/genui.tsx, starting with \`"use client";\` and \`
 const BUTTON_CONTRACT = `A replacement Button takes the standard Button's props (read every component's schema with \`exportA2UICatalog(standardUI)\`): it shows \`children\`, \`child\` or \`label\` and its \`icon\`; it is a submit button when \`submit\` is set, so a Form still sends; it is disabled while \`disabled\`, \`loading\` or a check in \`checks\` fails with severity "error"; and on click it opens \`href\` (http, https or mailto only), else copies \`copy\`, else calls \`onClick({})\`, which is how the click reaches the agent. Spread \`useGenerativeUIAccessibility()\` from the same import path on its root element.`;
 
 const CATALOG_STEP: Record<DesignSystemId, string> = {
-  copilotkit: `Use CopilotKit's standard catalog as it ships, with no catalog file of your own: the page in step 4 imports \`standardUI\` from "@copilotkit/react-core/v2/generative-ui" and passes it as \`ui\`. That is 69 components: Column, Row, Card, Text, Button, TextField, Table, Chart, Map and more. To match this app's look, pass a \`theme\` with the \`--a2ui-*\` CSS variables next to \`ui\` in \`generativeUI\`.`,
+  copilotkit: `Use the standard catalog as it ships, with no catalog file of your own: the page imports \`standardUI\` from "@copilotkit/react-core/v2/generative-ui" and passes it as \`ui\`. That includes Column, Row, Card, Text, Button, TextField, Table, Chart, Map and more. To match this app's look, pass a \`theme\` with the \`--a2ui-*\` CSS variables next to \`ui\` in \`generativeUI\`.`,
   shadcn: `This app should use shadcn/ui (run \`npx shadcn@latest init\` if it does not). Add the primitives the surfaces need: \`npx shadcn@latest add badge button separator\`. ${GENUI_FILE}, then:
 \`export const ui = createGenerativeUI({ id: "<app-name>/genui@1", extends: [standardUI], overrides: { Button: { component: ShadcnButton }, Badge: { component: ShadcnBadge }, Divider: { component: ShadcnSeparator } }, components: {} });\`
 Each override is a small wrapper around the shadcn component that takes the props of the standard component it replaces. Badge gets \`label\`, \`variant\` and \`color\`. ${BUTTON_CONTRACT} Override leaves like these, not containers: Card and the layout components keep their implementation and match shadcn through \`theme\` (map your shadcn tokens onto the \`--a2ui-*\` variables), so a surface's inputs keep their state.`,
@@ -58,39 +62,49 @@ Keep \`extends: [standardUI]\` so the agent can lay your components out with Col
 
 /** How the prompt's first line names what draws the UI. */
 const DRAWN_WITH: Record<DesignSystemId, string> = {
-  copilotkit: "built from CopilotKit's standard catalog",
+  copilotkit: "built from the standard A2UI catalog",
   shadcn: "drawn with shadcn/ui components",
   material: "drawn with Material 3 components",
   byoc: "built from this app's own components",
 };
 
 export function buildPrompt(ds: DesignSystemId, origin: string): string {
-  return `Add generative UI to this app with A2UI 1.0 and CopilotKit, so my agent answers with interactive UI ${DRAWN_WITH[ds]}.
+  return `Add generative UI to this app with A2UI 1.0 (.NET backend + React frontend), so my agent answers with interactive UI ${DRAWN_WITH[ds]}.
 
-The agent writes A2UI (a JSON description of components and data), and CopilotKit renders it with the components registered in a catalog. Do the following, then show me what you changed.
+The .NET backend runs an \`A2uiAguiAgent\` (using Microsoft Agent Framework, \`A2UI.AgentSdk\`, \`A2UI.Extensions.AI\`, \`A2UI.Hosting.AGUI\`, and \`A2UI.Hosting.CopilotKit\`), which compiles A2UI Express or A2UI JSON and streams AG-UI events to the React frontend. Do the following, then show me what you changed.
 
-1. Install with this project's package manager: \`${PACKAGES}\`.
-
-2. ${CATALOG_STEP[ds]}
-
-3. Add the runtime route. In Next.js it is app/api/copilotkit/[[...slug]]/route.ts; in another framework, serve the same handler at /api/copilotkit. It runs a Gemini agent and reads its key from GOOGLE_API_KEY: put that variable name in .env.example and never write a key into a file.
-\`\`\`ts
-${ROUTE}
+1. In the ASP.NET Core backend project, install the A2UI.NET NuGet packages:
+\`\`\`bash
+${DOTNET_INSTALL}
 \`\`\`
 
-4. Wrap the app in the provider and render the chat where the assistant belongs:
+2. Configure \`OPENAI_ENDPOINT\`, \`OPENAI_MODEL\`, and \`OPENAI_API_KEY\` via \`dotnet user-secrets\` or environment variables (never hardcode keys in source files), then expose \`A2uiAguiAgent\` over AG-UI + CopilotKit Runtime v2 endpoints in \`Program.cs\` using your exported \`catalog.json\`:
+\`\`\`csharp
+${DOTNET_PROGRAM}
+\`\`\`
+
+3. Optional, for deterministic or strongly-typed server-rendered UI in C#: install \`${DOTNET_SOURCEGEN_INSTALL}\`, register \`catalog.json\` as an \`AdditionalFiles\` entry with \`A2uiCatalog="true"\`, and compose surfaces with generated helpers:
+\`\`\`xml
+${CSPROJ_SOURCEGEN}
+\`\`\`
+\`\`\`csharp
+${CSHARP_SOURCEGEN}
+\`\`\`
+
+4. In the Next.js / React frontend, install \`${FRONTEND_PACKAGES}\` and configure a rewrite/proxy so \`/api/copilotkit/**\` reaches the ASP.NET Core backend.
+
+5. ${CATALOG_STEP[ds]}
+
+6. Wrap the React page in \`CopilotKitProvider\` and render \`CopilotChat\`:
 \`\`\`tsx
 ${providerSnippet(ds)}
 \`\`\`
 
-5. Verify: start the dev server, ask the chat for "a dashboard of this week's signups", and check that a UI renders. Fix any catalog error the browser console reports.
-
-Optional, for an agent that writes A2UI outside CopilotKit (ADK, Antigravity CLI, another runtime): export the catalog with \`exportA2UICatalog(ui)\` from @copilotkit/react-core/v2/generative-ui, and generate an agent skill from it with \`SkillGenerator\` from @a2ui/agent.
+7. Verify: run the .NET backend (\`dotnet run\`) and frontend dev server, ask the chat for "a dashboard of this week's signups", and confirm a surface renders without catalog or console errors.
 
 References:
 - A working example of this setup: ${origin}
-- Its catalog as an A2UI 1.0 document: ${origin}/catalog.json
-- CopilotKit generative UI docs: ${DOCS_URL}
-- A2UI specification: https://a2ui.org
-If you have the CopilotKit or the AG-UI A2UI integration skills installed, load them before you start.`;
+- Its exported catalog as an A2UI 1.0 document: ${origin}/catalog.json
+- A2UI.NET documentation & samples: ${DOCS_URL}
+- A2UI specification: https://a2ui.org`;
 }

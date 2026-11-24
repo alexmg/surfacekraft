@@ -16,6 +16,11 @@ public sealed class PlaygroundOptions
     public string EffectiveModelName =>
         string.IsNullOrWhiteSpace(OpenAiModel) ? "unconfigured" : OpenAiModel.Trim();
 
+    public string? EndpointDisplay =>
+        Uri.TryCreate(OpenAiEndpoint, UriKind.Absolute, out var uri)
+            ? (uri.IsDefaultPort ? uri.Host : $"{uri.Host}:{uri.Port}")
+            : null;
+
     public static PlaygroundOptions FromConfiguration(IConfiguration configuration) => new()
     {
         OpenAiEndpoint = FirstNonEmpty(configuration["OPENAI_ENDPOINT"], Environment.GetEnvironmentVariable("OPENAI_ENDPOINT")),

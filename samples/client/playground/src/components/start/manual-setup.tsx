@@ -4,23 +4,31 @@ import { useState } from "react";
 import { useDesignSystem } from "@/design-systems/context";
 import { CodeBlock, CommandLine } from "./code-block";
 import { GENUI_NOTE, GENUI_SNIPPET, providerSnippet } from "./prompt";
-import { PACKAGES, ROUTE } from "./snippets";
+import {
+  CSHARP_SOURCEGEN,
+  CSPROJ_SOURCEGEN,
+  DOTNET_INSTALL,
+  DOTNET_PROGRAM,
+  DOTNET_SOURCEGEN_INSTALL,
+  DOTNET_USER_SECRETS,
+  FRONTEND_PACKAGES,
+} from "./snippets";
 import { Steps } from "./steps";
 import { Tabs } from "./tabs";
 
-type PM = "npm" | "pnpm" | "yarn" | "bun";
+type PM = "pnpm" | "npm" | "yarn" | "bun";
 
 const PMS: Array<{ id: PM; add: string; dev: string }> = [
-  { id: "npm", add: "npm install", dev: "npm run dev" },
   { id: "pnpm", add: "pnpm add", dev: "pnpm dev" },
+  { id: "npm", add: "npm install", dev: "npm run dev" },
   { id: "yarn", add: "yarn add", dev: "yarn dev" },
   { id: "bun", add: "bun add", dev: "bun dev" },
 ];
 
-/** The prompt's steps by hand, in a Next.js App Router app. */
+/** The steps by hand: an ASP.NET Core A2UI.NET backend + a React frontend. */
 export function ManualSetup() {
   const { id } = useDesignSystem();
-  const [pm, setPm] = useState<PM>("npm");
+  const [pm, setPm] = useState<PM>("pnpm");
   const p = PMS.find((x) => x.id === pm) ?? PMS[0];
   const genui = GENUI_SNIPPET[id];
   const pmTabs = (
@@ -40,7 +48,48 @@ export function ManualSetup() {
       rise={4}
       steps={[
         {
-          title: "Install the packages",
+          title: "Install the A2UI.NET packages",
+          help: "In your ASP.NET Core project, add the SDK, Microsoft.Extensions.AI middleware, AG-UI hosting, and CopilotKit compatibility layer.",
+          body: <CommandLine command={DOTNET_INSTALL} />,
+        },
+        {
+          title: "Configure your OpenAI-compatible model",
+          help: "Store OPENAI_ENDPOINT, OPENAI_MODEL, and OPENAI_API_KEY in user secrets or environment variables. Works with OpenAI, Azure OpenAI, Ollama, or any compatible endpoint.",
+          body: (
+            <CodeBlock
+              code={DOTNET_USER_SECRETS}
+              file="dotnet user-secrets"
+              lang="sh"
+            />
+          ),
+        },
+        {
+          title: "Wire up Program.cs",
+          help: "Expose the Microsoft Agent Framework AG-UI endpoint and CopilotKit Runtime v2 companion endpoints using an exported catalog.json (downloadable from /catalog.json).",
+          body: <CodeBlock code={DOTNET_PROGRAM} file="Program.cs" lang="cs" />,
+        },
+        {
+          title: "Optional: Generate strongly-typed catalog helpers",
+          help: "Install A2UI.SourceGenerator and tag catalog.json as an AdditionalFile to build type-safe UI trees directly in C#.",
+          body: (
+            <div className="flex flex-col gap-2.5">
+              <CommandLine command={DOTNET_SOURCEGEN_INSTALL} />
+              <CodeBlock
+                code={CSPROJ_SOURCEGEN}
+                file="MyApp.csproj"
+                lang="xml"
+              />
+              <CodeBlock
+                code={CSHARP_SOURCEGEN}
+                file="SignupsCard.cs"
+                lang="cs"
+              />
+            </div>
+          ),
+        },
+        {
+          title: "Install the React packages",
+          help: "In your Next.js / React frontend, install CopilotKit React Core and Zod, and proxy /api/copilotkit to your ASP.NET Core host.",
           body: (
             <div className="flex flex-col gap-2.5">
               {pmTabs}
@@ -49,43 +98,9 @@ export function ManualSetup() {
                 id={`start-pm-panel-${pm}`}
                 aria-labelledby={`start-pm-tab-${pm}`}
               >
-                <CommandLine command={`${p.add} ${PACKAGES}`} />
+                <CommandLine command={`${p.add} ${FRONTEND_PACKAGES}`} />
               </div>
             </div>
-          ),
-        },
-        {
-          title: "Add your Gemini API key",
-          help: (
-            <>
-              Get one from{" "}
-              <a
-                href="https://aistudio.google.com/apikey"
-                target="_blank"
-                rel="noreferrer"
-                className="text-foreground underline decoration-foreground/30 underline-offset-4 hover:decoration-foreground"
-              >
-                Google AI Studio
-              </a>
-              . The runtime reads it on the server only.
-            </>
-          ),
-          body: (
-            <CodeBlock
-              code="GOOGLE_API_KEY=your-key"
-              file=".env.local"
-              lang="sh"
-            />
-          ),
-        },
-        {
-          title: "Create the runtime route",
-          help: "This endpoint runs the agent and checks the UI it sends back.",
-          body: (
-            <CodeBlock
-              code={ROUTE}
-              file="app/api/copilotkit/[[...slug]]/route.ts"
-            />
           ),
         },
         ...(genui
@@ -107,8 +122,8 @@ export function ManualSetup() {
         },
         {
           title: "Run it",
-          help: "Open the page and ask for “a dashboard of this week's signups”.",
-          body: <CommandLine command={p.dev} />,
+          help: "Start the .NET host (`dotnet run`) and frontend dev server, then ask for “a dashboard of this week's signups”.",
+          body: <CommandLine command={`dotnet run & ${p.dev}`} />,
         },
       ]}
     />

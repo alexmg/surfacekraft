@@ -51,7 +51,7 @@ type Pane = "open" | "collapsed";
  */
 export function Workbench() {
   const turns = useTurns();
-  const { model } = useMode();
+  const { model, models } = useMode();
   const narrow = useNarrow();
   // Agent events for the surfaces, heard from before the first run: the thread mounts only once one starts.
   useAgentPulse();
@@ -233,7 +233,7 @@ export function Workbench() {
     return () => window.removeEventListener("a2ui:show-chat", show);
   }, [onSent]);
 
-  const writer = modelLabel(run?.model ?? model);
+  const writer = modelLabel(run?.model ?? model, models) || "Model";
   // Present tense while the lines stream in, past tense once the run is over.
   const writing = !run || run.status === "running";
   // A template drew the surface (its lines are decompiled), so no model wrote them; by hand, nobody did.

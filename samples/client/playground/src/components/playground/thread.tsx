@@ -15,6 +15,7 @@ import { useAgent, useRenderActivityMessage } from "@copilotkit/react-core/v2";
 import { GENERATIVE_UI_ACTIVITY_TYPE } from "@copilotkit/shared";
 import { Code2 } from "lucide-react";
 import { DotOutline } from "@/a2ui/catalog/renderers/blueprint";
+import { useMode } from "@/components/app/providers";
 import type { Mode } from "@/components/app/providers";
 import { useSend } from "@/components/app/use-send";
 import { modelLabel } from "@/lib/model-options";
@@ -422,6 +423,7 @@ function SurfaceBlock({
   onSelect: OnSelect;
   scroller: RefObject<HTMLDivElement | null>;
 }) {
+  const { models } = useMode();
   const message = useSurfaceMessage(surfaceKey);
   const floor = useRef<HTMLDivElement>(null);
   const written = run?.lines.filter((l) => l.kind === "line") ?? [];
@@ -451,7 +453,7 @@ function SurfaceBlock({
         meta={
           run
             ? [
-                run.model ? modelLabel(run.model) : null,
+                run.model ? modelLabel(run.model, models) : null,
                 run.path === "fixed" ? "template" : null,
                 running ? runStatus(run) : STATUS[run.status],
               ]
