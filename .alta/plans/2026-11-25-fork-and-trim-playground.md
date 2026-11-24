@@ -1,6 +1,6 @@
 ---
 title: Fork and Trim A2UI Playground for a2ui-dotnet
-status: in-progress
+status: completed
 created: 2026-11-25
 summary: Extract CopilotKit's a2ui-playground frontend into samples/client/playground, strip CopilotKit-specific experiments and hardcoded assumptions, decouple from the CopilotKit submodule, and add .NET-first A2UI showcase features.
 ---
@@ -73,7 +73,7 @@ Move ownership of the playground frontend into `samples/client/playground` (matc
   - Add a preset or toggle demonstrating `IChatClient` tool calling against local sample data (e.g., flights/products/weather mock tools) before composing A2UI.
 
 ### Phase 5: Static Hosting Option, Tests & Submodule Cleanup
-- [ ] Configure `samples/client/playground` for optional static export (`next build` → served from `A2uiPlayground.Sample` in non-dev/Release mode) so users can run `dotnet run` without Node/`pnpm`, while keeping `next dev` + YARP HMR for frontend development.
-- [ ] Update `tests/A2uiPlayground.Sample.Tests/AspireAppHostTests.cs` and `PlaygroundBackendTests.cs` to match `samples/client/playground` and the updated `/api/models` + macro/pipeline event payloads.
-- [ ] Update `tests/A2UI.AgentSdk.Tests/CopilotKitPlaygroundCatalogTests.cs` (and `Paths.cs`) to load `inference-catalog.json` from `samples/client/playground` (or a dedicated test fixture) instead of the `CopilotKit` submodule.
-- [ ] Decide whether to remove the `CopilotKit` sparse submodule entirely (`git submodule deinit CopilotKit`, remove from `.gitmodules`, remove `scripts/Update-CopilotKitSubmodule.ps1`, update root `README.md`) and verify the full `dotnet test` suite + live Aspire browser E2E pass.
+- [x] Configure `samples/client/playground` for optional static export (`next build` → served from `A2uiPlayground.Sample` in non-dev/Release mode) so users can run `dotnet run` without Node/`pnpm`, while keeping `next dev` + YARP HMR for frontend development.
+- [x] Update `tests/A2uiPlayground.Sample.Tests/AspireAppHostTests.cs` and `PlaygroundBackendTests.cs` to match `samples/client/playground` and the updated `/api/models` + macro/pipeline event payloads.
+- [x] Update `tests/A2UI.AgentSdk.Tests/CopilotKitPlaygroundCatalogTests.cs` (and `Paths.cs`) to load `inference-catalog.json` from `samples/client/playground` (or a dedicated test fixture) instead of the `CopilotKit` submodule.
+- [x] Decide whether to remove the `CopilotKit` sparse submodule entirely (`git submodule deinit CopilotKit`, remove from `.gitmodules`, remove `scripts/Update-CopilotKitSubmodule.ps1`, update root `README.md`) and verify the full `dotnet test` suite + live Aspire browser E2E pass.

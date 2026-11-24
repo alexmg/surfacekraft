@@ -50,8 +50,8 @@
                      A2uiCatalog="true"
                      A2uiNamespace="A2UI.SourceGenerator.Tests.Generated.Mcp"
                      A2uiClassName="McpCatalog" />
-    <AdditionalFiles Include="..\..\CopilotKit\examples\showcases\a2ui-playground\src\a2ui\export\inference-catalog.json"
-                     Link="Catalogs\copilotkit_playground_catalog.json"
+    <AdditionalFiles Include="..\..\samples\client\playground\src\a2ui\export\inference-catalog.json"
+                     Link="Catalogs\playground_catalog.json"
                      A2uiCatalog="true"
                      A2uiNamespace="A2UI.SourceGenerator.Tests.Generated.Playground"
                      A2uiClassName="PlaygroundCatalog"

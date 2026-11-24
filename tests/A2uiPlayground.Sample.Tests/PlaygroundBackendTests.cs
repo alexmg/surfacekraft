@@ -1094,4 +1094,84 @@ public sealed class PlaygroundBackendTests
         actionEvent["value"]?["sourceComponentId"]?.GetValue<string>().Should().Be("btn_select");
         actionEvent["value"]?["context"]?["flight"]?.GetValue<string>().Should().Be("UA863");
     }
+
+    private sealed class StaticPlaygroundFactory(string staticRootPath)
+        : WebApplicationFactory<A2uiPlaygroundAgent>
+    {
+        protected override void ConfigureWebHost(IWebHostBuilder builder)
+        {
+            builder.UseEnvironment("Production");
+            builder.UseSetting("OPENAI_ENDPOINT", "https://example.invalid/v1");
+            builder.UseSetting("OPENAI_MODEL", "gpt-static-test");
+            builder.UseSetting("OPENAI_API_KEY", "test-key");
+            builder.UseSetting("PLAYGROUND_FRONTEND_MODE", "static");
+            builder.UseSetting("PLAYGROUND_STATIC_PATH", staticRootPath);
+        }
+    }
+
+    [Fact]
+    public async Task StaticFrontendMode_ServesCleanRoutesRedirectsAndApiEndpoints()
+    {
+        var tempRoot = Path.Combine(Path.GetTempPath(), "a2ui-playground-static-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(Path.Combine(tempRoot, "components"));
+        Directory.CreateDirectory(Path.Combine(tempRoot, "_next", "static"));
+
+        try
+        {
+            await File.WriteAllTextAsync(Path.Combine(tempRoot, "index.html"), "<html><body>home-page</body></html>");
+            await File.WriteAllTextAsync(Path.Combine(tempRoot, "start.html"), "<html><body>start-page</body></html>");
+            await File.WriteAllTextAsync(Path.Combine(tempRoot, "watch.html"), "<html><body>watch-page</body></html>");
+            await File.WriteAllTextAsync(Path.Combine(tempRoot, "components", "Button.html"), "<html><body>button-doc</body></html>");
+            await File.WriteAllTextAsync(Path.Combine(tempRoot, "404.html"), "<html><body>not-found-page</body></html>");
+            await File.WriteAllTextAsync(Path.Combine(tempRoot, "_next", "static", "app.js"), "console.log('ok');");
+
+            using var factory = new StaticPlaygroundFactory(tempRoot);
+            using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
+            {
+                AllowAutoRedirect = false,
+            });
+
+            var homeResp = await client.GetAsync("/");
+            homeResp.StatusCode.Should().Be(HttpStatusCode.OK);
+            (await homeResp.Content.ReadAsStringAsync()).Should().Contain("home-page");
+            homeResp.Headers.GetValues("X-Content-Type-Options").Should().Contain("nosniff");
+            homeResp.Headers.GetValues("Content-Security-Policy").Should().Contain("frame-ancestors 'self'");
+
+            var startResp = await client.GetAsync("/start");
+            startResp.StatusCode.Should().Be(HttpStatusCode.OK);
+            (await startResp.Content.ReadAsStringAsync()).Should().Contain("start-page");
+
+            var componentResp = await client.GetAsync("/components/Button");
+            componentResp.StatusCode.Should().Be(HttpStatusCode.OK);
+            (await componentResp.Content.ReadAsStringAsync()).Should().Contain("button-doc");
+
+            var buildRedirectResp = await client.GetAsync("/build");
+            buildRedirectResp.StatusCode.Should().Be(HttpStatusCode.MovedPermanently);
+            buildRedirectResp.Headers.Location?.OriginalString.Should().Be("/watch");
+
+            var assetResp = await client.GetAsync("/_next/static/app.js");
+            assetResp.StatusCode.Should().Be(HttpStatusCode.OK);
+            (await assetResp.Content.ReadAsStringAsync()).Should().Contain("console.log('ok')");
+
+            var missingPageResp = await client.GetAsync("/does-not-exist");
+            missingPageResp.StatusCode.Should().Be(HttpStatusCode.NotFound);
+            (await missingPageResp.Content.ReadAsStringAsync()).Should().Contain("not-found-page");
+
+            var missingApiResp = await client.GetAsync("/api/does-not-exist");
+            missingApiResp.StatusCode.Should().Be(HttpStatusCode.NotFound);
+            (await missingApiResp.Content.ReadAsStringAsync()).Should().BeEmpty();
+
+            var modelsResp = await client.GetAsync("/api/models");
+            modelsResp.StatusCode.Should().Be(HttpStatusCode.OK);
+            var modelsJson = JsonNode.Parse(await modelsResp.Content.ReadAsStringAsync())!.AsObject();
+            modelsJson["defaultModel"]!.GetValue<string>().Should().Be("gpt-static-test");
+
+            var catalogResp = await client.GetAsync("/api/catalog");
+            catalogResp.StatusCode.Should().Be(HttpStatusCode.OK);
+        }
+        finally
+        {
+            Directory.Delete(tempRoot, recursive: true);
+        }
+    }
 }

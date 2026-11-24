@@ -11,6 +11,7 @@
     "dev": "next dev --port 3100",
     "prebuild": "pnpm catalog:export",
     "build": "next build",
+    "build:static": "pnpm catalog:export && node scripts/build-static.mjs",
     "start": "next start --port ${PORT:-3100}",
     "typecheck": "tsc --noEmit",
     "catalog:export": "tsx --tsconfig tsconfig.json scripts/export-catalog.ts"

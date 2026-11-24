@@ -29,20 +29,17 @@ Target a different submodule path:
 ./scripts/Update-A2uiSubmodule.ps1 -SubmodulePath A2UI
 ```
 
-## Checkout CopilotKit submodule
+## A2UI.NET Playground
 
-The CopilotKit A2UI Playground sample (`samples/agent/a2ui_playground`) uses the unmodified frontend from the `CopilotKit` submodule with a shallow, blob-filtered sparse checkout restricted to `examples/showcases/a2ui-playground/`.
-
-Initialize/update the submodule:
+The interactive Playground sample lives in [`samples/client/playground`](samples/client/playground) (Next.js A2UI 1.0 frontend) and [`samples/agent/a2ui_playground`](samples/agent/a2ui_playground) (.NET AG-UI backend + static/proxy host):
 
 ```powershell
-./scripts/Update-CopilotKitSubmodule.ps1
-```
+# Aspire dev mode (recommended)
+aspire run
 
-Keep the pinned commit and only enforce sparse-checkout:
-
-```powershell
-./scripts/Update-CopilotKitSubmodule.ps1 -SkipRemoteUpdate
+# Static mode (build once with pnpm, then run .NET backend alone)
+pnpm --dir samples/client/playground build:static
+dotnet run -c Release --project samples/agent/a2ui_playground/A2uiPlayground.Sample.csproj
 ```
 
 ## Resources

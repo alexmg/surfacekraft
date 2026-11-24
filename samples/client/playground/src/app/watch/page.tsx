@@ -10,7 +10,7 @@ export const metadata = {
   description:
     "A recorded playground run, replayed: the layout is drawn first, then each A2UI component fills in as it arrives.",
 };
-export const dynamic = "force-dynamic";
+export const dynamic = "force-static";
 
 /** Every recorded run in src/data (any JSON with frames + events), the landing run first. */
 function loadRuns(): RecordedRun[] {

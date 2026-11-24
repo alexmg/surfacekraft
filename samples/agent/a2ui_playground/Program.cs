@@ -7,6 +7,7 @@ using A2UI.Hosting.CopilotKit;
 using A2uiPlayground.Sample;
 using Microsoft.Agents.AI.Hosting.AGUI.AspNetCore;
 using Microsoft.Extensions.AI;
+using Microsoft.Extensions.FileProviders;
 using OpenAI;
 using Yarp.ReverseProxy.Configuration;
 
@@ -14,6 +15,14 @@ var builder = WebApplication.CreateBuilder(args);
 builder.AddServiceDefaults();
 
 var playgroundOptions = PlaygroundOptions.FromConfiguration(builder.Configuration);
+var useStaticFrontend = playgroundOptions.ShouldUseStaticFrontend(builder.Environment, out var staticRootPath);
+if (useStaticFrontend && string.IsNullOrEmpty(staticRootPath))
+{
+    throw new DirectoryNotFoundException(
+        "Static playground frontend mode was requested, but no static export directory was found. " +
+        "Run 'pnpm build:static' in samples/client/playground or set PLAYGROUND_STATIC_PATH.");
+}
+
 builder.Services.AddSingleton(playgroundOptions);
 builder.Services.AddSingleton<CatalogService>();
 builder.Services.AddA2uiCopilotKitHosting();
@@ -45,29 +54,32 @@ builder.Services.AddSingleton<IChatClient>(sp =>
 
 builder.Services.AddSingleton<A2uiPlaygroundAgent>();
 
-builder.Services
-    .AddReverseProxy()
-    .LoadFromMemory(
-        routes:
-        [
-            new RouteConfig
-            {
-                RouteId = "playground-frontend",
-                ClusterId = "playground-nextjs",
-                Match = new RouteMatch { Path = "/{**catch-all}" },
-            },
-        ],
-        clusters:
-        [
-            new ClusterConfig
-            {
-                ClusterId = "playground-nextjs",
-                Destinations = new Dictionary<string, DestinationConfig>(StringComparer.OrdinalIgnoreCase)
+if (!useStaticFrontend)
+{
+    builder.Services
+        .AddReverseProxy()
+        .LoadFromMemory(
+            routes:
+            [
+                new RouteConfig
                 {
-                    ["nextjs"] = new() { Address = playgroundOptions.FrontendUrl },
+                    RouteId = "playground-frontend",
+                    ClusterId = "playground-nextjs",
+                    Match = new RouteMatch { Path = "/{**catch-all}" },
                 },
-            },
-        ]);
+            ],
+            clusters:
+            [
+                new ClusterConfig
+                {
+                    ClusterId = "playground-nextjs",
+                    Destinations = new Dictionary<string, DestinationConfig>(StringComparer.OrdinalIgnoreCase)
+                    {
+                        ["nextjs"] = new() { Address = playgroundOptions.FrontendUrl },
+                    },
+                },
+            ]);
+}
 
 var app = builder.Build();
 
@@ -210,8 +222,92 @@ app.MapA2uiExpressEndpoint(sp => sp.GetRequiredService<CatalogService>().Decompi
 // Aspire ServiceDefaults health endpoints (/health, /alive in Development) before YARP catch-all.
 app.MapDefaultEndpoints();
 
-// Forward everything else (Playground UI, /components, /watch, /_next/**, HMR WebSockets) to Next.js.
-app.MapReverseProxy();
+if (useStaticFrontend)
+{
+    var normalizedStaticRoot = Path.GetFullPath(staticRootPath!);
+    var normalizedStaticRootPrefix = normalizedStaticRoot.EndsWith(Path.DirectorySeparatorChar)
+        ? normalizedStaticRoot
+        : normalizedStaticRoot + Path.DirectorySeparatorChar;
+    var staticFileProvider = new PhysicalFileProvider(normalizedStaticRoot);
+    app.Lifetime.ApplicationStopped.Register(staticFileProvider.Dispose);
+
+    app.UseWhen(
+        context => context.GetEndpoint() is null,
+        staticApp =>
+        {
+            staticApp.Use(async (context, next) =>
+            {
+                if (!HttpMethods.IsGet(context.Request.Method) && !HttpMethods.IsHead(context.Request.Method))
+                {
+                    await next();
+                    return;
+                }
+
+                var requestPath = context.Request.Path.Value ?? "/";
+                if (string.Equals(requestPath.TrimEnd('/'), "/build", StringComparison.OrdinalIgnoreCase))
+                {
+                    context.Response.Redirect("/watch", permanent: true);
+                    return;
+                }
+
+                if (!string.Equals(requestPath, "/", StringComparison.Ordinal) &&
+                    !requestPath.StartsWith("/api/", StringComparison.OrdinalIgnoreCase) &&
+                    !Path.HasExtension(requestPath))
+                {
+                    var trimmed = requestPath.Trim('/');
+                    if (trimmed.Length > 0)
+                    {
+                        var candidate = Path.GetFullPath(
+                            Path.Combine(normalizedStaticRoot, trimmed.Replace('/', Path.DirectorySeparatorChar) + ".html"));
+                        if (candidate.StartsWith(normalizedStaticRootPrefix, StringComparison.OrdinalIgnoreCase) &&
+                            File.Exists(candidate))
+                        {
+                            context.Request.Path = "/" + trimmed + ".html";
+                        }
+                    }
+                }
+
+                await next();
+            });
+
+            staticApp.UseDefaultFiles(new DefaultFilesOptions
+            {
+                FileProvider = staticFileProvider,
+            });
+
+            staticApp.UseStaticFiles(new StaticFileOptions
+            {
+                FileProvider = staticFileProvider,
+                OnPrepareResponse = ctx => ApplyStaticSecurityHeaders(ctx.Context.Response.Headers),
+            });
+
+            staticApp.Run(async context =>
+            {
+                if (context.Request.Path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase))
+                {
+                    context.Response.StatusCode = StatusCodes.Status404NotFound;
+                    return;
+                }
+
+                var notFoundPage = Path.Combine(normalizedStaticRoot, "404.html");
+                if (File.Exists(notFoundPage))
+                {
+                    context.Response.StatusCode = StatusCodes.Status404NotFound;
+                    context.Response.ContentType = "text/html; charset=utf-8";
+                    ApplyStaticSecurityHeaders(context.Response.Headers);
+                    await context.Response.SendFileAsync(notFoundPage, context.RequestAborted);
+                    return;
+                }
+
+                context.Response.StatusCode = StatusCodes.Status404NotFound;
+            });
+        });
+}
+else
+{
+    // Forward everything else (Playground UI, /components, /watch, /_next/**, HMR WebSockets) to Next.js.
+    app.MapReverseProxy();
+}
 
 // Initialize CatalogService eagerly once the host has started (so OpenTelemetry listeners
 // registered by AddServiceDefaults are already active) so catalog load diagnostics are captured.
@@ -219,14 +315,22 @@ app.Lifetime.ApplicationStarted.Register(() =>
 {
     var startupCatalog = app.Services.GetRequiredService<CatalogService>();
     app.Logger.LogInformation(
-        "A2UI Playground .NET host ready: catalog={CatalogId} ({ComponentCount} components), model={Model}, frontendProxy={FrontendUrl}",
+        "A2UI Playground .NET host ready: catalog={CatalogId} ({ComponentCount} components), model={Model}, frontend={FrontendTarget}",
         startupCatalog.CatalogId,
         startupCatalog.Catalog.Components.Count,
         playgroundOptions.EffectiveModelName,
-        playgroundOptions.FrontendUrl);
+        useStaticFrontend ? $"static:{staticRootPath}" : playgroundOptions.FrontendUrl);
 });
 
 app.Run();
+
+static void ApplyStaticSecurityHeaders(IHeaderDictionary headers)
+{
+    headers["X-Content-Type-Options"] = "nosniff";
+    headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
+    headers["Content-Security-Policy"] = "frame-ancestors 'self'";
+    headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()";
+}
 
 public partial class Program;
 

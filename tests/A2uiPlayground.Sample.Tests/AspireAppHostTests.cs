@@ -10,7 +10,7 @@ namespace A2uiPlayground.Sample.Tests;
 public sealed class AspireAppHostTests
 {
     [Fact]
-    public async Task AppHost_ConfiguresPlaygroundBackendAndUnmodifiedFrontendResources()
+    public async Task AppHost_ConfiguresPlaygroundBackendAndForkedFrontendResources()
     {
         var appHost = await DistributedApplicationTestingBuilder.CreateAsync<Projects.A2UI_AppHost>([
             "OPENAI_ENDPOINT=https://example.invalid/v1",
