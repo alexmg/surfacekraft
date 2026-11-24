@@ -1,0 +1,78 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <Import Project="..\..\src\A2UI.SourceGenerator\buildTransitive\A2UI.SourceGenerator.props" />
+
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" Version="10.0.1">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="FluentAssertions" Version="8.10.0" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.8.0" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.8.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\A2UI.AgentSdk\A2UI.AgentSdk.csproj" />
+    <ProjectReference Include="..\..\src\A2UI.SourceGenerator\A2UI.SourceGenerator.csproj" />
+  </ItemGroup>
+
+  <!-- Also attach A2UI.SourceGenerator as a Roslyn analyzer so compile-time generation runs on AdditionalFiles below -->
+  <Target Name="AddSourceGeneratorAsAnalyzer" AfterTargets="ResolveAssemblyReferences">
+    <ItemGroup>
+      <Analyzer Include="@(ReferencePath)" Condition="'%(ReferencePath.Filename)' == 'A2UI.SourceGenerator'" />
+    </ItemGroup>
+  </Target>
+
+  <ItemGroup>
+    <AdditionalFiles Include="..\..\A2UI\catalogs\basic\v0_9\catalog.json"
+                     Link="Catalogs\basic_v09_catalog.json"
+                     A2uiCatalog="true"
+                     A2uiNamespace="A2UI.SourceGenerator.Tests.Generated.BasicV09"
+                     A2uiClassName="BasicV09Catalog" />
+    <AdditionalFiles Include="..\..\A2UI\catalogs\basic\v1\catalog.json"
+                     Link="Catalogs\basic_v10_catalog.json"
+                     A2uiCatalog="true"
+                     A2uiNamespace="A2UI.SourceGenerator.Tests.Generated.BasicV10"
+                     A2uiClassName="BasicV10Catalog" />
+    <AdditionalFiles Include="..\..\A2UI\catalogs\vegachart\v1\catalog.json"
+                     Link="Catalogs\vegachart_v10_catalog.json"
+                     A2uiCatalog="true"
+                     A2uiNamespace="A2UI.SourceGenerator.Tests.Generated.VegaChart"
+                     A2uiClassName="VegaChartCatalog" />
+    <AdditionalFiles Include="..\..\A2UI\catalogs\mcp\v1\catalog.json"
+                     Link="Catalogs\mcp_v10_catalog.json"
+                     A2uiCatalog="true"
+                     A2uiNamespace="A2UI.SourceGenerator.Tests.Generated.Mcp"
+                     A2uiClassName="McpCatalog" />
+    <AdditionalFiles Include="..\..\CopilotKit\examples\showcases\a2ui-playground\src\a2ui\export\inference-catalog.json"
+                     Link="Catalogs\copilotkit_playground_catalog.json"
+                     A2uiCatalog="true"
+                     A2uiNamespace="A2UI.SourceGenerator.Tests.Generated.Playground"
+                     A2uiClassName="PlaygroundCatalog"
+                     A2uiExcludeComponents="FlightCard,ProductCard,WeatherReport" />
+    <AdditionalFiles Include="TestCatalogs\enterprise-catalog.json"
+                     A2uiCatalog="true"
+                     A2uiNamespace="A2UI.SourceGenerator.Tests.Generated.Enterprise"
+                     A2uiClassName="EnterpriseCatalog"
+                     A2uiProtocolVersion="1.0" />
+  </ItemGroup>
+
+</Project>

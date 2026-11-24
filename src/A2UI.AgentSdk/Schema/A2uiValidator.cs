@@ -206,10 +206,11 @@ public sealed class A2uiValidator(A2uiCatalog catalog)
             }
 
             var version = message["version"]?.GetValue<string>();
-            if (!string.Equals(version, "v0.9", StringComparison.Ordinal) && 
-                !string.Equals(version, "v1.0", StringComparison.Ordinal))
+            if (!string.Equals(version, "v0.9", StringComparison.Ordinal) &&
+                !string.Equals(version, "v1.0", StringComparison.Ordinal) &&
+                !string.Equals(version, "1.0", StringComparison.Ordinal))
             {
-                throw new InvalidOperationException("messages.0.version: Input should be 'v0.9' or 'v1.0'.");
+                throw new InvalidOperationException("messages.0.version: Input should be 'v0.9', 'v1.0', or '1.0'.");
             }
 
             // Validate required fields for v0.9/v1_0 message bodies using the s2c schema
@@ -391,10 +392,15 @@ public sealed class A2uiValidator(A2uiCatalog catalog)
             return (uc[A2uiConstants.SurfaceIdKey]?.GetValue<string>(), uc[A2uiConstants.CatalogComponentsKey] as JsonArray);
         }
 
+        if (message["createSurface"] is JsonObject cs && cs[A2uiConstants.CatalogComponentsKey] is JsonArray csComponents)
+        {
+            return (cs[A2uiConstants.SurfaceIdKey]?.GetValue<string>(), csComponents);
+        }
+
         return (null, null);
     }
 
-    private static void ValidateComponentIntegrity(JsonArray components, string? rootId, bool strictIntegrity)
+    private void ValidateComponentIntegrity(JsonArray components, string? rootId, bool strictIntegrity)
     {
         var ids = new HashSet<string>(StringComparer.Ordinal);
         foreach (var comp in components.OfType<JsonObject>())
@@ -434,7 +440,7 @@ public sealed class A2uiValidator(A2uiCatalog catalog)
         }
     }
 
-    private static void ValidateTopology(JsonArray components, string? rootId, bool strictIntegrity)
+    private void ValidateTopology(JsonArray components, string? rootId, bool strictIntegrity)
     {
         var adjacency = new Dictionary<string, List<string>>(StringComparer.Ordinal);
         foreach (var comp in components.OfType<JsonObject>())
@@ -514,11 +520,12 @@ public sealed class A2uiValidator(A2uiCatalog catalog)
         }
     }
 
-    private static IEnumerable<(string RefId, string Field)> GetComponentReferences(JsonObject component)
+    private IEnumerable<(string RefId, string Field)> GetComponentReferences(JsonObject component)
     {
         var comp = component["component"];
-        if (comp is JsonValue value && value.TryGetValue<string>(out _))
+        if (comp is JsonValue value && value.TryGetValue<string>(out var compName))
         {
+            var (schemaSingleRefs, schemaListRefs) = GetSchemaChildSlots(compName);
             foreach (var kv in component)
             {
                 if (kv.Key is "id" or "component")
@@ -526,7 +533,7 @@ public sealed class A2uiValidator(A2uiCatalog catalog)
                     continue;
                 }
 
-                foreach (var tuple in EnumerateRefs(kv.Value, kv.Key))
+                foreach (var tuple in EnumerateRefs(kv.Value, kv.Key, schemaSingleRefs, schemaListRefs))
                 {
                     yield return tuple;
                 }
@@ -538,9 +545,10 @@ public sealed class A2uiValidator(A2uiCatalog catalog)
             {
                 if (typeDef.Value is JsonObject props)
                 {
+                    var (schemaSingleRefs, schemaListRefs) = GetSchemaChildSlots(typeDef.Key);
                     foreach (var kv in props)
                     {
-                        foreach (var tuple in EnumerateRefs(kv.Value, kv.Key))
+                        foreach (var tuple in EnumerateRefs(kv.Value, kv.Key, schemaSingleRefs, schemaListRefs))
                         {
                             yield return tuple;
                         }
@@ -550,31 +558,89 @@ public sealed class A2uiValidator(A2uiCatalog catalog)
         }
     }
 
-    private static IEnumerable<(string RefId, string Field)> EnumerateRefs(JsonNode? value, string fieldName)
+    private (HashSet<string>? SingleRefs, HashSet<string>? ListRefs) GetSchemaChildSlots(string componentName)
+    {
+        if (catalog.CatalogSchema?["components"] is not JsonObject catalogComponents ||
+            catalogComponents[componentName] is not JsonObject compSchema)
+        {
+            return (null, null);
+        }
+
+        HashSet<string>? singleRefs = null;
+        HashSet<string>? listRefs = null;
+
+        void CollectFromProps(JsonObject? props)
+        {
+            if (props is null) return;
+            foreach (var kv in props)
+            {
+                if (kv.Value is not JsonObject propSchema) continue;
+                var refStr = propSchema["$ref"]?.GetValue<string>();
+                if (string.IsNullOrEmpty(refStr)) continue;
+                if (refStr.EndsWith("/ComponentId", StringComparison.Ordinal))
+                {
+                    singleRefs ??= new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                    singleRefs.Add(kv.Key);
+                }
+                else if (refStr.EndsWith("/ChildList", StringComparison.Ordinal))
+                {
+                    listRefs ??= new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                    listRefs.Add(kv.Key);
+                }
+            }
+        }
+
+        CollectFromProps(compSchema["properties"] as JsonObject);
+        if (compSchema["allOf"] is JsonArray allOf)
+        {
+            foreach (var branch in allOf.OfType<JsonObject>())
+            {
+                CollectFromProps(branch["properties"] as JsonObject);
+            }
+        }
+
+        return (singleRefs, listRefs);
+    }
+
+    private static IEnumerable<(string RefId, string Field)> EnumerateRefs(
+        JsonNode? value,
+        string fieldName,
+        HashSet<string>? extraSingleRefs = null,
+        HashSet<string>? extraListRefs = null)
     {
         var singleRefs = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
-            "child", "contentChild", "entryPointChild", "detail", "summary", "root", "componentId",
+            "child", "contentChild", "entryPointChild", "detail", "summary", "root", "componentId", "trigger", "content",
         };
         var listRefs = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
             "children", "explicitList", "template", "tabs",
         };
 
+        var isSingleRef = singleRefs.Contains(fieldName) || (extraSingleRefs?.Contains(fieldName) ?? false);
+        var isListRef = listRefs.Contains(fieldName) || (extraListRefs?.Contains(fieldName) ?? false);
+
         if (value is JsonValue primitive && primitive.TryGetValue<string>(out var refId))
         {
-            if (singleRefs.Contains(fieldName))
+            if (isSingleRef)
             {
                 yield return (refId, fieldName);
             }
         }
-        else if (value is JsonArray array && listRefs.Contains(fieldName))
+        else if (value is JsonArray array)
         {
             foreach (var item in array)
             {
-                if (item is JsonValue idValue && idValue.TryGetValue<string>(out var id))
+                if (isListRef && item is JsonValue idValue && idValue.TryGetValue<string>(out var id))
                 {
                     yield return (id, fieldName);
+                }
+                else if (item is JsonObject itemObj)
+                {
+                    foreach (var nested in EnumerateRefs(itemObj, fieldName))
+                    {
+                        yield return nested;
+                    }
                 }
             }
         }
@@ -609,6 +675,11 @@ public sealed class A2uiValidator(A2uiCatalog catalog)
 
             foreach (var kv in obj)
             {
+                if (kv.Key is "componentId" or "child" or "explicitList" or "template")
+                {
+                    continue;
+                }
+
                 foreach (var nested in EnumerateRefs(kv.Value, kv.Key))
                 {
                     yield return nested;

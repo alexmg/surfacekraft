@@ -692,6 +692,8 @@ public sealed class DynamicValue : IBuilderValue
 
     public static DynamicValue FromBinding(DataBinding binding) => new(binding ?? throw new ArgumentNullException(nameof(binding)));
     public static DynamicValue FromFunctionCall(FunctionCall call) => new(call ?? throw new ArgumentNullException(nameof(call)));
+    public static DynamicValue FromBuilderValue(BuilderUnionValue value) => new(value ?? throw new ArgumentNullException(nameof(value)));
+    public static DynamicValue FromModel(BuilderBaseModel model) => new(model ?? throw new ArgumentNullException(nameof(model)));
 
     public static implicit operator DynamicValue(string value) => FromString(value);
     public static implicit operator DynamicValue(int value) => FromInt64(value);
@@ -706,6 +708,7 @@ public sealed class DynamicValue : IBuilderValue
     public static implicit operator DynamicValue(DynamicNumber value) => new(value);
     public static implicit operator DynamicValue(DynamicBoolean value) => new(value);
     public static implicit operator DynamicValue(DynamicStringList value) => new(value);
+    public static implicit operator DynamicValue(BuilderUnionValue value) => FromBuilderValue(value);
     public static implicit operator DynamicValue(JsonArray array) => FromJsonArray(array);
     public static implicit operator DynamicValue(JsonObject obj) => FromLiteralObject(obj);
 

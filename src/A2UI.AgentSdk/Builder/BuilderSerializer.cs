@@ -373,6 +373,15 @@ internal static class BuilderSerializer
             throw new A2uiValidationError($"Missing string 'component' discriminator on '{propertyName}'.");
         }
 
+        if (options.ComponentResolver is not null)
+        {
+            var resolvedByOption = options.ComponentResolver(compName);
+            if (resolvedByOption is not null)
+            {
+                return (ComponentBuilderNode)DeserializeModel(resolvedByOption, obj, options, enclosingModelType);
+            }
+        }
+
         var ns = enclosingModelType?.Namespace ?? targetType.Namespace ?? string.Empty;
         foreach (var (prefix, resolver) in ComponentResolvers)
         {

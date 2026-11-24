@@ -1,0 +1,14 @@
+<Project>
+  <ItemGroup>
+    <CompilerVisibleProperty Include="RootNamespace" />
+    <CompilerVisibleProperty Include="A2uiGeneratorNamespace" />
+    <CompilerVisibleItemMetadata Include="AdditionalFiles" MetadataName="A2uiCatalog" />
+    <CompilerVisibleItemMetadata Include="AdditionalFiles" MetadataName="A2uiNamespace" />
+    <CompilerVisibleItemMetadata Include="AdditionalFiles" MetadataName="A2uiClassName" />
+    <CompilerVisibleItemMetadata Include="AdditionalFiles" MetadataName="A2uiProtocolVersion" />
+    <CompilerVisibleItemMetadata Include="AdditionalFiles" MetadataName="A2uiIncludeComponents" />
+    <CompilerVisibleItemMetadata Include="AdditionalFiles" MetadataName="A2uiExcludeComponents" />
+    <CompilerVisibleItemMetadata Include="AdditionalFiles" MetadataName="A2uiAccessibility" />
+    <CompilerVisibleItemMetadata Include="AdditionalFiles" MetadataName="A2uiEmitDefaultCatalogId" />
+  </ItemGroup>
+</Project>
