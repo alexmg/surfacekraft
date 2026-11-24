@@ -500,7 +500,8 @@ public sealed partial class A2uiPlaygroundAgent : DelegatingAIAgent
                         }
                         else if (part is A2uiPart a2uiPart && a2uiPart.A2ui.Count > 0)
                         {
-                            parsedMessages.AddRange(a2uiPart.A2ui);
+                            var expandedOps = _catalogService.ExpandMacros(a2uiPart.A2ui, surfaceId);
+                            parsedMessages.AddRange(expandedOps);
                             if (format == "json")
                             {
                                 foreach (var lineEv in AnnounceJsonComponents(
@@ -575,7 +576,8 @@ public sealed partial class A2uiPlaygroundAgent : DelegatingAIAgent
                 }
                 else if (part is A2uiPart a2uiPart && a2uiPart.A2ui.Count > 0)
                 {
-                    parsedMessages.AddRange(a2uiPart.A2ui);
+                    var expandedOps = _catalogService.ExpandMacros(a2uiPart.A2ui, surfaceId);
+                    parsedMessages.AddRange(expandedOps);
                     if (format == "json")
                     {
                         foreach (var lineEv in AnnounceJsonComponents(

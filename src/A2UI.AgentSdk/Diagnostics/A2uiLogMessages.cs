@@ -120,4 +120,25 @@ internal static partial class A2uiLogMessages
         string errorCode,
         double elapsedMs,
         string errorMessage);
+
+    [LoggerMessage(
+        EventId = 1011,
+        Level = LogLevel.Debug,
+        Message = "Expanded A2UI macro {MacroName} (id={InstanceId}) into {ExpandedCount} component(s)")]
+    public static partial void MacroExpanded(
+        ILogger logger,
+        string macroName,
+        string? instanceId,
+        int expandedCount);
+
+    [LoggerMessage(
+        EventId = 1012,
+        Level = LogLevel.Warning,
+        Message = "Failed to expand A2UI macro {MacroName} (id={InstanceId}, policy={Policy}): {ErrorMessage}")]
+    public static partial void MacroExpansionFailed(
+        ILogger logger,
+        string macroName,
+        string? instanceId,
+        string policy,
+        string errorMessage);
 }

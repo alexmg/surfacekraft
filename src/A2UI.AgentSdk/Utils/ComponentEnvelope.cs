@@ -4,14 +4,41 @@ namespace A2UI.AgentSdk.Utils;
 
 /// <summary>
 /// Helpers for reading and writing component envelope fields across protocol versions.
-/// In v1.0+, <c>catalogId</c>, <c>checks</c>, and <c>metadata</c> on a component use the <c>@</c> prefix
-/// unless the component schema declares a custom property of the same bare name.
+/// In v1.0+, <c>catalogId</c>, <c>metadata</c>, <c>accessibility</c>, and <c>checks</c> on a component
+/// use the <c>@</c> prefix unless the component schema declares a custom property of the same bare name.
 /// </summary>
 public static class ComponentEnvelope
 {
-    private static readonly HashSet<string> AtEnvelopeFields = ["catalogId", "checks", "metadata"];
+    public static readonly IReadOnlyList<string> EnvelopeMixinNames =
+        ["catalogId", "metadata", "accessibility", "checks"];
+
+    public static readonly IReadOnlySet<string> AtEnvelopeMixinKeys =
+        new HashSet<string>(StringComparer.Ordinal)
+        {
+            "@catalogId",
+            "@metadata",
+            "@accessibility",
+            "@checks",
+        };
+
+    private static readonly HashSet<string> AtEnvelopeFields =
+        new(StringComparer.Ordinal) { "catalogId", "metadata", "accessibility", "checks" };
+
     private static readonly HashSet<string> AllEnvelopeKeys =
-        ["id", "component", "weight", "catalogId", "@catalogId", "checks", "@checks", "metadata", "@metadata"];
+        new(StringComparer.Ordinal)
+        {
+            "id",
+            "component",
+            "weight",
+            "catalogId",
+            "@catalogId",
+            "checks",
+            "@checks",
+            "metadata",
+            "@metadata",
+            "accessibility",
+            "@accessibility",
+        };
 
     public static string EnvelopeKey(string field, bool atLeastV10)
     {
@@ -31,9 +58,9 @@ public static class ComponentEnvelope
             var atKey = $"@{field}";
             if (component.ContainsKey(atKey))
                 return atKey;
-            if (component.ContainsKey(field) && (customEnvelopeProperties is null || !customEnvelopeProperties.Contains(field)))
-                return field;
-            return null;
+            if (customEnvelopeProperties is not null && customEnvelopeProperties.Contains(field))
+                return null;
+            return component.ContainsKey(field) ? field : null;
         }
         return component.ContainsKey(field) ? field : null;
     }
@@ -57,5 +84,16 @@ public static class ComponentEnvelope
         if (customEnvelopeProperties is not null && customEnvelopeProperties.Contains(key))
             return false;
         return true;
+    }
+
+    public static bool IsEnvelopeMixinKey(
+        string key,
+        bool atLeastV10,
+        IReadOnlySet<string>? customEnvelopeProperties = null)
+    {
+        if (AtEnvelopeMixinKeys.Contains(key))
+            return atLeastV10;
+        return AtEnvelopeFields.Contains(key)
+            && (customEnvelopeProperties is null || !customEnvelopeProperties.Contains(key));
     }
 }
