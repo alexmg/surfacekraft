@@ -6,6 +6,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\A2UI.ServiceDefaults\A2UI.ServiceDefaults.csproj" />
     <ProjectReference Include="..\..\..\src\A2UI.AgentSdk\A2UI.AgentSdk.csproj" />
   </ItemGroup>
 

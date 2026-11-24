@@ -3,6 +3,8 @@
     <File Path="docs/net-vs-python-comparison.md" />
   </Folder>
   <Folder Name="/samples/">
+    <Project Path="samples/A2UI.AppHost/A2UI.AppHost.csproj" />
+    <Project Path="samples/A2UI.ServiceDefaults/A2UI.ServiceDefaults.csproj" />
     <Project Path="samples/agent/a2ui_playground/A2uiPlayground.Sample.csproj" />
     <Project Path="samples/agent/restaurant_finder/RestaurantFinder.Sample.csproj" />
     <Project Path="samples/agent/travel_agent/TravelAgent.Sample.csproj" />

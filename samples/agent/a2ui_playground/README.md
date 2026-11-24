@@ -31,7 +31,7 @@ Browser (http://localhost:5100)
 
 ## Prerequisites
 
-1. .NET 8 SDK
+1. .NET 8 SDK (and optionally the [.NET Aspire CLI](https://aspire.dev/) for `aspire run`)
 2. Node.js >= 22 and `pnpm` (`pnpm@10`)
 3. Initialized `CopilotKit` sparse submodule (from the repository root):
    ```powershell
@@ -48,12 +48,44 @@ Optional environment variables:
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `PLAYGROUND_FRONTEND_URL` | `http://localhost:3100` | Upstream URL for the unmodified Next.js Playground frontend |
+| `PLAYGROUND_FRONTEND_URL` | `http://localhost:3100` (injected automatically by Aspire) | Upstream URL for the unmodified Next.js Playground frontend |
 | `PLAYGROUND_CATALOG_PATH` | Submodule `inference-catalog.json` | Override path to the A2UI 1.0 catalog JSON |
+| `OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT` | `false` | Set to `true` to include LLM prompt and completion payloads in `Microsoft.Extensions.AI` OpenTelemetry spans |
 
 ## Running the Playground
 
-### Single-command launcher (recommended)
+### With .NET Aspire (recommended — includes OpenTelemetry Dashboard)
+
+The repository includes `samples/A2UI.AppHost` and `samples/A2UI.ServiceDefaults`, which orchestrate both `A2uiPlayground.Sample` and the unmodified CopilotKit Next.js Playground frontend (installing `pnpm` dependencies on first run without mutating the `CopilotKit` submodule) and stream OpenTelemetry traces, metrics, and structured logs into the Aspire Dashboard.
+
+From the repository root, launch with the Aspire CLI (`aspire.config.json` points to `samples/A2UI.AppHost/A2UI.AppHost.csproj`):
+
+```powershell
+aspire run
+```
+
+Or with `dotnet run` (no Aspire CLI required):
+
+```powershell
+dotnet run --project samples/A2UI.AppHost/A2UI.AppHost.csproj
+```
+
+Then:
+
+1. Open the **Aspire Dashboard** URL printed in the console (default `http://localhost:15100`, or opens automatically on `F5` in Visual Studio).
+2. If `OPENAI_ENDPOINT`, `OPENAI_MODEL`, and `OPENAI_API_KEY` are not already configured, the dashboard prompts for them (with the API key masked). Enter your values and check **Save to user secrets** so they persist locally outside source control (never put API keys in `launchSettings.json`).
+3. Click the **A2UI Playground** endpoint on the `playground` resource to open the Playground UI.
+4. Inspect **Traces**, **Metrics**, and **Structured Logs** in the dashboard to see end-to-end spans (`POST /api/copilotkit/agent/default/run` → `a2ui.chat` → `Microsoft.Extensions.AI` LLM stream → `a2ui.stream` → `a2ui.parse` → `a2ui.validate` → `a2ui.macro.expand` → `a2ui.decompile`), latency histograms, and retry/rejected-block counters.
+
+Values already set as shell environment variables (`OPENAI_ENDPOINT`, `OPENAI_MODEL`, `OPENAI_API_KEY`) or pre-configured via `A2UI.AppHost` user secrets are resolved automatically without prompting:
+
+```powershell
+dotnet user-secrets --project samples/A2UI.AppHost set OPENAI_ENDPOINT "https://api.openai.com/v1"
+dotnet user-secrets --project samples/A2UI.AppHost set OPENAI_MODEL "gpt-4o"
+dotnet user-secrets --project samples/A2UI.AppHost set OPENAI_API_KEY "<your-api-key>"
+```
+
+### Single-command PowerShell launcher (without Aspire)
 
 From the repository root:
 
@@ -125,8 +157,9 @@ Copy and paste any of these prompts into the Playground to exercise the catalog'
 
 ## Observability
 
+- **Aspire Dashboard (`samples/A2UI.ServiceDefaults` + `samples/A2UI.AppHost`):** `A2uiPlayground.Sample` calls `builder.AddServiceDefaults()`, `app.MapDefaultEndpoints()`, and wraps its `IChatClient` with `.AsBuilder().UseOpenTelemetry(...)`. `A2UI.ServiceDefaults` subscribes OpenTelemetry tracing and metrics to `A2uiDiagnostics.ActivitySourceName`, `A2uiDiagnostics.MeterName` (`"A2UI.AgentSdk"`), and `Microsoft.Extensions.AI` (`"*Microsoft.Extensions.AI"`), exporting traces, histograms, counters, and structured logs over OTLP to the Aspire Dashboard whenever `OTEL_EXPORTER_OTLP_ENDPOINT` is configured.
 - **Structured console logging:** `CatalogService` passes `ILoggerFactory` into `CatalogConfig`, `A2uiGenerator`, and `ExpressDecompiler`. `appsettings.Development.json` sets `A2UI.AgentSdk` and `A2uiPlayground.Sample` to `Debug` (and `Yarp.ReverseProxy` / `Microsoft.AspNetCore` to `Warning`), so the console clearly shows catalog loading, processor creation (`express` vs `direct_json`), streaming parser open/close stats, compile retries/fallbacks, and `/api/express` decompilations.
-- **OpenTelemetry tracing & metrics:** `A2UI.AgentSdk` emits built-in `System.Diagnostics.ActivitySource` spans and `System.Diagnostics.Metrics.Meter` instruments with zero extra dependencies. Subscribe via `.AddSource(A2uiDiagnostics.ActivitySourceName)` and `.AddMeter(A2uiDiagnostics.MeterName)` (both `"A2UI.AgentSdk"`).
+- **Zero-dependency library instrumentation:** `A2UI.AgentSdk` itself emits `System.Diagnostics.ActivitySource` spans and `System.Diagnostics.Metrics.Meter` instruments with zero OpenTelemetry package dependencies; any host can subscribe via `.AddSource(A2uiDiagnostics.ActivitySourceName)` and `.AddMeter(A2uiDiagnostics.MeterName)`.
 
 ## Automated Tests
 

@@ -11,6 +11,7 @@ using OpenAI;
 using Yarp.ReverseProxy.Configuration;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.AddServiceDefaults();
 
 var playgroundOptions = PlaygroundOptions.FromConfiguration(builder.Configuration);
 builder.Services.AddSingleton(playgroundOptions);
@@ -33,7 +34,13 @@ builder.Services.AddSingleton<IChatClient>(sp =>
 
     var clientOptions = new OpenAIClientOptions { Endpoint = new Uri(opts.OpenAiEndpoint!) };
     var openAiClient = new OpenAIClient(new ApiKeyCredential(opts.OpenAiApiKey!), clientOptions);
-    return openAiClient.GetChatClient(opts.OpenAiModel!).AsIChatClient();
+    var loggerFactory = sp.GetService<ILoggerFactory>();
+    return openAiClient
+        .GetChatClient(opts.OpenAiModel!)
+        .AsIChatClient()
+        .AsBuilder()
+        .UseOpenTelemetry(loggerFactory: loggerFactory)
+        .Build(sp);
 });
 
 builder.Services.AddSingleton<A2uiPlaygroundAgent>();
@@ -118,6 +125,9 @@ app.MapGet("/api/models", (PlaygroundOptions opts, HttpResponse response) =>
 
 // A2UI 1.0 JSON -> Express decompiler endpoint powering the Playground's JSON/Express inspector tab.
 app.MapA2uiExpressEndpoint(sp => sp.GetRequiredService<CatalogService>().DecompilerService);
+
+// Aspire ServiceDefaults health endpoints (/health, /alive in Development) before YARP catch-all.
+app.MapDefaultEndpoints();
 
 // Forward everything else (Playground UI, /components, /watch, /_next/**, HMR WebSockets) to Next.js.
 app.MapReverseProxy();

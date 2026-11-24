@@ -22,6 +22,7 @@ var apiKey = Environment.GetEnvironmentVariable("OPENAI_API_KEY")
     ?? throw new InvalidOperationException("OPENAI_API_KEY is not set.");
 
 var builder = WebApplication.CreateBuilder(args);
+builder.AddServiceDefaults();
 
 // Ensure we listen on port 5001
 builder.WebHost.ConfigureKestrel(options =>
@@ -62,7 +63,12 @@ var instruction = new A2uiAgentBuilder()
 
 var clientOptions = new OpenAIClientOptions { Endpoint = new Uri(endpoint) };
 var openAIClient = new OpenAIClient(new ApiKeyCredential(apiKey), clientOptions);
-IChatClient chatClient = openAIClient.GetChatClient(model).AsIChatClient();
+IChatClient chatClient = openAIClient
+    .GetChatClient(model)
+    .AsIChatClient()
+    .AsBuilder()
+    .UseOpenTelemetry()
+    .Build();
 
 var agent = new ChatClientAgent(
     chatClient,
@@ -78,6 +84,7 @@ var selectedFlights = new ConcurrentDictionary<string, Flight>();
 var app = builder.Build();
 app.UseCors();
 app.UseStaticFiles();
+app.MapDefaultEndpoints();
 
 app.MapPost("/chat", async (HttpRequest httpReq, CancellationToken ct) =>
 {
