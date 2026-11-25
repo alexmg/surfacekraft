@@ -50,7 +50,7 @@ const RUN_FAILURES: Partial<Record<string, string>> = {
     "The agent is still busy with the last request. Try again in a moment.",
 };
 
-/** A run the server's limits refused (429 rate limit, 413 chat too long; `src/lib/limits.ts`): its JSON says why, in visitor words. */
+/** A run refused by the server (429 rate limit, 413 payload too large): its JSON says why, in visitor words. */
 function refusal(error: unknown) {
   const { status, payload } = (error ?? {}) as {
     status?: number;

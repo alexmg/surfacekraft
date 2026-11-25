@@ -2,7 +2,7 @@
 
 /**
  * Light or dark. The site is light unless the visitor picked dark with the header's toggle, or the page was
- * opened with `?theme=dark` (how a dark page embeds it). Dark is the `dark` class on <html>, which is also
+ * opened with `?theme=dark`. Dark is the `dark` class on <html>, which is also
  * what switches the standard components to their theme's `dark` values.
  */
 import { useSyncExternalStore } from "react";
@@ -25,7 +25,7 @@ const subscribe = (fn: () => void) => {
 export const useTheme = (): Theme =>
   useSyncExternalStore(subscribe, read, () => "light");
 
-/** The toggle's pick, remembered for the next visit. An embed's `?theme=` is never stored. */
+/** The toggle's pick, remembered for the next visit. A `?theme=` override is never stored. */
 export function setTheme(theme: Theme) {
   const root = document.documentElement;
   root.classList.toggle("dark", theme === "dark");
@@ -33,6 +33,6 @@ export function setTheme(theme: Theme) {
   try {
     localStorage.setItem(THEME_KEY, theme);
   } catch {
-    // Storage blocked (a private window, a sandboxed embed): the pick lasts until the page reloads.
+    // Storage blocked (for example, a private window): the pick lasts until the page reloads.
   }
 }

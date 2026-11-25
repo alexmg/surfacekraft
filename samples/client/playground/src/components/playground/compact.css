@@ -1,14 +1,14 @@
 /*
- * The workbench in small frames: a short window, a landscape phone, or an iframe from 320 to 800px square on
- * CopilotKit's site and docs. The answer is what a visitor came to see, so the chrome around it shrinks.
+ * The workbench in small frames: a short window, a landscape phone, or a narrow desktop pane.
+ * The answer is what a visitor came to see, so the chrome around it shrinks.
  *
  * Unlayered, so these rules win over the Tailwind utilities on the same elements. Everything is scoped to
  * `.wb-page`, the playground's page root, because the site header is shared with the other pages.
  *
  * Keep the query in step with COMPACT in composer.tsx:
- *   - any window 700px tall or less (landscape phones, short laptops, wide embeds), and
+ *   - any window 700px tall or less (landscape phones, short laptops), and
  *   - a single column (under 900px) up to 860px tall that is not a portrait phone (3:4 or wider), which
- *     covers every square embed from 320 to 800 and leaves a 375x812 phone as it was.
+ *     covers square frames from 320 to 800px and leaves a 375x812 phone as it was.
  */
 
 /* ───────────────────────── the side panel, collapsed (900px and up) ───────────────────────── */
@@ -82,7 +82,7 @@
   .wb-page .wb-floor {
     padding: 12px;
   }
-  /* In a narrow frame (the square embeds), the answer gets the width: 10px gutters, a closer floor, and the
+  /* In a narrow frame (narrow square viewports), the answer gets the width: 10px gutters, a closer floor, and the
      generated UI drawn at 7/8 size, so a dashboard reads as a whole instead of filling the frame. `zoom` sits
      on the surface itself: the resize box around it eases to its zoomed height, and the link outline and the
      drawing, placed from on-screen rects outside it, stay on it. */
