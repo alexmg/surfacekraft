@@ -15,7 +15,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\samples\A2UI.AppHost\A2UI.AppHost.csproj" />
-    <ProjectReference Include="..\..\samples\agent\a2ui_playground\A2uiPlayground.Sample.csproj" />
+    <ProjectReference Include="..\..\samples\A2UI.Playground\A2UI.Playground.csproj" />
   </ItemGroup>
 
 </Project>

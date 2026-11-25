@@ -5,7 +5,7 @@
   <Folder Name="/samples/">
     <Project Path="samples/A2UI.AppHost/A2UI.AppHost.csproj" />
     <Project Path="samples/A2UI.ServiceDefaults/A2UI.ServiceDefaults.csproj" />
-    <Project Path="samples/agent/a2ui_playground/A2uiPlayground.Sample.csproj" />
+    <Project Path="samples/A2UI.Playground/A2UI.Playground.csproj" />
   </Folder>
   <Folder Name="/Solution Items/">
     <File Path=".gitattributes" />

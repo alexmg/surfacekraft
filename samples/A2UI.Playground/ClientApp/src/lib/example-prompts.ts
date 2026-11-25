@@ -46,7 +46,7 @@ export const EXAMPLE_PROMPT_CATEGORIES: ExamplePromptCategory[] = [
 
 /**
  * Built-in starter prompts plus the full set of showcase prompts from
- * `samples/agent/a2ui_playground/README.md` ("Example Prompts").
+ * `samples/A2UI.Playground/README.md` ("Example Prompts").
  */
 export const EXAMPLE_PROMPTS: ExamplePrompt[] = [
   {

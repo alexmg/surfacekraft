@@ -7,7 +7,7 @@ namespace A2uiPlayground.Sample;
 
 /// <summary>
 /// Server-side A2UI v1.0 macro definitions for the A2UI.NET Playground, aligned with
-/// <c>samples/client/playground/src/a2ui/macros/macros.ts</c>.
+/// <c>samples/A2UI.Playground/ClientApp/src/a2ui/macros/macros.ts</c>.
 /// Each macro expands into standard Playground primitive components so the browser renders
 /// plain A2UI 1.0 components without any macro-specific client code.
 /// </summary>

@@ -25,7 +25,7 @@ public sealed class AspireAppHostTests
             .Should().ContainSingle(r => r.Name == "playground-frontend").Subject;
 
         frontend.WorkingDirectory.Replace('\\', '/')
-            .Should().EndWith("samples/client/playground");
+            .Should().EndWith("samples/A2UI.Playground/ClientApp");
 
         // Verify pnpm installer child resource is wired by WithPnpm()
         model.Resources.Should().Contain(r => r.Name == "playground-frontend-installer");

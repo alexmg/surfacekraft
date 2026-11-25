@@ -12,8 +12,8 @@ using A2UI.Hosting.AGUI;
 namespace A2uiPlayground.Sample;
 
 /// <summary>
-/// Loads the Playground's exported A2UI 1.0 catalog from <c>samples/client/playground</c>, configures
-/// server-side macro expansion (<c>FlightCard</c>, <c>ProductCard</c>) via <see cref="MacroExpander"/>,
+/// Loads the Playground's exported A2UI 1.0 catalog from <c>ClientApp</c> (<c>samples/A2UI.Playground/ClientApp</c>),
+/// configures server-side macro expansion (<c>FlightCard</c>, <c>ProductCard</c>) via <see cref="MacroExpander"/>,
 /// prunes unimplemented external-API macros (<c>WeatherReport</c>), and exposes
 /// <see cref="A2uiGenerator"/> and <see cref="A2uiExpressDecompilerService"/>.
 /// </summary>
@@ -36,8 +36,8 @@ public sealed class CatalogService
     private static readonly string[] RelativeCatalogSegments =
     [
         "samples",
-        "client",
-        "playground",
+        "A2UI.Playground",
+        "ClientApp",
         "src",
         "a2ui",
         "export",
@@ -231,6 +231,18 @@ public sealed class CatalogService
             return Path.GetFullPath(configuredPath);
         }
 
+        var contentRootCandidate = Path.Combine(
+            contentRootPath,
+            "ClientApp",
+            "src",
+            "a2ui",
+            "export",
+            "inference-catalog.json");
+        if (File.Exists(contentRootCandidate))
+        {
+            return Path.GetFullPath(contentRootCandidate);
+        }
+
         foreach (var startDir in new[] { contentRootPath, AppContext.BaseDirectory, Directory.GetCurrentDirectory() })
         {
             if (string.IsNullOrWhiteSpace(startDir))
@@ -252,8 +264,8 @@ public sealed class CatalogService
         }
 
         throw new FileNotFoundException(
-            "Could not locate Playground inference-catalog.json at samples/client/playground/src/a2ui/export/inference-catalog.json. " +
-            "Run 'pnpm catalog:export' in samples/client/playground or set PLAYGROUND_CATALOG_PATH.");
+            "Could not locate Playground inference-catalog.json at samples/A2UI.Playground/ClientApp/src/a2ui/export/inference-catalog.json. " +
+            "Run 'pnpm catalog:export' in samples/A2UI.Playground/ClientApp or set PLAYGROUND_CATALOG_PATH.");
     }
 }
 

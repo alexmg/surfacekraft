@@ -30,7 +30,7 @@ internal static class Paths
         var current = new DirectoryInfo(AppContext.BaseDirectory);
         while (current is not null)
         {
-            var playground = Path.Combine(current.FullName, "samples", "client", "playground");
+            var playground = Path.Combine(current.FullName, "samples", "A2UI.Playground", "ClientApp");
             if (Directory.Exists(playground))
             {
                 return playground;
@@ -39,6 +39,6 @@ internal static class Paths
             current = current.Parent;
         }
 
-        throw new InvalidOperationException("Could not find repository root containing samples/client/playground directory.");
+        throw new InvalidOperationException("Could not find repository root containing samples/A2UI.Playground/ClientApp directory.");
     }
 }

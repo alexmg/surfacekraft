@@ -8,8 +8,8 @@ param(
 $ErrorActionPreference = "Stop"
 
 $sampleDir = Split-Path -Parent $MyInvocation.MyCommand.Path
-$repoRoot = (Resolve-Path (Join-Path $sampleDir "..\..\..")).Path
-$frontendDir = Join-Path $repoRoot "samples\client\playground"
+$repoRoot = (Resolve-Path (Join-Path $sampleDir "..\..")).Path
+$frontendDir = Join-Path $sampleDir "ClientApp"
 $backendUrl = "http://localhost:$BackendPort"
 
 $missingEnv = @("OPENAI_ENDPOINT", "OPENAI_MODEL", "OPENAI_API_KEY") |
@@ -65,7 +65,7 @@ if ($Static) {
 
         $pnpmExe = Find-PnpmExecutable
         Ensure-FrontendDeps $pnpmExe
-        Write-Host "Building static Next.js export into samples/client/playground/out ..."
+        Write-Host "Building static Next.js export into samples/A2UI.Playground/ClientApp/out ..."
         Push-Location $frontendDir
         try {
             & $pnpmExe run build:static
@@ -87,7 +87,7 @@ if ($Static) {
     if ([string]::IsNullOrWhiteSpace($env:ASPNETCORE_ENVIRONMENT)) {
         $env:ASPNETCORE_ENVIRONMENT = "Production"
     }
-    & dotnet run --no-launch-profile --project (Join-Path $sampleDir "A2uiPlayground.Sample.csproj") --urls $backendUrl
+    & dotnet run --no-launch-profile --project (Join-Path $sampleDir "A2UI.Playground.csproj") --urls $backendUrl
     return
 }
 
@@ -151,7 +151,7 @@ try {
     if ([string]::IsNullOrWhiteSpace($env:ASPNETCORE_ENVIRONMENT)) {
         $env:ASPNETCORE_ENVIRONMENT = "Development"
     }
-    & dotnet run --project (Join-Path $sampleDir "A2uiPlayground.Sample.csproj") --urls $backendUrl
+    & dotnet run --project (Join-Path $sampleDir "A2UI.Playground.csproj") --urls $backendUrl
 }
 finally {
     if ($frontendProcess -and -not $frontendProcess.HasExited) {

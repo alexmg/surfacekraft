@@ -1,12 +1,12 @@
 # A2UI.NET Playground (.NET Backend via MAF AG-UI)
 
-This sample runs the [A2UI.NET Playground](../../client/playground) frontend against a .NET backend powered by:
+This sample runs the [A2UI.NET Playground](ClientApp) frontend against a .NET backend powered by:
 
 - **`A2UI.Extensions.AI`** (`A2uiChatClient` / `ChatClientBuilderExtensions.UseA2ui(...)` delegating `IChatClient` middleware for prompt snippet injection, streaming parsing, macro expansion, compile retries, Express-to-DirectJson fallback, and OpenTelemetry diagnostics)
 - **`A2UI.Hosting.AGUI`** (generic AG-UI hosting: `A2uiAguiAgent`, `A2uiSurfaceEmitter`, `A2uiPendingChildFrameBuilder`, `A2uiProgressiveSurfaceSession`, `AguiActivityMessageMiddleware`, `ActiveRunRegistry`, `IA2uiAguiRunObserver`, and `MapA2uiExpressEndpoint`)
 - **`A2UI.Hosting.CopilotKit`** (CopilotKit Runtime v2 & Generative UI v2 integration: `UseCopilotKit(...)`, `CopilotKitSurfaceEnvelope`, `CopilotKitConversationHelper`, and `MapCopilotKitRuntimeEndpoints`)
 - **`A2UI.AgentSdk`** (`FileSystemCatalogProvider`, `CatalogConfig`, `A2uiGenerator`, `ExpressFormatFactory`, `DirectJsonFormatFactory`, `MacroExpander`, and `ExpressDecompiler`)
-- **`Yarp.ReverseProxy` or Static Export** forwarding non-API browser traffic and Next.js HMR WebSockets in dev mode, or serving the pre-built Next.js static export (`samples/client/playground/out` / `wwwroot`) in non-dev/Release mode
+- **`Yarp.ReverseProxy` or Static Export** forwarding non-API browser traffic and Next.js HMR WebSockets in dev mode, or serving the pre-built Next.js static export (`samples/A2UI.Playground/ClientApp/out` / `wwwroot`) in non-dev/Release mode
 
 ## Architecture
 
@@ -26,7 +26,7 @@ Browser (http://localhost:5100)
 
 ### How the Libraries Are Exercised
 
-- **Catalog loading & server-side macros (`CatalogService` + `PlaygroundMacros`):** Loads `samples/client/playground/src/a2ui/export/inference-catalog.json` via `FileSystemCatalogProvider`, keeps `FlightCard` and `ProductCard` in the inference catalog (pruning only the external-API `WeatherReport` macro), and wires `MacroExpander` into `A2uiChatClientOptions` to expand `FlightCard` and `ProductCard` server-side into standard Playground primitives (`Card`, `Row`, `Column`, `Title`, `Text`, `Caption`, `Badge`, `Icon`, `Divider`, `Button`, `Image`, `List`) before emitting AG-UI events.
+- **Catalog loading & server-side macros (`CatalogService` + `PlaygroundMacros`):** Loads `samples/A2UI.Playground/ClientApp/src/a2ui/export/inference-catalog.json` via `FileSystemCatalogProvider`, keeps `FlightCard` and `ProductCard` in the inference catalog (pruning only the external-API `WeatherReport` macro), and wires `MacroExpander` into `A2uiChatClientOptions` to expand `FlightCard` and `ProductCard` server-side into standard Playground primitives (`Card`, `Row`, `Column`, `Title`, `Text`, `Caption`, `Badge`, `Icon`, `Divider`, `Button`, `Image`, `List`) before emitting AG-UI events.
 - **Dual inference formats, retry & fallback (`A2uiChatClient`):** Switches between `ExpressFormatFactory` (`express` mode) and `DirectJsonFormatFactory` (`json` mode) per request via `ChatOptions.WithA2ui(...)`, feeds token deltas into `processor.OpenStream(wrapped: true, afterRejectedBlock: "continue")`, re-parses errors via `processor.ParseResponse(...)` for exact diagnostics, retries once, and falls back to DirectJson if Express fails a second time.
 - **Progressive streaming (`A2uiAguiAgent` + `A2uiProgressiveSurfaceSession` + `UseCopilotKit`):** Emits AG-UI `ACTIVITY_SNAPSHOT` / `ACTIVITY_DELTA` JSON patches using CopilotKit's `generative-ui-surface` envelope; the sample configures `PendingChildPlaceholderFactory` for Playground's `Blueprint` placeholders and `PlaygroundPipelineObserver` (`IA2uiAguiRunObserver`) for Playground's `a2ui.pipeline` inspector events.
 - **Decompilation (`MapA2uiExpressEndpoint`):** Renames non-identifier IDs using `ExpressIdentifierNormalizer` and `A2uiCatalog.ComponentRefMap`, then decompiles A2UI 1.0 operations back to Express via `A2uiExpressDecompilerService`.
@@ -48,15 +48,15 @@ Optional environment variables:
 | --- | --- | --- |
 | `PLAYGROUND_FRONTEND_URL` | `http://localhost:3100` (injected automatically by Aspire) | Upstream URL for the Next.js Playground frontend when proxying |
 | `PLAYGROUND_FRONTEND_MODE` | `auto` (`auto` \| `proxy` \| `static`) | Force static file serving vs YARP proxy; `auto` serves static files in non-dev/Release mode when `PLAYGROUND_FRONTEND_URL` is unset |
-| `PLAYGROUND_STATIC_PATH` | `wwwroot/` or `samples/client/playground/out/` | Override directory containing the Next.js static export (`pnpm build:static`) |
-| `PLAYGROUND_CATALOG_PATH` | `samples/client/playground` `inference-catalog.json` | Override path to the A2UI 1.0 catalog JSON |
+| `PLAYGROUND_STATIC_PATH` | `wwwroot/` or `samples/A2UI.Playground/ClientApp/out/` | Override directory containing the Next.js static export (`pnpm build:static`) |
+| `PLAYGROUND_CATALOG_PATH` | `samples/A2UI.Playground/ClientApp` `inference-catalog.json` | Override path to the A2UI 1.0 catalog JSON |
 | `OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT` | `false` | Set to `true` to include LLM prompt and completion payloads in `Microsoft.Extensions.AI` OpenTelemetry spans |
 
 ## Running the Playground
 
 ### With .NET Aspire (recommended — includes OpenTelemetry Dashboard)
 
-The repository includes `samples/A2UI.AppHost` and `samples/A2UI.ServiceDefaults`, which orchestrate both `A2uiPlayground.Sample` and the `samples/client/playground` Next.js frontend (installing `pnpm` dependencies on first run) and stream OpenTelemetry traces, metrics, and structured logs into the Aspire Dashboard.
+The repository includes `samples/A2UI.AppHost` and `samples/A2UI.ServiceDefaults`, which orchestrate both `A2UI.Playground` and the `samples/A2UI.Playground/ClientApp` Next.js frontend (installing `pnpm` dependencies on first run) and stream OpenTelemetry traces, metrics, and structured logs into the Aspire Dashboard.
 
 From the repository root, launch with the Aspire CLI (`aspire.config.json` points to `samples/A2UI.AppHost/A2UI.AppHost.csproj`):
 
@@ -87,18 +87,18 @@ dotnet user-secrets --project samples/A2UI.AppHost set OPENAI_API_KEY "<your-api
 
 ### Static Hosting Mode (no Node/`pnpm` needed at runtime)
 
-Build the static Next.js export once (either into `samples/client/playground/out` or add `-- --wwwroot` to copy into `samples/agent/a2ui_playground/wwwroot`):
+Build the static Next.js export once (either into `samples/A2UI.Playground/ClientApp/out` or add `-- --wwwroot` to copy into `samples/A2UI.Playground/wwwroot`):
 
 ```powershell
-pnpm --dir samples/client/playground build:static
+pnpm --dir samples/A2UI.Playground/ClientApp build:static
 ```
 
 Then run the .NET backend alone (automatically uses static export in Release/Production, or via `--launch-profile static`):
 
 ```powershell
-dotnet run -c Release --project samples/agent/a2ui_playground/A2uiPlayground.Sample.csproj
+dotnet run -c Release --project samples/A2UI.Playground/A2UI.Playground.csproj
 # or:
-.\samples\agent\a2ui_playground\Start-Playground.ps1 -Static
+.\samples\A2UI.Playground\Start-Playground.ps1 -Static
 ```
 
 ### Single-command PowerShell launcher (HMR dev mode, without Aspire)
@@ -106,7 +106,7 @@ dotnet run -c Release --project samples/agent/a2ui_playground/A2uiPlayground.Sam
 From the repository root:
 
 ```powershell
-.\samples\agent\a2ui_playground\Start-Playground.ps1
+.\samples\A2UI.Playground\Start-Playground.ps1
 ```
 
 Then open **http://localhost:5100** in your browser. The launcher installs frontend dependencies on first run if needed, starts the Next.js dev server on `:3100`, starts the .NET host on `:5100`, and stops both on `Ctrl+C`.
@@ -116,7 +116,7 @@ Then open **http://localhost:5100** in your browser. The launcher installs front
 Terminal 1 (Next.js frontend):
 
 ```powershell
-cd samples\client\playground
+cd samples\A2UI.Playground\ClientApp
 pnpm install
 pnpm exec next dev --port 3100
 ```
@@ -124,7 +124,7 @@ pnpm exec next dev --port 3100
 Terminal 2 (.NET backend + YARP proxy):
 
 ```powershell
-dotnet run --project samples\agent\a2ui_playground\A2uiPlayground.Sample.csproj
+dotnet run --project samples/A2UI.Playground/A2UI.Playground.csproj
 ```
 
 Open **http://localhost:5100**.
