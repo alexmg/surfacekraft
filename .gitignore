@@ -361,3 +361,8 @@ FodyWeavers.xsd
 
 # Angular
 .angular/
+
+# Archify local workspace and build artifacts
+.archify/
+.delivery.json
+*.delivery.json
