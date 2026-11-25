@@ -18,17 +18,13 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ChevronUp,
   CodeXml,
   Cpu,
-  Headphones,
   Lightbulb,
-  MapPin,
-  Plane,
   Square,
   SwatchBook,
-  ChartColumn,
 } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
 import { forgetChat } from "@/components/app/agent-tap";
 import { useMode } from "@/components/app/providers";
 import { useSend } from "@/components/app/use-send";
@@ -36,29 +32,17 @@ import { DesignSystemLogo } from "@/components/site/design-system-logo";
 import { useDesignSystem } from "@/design-systems/context";
 import { DESIGN_SYSTEMS, designSystemLabel } from "@/design-systems/registry";
 import type { DesignSystemId } from "@/design-systems/registry";
+import {
+  GROUPED_EXAMPLE_PROMPTS,
+  GROUPED_README_PROMPTS,
+  STARTERS,
+  SUGGESTIONS,
+} from "@/lib/example-prompts";
+import type { PromptTag } from "@/lib/example-prompts";
 import { FORMAT_OPTIONS, modelLabel } from "@/lib/model-options";
 import type { Format, ModelId } from "@/lib/model-options";
 import { runStore } from "@/lib/run-store";
 import { cn } from "@/lib/utils";
-
-type Tag = "macro";
-
-/** The landing's starters: prompts verified against A2uiPlaygroundAgent and PlaygroundMacros. */
-const STARTERS: Array<{ text: string; Icon: LucideIcon }> = [
-  { text: "Q3 sales by region as a dashboard", Icon: ChartColumn },
-  { text: "Compare three flights from SFO to JFK on Friday", Icon: Plane },
-  { text: "Compare three noise-cancelling headphones", Icon: Headphones },
-  { text: "Plan a 3-day Tokyo trip with a map", Icon: MapPin },
-];
-
-/** Macros expand server-side via A2UI.AgentSdk's MacroExpander into standard primitives. */
-const SUGGESTIONS: Array<{ text: string; tag?: Tag }> = [
-  { text: "Q3 sales by region as a dashboard" },
-  { text: "Compare three noise-cancelling headphones", tag: "macro" },
-  { text: "Compare three flights from SFO to JFK on Friday", tag: "macro" },
-  { text: "Plan a 3-day Tokyo trip with a map" },
-  { text: "Interactive cloud cost calculator form" },
-];
 
 function resolveModelLogo(id: string): { file: string; color: boolean } | null {
   const lower = id.toLowerCase();
@@ -200,6 +184,7 @@ function Opens({
   inPlace,
   onOpen,
   portal,
+  subContentClassName,
   children,
 }: {
   list: List;
@@ -208,6 +193,7 @@ function Opens({
   inPlace: boolean;
   onOpen: (list: List) => void;
   portal: HTMLElement | null;
+  subContentClassName?: string;
   children: ReactNode;
 }) {
   const row = (
@@ -243,7 +229,7 @@ function Opens({
       <DropdownMenu.Portal container={portal}>
         <DropdownMenu.SubContent
           sideOffset={6}
-          className={cn(menu, "w-[19rem]")}
+          className={cn(menu, "w-[19rem]", subContentClassName)}
         >
           {children}
         </DropdownMenu.SubContent>
@@ -283,12 +269,19 @@ function Choice({
 }
 const choice = cn(menuItem, "items-start");
 
-/** The mono tag on a starter prompt that uses server-side macro expansion. */
-function SuggestionTag({ tag }: { tag: Tag }) {
+/** The mono tag on a starter prompt that highlights server-side macros or follow-up mutations. */
+function SuggestionTag({ tag }: { tag: PromptTag }) {
   return (
     <span
-      className="flex-none font-mono text-[11px] text-[var(--wb-amber)]"
-      title="One macro line from the model, expanded into standard components on the .NET server by MacroExpander"
+      className={cn(
+        "flex-none font-mono text-[11px]",
+        tag === "macro" ? "text-[var(--wb-amber)]" : "text-[var(--pg-dim)]",
+      )}
+      title={
+        tag === "macro"
+          ? "One macro line from the model, expanded into standard components on the .NET server by MacroExpander"
+          : "Run right after another prompt to test incremental in-place updates"
+      }
     >
       {tag}
     </span>
@@ -352,6 +345,7 @@ export function Composer({
     setPortal(wrap.current?.closest<HTMLElement>(".pg-root") ?? null);
   }, []);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [showAllStarters, setShowAllStarters] = useState(false);
   // On a phone, the Design menu shows a list in place of its entries; elsewhere lists open beside it.
   const [list, setList] = useState<List | null>(null);
   const shown = narrow ? list : null;
@@ -518,20 +512,41 @@ export function Composer({
         ))}
       </DropdownMenu.RadioGroup>
     ),
-    prompts: SUGGESTIONS.map((s) => (
-      <DropdownMenu.Item
-        key={s.text}
-        onSelect={() => {
-          toPrompt.current = true;
-          go(s.text);
-        }}
-        className={menuItem}
-      >
-        <span className="min-w-0 flex-1">{s.text}</span>
-        {s.tag ? <SuggestionTag tag={s.tag} /> : null}
-      </DropdownMenu.Item>
+    prompts: GROUPED_EXAMPLE_PROMPTS.map((group, groupIndex) => (
+      <DropdownMenu.Group key={group.category}>
+        {groupIndex > 0 ? <DropdownMenu.Separator className={rule} /> : null}
+        <DropdownMenu.Label className="px-2.5 pb-1 pt-1.5 text-[11px] font-medium uppercase tracking-[0.06em] text-[var(--pg-dim)]">
+          {group.category}
+        </DropdownMenu.Label>
+        {group.items.map((s) => (
+          <DropdownMenu.Item
+            key={s.id}
+            onSelect={() => {
+              toPrompt.current = true;
+              go(s.prompt);
+            }}
+            className={cn(menuItem, s.hint ? "items-start" : undefined)}
+          >
+            <s.Icon className="mt-0.5 size-4 flex-none" aria-hidden />
+            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <span className="leading-snug">{s.title}</span>
+              {s.hint ? (
+                <span className="truncate text-[11.5px] leading-snug text-[var(--pg-dim)]">
+                  {s.hint}
+                </span>
+              ) : null}
+            </span>
+            {s.tag ? <SuggestionTag tag={s.tag} /> : null}
+          </DropdownMenu.Item>
+        ))}
+      </DropdownMenu.Group>
     )),
   };
+
+  const readmePromptCount = GROUPED_README_PROMPTS.reduce(
+    (sum, group) => sum + group.items.length,
+    0,
+  );
 
   return (
     <div
@@ -552,16 +567,16 @@ export function Composer({
           <div className="mb-4" data-wb-starters>
             <h2 className="sr-only">Try one</h2>
             <ul className="grid grid-cols-2 gap-2 max-[599px]:grid-cols-1">
-              {STARTERS.map(({ text: t, Icon }, i) => (
+              {STARTERS.map((s, i) => (
                 <li
-                  key={t}
+                  key={s.id}
                   className="wb-rise"
                   style={{ "--rise": i + 2 } as React.CSSProperties}
                 >
                   <button
                     type="button"
-                    data-suggestion={t}
-                    onClick={() => go(t)}
+                    data-suggestion={s.prompt}
+                    onClick={() => go(s.prompt)}
                     className={cn(
                       "group flex h-full w-full items-center gap-3 rounded-[16px] border border-[var(--pg-line-strong)] bg-[var(--pg-panel)] px-3 py-2.5 text-left text-[13.5px] leading-snug text-foreground/80 shadow-[0_10px_30px_-16px_var(--pg-shadow)] transition-[border-color,color,box-shadow] hover:border-[oklch(var(--ink)/22%)] hover:text-foreground dark:hover:border-[oklch(1_0_0/20%)]",
                       focusRing,
@@ -571,13 +586,81 @@ export function Composer({
                       aria-hidden
                       className="grid size-8 flex-none place-items-center rounded-[8px] bg-[oklch(var(--ink)/5%)] text-foreground/70 transition-colors group-hover:bg-foreground group-hover:text-background dark:bg-white/[0.06] dark:group-hover:bg-white/[0.12] dark:group-hover:text-foreground"
                     >
-                      <Icon className="size-4" strokeWidth={1.75} />
+                      <s.Icon className="size-4" strokeWidth={1.75} />
                     </span>
-                    <span className="min-w-0">{t}</span>
+                    <span className="min-w-0 flex-1">{s.title}</span>
                   </button>
                 </li>
               ))}
             </ul>
+            <div className="mt-2.5 flex justify-center">
+              <button
+                type="button"
+                data-wb-more-examples
+                aria-expanded={showAllStarters}
+                onClick={() => setShowAllStarters((prev) => !prev)}
+                className={cn(
+                  "inline-flex items-center gap-1.5 rounded-full border border-[var(--pg-line)] bg-[var(--pg-panel)] px-3 py-1 text-[12px] font-medium text-[var(--pg-dim)] transition-colors hover:border-[var(--pg-line-strong)] hover:text-foreground",
+                  focusRing,
+                )}
+              >
+                {showAllStarters ? (
+                  <>
+                    Fewer example prompts
+                    <ChevronUp className="size-3.5" aria-hidden />
+                  </>
+                ) : (
+                  <>
+                    More example prompts ({readmePromptCount})
+                    <ChevronDown className="size-3.5" aria-hidden />
+                  </>
+                )}
+              </button>
+            </div>
+            {showAllStarters ? (
+              <div className="mt-3 space-y-3" data-wb-all-examples>
+                {GROUPED_README_PROMPTS.map((group) => (
+                  <div key={group.category}>
+                    <h3 className="mb-1.5 px-1 text-[11px] font-medium uppercase tracking-[0.06em] text-[var(--pg-dim)]">
+                      {group.category}
+                    </h3>
+                    <ul className="grid grid-cols-2 gap-2 max-[599px]:grid-cols-1">
+                      {group.items.map((item) => (
+                        <li key={item.id}>
+                          <button
+                            type="button"
+                            data-suggestion={item.prompt}
+                            onClick={() => go(item.prompt)}
+                            className={cn(
+                              "group flex h-full w-full items-start gap-3 rounded-[14px] border border-[var(--pg-line)] bg-[var(--pg-panel)] px-3 py-2.5 text-left text-[13px] leading-snug text-foreground/85 transition-[border-color,color,box-shadow] hover:border-[var(--pg-line-strong)] hover:text-foreground",
+                              focusRing,
+                            )}
+                          >
+                            <span
+                              aria-hidden
+                              className="mt-0.5 grid size-7 flex-none place-items-center rounded-[7px] bg-[oklch(var(--ink)/5%)] text-foreground/70 transition-colors group-hover:bg-foreground group-hover:text-background dark:bg-white/[0.06] dark:group-hover:bg-white/[0.12] dark:group-hover:text-foreground"
+                            >
+                              <item.Icon className="size-3.5" strokeWidth={1.75} />
+                            </span>
+                            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                              <span className="flex items-center gap-1.5 font-medium text-foreground">
+                                <span className="truncate">{item.title}</span>
+                                {item.tag ? <SuggestionTag tag={item.tag} /> : null}
+                              </span>
+                              {item.hint ? (
+                                <span className="line-clamp-1 text-[11.5px] text-[var(--pg-dim)]">
+                                  {item.hint}
+                                </span>
+                              ) : null}
+                            </span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+            ) : null}
           </div>
         ) : null}
         {suggest ? (
@@ -587,17 +670,17 @@ export function Composer({
                 In a small frame, one row that scrolls sideways (compact.css). */}
             <ul ref={chips} className="flex flex-wrap gap-1.5" data-wb-chips>
               {SUGGESTIONS.map((s) => (
-                <li key={s.text} className="min-w-0 max-w-full">
+                <li key={s.id} className="min-w-0 max-w-full">
                   <button
                     type="button"
-                    data-suggestion={s.text}
-                    onClick={() => go(s.text)}
+                    data-suggestion={s.prompt}
+                    onClick={() => go(s.prompt)}
                     className={cn(
                       "flex max-w-full items-center gap-2 rounded-[9px] border border-[var(--pg-line)] px-3 py-1.5 text-[13px] leading-snug text-[var(--pg-dim)] transition-colors hover:border-[var(--pg-line-strong)] hover:bg-[oklch(var(--ink)/3%)] dark:hover:bg-white/[0.025] hover:text-foreground max-[899px]:rounded-full",
                       focusRing,
                     )}
                   >
-                    <span className="truncate">{s.text}</span>
+                    <span className="truncate">{s.title}</span>
                     {s.tag ? <SuggestionTag tag={s.tag} /> : null}
                   </button>
                 </li>
@@ -709,7 +792,12 @@ export function Composer({
                     }
                   }}
                   onCloseAutoFocus={onMenuClose}
-                  className={cn(menu, "max-[639px]:w-[19rem]")}
+                  className={cn(
+                    menu,
+                    "max-[639px]:w-[19rem]",
+                    shown === "prompts" &&
+                      "wb-scroll max-h-[min(70vh,28rem)] overflow-y-auto",
+                  )}
                 >
                   {shown ? (
                     <>
@@ -765,6 +853,7 @@ export function Composer({
                         inPlace={narrow}
                         onOpen={setList}
                         portal={portal}
+                        subContentClassName="wb-scroll w-[22rem] max-h-[min(70vh,28rem)] overflow-y-auto"
                       >
                         {lists.prompts}
                       </Opens>
