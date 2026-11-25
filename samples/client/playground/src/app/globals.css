@@ -416,24 +416,6 @@
   color: var(--j-lit);
 }
 
-.pg-chat [data-copilotkit] {
-  background: var(--pg-bg);
-}
-.pg-chat [data-testid="copilot-chat-input"] {
-  background: var(--pg-panel);
-  border: 1px solid var(--pg-line);
-  box-shadow: 0 10px 30px -12px var(--pg-shadow);
-}
-.pg-chat [data-testid="copilot-chat-input"]:focus-within {
-  border-color: var(--pg-line-strong);
-}
-.pg-chat [data-testid="copilot-chat-textarea"] {
-  font-size: 14px;
-}
-.pg-chat .copilotKitChat {
-  font-family: var(--font-sans);
-}
-
 /* Grid: exact column count, collapsing by the width of its own container (not the viewport). */
 .a2-grid {
   grid-template-columns: repeat(var(--g, 3), minmax(0, 1fr));
@@ -473,9 +455,6 @@
     transparent 1.2px
   );
   background-size: 12px 12px;
-}
-.pg-chat .copilotKitChat [data-copilotkit] {
-  background: transparent;
 }
 
 /* Horizontal-scroll tables: fade the edge that still hides columns. */
@@ -529,43 +508,6 @@ main[tabindex="-1"]:focus {
     transparent 1.2px
   );
   background-size: 16px 16px;
-}
-
-/* CopilotKit's loading cursor (a white dot above the composer) becomes a quiet shimmer label. */
-.pg-chat [data-testid="copilot-loading-cursor"] {
-  width: auto !important;
-  height: auto !important;
-  background: none !important;
-  border-radius: 0 !important;
-  margin-left: 0 !important;
-  animation: none !important;
-  font-family: var(--font-mono);
-  font-size: 12.5px;
-  color: var(--shimmer-base);
-}
-.pg-chat [data-testid="copilot-loading-cursor"]::after {
-  content: "Thinking";
-}
-.pg-chat [data-testid="copilot-loading-cursor"]::before {
-  content: "Thinking";
-  position: absolute;
-  background-image: linear-gradient(
-    90deg,
-    transparent 0%,
-    transparent 40%,
-    var(--shimmer-highlight) 50%,
-    transparent 60%,
-    transparent 100%
-  );
-  background-size: var(--shimmer-band) 100%;
-  background-repeat: no-repeat;
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  animation: t-shimmer var(--shimmer-dur) var(--shimmer-ease) infinite;
-}
-.pg-chat [data-testid="copilot-loading-cursor"] {
-  position: relative;
 }
 
 /* ─────────────── JSON tab: editing mode (src/components/playground/json-editor.tsx) ─────────────── */

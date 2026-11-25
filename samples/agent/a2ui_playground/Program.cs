@@ -87,7 +87,7 @@ var app = builder.Build();
 // (AGUI.Abstractions 1.0.0 throws on role "activity" in MapChatRole).
 app.UseAguiActivityMessageCompatibility("/api/copilotkit/agent/default/run");
 
-// Standard Microsoft Agent Framework AG-UI endpoint powering the unmodified Playground frontend.
+// Standard Microsoft Agent Framework AG-UI endpoint powering the Playground frontend.
 app.MapAGUIServer(
     "/api/copilotkit/agent/default/run",
     (HttpContext ctx) => ctx.RequestServices.GetRequiredService<A2uiPlaygroundAgent>());

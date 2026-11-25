@@ -86,7 +86,7 @@ export const focusRing =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--wb-violet-ring)]";
 
 /**
- * A short window or a small square (an iframe on CopilotKit's site, a landscape phone): the chrome around the
+ * A short window or a small square viewport (for example, a landscape phone): the chrome around the
  * answer shrinks. The same query is in compact.css, which does the shrinking; this is for what CSS cannot change.
  */
 const COMPACT =

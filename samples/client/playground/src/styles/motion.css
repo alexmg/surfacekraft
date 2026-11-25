@@ -607,8 +607,7 @@
 }
 
 /* recipe / reduced motion */
-/* Also the playground's own uses of the recipes: the chat's "Thinking" shimmer (globals.css) and the
-   inspector's part map (.t-skel-in). */
+/* Also the playground's own use of the recipes: the inspector's part map (.t-skel-in). */
 @media (prefers-reduced-motion: reduce) {
   .a2-blueprint,
   .a2-node > *,
@@ -620,9 +619,7 @@
   .a2-pin-pulse,
   .a2-shimmer,
   .t-shimmer::before,
-  .t-skel-in,
-  .pg-chat [data-testid="copilot-loading-cursor"],
-  .pg-chat [data-testid="copilot-loading-cursor"]::before {
+  .t-skel-in {
     animation: none !important;
   }
   .t-stream-w {

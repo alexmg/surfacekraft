@@ -42,7 +42,7 @@ export type Decompiled =
   | { error: string; retry?: boolean };
 const decompiled = new Map<string, Decompiled>();
 
-/** The surface in Express, decompiled on the server by Google's `@a2ui/agent` (POST /api/express). Cached per surface version. */
+/** The surface in Express, decompiled on the server by A2UI.AgentSdk (POST /api/express). Cached per surface version. */
 export function useDecompiled(opsJson: string | null): Decompiled | null {
   const [, rerender] = useState(0);
   useEffect(() => {
@@ -200,7 +200,7 @@ export function JsonTab({
         ? `As the model wrote it${written.macros ? `. ${written.macros === 1 ? "Its macro expands" : "Its macros expand"} on the server` : ""}`
         : writing
           ? "Still building this surface"
-          : `Decompiled from the JSON by Google's A2UI SDK${decompile && "renamed" in decompile && decompile.renamed ? `. ${decompile.renamed} ${decompile.renamed === 1 ? "id" : "ids"} renamed to valid Express names` : ""}`;
+          : `Decompiled from the JSON by A2UI.AgentSdk${decompile && "renamed" in decompile && decompile.renamed ? `. ${decompile.renamed} ${decompile.renamed === 1 ? "id" : "ids"} renamed to valid Express names` : ""}`;
 
   return (
     <div className="flex h-full min-h-0 flex-col">
