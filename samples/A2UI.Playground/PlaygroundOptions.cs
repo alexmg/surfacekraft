@@ -9,7 +9,7 @@ public enum PlaygroundFrontendMode
 
 public sealed class PlaygroundOptions
 {
-    private static readonly string[] RelativeStaticOutSegments = ["samples", "client", "playground", "out"];
+    private static readonly string[] RelativeStaticOutSegments = ["samples", "A2UI.Playground", "ClientApp", "out"];
 
     public static bool IsReleaseBuild =>
 #if DEBUG
@@ -68,6 +68,12 @@ public sealed class PlaygroundOptions
         if (File.Exists(Path.Combine(wwwroot, "index.html")))
         {
             return wwwroot;
+        }
+
+        var clientAppOut = Path.GetFullPath(Path.Combine(contentRootPath, "ClientApp", "out"));
+        if (File.Exists(Path.Combine(clientAppOut, "index.html")))
+        {
+            return clientAppOut;
         }
 
         foreach (var startDir in new[] { contentRootPath, AppContext.BaseDirectory, Directory.GetCurrentDirectory() })

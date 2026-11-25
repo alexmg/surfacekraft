@@ -1,10 +1,10 @@
 # A2UI.NET Playground (Frontend)
 
-Next.js frontend for the **A2UI.NET Playground** (`samples/client/playground`), backed by the .NET backend in [`samples/agent/a2ui_playground`](../../agent/a2ui_playground). Ask the agent for any interface ("Build a live Kubernetes production incident war room dashboard...", "Create a monthly personal finance overview...") and watch it stream **A2UI 1.0** operations rendered by **CopilotKit Gen UI 2.0**, alongside live **A2UI Express** lines, inspected JSON, C# catalog codegen, and run diagnostics.
+Next.js frontend for the **A2UI.NET Playground** (`samples/A2UI.Playground/ClientApp`), backed by the .NET backend in [`samples/A2UI.Playground`](..). Ask the agent for any interface ("Build a live Kubernetes production incident war room dashboard...", "Create a monthly personal finance overview...") and watch it stream **A2UI 1.0** operations rendered by **CopilotKit Gen UI 2.0**, alongside live **A2UI Express** lines, inspected JSON, C# catalog codegen, and run diagnostics.
 
 ## What it shows
 
-- **A2UI 1.0 on .NET + CopilotKit Gen UI 2.0.** Every operation is `{ "version": "1.0", ... }`, streamed from `A2uiPlayground.Sample` (`Microsoft.Agents.AI.Hosting.AGUI` + `A2UI.Hosting.AGUI` + `A2UI.Hosting.CopilotKit`) as `generative-ui-surface` activities and rendered in the browser via `@copilotkit/react-core` 1.85.
+- **A2UI 1.0 on .NET + CopilotKit Gen UI 2.0.** Every operation is `{ "version": "1.0", ... }`, streamed from `A2UI.Playground` (`Microsoft.Agents.AI.Hosting.AGUI` + `A2UI.Hosting.AGUI` + `A2UI.Hosting.CopilotKit`) as `generative-ui-surface` activities and rendered in the browser via `@copilotkit/react-core` 1.85.
 - **A2UI Express by default.** The .NET backend (`A2UI.Extensions.AI` + `A2UI.AgentSdk`) compiles Express lines incrementally as the model streams tokens, retrying and falling back to DirectJson if needed.
 - **Any OpenAI-compatible model.** `/api/models` discovers the configured .NET `IChatClient` model (`OPENAI_ENDPOINT`, `OPENAI_MODEL`, `OPENAI_API_KEY`).
 - **A real catalog.** 121 components (69 standard Gen UI 2.0 components + 52 custom components backed by shadcn/ui, TanStack Charts, and MapLibre) exported to `src/a2ui/export/{catalog,inference-catalog}.json`, plus macros (`FlightCard`, `ProductCard`, and `WeatherReport` for docs previews).
@@ -18,21 +18,21 @@ Next.js frontend for the **A2UI.NET Playground** (`samples/client/playground`), 
 
 ## Run it
 
-Requires Node 22+, pnpm 10, and the `.NET 10` backend (`samples/agent/a2ui_playground`).
+Requires Node 22+, pnpm 10, and the `.NET 10` backend (`samples/A2UI.Playground`).
 
 ```bash
 pnpm install
 pnpm catalog:export   # exports src/a2ui/export/{catalog,inference-catalog}.json
-pnpm dev              # http://localhost:3100 (proxied by A2uiPlayground.Sample on :5100)
+pnpm dev              # http://localhost:3100 (proxied by A2UI.Playground on :5100)
 ```
 
-Static build (served directly by `A2uiPlayground.Sample` without Node at runtime):
+Static build (served directly by `A2UI.Playground` without Node at runtime):
 
 ```bash
 pnpm build:static     # exports catalog + writes static site to out/
 ```
 
-See [`samples/agent/a2ui_playground/README.md`](../../agent/a2ui_playground/README.md) for running the full stack via .NET Aspire (`samples/A2UI.AppHost`), `Start-Playground.ps1` / `Start-Playground.ps1 -Static`, or two terminals.
+See [`samples/A2UI.Playground/README.md`](../README.md) for running the full stack via .NET Aspire (`samples/A2UI.AppHost`), `Start-Playground.ps1` / `Start-Playground.ps1 -Static`, or two terminals.
 
 ## Scripts
 

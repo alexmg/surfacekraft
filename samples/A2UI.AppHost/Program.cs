@@ -3,7 +3,7 @@ using Aspire.Hosting.JavaScript;
 var builder = DistributedApplication.CreateBuilder(args);
 
 var repoRoot = Path.GetFullPath(Path.Combine(builder.AppHostDirectory, "..", ".."));
-var frontendPath = Path.Combine(repoRoot, "samples", "client", "playground");
+var frontendPath = Path.Combine(repoRoot, "samples", "A2UI.Playground", "ClientApp");
 
 if (!File.Exists(Path.Combine(frontendPath, "package.json")))
 {
@@ -78,7 +78,7 @@ var openAiApiKey = builder
 
 // A2UI Playground .NET backend (MAF AG-UI + CopilotKit Runtime v2 + YARP reverse proxy).
 var playground = builder
-    .AddProject<Projects.A2uiPlayground_Sample>("playground")
+    .AddProject<Projects.A2UI_Playground>("playground")
     .WithExternalHttpEndpoints()
     .WithHttpHealthCheck("/health")
     .WithEnvironment("PLAYGROUND_FRONTEND_URL", frontendHttpEndpoint)

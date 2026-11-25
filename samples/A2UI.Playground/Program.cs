@@ -20,7 +20,7 @@ if (useStaticFrontend && string.IsNullOrEmpty(staticRootPath))
 {
     throw new DirectoryNotFoundException(
         "Static playground frontend mode was requested, but no static export directory was found. " +
-        "Run 'pnpm build:static' in samples/client/playground or set PLAYGROUND_STATIC_PATH.");
+        "Run 'pnpm build:static' in samples/A2UI.Playground/ClientApp or set PLAYGROUND_STATIC_PATH.");
 }
 
 builder.Services.AddSingleton(playgroundOptions);

@@ -31,15 +31,15 @@ Target a different submodule path:
 
 ## A2UI.NET Playground
 
-The interactive Playground sample lives in [`samples/client/playground`](samples/client/playground) (Next.js A2UI 1.0 frontend) and [`samples/agent/a2ui_playground`](samples/agent/a2ui_playground) (.NET AG-UI backend + static/proxy host):
+The interactive Playground sample lives in [`samples/A2UI.Playground`](samples/A2UI.Playground) (.NET AG-UI backend + static/proxy host) with its Next.js A2UI 1.0 frontend nested under [`samples/A2UI.Playground/ClientApp`](samples/A2UI.Playground/ClientApp):
 
 ```powershell
 # Aspire dev mode (recommended)
 aspire run
 
 # Static mode (build once with pnpm, then run .NET backend alone)
-pnpm --dir samples/client/playground build:static
-dotnet run -c Release --project samples/agent/a2ui_playground/A2uiPlayground.Sample.csproj
+pnpm --dir samples/A2UI.Playground/ClientApp build:static
+dotnet run -c Release --project samples/A2UI.Playground/A2UI.Playground.csproj
 ```
 
 ## Resources

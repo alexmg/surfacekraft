@@ -12,7 +12,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\agent\a2ui_playground\A2uiPlayground.Sample.csproj" />
+    <ProjectReference Include="..\A2UI.Playground\A2UI.Playground.csproj" />
   </ItemGroup>
 
 </Project>

@@ -33,14 +33,7 @@ if ((build.status ?? 1) !== 0) {
 }
 
 if (process.argv.includes("--wwwroot")) {
-  const wwwroot = path.resolve(
-    root,
-    "..",
-    "..",
-    "agent",
-    "a2ui_playground",
-    "wwwroot",
-  );
+  const wwwroot = path.resolve(root, "..", "wwwroot");
   fs.rmSync(wwwroot, { recursive: true, force: true });
   fs.cpSync(path.join(root, "out"), wwwroot, { recursive: true });
   console.log(`Copied static export to ${wwwroot}`);

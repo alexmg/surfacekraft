@@ -37,7 +37,7 @@ public sealed class GeneratedCatalogRoundTripTests
     {
         var path = Path.Combine(
             GeneratorTestHelper.FindRepoRoot(),
-            "samples", "client", "playground",
+            "samples", "A2UI.Playground", "ClientApp",
             "src", "a2ui", "export", "inference-catalog.json");
         var rawCatalog = new FileSystemCatalogProvider(path).Load();
         var allowed = rawCatalog.Components.Keys
