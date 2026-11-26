@@ -27,6 +27,9 @@ const isStaticExport = process.env.NEXT_OUTPUT === "export";
 const nextConfig: NextConfig = {
   devIndicators: false,
   poweredByHeader: false,
+  experimental: {
+    agentUpgrade: "security",
+  },
   ...(isStaticExport
     ? {
         output: "export",
