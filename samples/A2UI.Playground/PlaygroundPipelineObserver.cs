@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
+using A2UI.AgentSdk.Diagnostics;
 using A2UI.Extensions.AI;
 using A2UI.Hosting.AGUI;
 using Microsoft.Agents.AI;
@@ -19,21 +20,34 @@ internal sealed partial class PlaygroundPipelineObserver : IA2uiAguiRunObserver
 
     private readonly string _modelName;
     private readonly A2uiExpressDecompilerService _decompilerService;
+    private readonly PlaygroundOptions _options;
+    private readonly PlaygroundSpanTracker _spanTracker;
     private readonly Stopwatch _composeStopwatch = new();
     private readonly StringBuilder _attemptRawText = new();
     private readonly HashSet<string> _announcedJsonComponentIds = new(StringComparer.Ordinal);
     private readonly List<(string Id, string Macro)> _authoredMacros = [];
     private readonly HashSet<string> _recordedMacroIds = new(StringComparer.Ordinal);
+    private PlaygroundSpanTracker.RunScope? _spanScope;
     private int _announcedExpressCount;
 
-    public PlaygroundPipelineObserver(string modelName, A2uiExpressDecompilerService decompilerService)
+    public PlaygroundPipelineObserver(
+        string modelName,
+        A2uiExpressDecompilerService decompilerService,
+        PlaygroundOptions options,
+        PlaygroundSpanTracker spanTracker)
     {
         _modelName = modelName;
         _decompilerService = decompilerService;
+        _options = options;
+        _spanTracker = spanTracker;
     }
 
     public IEnumerable<AgentResponseUpdate> OnRunStarting(A2uiAguiRunContext context)
     {
+        _spanScope = _spanTracker.StartRun(context.SurfaceId, Activity.Current);
+        var traceId = _spanScope.TraceId is { } tid && tid != default ? tid.ToString() : null;
+        var traceUrl = _options.BuildAspireTraceUrl(traceId);
+
         var mode = ParsePlaygroundMode(context.RunInput?.ForwardedProperties);
 
         if (TryExtractUserAction(context.RunInput?.ForwardedProperties) is { } actionPayload)
@@ -41,14 +55,25 @@ internal sealed partial class PlaygroundPipelineObserver : IA2uiAguiRunObserver
             yield return Pipeline(context.RunStopwatch, "user:action", actionPayload);
         }
 
-        yield return Pipeline(context.RunStopwatch, "run:start", new JsonObject
+        var runStartPayload = new JsonObject
         {
             ["mode"] = mode,
             ["model"] = _modelName,
             ["router"] = _modelName,
             ["composer"] = _modelName,
             ["format"] = context.RequestedFormat.ToWireName(),
-        });
+        };
+        if (!string.IsNullOrEmpty(traceId))
+        {
+            runStartPayload["traceId"] = traceId;
+        }
+
+        if (!string.IsNullOrEmpty(traceUrl))
+        {
+            runStartPayload["traceUrl"] = traceUrl;
+        }
+
+        yield return Pipeline(context.RunStopwatch, "run:start", runStartPayload);
 
         yield return Pipeline(context.RunStopwatch, "route:decided", new JsonObject
         {
@@ -268,8 +293,46 @@ internal sealed partial class PlaygroundPipelineObserver : IA2uiAguiRunObserver
         yield return Pipeline(context.RunStopwatch, "format:stats", stats);
     }
 
-    public IEnumerable<AgentResponseUpdate> OnRunFinished(A2uiAguiRunContext context, bool succeeded) =>
-        [Pipeline(context.RunStopwatch, "done")];
+    public IEnumerable<AgentResponseUpdate> OnRunFinished(A2uiAguiRunContext context, bool succeeded)
+    {
+        var summary = _spanTracker.CompleteRun(_spanScope);
+        _spanScope = null;
+
+        if (!string.IsNullOrEmpty(summary.TraceId) || summary.Stages.Count > 0)
+        {
+            var spanArray = new JsonArray();
+            foreach (var stage in summary.Stages)
+            {
+                spanArray.Add(new JsonObject
+                {
+                    ["name"] = stage.Name,
+                    ["count"] = stage.Count,
+                    ["durationMs"] = stage.DurationMs,
+                    ["maxMs"] = stage.MaxMs,
+                    ["errors"] = stage.Errors,
+                });
+            }
+
+            var spansPayload = new JsonObject
+            {
+                ["source"] = A2uiDiagnostics.ActivitySourceName,
+                ["spans"] = spanArray,
+            };
+
+            if (!string.IsNullOrEmpty(summary.TraceId))
+            {
+                spansPayload["traceId"] = summary.TraceId;
+                if (_options.BuildAspireTraceUrl(summary.TraceId) is { } traceUrl)
+                {
+                    spansPayload["traceUrl"] = traceUrl;
+                }
+            }
+
+            yield return Pipeline(context.RunStopwatch, "spans", spansPayload);
+        }
+
+        yield return Pipeline(context.RunStopwatch, "done");
+    }
 
     private static AgentResponseUpdate Pipeline(Stopwatch stopwatch, string stage, JsonObject? detail = null)
     {
@@ -529,7 +592,10 @@ internal sealed partial class PlaygroundPipelineObserver : IA2uiAguiRunObserver
         int expressChars;
         try
         {
-            expressChars = _decompilerService.Decompile(finalOps).Express.Length;
+            using (_spanTracker.EnterAmbientFallback(_spanScope))
+            {
+                expressChars = _decompilerService.Decompile(finalOps).Express.Length;
+            }
         }
         catch
         {

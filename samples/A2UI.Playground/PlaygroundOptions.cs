@@ -26,6 +26,7 @@ public sealed class PlaygroundOptions
     public PlaygroundFrontendMode FrontendMode { get; set; } = PlaygroundFrontendMode.Auto;
     public string? StaticPath { get; set; }
     public string? CatalogPath { get; set; }
+    public string? AspireDashboardUrl { get; set; }
 
     public bool IsModelConfigured =>
         !string.IsNullOrWhiteSpace(OpenAiEndpoint) &&
@@ -39,6 +40,19 @@ public sealed class PlaygroundOptions
         Uri.TryCreate(OpenAiEndpoint, UriKind.Absolute, out var uri)
             ? (uri.IsDefaultPort ? uri.Host : $"{uri.Host}:{uri.Port}")
             : null;
+
+    public string? BuildAspireTraceUrl(string? traceId)
+    {
+        if (string.IsNullOrWhiteSpace(traceId))
+        {
+            return null;
+        }
+
+        var baseUrl = NormalizeHttpBaseUrl(AspireDashboardUrl);
+        return baseUrl is null
+            ? null
+            : $"{baseUrl}/traces/detail/{Uri.EscapeDataString(traceId.Trim())}";
+    }
 
     public bool ShouldUseStaticFrontend(IHostEnvironment environment, out string? staticRootPath)
     {
@@ -122,6 +136,11 @@ public sealed class PlaygroundOptions
             CatalogPath = FirstNonEmpty(
                 configuration["PLAYGROUND_CATALOG_PATH"],
                 Environment.GetEnvironmentVariable("PLAYGROUND_CATALOG_PATH")),
+            AspireDashboardUrl = NormalizeHttpBaseUrl(FirstNonEmpty(
+                configuration["PLAYGROUND_ASPIRE_DASHBOARD_URL"],
+                Environment.GetEnvironmentVariable("PLAYGROUND_ASPIRE_DASHBOARD_URL"),
+                configuration["ASPIRE_DASHBOARD_URL"],
+                Environment.GetEnvironmentVariable("ASPIRE_DASHBOARD_URL"))),
         };
     }
 
@@ -140,6 +159,28 @@ public sealed class PlaygroundOptions
             _ => throw new InvalidOperationException(
                 $"Invalid PLAYGROUND_FRONTEND_MODE '{value}'. Expected 'auto', 'proxy', or 'static'."),
         };
+    }
+
+    private static string? NormalizeHttpBaseUrl(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw))
+        {
+            return null;
+        }
+
+        var trimmed = raw.Trim();
+        if (!Uri.TryCreate(trimmed, UriKind.Absolute, out var uri))
+        {
+            return null;
+        }
+
+        if ((uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps) ||
+            string.IsNullOrWhiteSpace(uri.Host))
+        {
+            return null;
+        }
+
+        return uri.GetLeftPart(UriPartial.Path).TrimEnd('/');
     }
 
     private static string? FirstNonEmpty(params string?[] values) =>

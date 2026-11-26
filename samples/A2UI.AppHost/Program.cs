@@ -94,15 +94,62 @@ string[] optionalEnvVars =
 [
     "PLAYGROUND_CATALOG_PATH",
     "OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT",
+    "PLAYGROUND_ASPIRE_DASHBOARD_URL",
+    "ASPIRE_DASHBOARD_URL",
 ];
 
+var hasDashboardUrl = false;
 foreach (var name in optionalEnvVars)
 {
     var value = builder.Configuration[name] ?? Environment.GetEnvironmentVariable(name);
     if (!string.IsNullOrWhiteSpace(value))
     {
         playground.WithEnvironment(name, value);
+        if (name is "ASPIRE_DASHBOARD_URL" or "PLAYGROUND_ASPIRE_DASHBOARD_URL")
+        {
+            hasDashboardUrl = true;
+        }
     }
 }
 
+if (!hasDashboardUrl &&
+    ResolveDashboardUrl(builder.Configuration["ASPNETCORE_URLS"] ?? Environment.GetEnvironmentVariable("ASPNETCORE_URLS")) is { } dashboardUrl)
+{
+    playground.WithEnvironment("ASPIRE_DASHBOARD_URL", dashboardUrl);
+}
+
 builder.Build().Run();
+
+static string? ResolveDashboardUrl(string? aspNetCoreUrls)
+{
+    if (string.IsNullOrWhiteSpace(aspNetCoreUrls))
+    {
+        return null;
+    }
+
+    string? fallbackHttp = null;
+    foreach (var candidate in aspNetCoreUrls.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+    {
+        var normalized = candidate
+            .Replace("://+:", "://localhost:", StringComparison.Ordinal)
+            .Replace("://*:", "://localhost:", StringComparison.Ordinal)
+            .Replace("://0.0.0.0:", "://localhost:", StringComparison.Ordinal);
+
+        if (!Uri.TryCreate(normalized, UriKind.Absolute, out var uri))
+        {
+            continue;
+        }
+
+        if (uri.Scheme == Uri.UriSchemeHttps)
+        {
+            return uri.GetLeftPart(UriPartial.Path).TrimEnd('/');
+        }
+
+        if (uri.Scheme == Uri.UriSchemeHttp && fallbackHttp is null)
+        {
+            fallbackHttp = uri.GetLeftPart(UriPartial.Path).TrimEnd('/');
+        }
+    }
+
+    return fallbackHttp;
+}

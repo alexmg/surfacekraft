@@ -1,9 +1,11 @@
+using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Json;
 using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using A2UI.AgentSdk.Schema;
 using A2uiPlayground.Sample;
 using FluentAssertions;
 using Microsoft.AspNetCore.Hosting;
@@ -76,7 +78,10 @@ public sealed class PlaygroundBackendTests
         }
     }
 
-    private sealed class PlaygroundFactory(FakeStreamingChatClient chatClient, bool configureModel = true)
+    private sealed class PlaygroundFactory(
+        FakeStreamingChatClient chatClient,
+        bool configureModel = true,
+        string? aspireDashboardUrl = null)
         : WebApplicationFactory<A2uiPlaygroundAgent>
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -85,6 +90,10 @@ public sealed class PlaygroundBackendTests
             builder.UseSetting("OPENAI_MODEL", configureModel ? "gpt-test-model" : "");
             builder.UseSetting("OPENAI_API_KEY", configureModel ? "test-key" : "");
             builder.UseSetting("PLAYGROUND_FRONTEND_URL", "http://127.0.0.1:3199");
+            if (aspireDashboardUrl is not null)
+            {
+                builder.UseSetting("ASPIRE_DASHBOARD_URL", aspireDashboardUrl);
+            }
 
             builder.ConfigureServices(services =>
             {
@@ -1172,6 +1181,421 @@ public sealed class PlaygroundBackendTests
         finally
         {
             Directory.Delete(tempRoot, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task AguiRunEndpoint_EmitsPerSpanTimingsAndTraceIdScopedToRun()
+    {
+        var fakeLlm = new FakeStreamingChatClient();
+        fakeLlm.EnqueueTextReply("""
+            <a2ui>
+            flight1 = FlightCard(airline="United", flightNumber="UA 863", from="SFO", to="SYD", fromCity="San Francisco", toCity="Sydney", depart="22:55", arrive="07:45", duration="14h 50m", stops=0, price="$1,240", cabin="Polaris", date="Tue, May 19")
+            root = Column([flight1], gap="md")
+            </a2ui>
+            """, chunkSize: 29);
+
+        using var factory = new PlaygroundFactory(fakeLlm);
+        using var client = factory.CreateClient();
+
+        // Trigger an unrelated /api/express decompile first to confirm spans remain scoped to the AG-UI run trace.
+        var expressPayload = new JsonObject
+        {
+            ["ops"] = new JsonArray
+            {
+                new JsonObject
+                {
+                    ["version"] = "1.0",
+                    ["createSurface"] = new JsonObject
+                    {
+                        ["surfaceId"] = "unrelated-surface",
+                        ["catalogId"] = PlaygroundCatalogId,
+                        ["components"] = new JsonArray
+                        {
+                            new JsonObject { ["id"] = "root", ["component"] = "Column", ["children"] = new JsonArray("hdr") },
+                            new JsonObject { ["id"] = "hdr", ["component"] = "Heading", ["text"] = "Other Request" },
+                        },
+                    },
+                },
+            },
+        };
+        var expressResp = await client.PostAsync(
+            "/api/express",
+            new StringContent(expressPayload.ToJsonString(), Encoding.UTF8, "application/json"));
+        expressResp.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var runInput = new JsonObject
+        {
+            ["threadId"] = "thread-spans-1",
+            ["runId"] = "run-spans-1",
+            ["messages"] = new JsonArray
+            {
+                new JsonObject { ["id"] = "m1", ["role"] = "user", ["content"] = "Show SFO to SYD flight" },
+            },
+            ["forwardedProps"] = new JsonObject { ["format"] = "express" },
+        };
+
+        var resp = await client.PostAsync(
+            "/api/copilotkit/agent/default/run",
+            new StringContent(runInput.ToJsonString(), Encoding.UTF8, "application/json"));
+
+        var events = await ParseSseEventsAsync(resp);
+        var pipelineEvents = events
+            .Where(e => e["type"]?.GetValue<string>() == "CUSTOM" && e["name"]?.GetValue<string>() == "a2ui.pipeline")
+            .Select(e => e["value"]!.AsObject())
+            .ToList();
+
+        var runStart = pipelineEvents.First(v => v["stage"]?.GetValue<string>() == "run:start");
+        var runStartTraceId = runStart["traceId"]?.GetValue<string>();
+        runStartTraceId.Should().NotBeNullOrWhiteSpace();
+        runStartTraceId!.Length.Should().Be(32);
+        runStart.ContainsKey("traceUrl").Should().BeFalse();
+
+        var spansIndex = pipelineEvents.FindIndex(v => v["stage"]?.GetValue<string>() == "spans");
+        var doneIndex = pipelineEvents.FindIndex(v => v["stage"]?.GetValue<string>() == "done");
+        spansIndex.Should().BeGreaterThan(0);
+        doneIndex.Should().BeGreaterThan(spansIndex);
+
+        var spansEvent = pipelineEvents[spansIndex];
+        spansEvent["source"]?.GetValue<string>().Should().Be("A2UI.AgentSdk");
+        spansEvent["traceId"]?.GetValue<string>().Should().Be(runStartTraceId);
+        spansEvent.ContainsKey("traceUrl").Should().BeFalse();
+
+        var stages = spansEvent["spans"]!.AsArray().OfType<JsonObject>()
+            .ToDictionary(s => s["name"]!.GetValue<string>(), s => s);
+
+        stages.Keys.Should().Contain(["a2ui.stream", "a2ui.macro.expand", "a2ui.decompile", "a2ui.processor.create", "a2ui.chat"]);
+        stages["a2ui.decompile"]["count"]!.GetValue<int>().Should().Be(1);
+        stages["a2ui.macro.expand"]["count"]!.GetValue<int>().Should().BeGreaterThanOrEqualTo(1);
+
+        foreach (var stage in stages.Values)
+        {
+            stage["durationMs"]!.GetValue<double>().Should().BeGreaterThanOrEqualTo(0);
+            stage["maxMs"]!.GetValue<double>().Should().BeGreaterThanOrEqualTo(0);
+            stage["errors"]!.GetValue<int>().Should().Be(0);
+        }
+    }
+
+    [Fact]
+    public async Task AguiRunEndpoint_DirectJsonMode_CapturesSpanTimings()
+    {
+        var fakeLlm = new FakeStreamingChatClient();
+        fakeLlm.EnqueueTextReply($$"""
+            <a2ui-json>
+            [
+              {
+                "version": "1.0",
+                "createSurface": {
+                  "surfaceId": "json-spans",
+                  "catalogId": "{{PlaygroundCatalogId}}"
+                }
+              },
+              {
+                "version": "1.0",
+                "updateComponents": {
+                  "surfaceId": "json-spans",
+                  "components": [
+                    { "id": "root", "component": "Column", "children": ["hdr"] },
+                    { "id": "hdr", "component": "Heading", "text": "Validated JSON" }
+                  ]
+                }
+              }
+            ]
+            </a2ui-json>
+            """, chunkSize: 31);
+
+        using var factory = new PlaygroundFactory(fakeLlm);
+        using var client = factory.CreateClient();
+
+        var runInput = new JsonObject
+        {
+            ["threadId"] = "thread-spans-json-1",
+            ["runId"] = "run-spans-json-1",
+            ["messages"] = new JsonArray
+            {
+                new JsonObject { ["id"] = "m1", ["role"] = "user", ["content"] = "Build JSON surface" },
+            },
+            ["forwardedProps"] = new JsonObject { ["format"] = "json" },
+        };
+
+        var resp = await client.PostAsync(
+            "/api/copilotkit/agent/default/run",
+            new StringContent(runInput.ToJsonString(), Encoding.UTF8, "application/json"));
+
+        var events = await ParseSseEventsAsync(resp);
+        var spansEvent = events
+            .Where(e => e["type"]?.GetValue<string>() == "CUSTOM" && e["value"]?["stage"]?.GetValue<string>() == "spans")
+            .Select(e => e["value"]!.AsObject())
+            .Single();
+
+        var stages = spansEvent["spans"]!.AsArray().OfType<JsonObject>()
+            .ToDictionary(s => s["name"]!.GetValue<string>(), s => s);
+
+        stages.Keys.Should().Contain(["a2ui.stream", "a2ui.macro.expand", "a2ui.decompile", "a2ui.processor.create", "a2ui.chat"]);
+        foreach (var stage in stages.Values)
+        {
+            stage["count"]!.GetValue<int>().Should().BeGreaterThanOrEqualTo(1);
+            stage["durationMs"]!.GetValue<double>().Should().BeGreaterThanOrEqualTo(0);
+            stage["errors"]!.GetValue<int>().Should().Be(0);
+        }
+    }
+
+    [Fact]
+    public async Task AguiRunEndpoint_InRunA2uiValidator_CapturesValidateSpanAndExcludesUnrelatedTraces()
+    {
+        var fakeLlm = new FakeStreamingChatClient();
+        using var factory = new PlaygroundFactory(fakeLlm);
+        var validator = new A2uiValidator(factory.Services.GetRequiredService<CatalogService>().Catalog);
+
+        var validPayload = new JsonArray
+        {
+            new JsonObject
+            {
+                ["version"] = "1.0",
+                ["createSurface"] = new JsonObject
+                {
+                    ["surfaceId"] = "val-surface",
+                    ["catalogId"] = PlaygroundCatalogId,
+                },
+            },
+            new JsonObject
+            {
+                ["version"] = "1.0",
+                ["updateComponents"] = new JsonObject
+                {
+                    ["surfaceId"] = "val-surface",
+                    ["components"] = new JsonArray
+                    {
+                        new JsonObject { ["id"] = "root", ["component"] = "Column", ["children"] = new JsonArray("hdr") },
+                        new JsonObject { ["id"] = "hdr", ["component"] = "Heading", ["text"] = "Validated" },
+                    },
+                },
+            },
+        };
+
+        var invalidPayload = new JsonObject
+        {
+            ["version"] = "1.0",
+            ["updateComponents"] = new JsonObject
+            {
+                ["surfaceId"] = "val-surface",
+                ["components"] = new JsonArray
+                {
+                    new JsonObject { ["id"] = "root", ["component"] = "BogusWidget" },
+                },
+            },
+        };
+
+        // Run A2uiValidator outside the HTTP request trace first; its span must not appear in the run summary.
+        using (var preRunActivity = new Activity("pre.run.unrelated").Start())
+        {
+            validator.Validate(validPayload);
+        }
+
+        async IAsyncEnumerable<ChatResponseUpdate> StreamWithValidateAsync(
+            IReadOnlyList<ChatMessage> _,
+            [EnumeratorCancellation] CancellationToken ct)
+        {
+            validator.Validate(validPayload);
+            try
+            {
+                validator.Validate(invalidPayload);
+            }
+            catch (InvalidOperationException)
+            {
+                // Expected failure recorded onto the in-run a2ui.validate span.
+            }
+
+            // Emit a validate span on a completely detached root Activity during the run; it must stay excluded.
+            var saved = Activity.Current;
+            Activity.Current = null;
+            try
+            {
+                using var detachedActivity = new Activity("detached.unrelated").Start();
+                validator.Validate(validPayload);
+            }
+            finally
+            {
+                Activity.Current = saved;
+            }
+
+            yield return new ChatResponseUpdate(
+                ChatRole.Assistant,
+                "<a2ui>\nroot = Column([hdr])\nhdr = Heading(\"Done\")\n</a2ui>");
+            await Task.Yield();
+        }
+
+        fakeLlm.EnqueueHandler(StreamWithValidateAsync);
+
+        using var client = factory.CreateClient();
+        var runInput = new JsonObject
+        {
+            ["threadId"] = "thread-validate-span-1",
+            ["runId"] = "run-validate-span-1",
+            ["messages"] = new JsonArray
+            {
+                new JsonObject { ["id"] = "m1", ["role"] = "user", ["content"] = "Validate span test" },
+            },
+            ["forwardedProps"] = new JsonObject { ["format"] = "express" },
+        };
+
+        var resp = await client.PostAsync(
+            "/api/copilotkit/agent/default/run",
+            new StringContent(runInput.ToJsonString(), Encoding.UTF8, "application/json"));
+
+        var events = await ParseSseEventsAsync(resp);
+        var spansEvent = events
+            .Where(e => e["type"]?.GetValue<string>() == "CUSTOM" && e["value"]?["stage"]?.GetValue<string>() == "spans")
+            .Select(e => e["value"]!.AsObject())
+            .Single();
+
+        var spanNames = spansEvent["spans"]!.AsArray().OfType<JsonObject>()
+            .Select(s => s["name"]!.GetValue<string>())
+            .ToList();
+        spanNames.Should().ContainInOrder("a2ui.stream", "a2ui.validate", "a2ui.decompile", "a2ui.chat");
+
+        var validateStage = spansEvent["spans"]!.AsArray().OfType<JsonObject>()
+            .Single(s => s["name"]!.GetValue<string>() == "a2ui.validate");
+        validateStage["count"]!.GetValue<int>().Should().Be(2);
+        validateStage["errors"]!.GetValue<int>().Should().Be(1);
+    }
+
+    [Fact]
+    public async Task AguiRunEndpoint_AllAttemptsFail_StillEmitsSpansEvent()
+    {
+        var fakeLlm = new FakeStreamingChatClient();
+        fakeLlm.EnqueueTextReply("<a2ui>\nroot = InvalidWidgetA()\n</a2ui>");
+        fakeLlm.EnqueueTextReply("<a2ui>\nroot = InvalidWidgetB()\n</a2ui>");
+        fakeLlm.EnqueueTextReply("<a2ui-json>{not valid json A</a2ui-json>");
+        fakeLlm.EnqueueTextReply("<a2ui-json>{not valid json B</a2ui-json>");
+
+        using var factory = new PlaygroundFactory(fakeLlm);
+        using var client = factory.CreateClient();
+
+        var runInput = new JsonObject
+        {
+            ["threadId"] = "thread-spans-fail-1",
+            ["runId"] = "run-spans-fail-1",
+            ["messages"] = new JsonArray
+            {
+                new JsonObject { ["id"] = "m1", ["role"] = "user", ["content"] = "Fail every attempt" },
+            },
+            ["forwardedProps"] = new JsonObject { ["format"] = "express" },
+        };
+
+        var resp = await client.PostAsync(
+            "/api/copilotkit/agent/default/run",
+            new StringContent(runInput.ToJsonString(), Encoding.UTF8, "application/json"));
+
+        var events = await ParseSseEventsAsync(resp);
+        var pipelineEvents = events
+            .Where(e => e["type"]?.GetValue<string>() == "CUSTOM" && e["name"]?.GetValue<string>() == "a2ui.pipeline")
+            .Select(e => e["value"]!.AsObject())
+            .ToList();
+
+        var errorIndex = pipelineEvents.FindIndex(v => v["stage"]?.GetValue<string>() == "error");
+        var spansIndex = pipelineEvents.FindIndex(v => v["stage"]?.GetValue<string>() == "spans");
+        var doneIndex = pipelineEvents.FindIndex(v => v["stage"]?.GetValue<string>() == "done");
+        errorIndex.Should().BeGreaterThan(0);
+        spansIndex.Should().BeGreaterThan(errorIndex);
+        doneIndex.Should().BeGreaterThan(spansIndex);
+
+        var stages = pipelineEvents[spansIndex]["spans"]!.AsArray().OfType<JsonObject>()
+            .ToDictionary(s => s["name"]!.GetValue<string>(), s => s);
+
+        stages.Keys.Should().Contain(["a2ui.stream", "a2ui.parse", "a2ui.chat"]);
+        stages["a2ui.parse"]["errors"]!.GetValue<int>().Should().BeGreaterThanOrEqualTo(1);
+        stages["a2ui.chat"]["errors"]!.GetValue<int>().Should().Be(1);
+    }
+
+    [Fact]
+    public async Task AguiRunEndpoint_ExpressCompileError_CapturesParseSpanAndErrorStatus()
+    {
+        var fakeLlm = new FakeStreamingChatClient();
+        fakeLlm.EnqueueTextReply("<a2ui>\nroot = BogusWidget()\n</a2ui>");
+        fakeLlm.EnqueueTextReply("<a2ui>\nroot = Column([hdr])\nhdr = Heading(\"Fixed\")\n</a2ui>");
+
+        using var factory = new PlaygroundFactory(fakeLlm);
+        using var client = factory.CreateClient();
+
+        var runInput = new JsonObject
+        {
+            ["threadId"] = "thread-spans-retry-1",
+            ["runId"] = "run-spans-retry-1",
+            ["messages"] = new JsonArray
+            {
+                new JsonObject { ["id"] = "m1", ["role"] = "user", ["content"] = "Build heading" },
+            },
+            ["forwardedProps"] = new JsonObject { ["format"] = "express" },
+        };
+
+        var resp = await client.PostAsync(
+            "/api/copilotkit/agent/default/run",
+            new StringContent(runInput.ToJsonString(), Encoding.UTF8, "application/json"));
+
+        var events = await ParseSseEventsAsync(resp);
+        var spansEvent = events
+            .Where(e => e["type"]?.GetValue<string>() == "CUSTOM" && e["value"]?["stage"]?.GetValue<string>() == "spans")
+            .Select(e => e["value"]!.AsObject())
+            .Single();
+
+        var stages = spansEvent["spans"]!.AsArray().OfType<JsonObject>()
+            .ToDictionary(s => s["name"]!.GetValue<string>(), s => s);
+
+        stages.Keys.Should().Contain("a2ui.parse");
+        stages["a2ui.parse"]["errors"]!.GetValue<int>().Should().BeGreaterThanOrEqualTo(1);
+        stages["a2ui.stream"]["count"]!.GetValue<int>().Should().Be(2);
+    }
+
+    [Theory]
+    [InlineData("https://localhost:17100/", "https://localhost:17100/traces/detail/")]
+    [InlineData("http://localhost:15100", "http://localhost:15100/traces/detail/")]
+    [InlineData("javascript:alert(1)", null)]
+    [InlineData("not-a-valid-url", null)]
+    public async Task AguiRunEndpoint_WithAspireDashboardUrlConfigured_EmitsExpectedTraceLink(
+        string configuredDashboardUrl,
+        string? expectedPrefix)
+    {
+        var fakeLlm = new FakeStreamingChatClient();
+        fakeLlm.EnqueueTextReply("<a2ui>\nroot = Column([hdr])\nhdr = Heading(\"Traced\")\n</a2ui>");
+
+        using var factory = new PlaygroundFactory(fakeLlm, aspireDashboardUrl: configuredDashboardUrl);
+        using var client = factory.CreateClient();
+
+        var runInput = new JsonObject
+        {
+            ["threadId"] = "thread-aspire-link-1",
+            ["runId"] = "run-aspire-link-1",
+            ["messages"] = new JsonArray
+            {
+                new JsonObject { ["id"] = "m1", ["role"] = "user", ["content"] = "Trace me" },
+            },
+            ["forwardedProps"] = new JsonObject { ["format"] = "express" },
+        };
+
+        var resp = await client.PostAsync(
+            "/api/copilotkit/agent/default/run",
+            new StringContent(runInput.ToJsonString(), Encoding.UTF8, "application/json"));
+
+        var events = await ParseSseEventsAsync(resp);
+        var runStart = events.First(e =>
+            e["type"]?.GetValue<string>() == "CUSTOM" &&
+            e["value"]?["stage"]?.GetValue<string>() == "run:start")["value"]!.AsObject();
+        var spans = events.First(e =>
+            e["type"]?.GetValue<string>() == "CUSTOM" &&
+            e["value"]?["stage"]?.GetValue<string>() == "spans")["value"]!.AsObject();
+
+        var traceId = spans["traceId"]!.GetValue<string>();
+        if (expectedPrefix is null)
+        {
+            runStart.ContainsKey("traceUrl").Should().BeFalse();
+            spans.ContainsKey("traceUrl").Should().BeFalse();
+        }
+        else
+        {
+            var expectedUrl = expectedPrefix + traceId;
+            runStart["traceUrl"]?.GetValue<string>().Should().Be(expectedUrl);
+            spans["traceUrl"]?.GetValue<string>().Should().Be(expectedUrl);
         }
     }
 }

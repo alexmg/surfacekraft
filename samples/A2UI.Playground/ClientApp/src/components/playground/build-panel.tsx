@@ -1,13 +1,17 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { ChevronDown } from "lucide-react";
+import { Check, ChevronDown, Copy, ExternalLink } from "lucide-react";
 import { useMode } from "@/components/app/providers";
 import { modelLabel } from "@/lib/model-options";
 import { cn } from "@/lib/utils";
 import { nodeElements } from "@/lib/node-rects";
 import { latestComponents, runStore, useRunStore } from "@/lib/run-store";
-import type { RunRecord, SurfaceRecord } from "@/lib/run-store";
+import type {
+  RunRecord,
+  SpanStageSummary,
+  SurfaceRecord,
+} from "@/lib/run-store";
 import { kChars } from "./lines";
 
 /* ───────────────────────── measured parts ───────────────────────── */
@@ -234,7 +238,7 @@ export function BuildPanel({ runId }: { runId?: string | null } = {}) {
   }
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    <div className="wb-scroll flex h-full min-h-0 flex-col overflow-y-auto">
       <div className="@container flex-none space-y-4 border-b border-[var(--pg-line)] p-6">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
@@ -289,9 +293,10 @@ export function BuildPanel({ runId }: { runId?: string | null } = {}) {
         </div>
         <PayloadCard run={run} runs={runs} />
         <AttemptsCard run={run} />
+        <SpansCard run={run} />
       </div>
 
-      <div className="flex min-h-0 flex-1 flex-col">
+      <div className="flex min-h-[260px] flex-1 flex-col">
         <button
           onClick={() => setOpen((o) => !o)}
           className="flex flex-none items-center justify-between px-6 py-3.5 font-mono text-[13px] text-muted-foreground transition-colors hover:text-foreground"
@@ -902,6 +907,198 @@ function AttemptsCard({ run }: { run: RunRecord }) {
         >
           Collapse
         </button>
+      ) : null}
+    </div>
+  );
+}
+
+function fmtSpanMs(ms: number) {
+  if (ms > 0 && ms < 0.01) return "< 0.01 ms";
+  if (ms < 10) return `${ms.toFixed(2)} ms`;
+  if (ms < 1000) return `${ms.toFixed(1)} ms`;
+  return `${(ms / 1000).toFixed(2)} s`;
+}
+
+function shortTraceId(traceId: string) {
+  return traceId.length > 16
+    ? `${traceId.slice(0, 8)}…${traceId.slice(-8)}`
+    : traceId;
+}
+
+/**
+ * Per-stage `A2uiDiagnostics` ActivitySource span timings (`a2ui.stream`,
+ * `a2ui.parse`, `a2ui.validate`, `a2ui.macro.expand`, `a2ui.decompile`, etc.),
+ * current OpenTelemetry `TraceId`, and optional Aspire Dashboard trace link.
+ */
+function SpansCard({ run }: { run: RunRecord }) {
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const traceId = run.traceId;
+  const traceUrl = run.traceUrl;
+  const spans = run.spans;
+  const copied = !!traceId && copiedId === traceId;
+
+  useEffect(() => {
+    if (!copiedId) return;
+    const t = setTimeout(() => setCopiedId(null), 1600);
+    return () => clearTimeout(t);
+  }, [copiedId]);
+
+  if (!traceId && spans.length === 0) return null;
+
+  const stageSpans: SpanStageSummary[] = [];
+  let chatSpan: SpanStageSummary | null = null;
+  for (const s of spans) {
+    if (s.name === "a2ui.chat") {
+      chatSpan = s;
+    } else {
+      stageSpans.push(s);
+    }
+  }
+
+  const bars = stageSpans.length > 0 ? stageSpans : spans;
+  const maxStageMs = Math.max(...bars.map((s) => s.durationMs), 0.01);
+
+  const copyTraceId = async () => {
+    if (!traceId) return;
+    try {
+      await navigator.clipboard.writeText(traceId);
+      setCopiedId(traceId);
+    } catch {}
+  };
+
+  return (
+    <div
+      data-spans
+      data-trace-id={traceId ?? undefined}
+      className="space-y-2 rounded-lg border border-[var(--pg-line)] px-3.5 py-2.5"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2 text-[12px]">
+        <div className="flex items-center gap-1.5">
+          <span className="font-medium text-foreground">Server spans</span>
+          <span className="rounded border border-[var(--pg-line)] px-1.5 py-0 font-mono text-[10.5px] text-[var(--pg-dim)]">
+            A2UI.AgentSdk
+          </span>
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5 font-mono text-[11px]">
+          {traceId ? (
+            <button
+              type="button"
+              onClick={copyTraceId}
+              title={`TraceId: ${traceId} (click to copy)`}
+              aria-label={`Copy trace ID ${traceId}`}
+              className="inline-flex items-center gap-1 rounded border border-[var(--pg-line)] bg-[var(--pg-surface)] px-1.5 py-0.5 text-[var(--pg-dim)] transition-colors hover:border-[var(--pg-line-strong)] hover:text-foreground"
+            >
+              <span className="tabular-nums">{shortTraceId(traceId)}</span>
+              {copied ? (
+                <Check
+                  className="size-3 text-[var(--pg-fixed)]"
+                  aria-hidden
+                />
+              ) : (
+                <Copy className="size-3" aria-hidden />
+              )}
+            </button>
+          ) : null}
+          {traceUrl ? (
+            <a
+              href={traceUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-aspire-trace-link
+              title="Open trace in Aspire Dashboard"
+              className="inline-flex items-center gap-1 rounded border border-[var(--pg-line)] px-1.5 py-0.5 text-[var(--wb-blue)] transition-colors hover:border-[var(--pg-line-strong)] hover:bg-[var(--wb-blue-wash)]"
+            >
+              <span>Aspire Trace</span>
+              <ExternalLink className="size-3" aria-hidden />
+            </a>
+          ) : null}
+        </div>
+      </div>
+
+      {bars.length > 0 ? (
+        <ul className="space-y-1.5">
+          {bars.map((s) => {
+            const pct = Math.min(100, (s.durationMs / maxStageMs) * 100);
+            const hasErrors = (s.errors ?? 0) > 0;
+            const detailTitle = [
+              `${s.name}: ${s.durationMs.toFixed(2)} ms total`,
+              `${s.count}×`,
+              s.maxMs != null && s.count > 1
+                ? `max ${s.maxMs.toFixed(2)} ms`
+                : null,
+              hasErrors ? `${s.errors} error(s)` : null,
+            ]
+              .filter(Boolean)
+              .join(" · ");
+
+            return (
+              <li
+                key={s.name}
+                title={detailTitle}
+                className="grid grid-cols-[minmax(112px,auto)_minmax(0,1fr)_66px] items-center gap-2 font-mono text-[11.5px]"
+              >
+                <span className="flex min-w-0 items-center gap-1 truncate text-foreground/85">
+                  <span className="truncate">{s.name}</span>
+                  {s.count > 1 ? (
+                    <span className="flex-none text-[10.5px] text-[var(--pg-dim)]">
+                      ×{s.count}
+                    </span>
+                  ) : null}
+                  {hasErrors ? (
+                    <span className="flex-none rounded bg-[var(--wb-red-wash)] px-1 text-[10px] text-[var(--wb-red)]">
+                      {s.errors} err
+                    </span>
+                  ) : null}
+                </span>
+                <span className="h-1.5 overflow-hidden rounded-full bg-[var(--pg-line)]">
+                  <span
+                    className="block h-full rounded-full transition-[width] duration-300"
+                    style={{
+                      width: `${pct}%`,
+                      minWidth: s.durationMs > 0 ? "3px" : undefined,
+                      background: hasErrors
+                        ? "var(--wb-red)"
+                        : s.name === "a2ui.stream" || s.name === "a2ui.chat"
+                          ? "var(--pg-dynamic)"
+                          : "var(--pg-fixed)",
+                    }}
+                  />
+                </span>
+                <span
+                  className={cn(
+                    "text-right tabular-nums",
+                    hasErrors
+                      ? "text-[var(--wb-red)]"
+                      : "text-muted-foreground",
+                  )}
+                >
+                  {fmtSpanMs(s.durationMs)}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <p className="font-mono text-[11.5px] text-[var(--pg-dim)]">
+          Collecting span timings…
+        </p>
+      )}
+
+      {chatSpan && stageSpans.length > 0 ? (
+        <div className="flex items-center justify-between gap-2 border-t border-[var(--pg-line)] pt-1.5 font-mono text-[11px] text-[var(--pg-dim)]">
+          <span>
+            {chatSpan.name}{" "}
+            <span className="text-[var(--pg-faint)]">(end-to-end)</span>
+          </span>
+          <span
+            className={cn(
+              "tabular-nums",
+              (chatSpan.errors ?? 0) > 0 && "text-[var(--wb-red)]",
+            )}
+          >
+            {fmtSpanMs(chatSpan.durationMs)}
+          </span>
+        </div>
       ) : null}
     </div>
   );
