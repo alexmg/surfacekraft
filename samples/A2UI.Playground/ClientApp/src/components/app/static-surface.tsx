@@ -21,6 +21,8 @@ import { EMPTY } from "rxjs";
 import type { Observable } from "rxjs";
 import { playgroundUI } from "@/a2ui/catalog/catalog";
 import { CATALOG_ID } from "@/a2ui/catalog/ids";
+import { codeLensUI } from "@/a2ui/codelens/catalog";
+import { CODELENS_CATALOG_ID } from "@/a2ui/codelens/ids";
 import { useDesignSystem } from "@/design-systems/context";
 import { HOST_CLASS } from "@/design-systems/registry";
 import { DESIGN_SYSTEM_THEMES } from "@/design-systems/themes";
@@ -37,6 +39,21 @@ class NoAgent extends AbstractAgent {
 }
 const AGENTS = { default: new NoAgent() };
 
+export function resolveStaticUI(catalogId?: string) {
+  return catalogId === CODELENS_CATALOG_ID || catalogId === "roslyn-codelens"
+    ? codeLensUI
+    : playgroundUI;
+}
+
+function opsCatalogId(ops: A2UIOp[]): string | undefined {
+  for (const op of ops) {
+    const cid = (op.createSurface as { catalogId?: unknown } | undefined)
+      ?.catalogId;
+    if (typeof cid === "string" && cid.length > 0) return cid;
+  }
+  return undefined;
+}
+
 /**
  * A Gen UI 2.0 provider with no runtime, for pages that show surfaces without
  * a chat (catalog previews, recorded runs on /watch). Mounted once
@@ -44,14 +61,22 @@ const AGENTS = { default: new NoAgent() };
  * a design system (the playground's JSON preview) it takes that theme, so the
  * swapped components and the standard ones agree.
  */
-export function StaticGenUIProvider({ children }: { children: ReactNode }) {
+export function StaticGenUIProvider({
+  children,
+  catalogId,
+}: {
+  children: ReactNode;
+  catalogId?: string;
+}) {
   const { id } = useDesignSystem();
+  const ui = resolveStaticUI(catalogId);
   const generativeUI = useMemo(
-    () => ({ ui: playgroundUI, theme: DESIGN_SYSTEM_THEMES[id] }),
-    [id],
+    () => ({ ui, theme: DESIGN_SYSTEM_THEMES[id] }),
+    [ui, id],
   );
   return (
     <CopilotKitProvider
+      key={ui.id}
       agents__unsafe_dev_only={AGENTS}
       generativeUI={generativeUI}
       enableInspector={false}
@@ -71,16 +96,46 @@ export function StaticGenUIProvider({ children }: { children: ReactNode }) {
 export function StaticSurface({
   ops,
   className,
+  catalogId,
+  status = "ready",
 }: {
   ops: A2UIOp[];
   className?: string;
+  catalogId?: string;
+  status?: "streaming" | "ready";
 }) {
+  const effectiveCatalogId = useMemo(
+    () => catalogId ?? opsCatalogId(ops) ?? CATALOG_ID,
+    [ops, catalogId],
+  );
+  const targetUi = resolveStaticUI(effectiveCatalogId);
   const runtime = useGenerativeUIRuntime();
-  const body = <Body ops={ops} className={className} />;
-  return runtime ? body : <StaticGenUIProvider>{body}</StaticGenUIProvider>;
+  const body = (
+    <Body
+      ops={ops}
+      className={className}
+      catalogId={targetUi.id}
+      status={status}
+    />
+  );
+  return runtime?.ui.id === targetUi.id ? (
+    body
+  ) : (
+    <StaticGenUIProvider catalogId={targetUi.id}>{body}</StaticGenUIProvider>
+  );
 }
 
-function Body({ ops, className }: { ops: A2UIOp[]; className?: string }) {
+function Body({
+  ops,
+  className,
+  catalogId,
+  status,
+}: {
+  ops: A2UIOp[];
+  className?: string;
+  catalogId: string;
+  status: "streaming" | "ready";
+}) {
   const threadId = `static-${useId()}`;
   const Base = useBaseSurfaceRenderer();
   const surfaceId = useMemo(() => surfaceIdOf(ops), [ops]);
@@ -88,12 +143,12 @@ function Body({ ops, className }: { ops: A2UIOp[]; className?: string }) {
     () => ({
       surfaceId,
       target: GENERATIVE_UI_CHAT_TARGET,
-      catalogId: CATALOG_ID,
+      catalogId,
       operations: ops as unknown as A2UIOperation[],
-      status: "ready",
+      status,
       rejected: [],
     }),
-    [ops, surfaceId],
+    [ops, surfaceId, catalogId, status],
   );
   const message = useMemo(
     () => ({

@@ -56,6 +56,7 @@ public sealed class ServiceDefaultsTelemetryTests
             builder.UseSetting("OPENAI_MODEL", "gpt-test-model");
             builder.UseSetting("OPENAI_API_KEY", "test-key");
             builder.UseSetting("PLAYGROUND_FRONTEND_URL", "http://127.0.0.1:3199");
+            builder.UseSetting("CODELENS_ENABLED", "false");
 
             builder.ConfigureServices(services =>
             {

@@ -97,10 +97,24 @@ export type SpanStageSummary = {
   errors?: number;
 };
 
+/** One MCP / model tool invocation observed via `a2ui.pipeline` (`data:start` / `data:done`). */
+export type ToolCallRecord = {
+  callId: string;
+  tool: string;
+  args?: string;
+  status: "running" | "succeeded" | "failed";
+  durationMs?: number;
+  error?: string;
+  tStart: number;
+  tEnd?: number;
+};
+
 export type RunRecord = {
   id: string;
   prompt: string;
   mode: string;
+  /** The catalog URI active for this run (e.g. playground/v1 or roslyn-codelens/v1). */
+  catalogId: string | null;
   /** The model picked for the run (`gemini`, `gemma`, `gpt`) and the format the composer wrote. */
   model: string | null;
   format: string | null;
@@ -114,6 +128,7 @@ export type RunRecord = {
     expandedIds?: string[];
   }>;
   attemptList?: AttemptRecord[];
+  toolCalls?: ToolCallRecord[];
   traceId: string | null;
   traceUrl: string | null;
   spans: SpanStageSummary[];
@@ -275,12 +290,18 @@ export const runStore = {
   startRun(
     prompt: string,
     mode: string,
-    choice: { model?: string; format?: string; messageId?: string } = {},
+    choice: {
+      model?: string;
+      format?: string;
+      catalogId?: string;
+      messageId?: string;
+    } = {},
   ) {
     const run: RunRecord = {
       id: `run-${Date.now()}`,
       prompt,
       mode,
+      catalogId: choice.catalogId ?? null,
       model: choice.model ?? null,
       format: choice.format ?? null,
       router: null,
@@ -288,6 +309,7 @@ export const runStore = {
       payload: null,
       macros: [],
       attemptList: [],
+      toolCalls: [],
       traceId: null,
       traceUrl: null,
       spans: [],

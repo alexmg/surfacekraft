@@ -8,7 +8,15 @@ import { cn } from "@/lib/utils";
 type Op = Record<string, unknown>;
 
 /** A macro's expansion: the live render, or the operations that go on the wire. */
-export function MacroPreview({ ops, name }: { ops: Op[]; name: string }) {
+export function MacroPreview({
+  ops,
+  name,
+  catalogId,
+}: {
+  ops: Op[];
+  name: string;
+  catalogId?: string;
+}) {
   const [view, setView] = useState<"render" | "json">("render");
   return (
     <div className="min-w-0 overflow-hidden rounded-xl border border-border bg-[oklch(0.975_0.003_285)] dark:bg-[#0b0b0d]">
@@ -43,7 +51,7 @@ export function MacroPreview({ ops, name }: { ops: Op[]; name: string }) {
       </div>
       {view === "render" ? (
         <div className="p-6">
-          <StaticSurface ops={ops} />
+          <StaticSurface ops={ops} catalogId={catalogId} />
         </div>
       ) : (
         <div className="max-h-[520px] overflow-auto p-5">

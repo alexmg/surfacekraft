@@ -7,11 +7,15 @@ import {
 import type { z } from "zod";
 import { definitions } from "@/a2ui/catalog/definitions";
 import type { ComponentName } from "@/a2ui/catalog/definitions";
+import { codeLensOwnDefinitions } from "@/a2ui/codelens/definitions";
+import type { DocComponentName } from "./catalog-index";
 import type { PropRow } from "./props-table";
 
 const ROOT = process.cwd();
 const DEF_DIR = "src/a2ui/catalog/definitions";
 const REN_DIR = "src/a2ui/catalog/renderers";
+const CODELENS_DEF_FILE = "src/a2ui/codelens/definitions.ts";
+const CODELENS_REN_FILE = "src/a2ui/codelens/renderers.tsx";
 
 function read(rel: string): string | null {
   try {
@@ -90,9 +94,12 @@ function localConsts(src: string): Map<string, string> {
 }
 
 /** The entry plus the file-local helper consts it references (transitively), pretty-printed. */
-export function definitionSource(name: ComponentName): SourceSlice {
+export function definitionSource(name: DocComponentName): SourceSlice {
   const re = new RegExp(`^ {2}${name}:\\s*def\\(`);
-  for (const file of list(DEF_DIR, /\.ts$/)) {
+  const files = Object.hasOwn(codeLensOwnDefinitions, name)
+    ? [CODELENS_DEF_FILE]
+    : list(DEF_DIR, /\.ts$/);
+  for (const file of files) {
     const src = read(file);
     if (!src || !src.split("\n").some((l) => re.test(l))) continue;
     const entry = sliceEntry(src, re);
@@ -115,14 +122,17 @@ export function definitionSource(name: ComponentName): SourceSlice {
   return { file: DEF_DIR, code: null };
 }
 
-export function rendererSource(name: ComponentName): SourceSlice {
+export function rendererSource(name: DocComponentName): SourceSlice {
   const re = new RegExp(`^ {2}${name}:\\s*\\(`);
-  for (const file of list(REN_DIR, /\.tsx$/)) {
+  const isCodeLens = Object.hasOwn(codeLensOwnDefinitions, name);
+  const files = isCodeLens ? [CODELENS_REN_FILE] : list(REN_DIR, /\.tsx$/);
+  for (const file of files) {
     const src = read(file);
     if (!src || !src.split("\n").some((l) => re.test(l))) continue;
     return { file, code: sliceEntry(src, re) };
   }
-  const cat = definitions[name].category
+  if (isCodeLens) return { file: CODELENS_REN_FILE, code: null };
+  const cat = definitions[name as ComponentName].category
     .toLowerCase()
     .replace(" display", "")
     .replace(" ", "-");
@@ -238,8 +248,12 @@ function typeOf(t: Any, depth = 0): string {
   return base;
 }
 
-export function propRows(name: ComponentName): PropRow[] {
-  const def = definitions[name] as {
+export function propRows(name: DocComponentName): PropRow[] {
+  const def = (
+    Object.hasOwn(codeLensOwnDefinitions, name)
+      ? codeLensOwnDefinitions[name as keyof typeof codeLensOwnDefinitions]
+      : definitions[name as ComponentName]
+  ) as {
     props: z.ZodObject<z.ZodRawShape>;
     events?: Record<string, { description?: string }>;
   };

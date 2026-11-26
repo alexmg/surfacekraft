@@ -21,6 +21,25 @@ public sealed class A2uiAguiAgentOptions
     public string Name { get; set; } = "default";
     public string Description { get; set; } = "A2UI .NET Agent";
     public A2uiCatalog? Catalog { get; set; }
+
+    /// <summary>
+    /// Optional delegate resolving the target <see cref="A2uiCatalog"/> for an incoming AG-UI request.
+    /// When <c>null</c> or returning <c>null</c>, falls back to <see cref="Catalog"/>.
+    /// </summary>
+    public Func<RunAgentInput?, A2uiCatalog?>? CatalogResolver { get; set; }
+
+    /// <summary>
+    /// Optional delegate resolving renderer capabilities JSON for <see cref="A2UI.AgentSdk.Processor.A2uiGenerator.CreateProcessor"/>
+    /// from an incoming AG-UI request.
+    /// </summary>
+    public Func<RunAgentInput?, JsonNode?>? RendererCapabilitiesResolver { get; set; }
+
+    /// <summary>
+    /// Optional delegate configuring per-run <see cref="ChatOptions"/> (for example, attaching catalog-scoped
+    /// <see cref="AITool"/> instances or run-specific instructions).
+    /// </summary>
+    public Action<A2uiAguiRunContext, ChatOptions>? ConfigureChatOptions { get; set; }
+
     public A2uiChatClientOptions? ChatClientOptions { get; set; }
 
     /// <summary>
@@ -81,9 +100,10 @@ public sealed class A2uiAguiAgentOptions
 
     internal void Validate()
     {
-        if (Catalog is null)
+        if (Catalog is null && CatalogResolver is null)
         {
-            throw new InvalidOperationException($"{nameof(Catalog)} must be configured on {nameof(A2uiAguiAgentOptions)}.");
+            throw new InvalidOperationException(
+                $"Either {nameof(Catalog)} or {nameof(CatalogResolver)} must be configured on {nameof(A2uiAguiAgentOptions)}.");
         }
 
         if (Envelope is null)
@@ -204,12 +224,21 @@ public class A2uiAguiAgent : DelegatingAIAgent
             _options.MaxHistoryMessages,
             _options.MaxPromptChars);
 
+        var activeCatalog = _options.CatalogResolver?.Invoke(runInput) ?? _options.Catalog;
+        if (activeCatalog is null)
+        {
+            throw new InvalidOperationException(
+                $"No catalog could be resolved for run {runId} on thread {threadId}.");
+        }
+
+        var rendererCapabilities = _options.RendererCapabilitiesResolver?.Invoke(runInput);
+
         var runContext = new A2uiAguiRunContext
         {
             ThreadId = threadId,
             RunId = runId,
             SurfaceId = surfaceId,
-            CatalogId = _options.Catalog!.CatalogId,
+            CatalogId = activeCatalog.CatalogId,
             IsUpdate = isUpdate,
             RequestedFormat = requestedFormat,
             RunInput = runInput,
@@ -226,15 +255,16 @@ public class A2uiAguiAgent : DelegatingAIAgent
         }
 
         _logger.LogInformation(
-            "Starting A2UI AG-UI run: thread={ThreadId}, surface={SurfaceId} ({Operation}), format={Format}",
+            "Starting A2UI AG-UI run: thread={ThreadId}, surface={SurfaceId} ({Operation}), catalog={CatalogId}, format={Format}",
             threadId,
             surfaceId,
             isUpdate ? "update" : "create",
+            activeCatalog.CatalogId,
             requestedFormat.ToWireName());
 
         var surfaceSession = new A2uiProgressiveSurfaceSession(
             surfaceId,
-            _options.Catalog!,
+            activeCatalog,
             isUpdate: isUpdate,
             envelope: _envelope,
             placeholderFactory: _options.PendingChildPlaceholderFactory);
@@ -243,6 +273,7 @@ public class A2uiAguiAgent : DelegatingAIAgent
         {
             req.SurfaceId = surfaceId;
             req.Format = requestedFormat;
+            req.RendererCapabilities = rendererCapabilities;
             req.EmitRawTextDeltas = _options.EmitRawTextDeltas;
             req.EmitLifecycleEvents = true;
             req.AttemptMessagesTransformer = (_, ctx) =>
@@ -255,6 +286,8 @@ public class A2uiAguiAgent : DelegatingAIAgent
                 return [new ChatMessage(ChatRole.User, userPrompt)];
             };
         });
+
+        _options.ConfigureChatOptions?.Invoke(runContext, chatOptions);
 
         var parsedMessages = new List<JsonObject>();
         var livePaint = !isUpdate;
@@ -355,6 +388,28 @@ public class A2uiAguiAgent : DelegatingAIAgent
                                     {
                                         yield return ev;
                                     }
+                                }
+                            }
+
+                            break;
+
+                        case FunctionCallContent toolCall:
+                            if (observer is not null)
+                            {
+                                foreach (var ev in observer.OnToolCall(runContext, toolCall))
+                                {
+                                    yield return ev;
+                                }
+                            }
+
+                            break;
+
+                        case FunctionResultContent toolResult:
+                            if (observer is not null)
+                            {
+                                foreach (var ev in observer.OnToolResult(runContext, toolResult))
+                                {
+                                    yield return ev;
                                 }
                             }
 

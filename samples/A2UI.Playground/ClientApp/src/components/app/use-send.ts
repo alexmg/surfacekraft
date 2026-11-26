@@ -18,7 +18,7 @@ import type { Mode } from "./providers";
 export function useSend() {
   const { agent } = useAgent({ agentId: "default" });
   const { copilotkit } = useCopilotKit();
-  const { mode: current, model, format } = useMode();
+  const { mode: current, model, format, activeCatalogUri } = useMode();
 
   const send = useCallback(
     async (text: string, options: { mode?: Mode } = {}) => {
@@ -27,14 +27,24 @@ export function useSend() {
       if (!live || live.isRunning) return;
       const mode = options.mode ?? current;
       const messageId = crypto.randomUUID();
-      runStore.startRun(text, mode, { model, format, messageId });
+      runStore.startRun(text, mode, {
+        model,
+        format,
+        catalogId: activeCatalogUri,
+        messageId,
+      });
       live.addMessage({ id: messageId, role: "user", content: text });
       await copilotkit.runAgent({
         agent: live,
-        forwardedProps: { mode, model, format },
+        forwardedProps: {
+          mode,
+          model,
+          format,
+          catalogId: activeCatalogUri,
+        },
       });
     },
-    [agent, copilotkit, current, model, format],
+    [agent, copilotkit, current, model, format, activeCatalogUri],
   );
 
   return { send, running: !!agent?.isRunning };

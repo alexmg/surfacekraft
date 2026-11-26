@@ -2,13 +2,15 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BookOpen, Check, Copy, Search, X } from "lucide-react";
+import { useMode } from "@/components/app/providers";
 import { copyText } from "@/lib/copy-text";
 import { cn } from "@/lib/utils";
 import { focusRing } from "./composer";
 
 type CatalogPromptVariant = {
   snippet: string;
-  charCount: number;
+  charCount?: number;
+  chars?: number;
 };
 
 type CatalogComponentInfo = {
@@ -45,12 +47,18 @@ type CatalogInspectionPayload = {
   catalogs: CatalogInspectionEntry[];
 };
 
+type McpStatusPayload = {
+  status: "disabled" | "starting" | "ready" | "unavailable";
+  statusMessage?: string | null;
+  activeSolution?: { name: string; projectCount?: number | null } | null;
+};
+
 let cachedCatalogPayload: CatalogInspectionPayload | null = null;
 
 /**
  * Modal drawer inspecting the backend's active `CatalogConfig` entries
- * (Playground Inference vs. Transport vs. Bundled Basic v1.0), active/pruned
- * macros, searchable components, and generated Express / DirectJson `PromptSnippet`s.
+ * (Playground Inference vs. Transport, Roslyn CodeLens v1, and Bundled Basic v1.0),
+ * active/pruned macros, searchable components, and generated Express / DirectJson `PromptSnippet`s.
  */
 export function CatalogDrawer({
   open,
@@ -59,12 +67,18 @@ export function CatalogDrawer({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
+  const { catalogId } = useMode();
   const [payload, setPayload] = useState<CatalogInspectionPayload | null>(
     cachedCatalogPayload,
   );
+  const [mcpStatus, setMcpStatus] = useState<McpStatusPayload | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [selectedId, setSelectedId] = useState<string>("playground-inference");
+  const [selectedId, setSelectedId] = useState<string>(() =>
+    catalogId === "roslyn-codelens"
+      ? "codelens-inference"
+      : "playground-inference",
+  );
   const [section, setSection] = useState<"catalog" | "prompt">("catalog");
   const [promptFormat, setPromptFormat] = useState<"express" | "json">(
     "express",
@@ -72,6 +86,27 @@ export function CatalogDrawer({
   const [query, setQuery] = useState("");
   const [copied, setCopied] = useState(false);
   const closeBtn = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    setSelectedId(
+      catalogId === "roslyn-codelens"
+        ? "codelens-inference"
+        : "playground-inference",
+    );
+  }, [open, catalogId]);
+
+  useEffect(() => {
+    if (!open) return;
+    const ctl = new AbortController();
+    fetch("/api/codelens/solutions", { cache: "no-store", signal: ctl.signal })
+      .then(async (res) => {
+        if (!res.ok) return;
+        setMcpStatus((await res.json()) as McpStatusPayload);
+      })
+      .catch(() => {});
+    return () => ctl.abort();
+  }, [open]);
 
   useEffect(() => {
     if (!open || cachedCatalogPayload) return;
@@ -272,6 +307,25 @@ export function CatalogDrawer({
                       Pruned: {active.prunedComponents.join(", ")}
                     </span>
                   ) : null}
+                  {active.id.startsWith("codelens-") && mcpStatus ? (
+                    <span
+                      data-mcp-readiness={mcpStatus.status}
+                      className={cn(
+                        "rounded border px-2 py-0.5",
+                        mcpStatus.status === "ready"
+                          ? "border-[var(--pg-fixed)]/40 text-[var(--pg-fixed)]"
+                          : mcpStatus.status === "starting"
+                            ? "border-[var(--wb-amber)]/40 text-[var(--wb-amber)]"
+                            : "border-[var(--wb-red-line)] text-[var(--wb-red)]",
+                      )}
+                      title={mcpStatus.statusMessage ?? undefined}
+                    >
+                      MCP: {mcpStatus.status}
+                      {mcpStatus.activeSolution
+                        ? ` · ${mcpStatus.activeSolution.name}`
+                        : ""}
+                    </span>
+                  ) : null}
                 </div>
               </div>
 
@@ -407,7 +461,12 @@ export function CatalogDrawer({
                     ))}
                   </div>
                   <span className="font-mono text-[12px] text-[var(--pg-dim)] tabular-nums">
-                    {snippetVariant.charCount.toLocaleString()} chars
+                    {(
+                      snippetVariant.charCount ??
+                      snippetVariant.chars ??
+                      snippetVariant.snippet.length
+                    ).toLocaleString()}{" "}
+                    chars
                   </span>
                 </div>
 

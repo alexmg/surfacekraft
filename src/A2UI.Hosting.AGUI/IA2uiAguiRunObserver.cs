@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using A2UI.Extensions.AI;
 using AGUI.Abstractions;
 using Microsoft.Agents.AI;
+using Microsoft.Extensions.AI;
 
 namespace A2UI.Hosting.AGUI;
 
@@ -31,6 +32,10 @@ public interface IA2uiAguiRunObserver
     IEnumerable<AgentResponseUpdate> OnRunStarting(A2uiAguiRunContext context) => [];
 
     IEnumerable<AgentResponseUpdate> OnLifecycle(A2uiAguiRunContext context, A2uiLifecycleContent lifecycle) => [];
+
+    IEnumerable<AgentResponseUpdate> OnToolCall(A2uiAguiRunContext context, FunctionCallContent call) => [];
+
+    IEnumerable<AgentResponseUpdate> OnToolResult(A2uiAguiRunContext context, FunctionResultContent result) => [];
 
     IEnumerable<AgentResponseUpdate> OnRawTextDelta(A2uiAguiRunContext context, A2uiRawDeltaContent delta) => [];
 

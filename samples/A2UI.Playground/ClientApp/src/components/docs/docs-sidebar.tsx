@@ -4,9 +4,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { cn } from "@/lib/utils";
-import { GROUPS } from "./catalog-index";
+import { CODELENS_NAMES, GROUPS } from "./catalog-index";
 
-/** `standard`: the Gen UI 2.0 standard component names, listed after the playground's own. */
+/** `standard`: the Gen UI 2.0 standard component names, listed after the playground's and CodeLens' own. */
 export function DocsSidebar({ standard }: { standard: string[] }) {
   const pathname = usePathname();
   const current = decodeURIComponent(pathname.split("/")[2] ?? "");
@@ -16,6 +16,7 @@ export function DocsSidebar({ standard }: { standard: string[] }) {
       label: g.cat as string,
       items: g.items as string[],
     })),
+    { label: "Roslyn CodeLens", items: CODELENS_NAMES as string[] },
     { label: "Gen UI 2.0 standard", items: standard },
   ];
   // Keep the active item visible when landing deep in the list.

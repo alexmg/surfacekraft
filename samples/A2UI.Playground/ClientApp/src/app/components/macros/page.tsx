@@ -1,5 +1,11 @@
 import { A2UI_VERSION } from "@copilotkit/shared";
 import { CATALOG_ID } from "@/a2ui/catalog/ids";
+import { CODELENS_CATALOG_ID } from "@/a2ui/codelens/ids";
+import { CODELENS_MACROS } from "@/a2ui/codelens/macros";
+import {
+  CODELENS_MACRO_SAMPLES,
+  expandCodeLensMacroSample,
+} from "@/a2ui/codelens/samples";
 import { MACROS } from "@/a2ui/macros/macros";
 import { expandSample, MACRO_SAMPLES } from "@/a2ui/macros/samples";
 import { MacroPreview } from "@/components/docs/macro-preview";
@@ -36,15 +42,17 @@ export const FlightCard = defineMacro({
 });`;
 
 /** The sample call as the model writes it in Express: one line. */
-function expressLine(name: string) {
-  const call = MACRO_SAMPLES[name];
+function expressLine(
+  call: Record<string, unknown>,
+  catalogId = CATALOG_ID,
+) {
   try {
     const text = toExpress([
       {
         version: A2UI_VERSION,
         createSurface: {
           surfaceId: "s",
-          catalogId: CATALOG_ID,
+          catalogId,
           components: [call],
         },
       } as never,
@@ -87,7 +95,7 @@ export default function MacrosPage() {
               },
             },
           ];
-          const line = expressLine(m.name);
+          const line = expressLine(MACRO_SAMPLES[m.name], CATALOG_ID);
           return (
             <section
               key={m.name}
@@ -134,12 +142,105 @@ export default function MacrosPage() {
                     </p>
                   </div>
                 </div>
-                <MacroPreview ops={ops} name={m.name} />
+                <MacroPreview ops={ops} name={m.name} catalogId={CATALOG_ID} />
               </div>
             </section>
           );
         })}
       </div>
+
+      <section
+        id="roslyn-codelens-macros"
+        className="mt-20 border-t border-border pt-12"
+      >
+        <div className="flex flex-wrap items-baseline justify-between gap-3">
+          <h2 className="text-[26px] font-semibold tracking-[-0.02em]">
+            Roslyn CodeLens Macros
+          </h2>
+          <span className="font-mono text-[12.5px] text-muted-foreground">
+            {CODELENS_MACROS.length} macros · roslyn-codelens/v1
+          </span>
+        </div>
+        <p className="mt-3 max-w-[70ch] text-[14.5px] leading-relaxed text-muted-foreground">
+          Expanded on the .NET server by <C>CodeLensMacros</C> into standard
+          A2UI v1.0 components, including <C>OperationProgress</C> bound to
+          live SSE <C>updateDataModel</C> streams during workspace loading.
+        </p>
+
+        <div className="mt-10 flex flex-col gap-16">
+          {CODELENS_MACROS.map((m) => {
+            const expanded = expandCodeLensMacroSample(m.name);
+            const ops = [
+              {
+                version: A2UI_VERSION,
+                createSurface: {
+                  surfaceId: `codelens-macro-${m.name}`,
+                  catalogId: CODELENS_CATALOG_ID,
+                  components: expanded,
+                },
+              },
+            ];
+            const line = expressLine(
+              CODELENS_MACRO_SAMPLES[m.name],
+              CODELENS_CATALOG_ID,
+            );
+            return (
+              <section
+                key={m.name}
+                id={m.name}
+                data-macro={m.name}
+                className="scroll-mt-24"
+              >
+                <div className="flex flex-wrap items-baseline justify-between gap-3">
+                  <h3 className="text-[22px] font-semibold tracking-tight">
+                    {m.name}
+                  </h3>
+                  <span className="font-mono text-[13px] text-muted-foreground">
+                    1 call, {line.length} characters in Express,{" "}
+                    {expanded.length} standard components on the wire
+                  </span>
+                </div>
+                <p className="mt-2 max-w-[75ch] text-[14.5px] leading-relaxed text-muted-foreground">
+                  {m.description}
+                </p>
+                <div className="mt-6 grid gap-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+                  <div className="flex min-w-0 flex-col gap-4">
+                    <CodeBlock
+                      code={line}
+                      file="what the model writes (Express)"
+                      lang="py"
+                      className="[&_pre]:whitespace-pre-wrap [&_pre]:break-words"
+                    />
+                    <div className="rounded-xl border border-border bg-card shadow-[0_1px_2px_oklch(var(--ink)/5%)] px-4 py-3 dark:bg-white/[0.02] dark:shadow-none">
+                      <p className="text-[13px] text-muted-foreground">
+                        Expands into
+                      </p>
+                      <p className="mt-1.5 font-mono text-[12.5px] leading-relaxed text-foreground/85">
+                        {Object.entries(
+                          expanded.reduce<Record<string, number>>(
+                            (n, c) => ({
+                              ...n,
+                              [c.component]: (n[c.component] ?? 0) + 1,
+                            }),
+                            {},
+                          ),
+                        )
+                          .map(([c, n]) => (n > 1 ? `${c} x${n}` : c))
+                          .join(", ")}
+                      </p>
+                    </div>
+                  </div>
+                  <MacroPreview
+                    ops={ops}
+                    name={m.name}
+                    catalogId={CODELENS_CATALOG_ID}
+                  />
+                </div>
+              </section>
+            );
+          })}
+        </div>
+      </section>
 
       <section className="mt-20 grid gap-8 border-t border-border pt-12 lg:grid-cols-[minmax(0,4fr)_minmax(0,7fr)]">
         <div>

@@ -56,19 +56,19 @@ export const renderers: { [K in ComponentName]: Renderer<K> } = {
 
 /** Internal stand-in: `{ component: "Blueprint", of: "Stat", h?: 96 }`. */
 export const BLUEPRINT = "Blueprint";
-const blueprintSchema = z.object({
+export const blueprintSchema = z.object({
   of: z.string().optional(),
   h: z.number().optional(),
   state: z.string().optional(),
 });
 
-type AnyRender = ComponentType<{ props: Record<string, unknown> }>;
+export type AnyRender = ComponentType<{ props: Record<string, unknown> }>;
 
 /**
  * Wraps a renderer in its `.a2-node` and turns the `onAction` event into the `action` closure renderers call.
  * The selected design system can draw it with a component of its own (`src/design-systems`).
  */
-function node(name: string, Render: AnyRender) {
+export function node(name: string, Render: AnyRender) {
   function Node(engineProps: Record<string, unknown>) {
     const Swapped = useOverride("own", name) as AnyRender | undefined;
     const { onAction, ...rest } = engineProps as {
@@ -111,7 +111,7 @@ function marked(name: string, Base: ComponentType<Record<string, unknown>>) {
   return Std;
 }
 
-const markedStandard = Object.fromEntries(
+export const markedStandard = Object.fromEntries(
   [...standardUI.components].map(([name, c]) => [
     name,
     {

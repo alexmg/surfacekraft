@@ -45,7 +45,8 @@ public sealed class PlaygroundSpanTracker : IDisposable
         _listener = new ActivityListener
         {
             ShouldListenTo = static source =>
-                string.Equals(source.Name, A2uiDiagnostics.ActivitySourceName, StringComparison.Ordinal),
+                string.Equals(source.Name, A2uiDiagnostics.ActivitySourceName, StringComparison.Ordinal) ||
+                string.Equals(source.Name, RoslynCodeLensMcpService.McpActivitySourceName, StringComparison.Ordinal),
             Sample = static (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllData,
             ActivityStarted = OnActivityStarted,
             ActivityStopped = OnActivityStopped,

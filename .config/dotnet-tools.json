@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "isRoot": true,
+  "tools": {
+    "roslyncodelens.mcp": {
+      "version": "2.20.0",
+      "commands": [
+        "roslyn-codelens-mcp"
+      ],
+      "rollForward": false
+    }
+  }
+}

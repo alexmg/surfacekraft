@@ -62,6 +62,23 @@ public static class A2uiExpressEndpointExtensions
         string pattern = "/api/express",
         Action<A2uiExpressEndpointOptions>? configure = null)
     {
+        ArgumentNullException.ThrowIfNull(decompilerResolver);
+        return endpoints.MapA2uiExpressEndpoint(
+            (sp, _, _) => decompilerResolver(sp),
+            pattern,
+            configure);
+    }
+
+    /// <summary>
+    /// Maps a <c>POST</c> endpoint (default <c>/api/express</c>) using a request-aware resolver for
+    /// <see cref="A2uiExpressDecompilerService"/> that receives the <see cref="HttpContext"/> and parsed operations.
+    /// </summary>
+    public static RouteHandlerBuilder MapA2uiExpressEndpoint(
+        this IEndpointRouteBuilder endpoints,
+        Func<IServiceProvider, HttpContext, IReadOnlyList<JsonObject>, A2uiExpressDecompilerService> decompilerResolver,
+        string pattern = "/api/express",
+        Action<A2uiExpressEndpointOptions>? configure = null)
+    {
         ArgumentNullException.ThrowIfNull(endpoints);
         ArgumentNullException.ThrowIfNull(decompilerResolver);
         ArgumentException.ThrowIfNullOrWhiteSpace(pattern);
@@ -131,7 +148,7 @@ public static class A2uiExpressEndpointExtensions
 
             try
             {
-                var decompilerService = decompilerResolver(httpContext.RequestServices);
+                var decompilerService = decompilerResolver(httpContext.RequestServices, httpContext, ops);
                 var result = decompilerService.Decompile(ops);
                 logger?.LogInformation(
                     "Decompiled {OpCount} A2UI operation(s) via {Path} ({ComponentCount} components, renamed={Renamed}, expressChars={ExpressChars})",
