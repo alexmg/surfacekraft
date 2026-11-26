@@ -61,8 +61,11 @@ function basenameOf(filePath?: string | null): string {
 const focusRing =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--wb-violet-ring)]";
 
-const pillTrigger =
-  "group/pick inline-flex h-8 flex-none items-center gap-1.5 rounded-[8px] px-2 text-[13px] font-medium text-[var(--pg-dim)] transition-[background-color,color] hover:bg-[oklch(var(--ink)/5%)] hover:text-foreground data-[state=open]:bg-[oklch(var(--ink)/6%)] data-[state=open]:text-foreground dark:hover:bg-white/[0.06] dark:data-[state=open]:bg-white/[0.08]";
+const landingTrigger =
+  "inline-flex h-8 max-w-full items-center gap-2 rounded-full border border-[var(--pg-line-strong)] bg-[var(--pg-panel)] px-3 text-[12.5px] font-medium text-foreground shadow-[0_6px_20px_-14px_var(--pg-shadow)] transition-[border-color,background-color] hover:border-[oklch(var(--ink)/24%)] dark:hover:border-white/25";
+
+const headerTrigger =
+  "inline-flex h-8 min-w-0 shrink overflow-hidden max-w-[16rem] items-center gap-1.5 rounded-lg border border-[var(--pg-line)] bg-[var(--pg-panel)] px-2.5 text-[12.5px] font-medium text-foreground transition-[border-color,background-color] hover:border-[var(--pg-line-strong)] max-[479px]:max-w-[10.5rem]";
 
 /**
  * Solution switcher pill & popover for the Roslyn CodeLens catalog.
@@ -72,8 +75,10 @@ const pillTrigger =
  */
 export function SolutionSwitcher({
   portal,
+  variant = "header",
 }: {
   portal: HTMLElement | null;
+  variant?: "landing" | "header";
 }) {
   const [open, setOpen] = useState(false);
   const [state, setState] = useState<SolutionStatePayload | null>(null);
@@ -335,7 +340,10 @@ export function SolutionSwitcher({
               state?.statusMessage ??
               "Manage Roslyn CodeLens workspace solutions"
             }
-            className={cn(pillTrigger, focusRing, "max-w-[14rem]")}
+            className={cn(
+              variant === "landing" ? landingTrigger : headerTrigger,
+              focusRing,
+            )}
           >
             {loadingSolution || state?.status === "starting" ? (
               <Loader2
@@ -349,25 +357,47 @@ export function SolutionSwitcher({
               />
             ) : (
               <FolderGit2
-                className="size-3.5 flex-none opacity-80"
+                className="size-3.5 flex-none text-[var(--pg-dim)]"
                 aria-hidden
               />
             )}
-            <span className="truncate">{pillLabel}</span>
+            <span className="min-w-0 truncate">{pillLabel}</span>
             {active?.projectCount ? (
-              <span className="flex-none font-mono text-[11px] text-[var(--pg-faint)] max-[519px]:hidden">
-                {active.projectCount}p
+              <span className="flex-none font-mono text-[11px] text-[var(--pg-dim)]">
+                {variant === "landing" ? (
+                  <>
+                    <span className="max-[479px]:hidden">
+                      {active.projectCount} projects
+                    </span>
+                    <span className="min-[480px]:hidden">
+                      {active.projectCount}p
+                    </span>
+                  </>
+                ) : (
+                  <span className="hidden @[460px]:inline">
+                    {active.projectCount}p
+                  </span>
+                )}
               </span>
             ) : null}
-            <ChevronDown className="size-3.5 flex-none opacity-60" aria-hidden />
+            {variant === "landing" && active && !active.isTrusted ? (
+              <span className="flex-none rounded-full border border-[var(--wb-amber-line)] bg-[var(--wb-amber-wash)] px-1.5 py-0 font-mono text-[10px] text-[var(--wb-amber)] max-[479px]:hidden">
+                untrusted
+              </span>
+            ) : null}
+            <ChevronDown
+              className="size-3.5 flex-none text-[var(--pg-dim)]"
+              aria-hidden
+            />
           </button>
         </Popover.Trigger>
 
         <Popover.Portal container={portal}>
           <Popover.Content
-            side="top"
-            align="start"
+            side="bottom"
+            align={variant === "landing" ? "center" : "end"}
             sideOffset={8}
+            collisionPadding={12}
             data-solution-popover
             className="z-50 w-[min(92vw,440px)] rounded-xl border border-[var(--pg-line)] bg-popover p-3.5 text-popover-foreground shadow-[0_16px_40px_-14px_var(--pg-shadow)] outline-none data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95"
           >
@@ -384,7 +414,7 @@ export function SolutionSwitcher({
                         state.status === "ready"
                           ? "bg-[color-mix(in_oklch,var(--pg-fixed)_14%,transparent)] text-[var(--pg-fixed)]"
                           : state.status === "starting"
-                            ? "bg-[oklch(0.53_0.12_70/14%)] text-[var(--wb-amber)]"
+                            ? "bg-[var(--wb-amber-wash)] text-[var(--wb-amber)]"
                             : "bg-[var(--wb-red-wash)] text-[var(--wb-red)]",
                       )}
                     >
@@ -422,7 +452,7 @@ export function SolutionSwitcher({
 
             {/* Loaded solutions */}
             <div className="space-y-1.5">
-              <div className="text-[11px] font-medium uppercase tracking-[0.06em] text-[var(--pg-dim)]">
+              <div className="text-[12px] font-medium text-[var(--pg-dim)]">
                 Loaded solutions ({state?.solutions.length ?? 0})
               </div>
               {state?.solutions.length ? (
@@ -440,7 +470,7 @@ export function SolutionSwitcher({
                             : "border-[var(--pg-line)] bg-[var(--pg-surface)]",
                         )}
                       >
-                        <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-start justify-between gap-2.5">
                           <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-center gap-1.5">
                               <span className="truncate font-medium text-foreground">
@@ -479,8 +509,9 @@ export function SolutionSwitcher({
                               <button
                                 type="button"
                                 onClick={() => setTrustTarget(sol)}
+                                title="Analyzers and source generators require explicit session trust before diagnostics run"
                                 className={cn(
-                                  "inline-flex items-center gap-1 rounded border border-[oklch(0.53_0.12_70/40%)] bg-[oklch(0.53_0.12_70/10%)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--wb-amber)] transition-colors hover:bg-[oklch(0.53_0.12_70/18%)]",
+                                  "inline-flex items-center gap-1 rounded border border-[var(--wb-amber-line)] bg-[var(--wb-amber-wash)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--wb-amber)] transition-colors hover:brightness-110",
                                   focusRing,
                                 )}
                               >
@@ -543,7 +574,7 @@ export function SolutionSwitcher({
               <div className="flex items-center justify-between">
                 <label
                   htmlFor="codelens-solution-path"
-                  className="text-[11px] font-medium uppercase tracking-[0.06em] text-[var(--pg-dim)]"
+                  className="text-[12px] font-medium text-[var(--pg-dim)]"
                 >
                   Load .sln or .slnx
                 </label>
@@ -634,7 +665,7 @@ export function SolutionSwitcher({
           >
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-start gap-2.5">
-                <span className="flex size-9 flex-none items-center justify-center rounded-lg border border-[oklch(0.53_0.12_70/35%)] bg-[oklch(0.53_0.12_70/12%)] text-[var(--wb-amber)]">
+                <span className="flex size-9 flex-none items-center justify-center rounded-lg border border-[var(--wb-amber-line)] bg-[var(--wb-amber-wash)] text-[var(--wb-amber)]">
                   <ShieldAlert className="size-4.5" />
                 </span>
                 <div>

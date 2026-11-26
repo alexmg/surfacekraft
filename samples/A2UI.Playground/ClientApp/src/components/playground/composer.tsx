@@ -45,7 +45,7 @@ import { FORMAT_OPTIONS, modelLabel } from "@/lib/model-options";
 import type { Format, ModelId } from "@/lib/model-options";
 import { runStore } from "@/lib/run-store";
 import { cn } from "@/lib/utils";
-import { SolutionSwitcher } from "./solution-switcher";
+import { useSwitchCatalog } from "./catalog-switcher";
 
 function resolveModelLogo(id: string): { file: string; color: boolean } | null {
   const lower = id.toLowerCase();
@@ -164,8 +164,9 @@ const menuItem =
 
 const rule = "mx-1 my-1 h-px bg-[var(--pg-line)]";
 /** A ghost button on the prompt box's second row that opens a menu (Design, the model): its logo brightens when hovered or open. */
-const pickerTrigger =
-  "group/pick inline-flex h-8 flex-none items-center gap-1.5 rounded-[8px] px-2 text-[13px] font-medium text-[var(--pg-dim)] transition-[background-color,color] hover:bg-[oklch(var(--ink)/5%)] hover:text-foreground data-[state=open]:bg-[oklch(var(--ink)/6%)] data-[state=open]:text-foreground dark:hover:bg-white/[0.06] dark:data-[state=open]:bg-white/[0.08] [&_.pick-logo]:opacity-80 [&_.pick-logo]:saturate-[.7] [&_.pick-logo]:transition-[filter,opacity] hover:[&_.pick-logo]:opacity-100 hover:[&_.pick-logo]:saturate-100 data-[state=open]:[&_.pick-logo]:opacity-100 data-[state=open]:[&_.pick-logo]:saturate-100";
+const pickerTriggerBase =
+  "group/pick h-8 items-center gap-1.5 rounded-[8px] px-2 text-[13px] font-medium text-[var(--pg-dim)] transition-[background-color,color] hover:bg-[oklch(var(--ink)/5%)] hover:text-foreground data-[state=open]:bg-[oklch(var(--ink)/6%)] data-[state=open]:text-foreground dark:hover:bg-white/[0.06] dark:data-[state=open]:bg-white/[0.08] [&_.pick-logo]:opacity-80 [&_.pick-logo]:saturate-[.7] [&_.pick-logo]:transition-[filter,opacity] hover:[&_.pick-logo]:opacity-100 hover:[&_.pick-logo]:saturate-100 data-[state=open]:[&_.pick-logo]:opacity-100 data-[state=open]:[&_.pick-logo]:saturate-100";
+const pickerTrigger = cn(pickerTriggerBase, "inline-flex flex-none");
 
 /** The lists the menus open. */
 type List = "catalog" | "design-system" | "model" | "format" | "prompts";
@@ -315,7 +316,7 @@ export function Composer({
   onStartWithoutAI: () => void;
   onOpenCatalog?: () => void;
 }) {
-  const { model, setModel, format, setFormat, models, catalogId, setCatalogId } =
+  const { model, setModel, format, setFormat, models, catalogId } =
     useMode();
   const designSystem = useDesignSystem();
   const { send, running } = useSend();
@@ -418,17 +419,7 @@ export function Composer({
     if (live?.isRunning) copilotkit.stopAgent({ agent: live });
   };
 
-  const switchCatalog = (next: CatalogChoiceId) => {
-    if (next === catalogId) return;
-    stop();
-    setQueued(null);
-    const live = copilotkit.getAgent("default") ?? agent;
-    if (live) {
-      live.setMessages([]);
-      live.threadId = crypto.randomUUID();
-    }
-    setCatalogId(next);
-  };
+  const switchCatalog = useSwitchCatalog(() => setQueued(null));
 
   // Starts over: stops a run, empties the chat and its runs and forgets the saved session.
   // A fresh thread id keeps the runtime from bringing the old thread's events back.
@@ -565,7 +556,7 @@ export function Composer({
     prompts: groupedPrompts.map((group, groupIndex) => (
       <DropdownMenu.Group key={group.category}>
         {groupIndex > 0 ? <DropdownMenu.Separator className={rule} /> : null}
-        <DropdownMenu.Label className="px-2.5 pb-1 pt-1.5 text-[11px] font-medium uppercase tracking-[0.06em] text-[var(--pg-dim)]">
+        <DropdownMenu.Label className="px-2.5 pb-1 pt-1.5 text-[11.5px] font-medium text-[var(--pg-dim)]">
           {group.category}
         </DropdownMenu.Label>
         {group.items.map((s) => (
@@ -604,7 +595,7 @@ export function Composer({
       data-landing={landing || undefined}
       className={cn(
         "wb-composer relative flex-none",
-        landing ? "pt-8" : "pb-4 pt-2 max-[899px]:pb-3",
+        landing ? "pt-6" : "pb-4 pt-2 max-[899px]:pb-3",
       )}
     >
       <div
@@ -614,14 +605,14 @@ export function Composer({
         )}
       >
         {landing ? (
-          <div className="mb-4" data-wb-starters>
+          <div className="mb-3.5" data-wb-starters>
             <h2 className="sr-only">Try one</h2>
             <ul className="grid grid-cols-2 gap-2 max-[599px]:grid-cols-1">
               {starters.map((s, i) => (
                 <li
                   key={s.id}
                   className="wb-rise"
-                  style={{ "--rise": i + 2 } as React.CSSProperties}
+                  style={{ "--rise": i + 3 } as React.CSSProperties}
                 >
                   <button
                     type="button"
@@ -673,8 +664,11 @@ export function Composer({
                   <div className="mt-3 space-y-3" data-wb-all-examples>
                     {extraGroupedPrompts.map((group) => (
                       <div key={group.category}>
-                        <h3 className="mb-1.5 px-1 text-[11px] font-medium uppercase tracking-[0.06em] text-[var(--pg-dim)]">
-                          {group.category}
+                        <h3 className="mb-1.5 flex items-center justify-between px-1 text-[12px] font-medium text-[var(--pg-dim)]">
+                          <span>{group.category}</span>
+                          <span className="font-mono text-[11px] text-[var(--pg-faint)]">
+                            {group.items.length}
+                          </span>
                         </h3>
                         <ul className="grid grid-cols-2 gap-2 max-[599px]:grid-cols-1">
                           {group.items.map((item) => (
@@ -776,13 +770,13 @@ export function Composer({
         <form
           onSubmit={submit}
           aria-label="Ask for a UI"
-          style={landing ? ({ "--rise": 6 } as React.CSSProperties) : undefined}
+          style={landing ? ({ "--rise": 7 } as React.CSSProperties) : undefined}
           onClick={(e) => {
             // A click on the box's padding goes to the prompt, as in any two-row composer.
             if (e.target === e.currentTarget) box.current?.focus();
           }}
           className={cn(
-            "wb-prompt flex flex-col gap-1 rounded-[16px] border border-[var(--pg-line-strong)] bg-[var(--pg-panel)] p-2 shadow-[0_10px_30px_-12px_var(--pg-shadow)] transition-[border-color,box-shadow] hover:border-[oklch(var(--ink)/22%)] dark:hover:border-[oklch(1_0_0/20%)] has-[textarea:focus-visible]:border-[oklch(var(--ink)/28%)] has-[textarea:focus-visible]:shadow-[0_0_0_4px_oklch(var(--ink)/5%),0_10px_30px_-12px_var(--pg-shadow)] dark:has-[textarea:focus-visible]:border-white/25 dark:has-[textarea:focus-visible]:shadow-[0_0_0_4px_oklch(1_0_0/5%),0_10px_30px_-12px_var(--pg-shadow)]",
+            "wb-prompt @container flex flex-col gap-1 rounded-[16px] border border-[var(--pg-line-strong)] bg-[var(--pg-panel)] p-2 shadow-[0_10px_30px_-12px_var(--pg-shadow)] transition-[border-color,box-shadow] hover:border-[oklch(var(--ink)/22%)] dark:hover:border-[oklch(1_0_0/20%)] has-[textarea:focus-visible]:border-[oklch(var(--ink)/28%)] has-[textarea:focus-visible]:shadow-[0_0_0_4px_oklch(var(--ink)/5%),0_10px_30px_-12px_var(--pg-shadow)] dark:has-[textarea:focus-visible]:border-white/25 dark:has-[textarea:focus-visible]:shadow-[0_0_0_4px_oklch(1_0_0/5%),0_10px_30px_-12px_var(--pg-shadow)]",
             landing && "wb-rise",
           )}
         >
@@ -812,8 +806,8 @@ export function Composer({
             Enter builds it. Shift and Enter adds a line. While a run is going,
             Enter queues the prompt.
           </p>
-          {/* The second row: the A2UI design/catalog settings on the left, format + model and Build on the right. */}
-          <div className="flex flex-wrap items-center gap-0.5">
+          {/* The second row: the Design menu on the left, format + model and Build on the right. */}
+          <div className="flex min-w-0 items-center gap-0.5">
             <DropdownMenu.Root
               open={menuOpen}
               onOpenChange={(open) => {
@@ -832,7 +826,7 @@ export function Composer({
                   <DesignSystemLogo id={designSystem.id} className="size-3.5" />
                 </span>
                 <span>Design</span>
-                <span className="text-[var(--pg-dim)]/70 max-[479px]:hidden">
+                <span className="hidden text-[var(--pg-dim)]/70 @[480px]:inline">
                   · {designSystemLabel(designSystem.id)}
                 </span>
                 <ChevronDown className="size-3.5 opacity-60" aria-hidden />
@@ -947,50 +941,17 @@ export function Composer({
                 </DropdownMenu.Content>
               </DropdownMenu.Portal>
             </DropdownMenu.Root>
-            <DropdownMenu.Root>
-              <DropdownMenu.Trigger
-                aria-label={`Catalog: ${currentCatalog.label}`}
-                title="Switch A2UI catalog"
-                data-wb-catalog
-                className={cn(pickerTrigger, focusRing)}
-              >
-                <Boxes className="size-3.5 opacity-75" aria-hidden />
-                <span className="max-[479px]:hidden">
-                  {currentCatalog.shortLabel}
-                </span>
-                <ChevronDown className="size-3.5 opacity-60" aria-hidden />
-              </DropdownMenu.Trigger>
-              <DropdownMenu.Portal container={portal}>
-                <DropdownMenu.Content
-                  side="top"
-                  align="start"
-                  sideOffset={8}
-                  onPointerDown={(e) => {
-                    touched.current = e.pointerType === "touch";
-                  }}
-                  onKeyDown={() => {
-                    touched.current = false;
-                  }}
-                  onCloseAutoFocus={onMenuClose}
-                  className={cn(menu, "w-[19rem] max-[639px]:w-[18rem]")}
-                >
-                  <DropdownMenu.Label className="px-2 pb-1 pt-1.5 text-[12px] font-medium text-[var(--pg-dim)]">
-                    Catalog
-                  </DropdownMenu.Label>
-                  {lists.catalog}
-                </DropdownMenu.Content>
-              </DropdownMenu.Portal>
-            </DropdownMenu.Root>
-            {catalogId === "roslyn-codelens" ? (
-              <SolutionSwitcher portal={portal} />
-            ) : null}
-            <div className="ml-auto flex items-center gap-1">
+            <div className="ml-auto flex min-w-0 items-center gap-1">
               <DropdownMenu.Root>
                 <DropdownMenu.Trigger
                   aria-label={`Format: ${formatLabel}`}
                   title="A2UI output format"
                   data-wb-format
-                  className={cn(pickerTrigger, focusRing, "max-[519px]:hidden")}
+                  className={cn(
+                    pickerTriggerBase,
+                    focusRing,
+                    "hidden flex-none @[520px]:inline-flex",
+                  )}
                 >
                   <CodeXml className="size-3.5 opacity-75" aria-hidden />
                   <span>{formatLabel}</span>
@@ -1021,15 +982,22 @@ export function Composer({
                 <DropdownMenu.Trigger
                   aria-label={`Model: ${currentModelLabel}`}
                   data-wb-model
-                  className={cn(pickerTrigger, focusRing)}
+                  className={cn(
+                    pickerTriggerBase,
+                    focusRing,
+                    "inline-flex min-w-0 shrink overflow-hidden",
+                  )}
                 >
-                  <span className="pick-logo inline-flex">
+                  <span className="pick-logo inline-flex flex-none">
                     <ModelLogo id={model} small />
                   </span>
-                  <span className="max-w-[14ch] truncate max-[379px]:hidden">
+                  <span className="hidden min-w-0 max-w-[14ch] truncate @[340px]:inline">
                     {currentModelLabel}
                   </span>
-                  <ChevronDown className="size-3.5 opacity-60" aria-hidden />
+                  <ChevronDown
+                    className="size-3.5 flex-none opacity-60"
+                    aria-hidden
+                  />
                 </DropdownMenu.Trigger>
                 <DropdownMenu.Portal container={portal}>
                   <DropdownMenu.Content
@@ -1115,7 +1083,7 @@ export function Composer({
               landing ? "wb-rise mt-3 text-center" : "pl-1",
             )}
             style={
-              landing ? ({ "--rise": 7 } as React.CSSProperties) : undefined
+              landing ? ({ "--rise": 8 } as React.CSSProperties) : undefined
             }
             data-wb-no-ai-line
           >

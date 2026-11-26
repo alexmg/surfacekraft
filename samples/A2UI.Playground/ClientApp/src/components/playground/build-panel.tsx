@@ -859,12 +859,12 @@ function AttemptsCard({ run }: { run: RunRecord }) {
                     {a.format === "express" ? "Express" : "DirectJson"}
                   </span>
                   {a.attempt > 1 && !a.isFallback ? (
-                    <span className="rounded bg-[oklch(0.53_0.12_70/14%)] px-1.5 py-0 text-[10.5px] text-[var(--wb-amber)]">
+                    <span className="rounded bg-[var(--wb-amber-wash)] px-1.5 py-0 text-[10.5px] text-[var(--wb-amber)]">
                       retry
                     </span>
                   ) : null}
                   {a.isFallback ? (
-                    <span className="rounded bg-[oklch(0.53_0.12_70/14%)] px-1.5 py-0 text-[10.5px] text-[var(--wb-amber)]">
+                    <span className="rounded bg-[var(--wb-amber-wash)] px-1.5 py-0 text-[10.5px] text-[var(--wb-amber)]">
                       fallback
                     </span>
                   ) : null}

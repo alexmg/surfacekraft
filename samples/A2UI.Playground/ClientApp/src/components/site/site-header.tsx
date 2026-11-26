@@ -20,7 +20,7 @@ import { setTheme, useTheme } from "@/lib/theme";
 import { cn, focusRing } from "@/lib/utils";
 import { SOURCE_URL } from "@/components/start/links";
 import { A2UIMark } from "./brand";
-import { GROUPS } from "@/components/docs/catalog-index";
+import { CODELENS_NAMES, GROUPS } from "@/components/docs/catalog-index";
 import { useStandardNames } from "@/components/docs/use-standard-names";
 
 type Active = "playground" | "build" | "components" | "start";
@@ -179,6 +179,9 @@ function MenuSheet({ active }: { active?: Active }) {
   const standard = useStandardNames(open && catalogOpen);
   const catalog: Array<{ label: string; items: string[] }> = [
     ...GROUPS.map((g) => ({ label: g.cat, items: g.items })),
+    ...(CODELENS_NAMES.length
+      ? [{ label: "Roslyn CodeLens", items: CODELENS_NAMES }]
+      : []),
     ...(standard.length
       ? [{ label: "Gen UI 2.0 standard", items: standard }]
       : []),

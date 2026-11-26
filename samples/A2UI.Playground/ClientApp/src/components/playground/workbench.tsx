@@ -16,10 +16,12 @@ import { modelLabel } from "@/lib/model-options";
 import { runStore, useRunStore } from "@/lib/run-store";
 import { cn } from "@/lib/utils";
 import { CatalogDrawer } from "./catalog-drawer";
+import { CatalogSwitcher } from "./catalog-switcher";
 import { Composer, focusRing } from "./composer";
 import { editorMemory } from "./json-editor";
 import { LinkContext, useLinkState, useShownLines } from "./lines";
 import type { LineViewMode } from "./lines";
+import { SolutionSwitcher } from "./solution-switcher";
 import { LinesBeside, Thread, useAgentPulse } from "./thread";
 import type { OnSelect, Selection } from "./thread";
 import { isHandEdited, runOf, surfaceOfTurn, useTurns } from "./turns";
@@ -240,6 +242,12 @@ export function Workbench() {
     return () => window.removeEventListener("a2ui:show-chat", show);
   }, [onSent]);
 
+  const mainRef = useRef<HTMLElement>(null);
+  const [portal, setPortal] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    setPortal(mainRef.current?.closest<HTMLElement>(".pg-root") ?? null);
+  }, []);
+
   const writer = modelLabel(run?.model ?? model, models) || "Model";
   // Present tense while the lines stream in, past tense once the run is over.
   const writing = !run || run.status === "running";
@@ -263,6 +271,7 @@ export function Workbench() {
       <LinesBeside.Provider value={!narrow && !collapsed}>
         <AgentTap />
         <main
+          ref={mainRef}
           id="main"
           data-pane={pane ?? undefined}
           data-landing={landing || undefined}
@@ -279,7 +288,7 @@ export function Workbench() {
             inert={covered || undefined}
             aria-hidden={covered || undefined}
             className={cn(
-              "flex min-h-0 flex-col",
+              "flex min-h-0 min-w-0 flex-col",
               !landing &&
                 "min-[900px]:border-r min-[900px]:border-[var(--pg-line)]",
             )}
@@ -295,14 +304,20 @@ export function Workbench() {
               <div
                 className={
                   landing
-                    ? "my-auto py-12 max-[899px]:py-8"
+                    ? "my-auto py-10 max-[899px]:py-7"
                     : "flex min-h-0 flex-1 flex-col"
                 }
                 data-wb-landing={landing || undefined}
               >
                 {landing ? (
                   <header className="mx-auto max-w-[680px] px-6 text-center max-[899px]:px-4">
-                    <h1 className="wb-rise text-balance text-[32px] font-semibold leading-[1.08] tracking-[-0.025em] max-[899px]:text-[26px]">
+                    <div className="wb-rise mb-4 flex justify-center max-[899px]:mb-3">
+                      <CatalogSwitcher size="landing" />
+                    </div>
+                    <h1
+                      style={{ "--rise": 1 } as React.CSSProperties}
+                      className="wb-rise text-balance text-[32px] font-semibold leading-[1.08] tracking-[-0.025em] max-[899px]:text-[26px]"
+                    >
                       {catalogId === "roslyn-codelens" ? (
                         <>Inspect .NET&nbsp;with&nbsp;A2UI.</>
                       ) : (
@@ -310,7 +325,7 @@ export function Workbench() {
                       )}
                     </h1>
                     <p
-                      style={{ "--rise": 1 } as React.CSSProperties}
+                      style={{ "--rise": 2 } as React.CSSProperties}
                       className="wb-rise mx-auto mt-3 max-w-[48ch] text-balance text-[15px] leading-[1.55] text-[var(--pg-dim)]"
                     >
                       {catalogId === "roslyn-codelens" ? (
@@ -326,13 +341,33 @@ export function Workbench() {
                         </>
                       )}
                     </p>
+                    {catalogId === "roslyn-codelens" ? (
+                      <div
+                        data-wb-solution-wrap
+                        style={{ "--rise": 3 } as React.CSSProperties}
+                        className="wb-rise mt-3.5 flex justify-center"
+                      >
+                        <SolutionSwitcher portal={portal} variant="landing" />
+                      </div>
+                    ) : null}
                   </header>
                 ) : (
-                  <Thread
-                    turns={turns}
-                    selection={selection}
-                    onSelect={onSelect}
-                  />
+                  <>
+                    <div
+                      data-wb-conv-head
+                      className="@container flex h-[52px] min-w-0 flex-none items-center justify-between gap-2 border-b border-[var(--pg-line)] bg-[var(--pg-bg)] px-5 max-[899px]:px-4"
+                    >
+                      <CatalogSwitcher size="compact" />
+                      {catalogId === "roslyn-codelens" ? (
+                        <SolutionSwitcher portal={portal} variant="header" />
+                      ) : null}
+                    </div>
+                    <Thread
+                      turns={turns}
+                      selection={selection}
+                      onSelect={onSelect}
+                    />
+                  </>
                 )}
                 <Composer
                   landing={landing}
