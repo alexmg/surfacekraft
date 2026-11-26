@@ -415,7 +415,7 @@ public sealed partial class ExpressPromptGenerator : PromptGenerator
         _decompiler.Decompile(a2uiPayload, includeTags: false);
 
     public string WrapDecompiledBlocks(IEnumerable<string> blocks) =>
-        string.Join("\n\n", blocks.Select(b => $"{ExpressBlocks.OpenTag}\n{b}\n{ExpressBlocks.CloseTag}"));
+        $"{ExpressBlocks.OpenTag}\n{string.Join("\n", blocks)}\n{ExpressBlocks.CloseTag}";
 
     private string GenerateSystemFunctionSignatures()
     {
@@ -981,7 +981,7 @@ public sealed class ExpressParser : FormatParser
         new ExpressDecompiler(_catalogs, Version).Decompile(payload, includeTags: false);
 
     public string WrapDecompiledBlocks(IEnumerable<string> blocks) =>
-        string.Join("\n\n", blocks.Select(b => $"{ExpressBlocks.OpenTag}\n{b}\n{ExpressBlocks.CloseTag}"));
+        $"{ExpressBlocks.OpenTag}\n{string.Join("\n", blocks)}\n{ExpressBlocks.CloseTag}";
 
     public override IReadOnlyList<ResponsePart> Extract(string content)
     {

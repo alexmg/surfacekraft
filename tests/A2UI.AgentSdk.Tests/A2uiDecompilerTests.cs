@@ -243,4 +243,36 @@ public sealed class A2uiDecompilerTests
 
         Assert.StartsWith(expectedOpen, result);
     }
+
+    [Fact]
+    public void DirectJsonWrapDecompiledBlocks_EnclosesBlocksInSingleTagPair()
+    {
+        var catalog = A2UI.AgentSdk.BasicCatalog.BasicCatalog.GetConfig(A2uiVersion.V09).TransformedCatalog;
+        var parser = new A2UI.AgentSdk.InferenceFormats.DirectJson.DirectJsonFormat([catalog]).CreateParser();
+        var decompiler = new A2UI.AgentSdk.InferenceFormats.DirectJson.DirectJsonDecompiler([catalog]);
+
+        var wrappedByParser = ((A2UI.AgentSdk.InferenceFormats.DirectJson.DirectJsonParser)parser)
+            .WrapDecompiledBlocks(["{}", "{}"]);
+        var wrappedByDecompiler = decompiler.WrapDecompiledBlocks(["{}", "{}"]);
+
+        const string expected = "<a2ui-json>\n{}\n{}\n</a2ui-json>";
+        Assert.Equal(expected, wrappedByParser);
+        Assert.Equal(expected, wrappedByDecompiler);
+    }
+
+    [Fact]
+    public void ExpressWrapDecompiledBlocks_EnclosesBlocksInSingleTagPair()
+    {
+        var catalog = A2UI.AgentSdk.BasicCatalog.BasicCatalog.GetConfig(A2uiVersion.V09).TransformedCatalog;
+        var format = new A2UI.AgentSdk.InferenceFormats.Express.ExpressFormat([catalog]);
+        var parser = (A2UI.AgentSdk.InferenceFormats.Express.ExpressParser)format.CreateParser();
+        var promptGen = (A2UI.AgentSdk.InferenceFormats.Express.ExpressPromptGenerator)format.PromptGenerator;
+
+        var wrappedByParser = parser.WrapDecompiledBlocks(["a = 1", "b = 2"]);
+        var wrappedByPromptGen = promptGen.WrapDecompiledBlocks(["a = 1", "b = 2"]);
+
+        const string expected = "<a2ui>\na = 1\nb = 2\n</a2ui>";
+        Assert.Equal(expected, wrappedByParser);
+        Assert.Equal(expected, wrappedByPromptGen);
+    }
 }

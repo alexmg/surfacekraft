@@ -13,9 +13,7 @@ using A2UI.Hosting.AGUI;
 namespace A2uiPlayground.Sample;
 
 public sealed record CatalogProfile(
-    string Alias,
     string CatalogId,
-    string CatalogPath,
     A2uiCatalog Catalog,
     A2uiCatalog TransportCatalog,
     MacroExpander MacroExpander,
@@ -92,7 +90,6 @@ public sealed class CatalogService
             environment.ContentRootPath);
 
         var (playgroundProfile, playgroundConfig) = BuildProfile(
-            alias: "playground",
             catalogPath: playgroundPath,
             prunedMacros: PrunedServerMacros,
             serverOnlyMacros: ServerOnlyMacros,
@@ -101,7 +98,6 @@ public sealed class CatalogService
             loggerFactory: loggerFactory);
 
         var (codeLensProfile, codeLensConfig) = BuildProfile(
-            alias: "roslyn-codelens",
             catalogPath: codeLensPath,
             prunedMacros: new HashSet<string>(StringComparer.Ordinal),
             serverOnlyMacros: CodeLensMacros.ExpandedMacroNames,
@@ -122,16 +118,9 @@ public sealed class CatalogService
     public CatalogProfile CodeLens { get; }
     public A2uiGenerator Generator { get; }
 
-    // Backward-compatible properties defaulting to the primary Playground catalog.
-    public string CatalogPath => Playground.CatalogPath;
     public string CatalogId => Playground.CatalogId;
     public A2uiCatalog Catalog => Playground.Catalog;
-    public A2uiCatalog TransportCatalog => Playground.TransportCatalog;
-    public MacroExpander MacroExpander => Playground.MacroExpander;
-    public A2uiExpressDecompilerService DecompilerService => Playground.DecompilerService;
     public JsonObject RendererCapabilities => Playground.Capabilities;
-
-    public string CodeLensCatalogPath => CodeLens.CatalogPath;
 
     public CatalogProfile ResolveProfile(string? catalogIdOrAlias)
     {
@@ -316,7 +305,6 @@ public sealed class CatalogService
     public CatalogInspectionPayload GetCatalogInspection() => _inspection.Value;
 
     private static (CatalogProfile Profile, CatalogConfig Config) BuildProfile(
-        string alias,
         string catalogPath,
         IReadOnlySet<string> prunedMacros,
         IReadOnlySet<string> serverOnlyMacros,
@@ -364,9 +352,7 @@ public sealed class CatalogService
         };
 
         var profile = new CatalogProfile(
-            Alias: alias,
             CatalogId: catalogId,
-            CatalogPath: catalogPath,
             Catalog: catalog,
             TransportCatalog: transportCatalog,
             MacroExpander: expander,

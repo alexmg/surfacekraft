@@ -254,7 +254,7 @@ public sealed class DirectJsonDecompiler
     }
 
     public string WrapDecompiledBlocks(IEnumerable<string> blocks) =>
-        string.Join("\n\n", blocks.Select(b => $"{DirectJsonBlocks.OpenTag}\n{b}\n{DirectJsonBlocks.CloseTag}"));
+        $"{DirectJsonBlocks.OpenTag}\n{string.Join("\n", blocks)}\n{DirectJsonBlocks.CloseTag}";
 
     private static void CheckProtocolVersions(IReadOnlyList<JsonObject> dicts, string expectedVersion)
     {
