@@ -61,6 +61,12 @@
     margin-top: 6px;
     font-size: 13.5px;
   }
+  .wb-page [data-wb-landing] [data-wb-catalog-switcher] {
+    margin-bottom: 10px;
+  }
+  .wb-page [data-wb-landing] [data-wb-solution-wrap] {
+    margin-top: 8px;
+  }
   .wb-page [data-wb-landing] .wb-composer {
     padding-top: 16px;
   }
@@ -156,7 +162,8 @@
     font-size: 12px;
   }
 
-  /* The side panel (and the sheet it becomes under 900px): a shorter header and tab row. */
+  /* The side panel (and the sheet it becomes under 900px), plus the conversation column head: shorter header and tab row. */
+  .wb-page [data-wb-conv-head],
   .wb-page [data-wb-pane-head] {
     height: 44px;
   }

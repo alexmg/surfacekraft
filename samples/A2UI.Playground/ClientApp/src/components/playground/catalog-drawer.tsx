@@ -1,8 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { BookOpen, Check, Copy, Search, X } from "lucide-react";
+import { ArrowUpRight, BookOpen, Check, Copy, Search, X } from "lucide-react";
 import { useMode } from "@/components/app/providers";
+import {
+  isCodeLensComponentName,
+  isComponentName,
+} from "@/components/docs/catalog-index";
 import { copyText } from "@/lib/copy-text";
 import { cn } from "@/lib/utils";
 import { focusRing } from "./composer";
@@ -54,6 +59,19 @@ type McpStatusPayload = {
 };
 
 let cachedCatalogPayload: CatalogInspectionPayload | null = null;
+
+const PRESET_LABEL: Record<string, string> = {
+  "playground-inference": "Playground (Inference)",
+  "playground-transport": "Playground (Transport)",
+  "codelens-inference": "CodeLens (Inference)",
+  "codelens-transport": "CodeLens (Transport)",
+  "basic-v1": "Basic v1.0",
+};
+
+function presetLabelFor(cat: CatalogInspectionEntry): string {
+  if (PRESET_LABEL[cat.id]) return PRESET_LABEL[cat.id];
+  return cat.name.replace(" (Bundled)", "").replace("Catalog ", "");
+}
 
 /**
  * Modal drawer inspecting the backend's active `CatalogConfig` entries
@@ -184,10 +202,10 @@ export function CatalogDrawer({
         aria-modal="true"
         aria-labelledby="catalog-inspector-title"
         data-catalog-drawer
-        className="flex max-h-[min(86vh,780px)] w-full max-w-[780px] flex-col overflow-hidden rounded-2xl border border-[var(--pg-line-strong)] bg-[var(--pg-bg)] text-foreground shadow-[0_24px_60px_-20px_var(--pg-shadow)]"
+        className="flex max-h-[min(86vh,780px)] w-full max-w-[820px] flex-col overflow-hidden rounded-2xl border border-[var(--pg-line-strong)] bg-[var(--pg-bg)] text-foreground shadow-[0_24px_60px_-20px_var(--pg-shadow)]"
       >
         {/* Header */}
-        <div className="flex flex-none items-center justify-between gap-3 border-b border-[var(--pg-line)] bg-[var(--pg-panel)] px-5 py-3.5">
+        <div className="flex flex-none flex-wrap items-center justify-between gap-3 border-b border-[var(--pg-line)] bg-[var(--pg-panel)] px-5 py-3.5">
           <div className="flex min-w-0 items-center gap-2.5">
             <span className="flex size-8 flex-none items-center justify-center rounded-lg border border-[var(--pg-line)] bg-[var(--pg-surface)] text-[var(--pg-dim)]">
               <BookOpen className="size-4" aria-hidden />
@@ -206,76 +224,96 @@ export function CatalogDrawer({
               </p>
             </div>
           </div>
-          <button
-            ref={closeBtn}
-            type="button"
-            onClick={() => onOpenChange(false)}
-            aria-label="Close catalog inspector"
-            className={cn(
-              "inline-flex size-8 flex-none items-center justify-center rounded-lg text-[var(--pg-dim)] transition-colors hover:bg-[oklch(var(--ink)/6%)] hover:text-foreground",
-              focusRing,
-            )}
-          >
-            <X className="size-4" aria-hidden />
-          </button>
+
+          <div className="ml-auto flex items-center gap-2">
+            {payload ? (
+              <div
+                role="radiogroup"
+                aria-label="Inspector view"
+                className="flex flex-none items-center rounded-full border border-[var(--pg-line)] bg-[var(--pg-surface)] p-0.5"
+              >
+                {(
+                  [
+                    ["catalog", "Components"],
+                    ["prompt", "PromptSnippet"],
+                  ] as const
+                ).map(([id, label]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    role="radio"
+                    aria-checked={section === id}
+                    onClick={() => setSection(id)}
+                    className={cn(
+                      "rounded-full px-2.5 py-0.5 text-[12px] font-medium transition-colors",
+                      section === id
+                        ? "bg-[var(--pg-raised)] text-foreground"
+                        : "text-muted-foreground hover:text-foreground",
+                      focusRing,
+                    )}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            ) : null}
+            <button
+              ref={closeBtn}
+              type="button"
+              onClick={() => onOpenChange(false)}
+              aria-label="Close catalog inspector"
+              className={cn(
+                "inline-flex size-8 flex-none items-center justify-center rounded-lg text-[var(--pg-dim)] transition-colors hover:bg-[oklch(var(--ink)/6%)] hover:text-foreground",
+                focusRing,
+              )}
+            >
+              <X className="size-4" aria-hidden />
+            </button>
+          </div>
         </div>
 
-        {/* Catalog & View Switcher */}
+        {/* Catalog Preset Bar */}
         {payload ? (
-          <div className="flex flex-none flex-wrap items-center justify-between gap-2 border-b border-[var(--pg-line)] bg-[var(--pg-surface)] px-5 py-2.5">
+          <div className="flex flex-none items-center border-b border-[var(--pg-line)] bg-[var(--pg-surface)] px-5 py-2">
             <div
-              className="flex flex-wrap items-center gap-1.5"
+              className="flex min-w-0 flex-1 flex-wrap items-center gap-1"
               role="radiogroup"
               aria-label="Catalog preset"
             >
-              {payload.catalogs.map((cat) => (
-                <button
-                  key={cat.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={active?.id === cat.id}
-                  onClick={() => setSelectedId(cat.id)}
-                  className={cn(
-                    "rounded-md border px-2.5 py-1 text-[12px] font-medium transition-colors",
-                    active?.id === cat.id
-                      ? "border-[var(--pg-line-strong)] bg-[var(--pg-panel)] text-foreground"
-                      : "border-transparent text-[var(--pg-dim)] hover:text-foreground",
-                    focusRing,
-                  )}
-                >
-                  {cat.name}
-                </button>
-              ))}
-            </div>
-
-            <div
-              role="radiogroup"
-              aria-label="Inspector view"
-              className="flex items-center rounded-full border border-[var(--pg-line)] bg-[var(--pg-panel)] p-0.5"
-            >
-              {(
-                [
-                  ["catalog", "Components"],
-                  ["prompt", "PromptSnippet"],
-                ] as const
-              ).map(([id, label]) => (
-                <button
-                  key={id}
-                  type="button"
-                  role="radio"
-                  aria-checked={section === id}
-                  onClick={() => setSection(id)}
-                  className={cn(
-                    "rounded-full px-2.5 py-0.5 text-[12px] font-medium transition-colors",
-                    section === id
-                      ? "bg-[var(--pg-raised)] text-foreground"
-                      : "text-muted-foreground hover:text-foreground",
-                    focusRing,
-                  )}
-                >
-                  {label}
-                </button>
-              ))}
+              {payload.catalogs.map((cat) => {
+                const isSelected = active?.id === cat.id;
+                const isWorkbenchActive =
+                  cat.id ===
+                  (catalogId === "roslyn-codelens"
+                    ? "codelens-inference"
+                    : "playground-inference");
+                return (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={isSelected}
+                    title={cat.name}
+                    onClick={() => setSelectedId(cat.id)}
+                    className={cn(
+                      "inline-flex flex-none items-center gap-1.5 whitespace-nowrap rounded-md border px-2.5 py-1 text-[12px] font-medium transition-colors",
+                      isSelected
+                        ? "border-[var(--pg-line-strong)] bg-[var(--pg-panel)] text-foreground shadow-[0_1px_2px_var(--pg-shadow)]"
+                        : "border-transparent text-[var(--pg-dim)] hover:text-foreground",
+                      focusRing,
+                    )}
+                  >
+                    {isWorkbenchActive ? (
+                      <span
+                        className="size-1.5 flex-none rounded-full bg-[var(--pg-fixed)]"
+                        title="Active in workbench"
+                        aria-hidden
+                      />
+                    ) : null}
+                    <span>{presetLabelFor(cat)}</span>
+                  </button>
+                );
+              })}
             </div>
           </div>
         ) : null}
@@ -303,7 +341,7 @@ export function CatalogDrawer({
                     {active.macroCount === 1 ? "macro" : "macros"}
                   </span>
                   {active.prunedComponents.length > 0 ? (
-                    <span className="rounded border border-[oklch(0.53_0.12_70/30%)] bg-[oklch(0.53_0.12_70/8%)] px-2 py-0.5 text-[var(--wb-amber)]">
+                    <span className="rounded border border-[var(--wb-amber-line)] bg-[var(--wb-amber-wash)] px-2 py-0.5 text-[var(--wb-amber)]">
                       Pruned: {active.prunedComponents.join(", ")}
                     </span>
                   ) : null}
@@ -313,10 +351,10 @@ export function CatalogDrawer({
                       className={cn(
                         "rounded border px-2 py-0.5",
                         mcpStatus.status === "ready"
-                          ? "border-[var(--pg-fixed)]/40 text-[var(--pg-fixed)]"
+                          ? "border-[color-mix(in_oklch,var(--pg-fixed)_38%,transparent)] bg-[color-mix(in_oklch,var(--pg-fixed)_10%,transparent)] text-[var(--pg-fixed)]"
                           : mcpStatus.status === "starting"
-                            ? "border-[var(--wb-amber)]/40 text-[var(--wb-amber)]"
-                            : "border-[var(--wb-red-line)] text-[var(--wb-red)]",
+                            ? "border-[var(--wb-amber-line)] bg-[var(--wb-amber-wash)] text-[var(--wb-amber)]"
+                            : "border-[var(--wb-red-line)] bg-[var(--wb-red-wash)] text-[var(--wb-red)]",
                       )}
                       title={mcpStatus.statusMessage ?? undefined}
                     >
@@ -331,7 +369,7 @@ export function CatalogDrawer({
 
               {active.macros.length > 0 ? (
                 <div className="space-y-2">
-                  <h3 className="text-[12px] font-semibold uppercase tracking-wide text-[var(--pg-dim)]">
+                  <h3 className="text-[12.5px] font-medium text-[var(--pg-dim)]">
                     Server-side macros (MacroExpander)
                   </h3>
                   <div className="grid gap-2.5 sm:grid-cols-2">
@@ -344,7 +382,7 @@ export function CatalogDrawer({
                           <span className="font-mono text-[13px] font-semibold text-foreground">
                             {m.name}
                           </span>
-                          <span className="rounded bg-[oklch(0.53_0.12_70/12%)] px-1.5 py-0.5 font-mono text-[10.5px] text-[var(--wb-amber)]">
+                          <span className="rounded bg-[var(--wb-amber-wash)] px-1.5 py-0.5 font-mono text-[10.5px] text-[var(--wb-amber)]">
                             macro
                           </span>
                         </div>
@@ -372,11 +410,11 @@ export function CatalogDrawer({
               ) : null}
 
               <div className="space-y-2">
-                <div className="flex items-center justify-between gap-3">
-                  <h3 className="text-[12px] font-semibold uppercase tracking-wide text-[var(--pg-dim)]">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <h3 className="text-[12.5px] font-medium text-[var(--pg-dim)]">
                     Registered components ({filteredComponents.length})
                   </h3>
-                  <label className="relative flex w-56 items-center">
+                  <label className="relative flex w-56 max-w-full items-center">
                     <Search
                       className="pointer-events-none absolute left-2.5 size-3.5 text-[var(--pg-dim)]"
                       aria-hidden
@@ -395,30 +433,48 @@ export function CatalogDrawer({
                   </label>
                 </div>
                 <ul className="divide-y divide-[var(--pg-line)] rounded-xl border border-[var(--pg-line)] bg-[var(--pg-panel)]">
-                  {filteredComponents.map((c) => (
-                    <li
-                      key={c.name}
-                      className="flex items-baseline justify-between gap-3 px-3.5 py-2 text-[12.5px]"
-                    >
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2">
-                          <span className="font-mono font-medium text-foreground">
-                            {c.name}
-                          </span>
-                          {c.isMacro ? (
-                            <span className="rounded bg-[oklch(0.53_0.12_70/12%)] px-1.5 py-0 font-mono text-[10px] text-[var(--wb-amber)]">
-                              macro
+                  {filteredComponents.map((c) => {
+                    const hasDoc =
+                      isComponentName(c.name) ||
+                      isCodeLensComponentName(c.name);
+                    return (
+                      <li
+                        key={c.name}
+                        className="flex items-baseline justify-between gap-3 px-3.5 py-2 text-[12.5px]"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-2">
+                            <span className="font-mono font-medium text-foreground">
+                              {c.name}
                             </span>
+                            {c.isMacro ? (
+                              <span className="rounded bg-[var(--wb-amber-wash)] px-1.5 py-0 font-mono text-[10px] text-[var(--wb-amber)]">
+                                macro
+                              </span>
+                            ) : null}
+                          </div>
+                          {c.description ? (
+                            <p className="mt-0.5 text-[12px] leading-snug text-[var(--pg-dim)]">
+                              {c.description}
+                            </p>
                           ) : null}
                         </div>
-                        {c.description ? (
-                          <p className="mt-0.5 text-[12px] leading-snug text-[var(--pg-dim)]">
-                            {c.description}
-                          </p>
+                        {hasDoc ? (
+                          <Link
+                            href={`/components/${c.name}`}
+                            onClick={() => onOpenChange(false)}
+                            className={cn(
+                              "inline-flex flex-none items-center gap-0.5 rounded px-1.5 py-0.5 text-[11.5px] text-[var(--pg-dim)] transition-colors hover:text-foreground",
+                              focusRing,
+                            )}
+                          >
+                            <span>Docs</span>
+                            <ArrowUpRight className="size-3" aria-hidden />
+                          </Link>
                         ) : null}
-                      </div>
-                    </li>
-                  ))}
+                      </li>
+                    );
+                  })}
                   {filteredComponents.length === 0 ? (
                     <li className="px-3.5 py-4 text-center text-[12.5px] text-[var(--pg-dim)]">
                       No components match “{query}”.

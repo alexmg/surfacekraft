@@ -626,6 +626,8 @@ main[tabindex="-1"]:focus {
   --wb-blue-wash: oklch(0.52 0.13 240 / 9%);
   --wb-on-blue: oklch(0.99 0 0);
   --wb-amber: oklch(0.53 0.12 70);
+  --wb-amber-line: oklch(0.53 0.12 70 / 32%);
+  --wb-amber-wash: oklch(0.53 0.12 70 / 10%);
   --wb-red: oklch(0.56 0.2 22);
   --wb-red-line: oklch(0.56 0.2 22 / 30%);
   --wb-red-wash: oklch(0.56 0.2 22 / 7%);
@@ -642,6 +644,8 @@ main[tabindex="-1"]:focus {
   --wb-blue: oklch(0.79 0.1 232);
   --wb-blue-wash: oklch(0.79 0.1 232 / 12%);
   --wb-amber: oklch(0.84 0.12 78);
+  --wb-amber-line: oklch(0.84 0.12 78 / 35%);
+  --wb-amber-wash: oklch(0.84 0.12 78 / 12%);
   --wb-red: oklch(0.72 0.17 22);
   --wb-red-line: oklch(0.72 0.17 22 / 35%);
   --wb-red-wash: oklch(0.72 0.17 22 / 8%);

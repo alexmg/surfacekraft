@@ -123,8 +123,24 @@ function useModelChoices() {
 }
 
 const SETTINGS_KEY = "a2ui-run-settings";
+const CATALOG_SESSION_KEY = "a2ui-catalog";
 
-/** Model, format, and catalog kept for this viewer across visits. */
+let catalogReloadChecked = false;
+function resetCatalogOnReload() {
+  if (catalogReloadChecked) return;
+  catalogReloadChecked = true;
+  try {
+    const [nav] = performance.getEntriesByType(
+      "navigation",
+    ) as PerformanceNavigationTiming[];
+    if (nav?.type === "reload") sessionStorage.removeItem(CATALOG_SESSION_KEY);
+  } catch {}
+}
+
+/**
+ * Model and format kept across visits (`localStorage`), plus the active catalog
+ * defaulting to `UI Playground` on every fresh visit or reload.
+ */
 function useStoredChoice() {
   const [model, setModelState] = useState<ModelId>("");
   const [format, setFormatState] = useState<Format>("express");
@@ -142,30 +158,38 @@ function useStoredChoice() {
       const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? "{}") as {
         model?: ModelId;
         format?: Format;
-        catalogId?: CatalogChoiceId;
+        catalogId?: unknown;
       };
       if (typeof saved.model === "string" && saved.model.length > 0)
         setModelState(saved.model);
       if (saved.format === "json" || saved.format === "express")
         setFormatState(saved.format);
-      if (
-        saved.catalogId === "playground" ||
-        saved.catalogId === "roslyn-codelens"
-      )
-        setCatalogIdState(saved.catalogId);
+      // Clear any legacy catalogId persisted by earlier builds so UI Playground stays the default on open.
+      if ("catalogId" in saved) {
+        delete saved.catalogId;
+        localStorage.setItem(SETTINGS_KEY, JSON.stringify(saved));
+      }
+    } catch {}
+
+    resetCatalogOnReload();
+    try {
+      const sessionCatalog = sessionStorage.getItem(CATALOG_SESSION_KEY);
+      if (sessionCatalog === "roslyn-codelens") {
+        setCatalogIdState("roslyn-codelens");
+      }
     } catch {}
   }, []);
 
-  const save = useCallback(
-    (next: {
-      model?: ModelId;
-      format?: Format;
-      catalogId?: CatalogChoiceId;
-    }) => {
+  const saveSettings = useCallback(
+    (next: { model?: ModelId; format?: Format }) => {
       try {
         localStorage.setItem(
           SETTINGS_KEY,
-          JSON.stringify({ ...latestRef.current, ...next }),
+          JSON.stringify({
+            model: latestRef.current.model,
+            format: latestRef.current.format,
+            ...next,
+          }),
         );
       } catch {}
     },
@@ -175,30 +199,30 @@ function useStoredChoice() {
   const setModel = useCallback(
     (m: ModelId) => {
       setModelState(m);
-      save({ model: m });
+      saveSettings({ model: m });
     },
-    [save],
+    [saveSettings],
   );
 
   const setFormat = useCallback(
     (f: Format) => {
       setFormatState(f);
-      save({ format: f });
+      saveSettings({ format: f });
     },
-    [save],
+    [saveSettings],
   );
 
-  const setCatalogId = useCallback(
-    (c: CatalogChoiceId) => {
-      if (c === latestRef.current.catalogId) return;
-      setCatalogIdState(c);
-      save({ catalogId: c });
-      // Prevent surfaces from an incompatible catalog replaying into the newly keyed provider.
-      runStore.reset();
-      forgetChat();
-    },
-    [save],
-  );
+  const setCatalogId = useCallback((c: CatalogChoiceId) => {
+    if (c === latestRef.current.catalogId) return;
+    setCatalogIdState(c);
+    try {
+      if (c === "playground") sessionStorage.removeItem(CATALOG_SESSION_KEY);
+      else sessionStorage.setItem(CATALOG_SESSION_KEY, c);
+    } catch {}
+    // Prevent surfaces from an incompatible catalog replaying into the newly keyed provider.
+    runStore.reset();
+    forgetChat();
+  }, []);
 
   return {
     model,

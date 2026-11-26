@@ -312,7 +312,7 @@ export const codeLensOwnRenderers: CodeLensOwnRendererMap = {
               className="rounded-lg border border-(--a2-line) bg-black/[0.015] p-2.5 dark:bg-white/[0.015]"
             >
               {layers.length > 1 ? (
-                <div className="mb-1.5 text-[10.5px] font-medium uppercase tracking-wider text-muted-foreground">
+                <div className="mb-1.5 text-[11.5px] font-medium text-muted-foreground">
                   Layer {layer}
                 </div>
               ) : null}
@@ -590,7 +590,7 @@ export const codeLensOwnRenderers: CodeLensOwnRendererMap = {
 
         {bases.length > 0 ? (
           <div className="flex flex-col gap-1">
-            <span className="text-[10.5px] font-medium uppercase tracking-wider text-muted-foreground">
+            <span className="text-[11.5px] font-medium text-muted-foreground">
               Base types
             </span>
             <div className="flex flex-wrap items-center gap-1.5">
@@ -634,8 +634,8 @@ export const codeLensOwnRenderers: CodeLensOwnRendererMap = {
 
         {derived.length > 0 ? (
           <div className="flex flex-col gap-1">
-            <span className="text-[10.5px] font-medium uppercase tracking-wider text-muted-foreground">
-              Derived / implementations ({derived.length})
+            <span className="text-[11.5px] font-medium text-muted-foreground">
+              Derived &amp; implementations ({derived.length})
             </span>
             <ul className="space-y-1 border-l border-(--a2-line-strong) pl-3">
               {derived.map((d, i) => {

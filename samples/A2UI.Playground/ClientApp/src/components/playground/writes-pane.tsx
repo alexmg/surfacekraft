@@ -442,7 +442,7 @@ function LinesView({
               macroSummary.map((m) => (
                 <span
                   key={m.macro}
-                  className="inline-flex items-center gap-1 rounded border border-[oklch(0.53_0.12_70/30%)] bg-[oklch(0.53_0.12_70/10%)] px-1.5 py-0.5 text-[var(--wb-amber)]"
+                  className="inline-flex items-center gap-1 rounded border border-[var(--wb-amber-line)] bg-[var(--wb-amber-wash)] px-1.5 py-0.5 text-[var(--wb-amber)]"
                   title="Server-expanded macro component (MacroExpander)"
                 >
                   <span>
@@ -454,7 +454,7 @@ function LinesView({
                 </span>
               ))
             ) : (
-              <span className="inline-flex items-center rounded border border-[oklch(0.53_0.12_70/30%)] bg-[oklch(0.53_0.12_70/10%)] px-1.5 py-0.5 text-[var(--wb-amber)]">
+              <span className="inline-flex items-center rounded border border-[var(--wb-amber-line)] bg-[var(--wb-amber-wash)] px-1.5 py-0.5 text-[var(--wb-amber)]">
                 Server macro expanded
               </span>
             )}
@@ -597,7 +597,7 @@ function Line({
       <span className="wb-ln">{line.n}</span>
       <span className="min-w-0">
         {line.isMacro ? (
-          <span className="mb-0.5 inline-block rounded border border-[oklch(0.53_0.12_70/30%)] bg-[oklch(0.53_0.12_70/10%)] px-1 font-sans text-[10px] font-medium leading-[1.35] text-[var(--wb-amber)]">
+          <span className="mb-0.5 inline-block rounded border border-[var(--wb-amber-line)] bg-[var(--wb-amber-wash)] px-1 font-sans text-[10px] font-medium leading-[1.35] text-[var(--wb-amber)]">
             macro{line.macroName ? ` · ${line.macroName}` : ""}
           </span>
         ) : line.macroName ? (
