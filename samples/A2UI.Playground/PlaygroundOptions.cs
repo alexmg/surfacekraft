@@ -27,6 +27,7 @@ public sealed class PlaygroundOptions
     public string? StaticPath { get; set; }
     public string? CatalogPath { get; set; }
     public string? AspireDashboardUrl { get; set; }
+    public CodeLensOptions CodeLens { get; set; } = new();
 
     public bool IsModelConfigured =>
         !string.IsNullOrWhiteSpace(OpenAiEndpoint) &&
@@ -141,6 +142,36 @@ public sealed class PlaygroundOptions
                 Environment.GetEnvironmentVariable("PLAYGROUND_ASPIRE_DASHBOARD_URL"),
                 configuration["ASPIRE_DASHBOARD_URL"],
                 Environment.GetEnvironmentVariable("ASPIRE_DASHBOARD_URL"))),
+            CodeLens = new CodeLensOptions
+            {
+                Enabled = ParseBool(
+                    FirstNonEmpty(configuration["CODELENS_ENABLED"], Environment.GetEnvironmentVariable("CODELENS_ENABLED")),
+                    defaultValue: true),
+                McpCommand = FirstNonEmpty(
+                    configuration["CODELENS_MCP_COMMAND"],
+                    Environment.GetEnvironmentVariable("CODELENS_MCP_COMMAND")),
+                SolutionPath = FirstNonEmpty(
+                    configuration["CODELENS_SOLUTION_PATH"],
+                    Environment.GetEnvironmentVariable("CODELENS_SOLUTION_PATH")),
+                CatalogPath = FirstNonEmpty(
+                    configuration["CODELENS_CATALOG_PATH"],
+                    Environment.GetEnvironmentVariable("CODELENS_CATALOG_PATH")),
+            },
+        };
+    }
+
+    private static bool ParseBool(string? value, bool defaultValue)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return defaultValue;
+        }
+
+        return value.Trim().ToLowerInvariant() switch
+        {
+            "1" or "true" or "yes" or "on" => true,
+            "0" or "false" or "no" or "off" => false,
+            _ => defaultValue,
         };
     }
 
@@ -185,4 +216,12 @@ public sealed class PlaygroundOptions
 
     private static string? FirstNonEmpty(params string?[] values) =>
         values.FirstOrDefault(v => !string.IsNullOrWhiteSpace(v))?.Trim();
+}
+
+public sealed class CodeLensOptions
+{
+    public bool Enabled { get; set; } = true;
+    public string? McpCommand { get; set; }
+    public string? SolutionPath { get; set; }
+    public string? CatalogPath { get; set; }
 }

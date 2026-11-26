@@ -26,6 +26,7 @@ public sealed class A2uiHostingIntegrationTests
         private readonly Queue<Func<IReadOnlyList<ChatMessage>, CancellationToken, IAsyncEnumerable<ChatResponseUpdate>>> _handlers = new();
 
         public List<IReadOnlyList<ChatMessage>> RecordedCalls { get; } = [];
+        public List<ChatOptions?> RecordedOptions { get; } = [];
 
         public void EnqueueTextReply(string reply, int chunkSize = 20)
         {
@@ -51,6 +52,7 @@ public sealed class A2uiHostingIntegrationTests
         {
             var list = messages.ToList();
             RecordedCalls.Add(list);
+            RecordedOptions.Add(options);
             if (_handlers.Count == 0)
             {
                 throw new InvalidOperationException("No fake reply queued.");
@@ -464,5 +466,267 @@ public sealed class A2uiHostingIntegrationTests
         await cancelled.Task.WaitAsync(TimeSpan.FromSeconds(5));
         using var runResp = await runTask.WaitAsync(TimeSpan.FromSeconds(5));
         runResp.StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    private sealed class ToolRecordingRunObserver : IA2uiAguiRunObserver
+    {
+        public bool EmitPreCompositionSurface { get; init; }
+
+        public IEnumerable<AgentResponseUpdate> OnToolCall(A2uiAguiRunContext context, FunctionCallContent call)
+        {
+            yield return A2uiSurfaceEmitter.CustomEvent(
+                "app.tool",
+                new JsonObject
+                {
+                    ["event"] = "start",
+                    ["tool"] = call.Name,
+                    ["callId"] = call.CallId,
+                });
+
+            if (EmitPreCompositionSurface)
+            {
+                yield return A2uiSurfaceEmitter.CreateSurface(
+                    context.SurfaceId,
+                    context.CatalogId,
+                    components:
+                    [
+                        new JsonObject
+                        {
+                            ["id"] = "root",
+                            ["component"] = "Text",
+                            ["text"] = $"Running {call.Name}...",
+                        },
+                    ]);
+            }
+        }
+
+        public IEnumerable<AgentResponseUpdate> OnToolResult(A2uiAguiRunContext context, FunctionResultContent result) =>
+        [
+            A2uiSurfaceEmitter.CustomEvent(
+                "app.tool",
+                new JsonObject
+                {
+                    ["event"] = "done",
+                    ["callId"] = result.CallId,
+                }),
+        ];
+    }
+
+    [Fact]
+    public async Task GenericAguiHost_CatalogResolverAndCapabilitiesResolver_NegotiatesPerRunCatalog()
+    {
+        var basic = new BundledCatalogProvider(A2uiVersion.V10).Load();
+        var altSchema = (JsonObject)basic.CatalogSchema.DeepClone();
+        const string altCatalogId = "https://example.invalid/a2ui/alt/v1";
+        altSchema["catalogId"] = altCatalogId;
+        altSchema["instructions"] = "ALT_CATALOG_UNIQUE_INSTRUCTIONS: prefer concise Text blocks.";
+        var altCatalog = new A2uiCatalog(
+            A2uiVersion.V10,
+            altCatalogId,
+            basic.ServerToClientSchema,
+            basic.CommonTypesSchema,
+            altSchema);
+
+        var generator = new A2uiGenerator([new CatalogConfig(basic), new CatalogConfig(altCatalog)]);
+        var fake = new FakeStreamingChatClient();
+        fake.EnqueueTextReply("""
+            <a2ui>
+            root = Text("Alt catalog reply")
+            </a2ui>
+            """, chunkSize: 32);
+
+        var builder = WebApplication.CreateBuilder();
+        builder.WebHost.UseTestServer();
+        builder.Services.AddA2uiAguiHosting();
+        builder.Services.AddSingleton<IChatClient>(_ => fake
+            .AsBuilder()
+            .UseA2ui(generator)
+            .Build());
+
+        builder.Services.AddSingleton(sp =>
+        {
+            static string? GetRequestedCatalog(global::AGUI.Abstractions.RunAgentInput? input) =>
+                input?.ForwardedProperties is System.Text.Json.JsonElement fp &&
+                fp.ValueKind == System.Text.Json.JsonValueKind.Object &&
+                fp.TryGetProperty("catalogId", out var prop)
+                    ? prop.GetString()
+                    : null;
+
+            var agentOptions = new A2uiAguiAgentOptions
+            {
+                Catalog = basic,
+                CatalogResolver = input =>
+                    string.Equals(GetRequestedCatalog(input), altCatalogId, StringComparison.Ordinal)
+                        ? altCatalog
+                        : basic,
+                RendererCapabilitiesResolver = input =>
+                {
+                    var effectiveId = string.Equals(GetRequestedCatalog(input), altCatalogId, StringComparison.Ordinal)
+                        ? altCatalogId
+                        : basic.CatalogId;
+                    return new JsonObject
+                    {
+                        [A2uiSurfaceEmitter.A2uiVersion] = new JsonObject
+                        {
+                            ["supportedCatalogIds"] = new JsonArray(effectiveId),
+                        },
+                    };
+                },
+            };
+
+            return new A2uiAguiAgent(
+                sp.GetRequiredService<IChatClient>(),
+                agentOptions,
+                sp.GetRequiredService<ActiveRunRegistry>(),
+                sp.GetRequiredService<ILoggerFactory>());
+        });
+
+        var app = builder.Build();
+        app.UseAguiActivityMessageCompatibility("/agui/run");
+        app.MapAGUIServer("/agui/run", (HttpContext ctx) => ctx.RequestServices.GetRequiredService<A2uiAguiAgent>());
+        await app.StartAsync();
+        await using var _ = app;
+        using var client = app.GetTestClient();
+
+        var runInput = new JsonObject
+        {
+            ["threadId"] = "t-cat",
+            ["runId"] = "r-cat",
+            ["forwardedProps"] = new JsonObject { ["catalogId"] = altCatalogId },
+            ["messages"] = new JsonArray
+            {
+                new JsonObject { ["id"] = "m1", ["role"] = "user", ["content"] = "Use alt catalog" },
+            },
+        };
+
+        var resp = await client.PostAsync(
+            "/agui/run",
+            new StringContent(runInput.ToJsonString(), Encoding.UTF8, "application/json"));
+
+        var events = await ParseSseEventsAsync(resp);
+        var snapshot = events.Single(e => e["type"]?.GetValue<string>() == "ACTIVITY_SNAPSHOT");
+        snapshot["content"]!["catalogId"]!.GetValue<string>().Should().Be(altCatalogId);
+        fake.RecordedCalls.Should().ContainSingle();
+        fake.RecordedCalls[0].First(m => m.Role == ChatRole.System).Text
+            .Should().Contain("ALT_CATALOG_UNIQUE_INSTRUCTIONS");
+    }
+
+    [Fact]
+    public async Task GenericAguiHost_ConfigureChatOptionsWithFunctionInvocation_ForwardsToolsAndEmitsToolEvents()
+    {
+        var catalog = new BundledCatalogProvider(A2uiVersion.V10).Load();
+        var generator = new A2uiGenerator([new CatalogConfig(catalog)]);
+        var fake = new FakeStreamingChatClient();
+
+        var toolInvoked = false;
+        var sampleTool = AIFunctionFactory.Create(
+            (string project) =>
+            {
+                toolInvoked = true;
+                return $"Health OK for {project}";
+            },
+            name: "get_sample_health",
+            description: "Gets sample project health.");
+
+        // Turn 1: model requests tool call
+        fake.EnqueueHandler((_, ct) => StreamSingleUpdate(
+            new ChatResponseUpdate
+            {
+                Role = ChatRole.Assistant,
+                Contents =
+                [
+                    new FunctionCallContent(
+                        callId: "call-1",
+                        name: "get_sample_health",
+                        arguments: new Dictionary<string, object?> { ["project"] = "A2UI.Core" }),
+                ],
+            },
+            ct));
+
+        // Turn 2 (inside FunctionInvokingChatClient loop): model emits A2UI using tool result
+        fake.EnqueueTextReply("""
+            <a2ui>
+            root = Text("Health OK for A2UI.Core")
+            </a2ui>
+            """, chunkSize: 32);
+
+        var builder = WebApplication.CreateBuilder();
+        builder.WebHost.UseTestServer();
+        builder.Services.AddA2uiAguiHosting();
+        builder.Services.AddSingleton<IChatClient>(_ => fake
+            .AsBuilder()
+            .UseFunctionInvocation()
+            .UseA2ui(generator)
+            .Build());
+
+        builder.Services.AddSingleton(sp =>
+        {
+            var agentOptions = new A2uiAguiAgentOptions
+            {
+                Catalog = catalog,
+                ConfigureChatOptions = (_, opts) =>
+                {
+                    opts.Tools = [sampleTool];
+                },
+                RunObserverFactory = () => new ToolRecordingRunObserver
+                {
+                    EmitPreCompositionSurface = true,
+                },
+            };
+            return new A2uiAguiAgent(
+                sp.GetRequiredService<IChatClient>(),
+                agentOptions,
+                sp.GetRequiredService<ActiveRunRegistry>(),
+                sp.GetRequiredService<ILoggerFactory>());
+        });
+
+        var app = builder.Build();
+        app.UseAguiActivityMessageCompatibility("/agui/run");
+        app.MapAGUIServer("/agui/run", (HttpContext ctx) => ctx.RequestServices.GetRequiredService<A2uiAguiAgent>());
+        await app.StartAsync();
+        await using var _ = app;
+        using var client = app.GetTestClient();
+
+        var runInput = new JsonObject
+        {
+            ["threadId"] = "t-tools",
+            ["runId"] = "r-tools",
+            ["messages"] = new JsonArray
+            {
+                new JsonObject { ["id"] = "m1", ["role"] = "user", ["content"] = "Check sample health" },
+            },
+        };
+
+        var resp = await client.PostAsync(
+            "/agui/run",
+            new StringContent(runInput.ToJsonString(), Encoding.UTF8, "application/json"));
+        var events = await ParseSseEventsAsync(resp);
+
+        toolInvoked.Should().BeTrue();
+        fake.RecordedOptions.Should().HaveCount(2);
+        fake.RecordedOptions[0]?.Tools.Should().ContainSingle(t => t.Name == "get_sample_health");
+
+        var toolEvents = events.Where(e =>
+            e["type"]?.GetValue<string>() == "CUSTOM" &&
+            e["name"]?.GetValue<string>() == "app.tool").ToList();
+        toolEvents.Select(e => e["value"]?["event"]?.GetValue<string>())
+            .Should().Equal("start", "done");
+        toolEvents[0]["value"]!["tool"]!.GetValue<string>().Should().Be("get_sample_health");
+        toolEvents[0]["value"]!["callId"]!.GetValue<string>().Should().Be("call-1");
+        toolEvents[1]["value"]!["callId"]!.GetValue<string>().Should().Be("call-1");
+
+        // Pre-composition surface and final surface both share the same surface messageId and use replace=true.
+        var snapshots = events.Where(e => e["type"]?.GetValue<string>() == "ACTIVITY_SNAPSHOT").ToList();
+        snapshots.Should().HaveCount(2);
+        snapshots[0]["messageId"]!.GetValue<string>().Should().Be(snapshots[1]["messageId"]!.GetValue<string>());
+    }
+
+    private static async IAsyncEnumerable<ChatResponseUpdate> StreamSingleUpdate(
+        ChatResponseUpdate update,
+        [EnumeratorCancellation] CancellationToken ct = default)
+    {
+        ct.ThrowIfCancellationRequested();
+        yield return update;
+        await Task.CompletedTask;
     }
 }

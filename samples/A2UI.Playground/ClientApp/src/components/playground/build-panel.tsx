@@ -293,6 +293,7 @@ export function BuildPanel({ runId }: { runId?: string | null } = {}) {
         </div>
         <PayloadCard run={run} runs={runs} />
         <AttemptsCard run={run} />
+        <ToolCallsCard run={run} />
         <SpansCard run={run} />
       </div>
 
@@ -925,6 +926,73 @@ function shortTraceId(traceId: string) {
     : traceId;
 }
 
+function ToolCallsCard({ run }: { run: RunRecord }) {
+  const calls = run.toolCalls ?? [];
+  if (calls.length === 0) return null;
+
+  return (
+    <div
+      data-tool-calls
+      className="space-y-2 rounded-lg border border-[var(--pg-line)] px-3.5 py-2.5"
+    >
+      <div className="flex items-center justify-between gap-2 text-[12px]">
+        <span className="font-medium text-foreground">Tool calls</span>
+        <span className="font-mono text-[11.5px] text-[var(--pg-dim)]">
+          {calls.length} {calls.length === 1 ? "call" : "calls"}
+        </span>
+      </div>
+      <ol className="max-h-48 space-y-1.5 overflow-y-auto pr-1">
+        {calls.map((c, idx) => {
+          const duration =
+            c.durationMs ??
+            (c.tEnd != null ? Math.max(0, c.tEnd - c.tStart) : null);
+          return (
+            <li
+              key={`${c.callId}-${idx}`}
+              className={cn(
+                "rounded-md border px-2.5 py-1.5 font-mono text-[11.5px]",
+                c.status === "failed"
+                  ? "border-[var(--wb-red-line)] bg-[var(--wb-red-wash)]"
+                  : "border-[var(--pg-line)] bg-[var(--pg-surface)]",
+              )}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="truncate font-semibold text-foreground">
+                  {c.tool}
+                </span>
+                <span
+                  className={cn(
+                    "flex-none tabular-nums",
+                    c.status === "succeeded"
+                      ? "text-[var(--pg-fixed)]"
+                      : c.status === "failed"
+                        ? "text-[var(--wb-red)]"
+                        : "text-[var(--pg-dynamic)]",
+                  )}
+                >
+                  {c.status === "running"
+                    ? "running…"
+                    : `${c.status} · ${fmt(duration)}`}
+                </span>
+              </div>
+              {c.args ? (
+                <p className="mt-0.5 truncate text-[11px] text-[var(--pg-dim)]">
+                  {c.args}
+                </p>
+              ) : null}
+              {c.error ? (
+                <p className="mt-1 whitespace-pre-wrap break-words text-[11px] leading-snug text-[var(--wb-red)]">
+                  {c.error}
+                </p>
+              ) : null}
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+}
+
 /**
  * Per-stage `A2uiDiagnostics` ActivitySource span timings (`a2ui.stream`,
  * `a2ui.parse`, `a2ui.validate`, `a2ui.macro.expand`, `a2ui.decompile`, etc.),
@@ -945,6 +1013,7 @@ function SpansCard({ run }: { run: RunRecord }) {
 
   if (!traceId && spans.length === 0) return null;
 
+  const hasMcpSpan = spans.some((s) => s.name.startsWith("mcp."));
   const stageSpans: SpanStageSummary[] = [];
   let chatSpan: SpanStageSummary | null = null;
   for (const s of spans) {
@@ -978,6 +1047,11 @@ function SpansCard({ run }: { run: RunRecord }) {
           <span className="rounded border border-[var(--pg-line)] px-1.5 py-0 font-mono text-[10.5px] text-[var(--pg-dim)]">
             A2UI.AgentSdk
           </span>
+          {hasMcpSpan ? (
+            <span className="rounded border border-[var(--pg-line)] px-1.5 py-0 font-mono text-[10.5px] text-[var(--pg-fixed)]">
+              MCP
+            </span>
+          ) : null}
         </div>
         <div className="flex flex-wrap items-center gap-1.5 font-mono text-[11px]">
           {traceId ? (

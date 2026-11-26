@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using A2UI.AgentSdk.Builder;
 using A2UI.AgentSdk.Exceptions;
 
 namespace A2UI.AgentSdk.Transformers.Macros;
@@ -193,9 +194,8 @@ internal static class MacroCoercion
                     ValidateEnumIfNeeded(s, parameter, macroName);
                     return s;
                 }
-                if (parameter.Kind == MacroParameterKind.Enum && rawValue is JsonValue numVal && numVal.GetValueKind() == JsonValueKind.Number)
+                if (parameter.Kind == MacroParameterKind.Enum && BuilderSerializer.TryGetStrictDouble(rawValue, out var d))
                 {
-                    var d = numVal.GetValue<double>();
                     ValidateEnumIfNeeded(d, parameter, macroName);
                     return d;
                 }
@@ -205,16 +205,13 @@ internal static class MacroCoercion
 
             case MacroParameterKind.Integer:
             {
-                if (rawValue is JsonValue jv && jv.GetValueKind() == JsonValueKind.Number)
+                if (BuilderSerializer.TryGetStrictInt64(rawValue, out var l))
                 {
-                    if (jv.TryGetValue<long>(out var l))
-                    {
-                        return l;
-                    }
-                    if (jv.TryGetValue<double>(out var d) && Math.Floor(d) == d && d >= long.MinValue && d <= long.MaxValue)
-                    {
-                        return (long)d;
-                    }
+                    return l;
+                }
+                if (BuilderSerializer.TryGetStrictDouble(rawValue, out var d) && Math.Floor(d) == d && d >= long.MinValue && d <= long.MaxValue)
+                {
+                    return (long)d;
                 }
                 throw new A2uiValidationError(
                     $"Parameter '{parameter.Name}' of macro '{macroName}' expects an integer, got {rawValue.GetValueKind()}.");
@@ -222,12 +219,9 @@ internal static class MacroCoercion
 
             case MacroParameterKind.Number:
             {
-                if (rawValue is JsonValue jv && jv.GetValueKind() == JsonValueKind.Number)
+                if (BuilderSerializer.TryGetStrictDouble(rawValue, out var d))
                 {
-                    if (jv.TryGetValue<double>(out var d))
-                    {
-                        return d;
-                    }
+                    return d;
                 }
                 throw new A2uiValidationError(
                     $"Parameter '{parameter.Name}' of macro '{macroName}' expects a number, got {rawValue.GetValueKind()}.");
@@ -344,9 +338,13 @@ internal static class MacroCoercion
 
             case MacroParameterKind.DynamicNumber:
             {
-                if (rawValue is JsonValue jv && jv.GetValueKind() == JsonValueKind.Number)
+                if (BuilderSerializer.TryGetStrictInt64(rawValue, out var l))
                 {
-                    return jv.TryGetValue<long>(out var l) ? (object)l : jv.GetValue<double>();
+                    return l;
+                }
+                if (BuilderSerializer.TryGetStrictDouble(rawValue, out var d))
+                {
+                    return d;
                 }
                 if (rawValue is JsonObject obj)
                 {

@@ -96,10 +96,12 @@ function startRunFromWindow({
     __a2uiMode?: string;
     __a2uiModel?: string;
     __a2uiFormat?: string;
+    __a2uiCatalogUri?: string;
   };
   return runStore.startRun(prompt, String(w.__a2uiMode ?? "compose"), {
     model: w.__a2uiModel,
     format: w.__a2uiFormat,
+    catalogId: w.__a2uiCatalogUri,
     messageId,
   });
 }
@@ -207,6 +209,9 @@ export function AgentTap() {
                 format: String(v.format),
                 router: String(v.router),
                 composer: String(v.composer),
+                ...(typeof v.catalogId === "string" && v.catalogId
+                  ? { catalogId: v.catalogId }
+                  : {}),
                 ...(typeof v.traceId === "string" && v.traceId
                   ? { traceId: v.traceId }
                   : {}),
@@ -247,28 +252,107 @@ export function AgentTap() {
                 runStore.patchRun(run.id, { path: kind, tool: String(v.tool) });
               break;
             }
-            case "data:start":
+            case "data:start": {
+              const toolName =
+                typeof v.tool === "string" && v.tool
+                  ? v.tool
+                  : Array.isArray(v.tools)
+                    ? (v.tools as string[]).join(", ")
+                    : "";
+              const callId =
+                typeof v.callId === "string" && v.callId
+                  ? v.callId
+                  : `${toolName || "tool"}-${Date.now()}`;
+              const argsText =
+                typeof v.args === "string"
+                  ? v.args
+                  : v.args != null
+                    ? JSON.stringify(v.args)
+                    : undefined;
+              if (toolName) {
+                runStore.patchRun(run.id, (r) => ({
+                  toolCalls: [
+                    ...(r.toolCalls ?? []),
+                    {
+                      callId,
+                      tool: toolName,
+                      ...(argsText ? { args: argsText } : {}),
+                      status: "running",
+                      tStart:
+                        typeof v.t === "number"
+                          ? v.t
+                          : Math.round(performance.now() - r.startedAt),
+                    },
+                  ],
+                }));
+              }
               runStore.addEvent({
                 kind: "data",
-                label: "Fetching data",
-                detail: String(
-                  v.tool ?? (v.tools as string[] | undefined)?.join(", ") ?? "",
-                ),
+                label: toolName ? `Running ${toolName}` : "Fetching data",
+                detail: argsText ? argsText : toolName,
                 tone: "data",
               });
               break;
-            case "data:done":
+            }
+            case "data:done": {
+              const toolName =
+                typeof v.tool === "string" && v.tool ? v.tool : "";
+              const callId =
+                typeof v.callId === "string" && v.callId ? v.callId : "";
+              const ok = v.ok !== false;
+              const durationMs =
+                typeof v.durationMs === "number" ? v.durationMs : undefined;
+              const errMsg =
+                typeof v.error === "string" && v.error ? v.error : undefined;
+              runStore.patchRun(run.id, (r) => {
+                const list = [...(r.toolCalls ?? [])];
+                let idx = callId
+                  ? list.findLastIndex((tc) => tc.callId === callId)
+                  : -1;
+                if (idx === -1 && toolName) {
+                  idx = list.findLastIndex(
+                    (tc) => tc.tool === toolName && tc.status === "running",
+                  );
+                }
+                if (idx === -1) {
+                  idx = list.findLastIndex((tc) => tc.status === "running");
+                }
+                if (idx >= 0) {
+                  list[idx] = {
+                    ...list[idx],
+                    status: ok ? "succeeded" : "failed",
+                    ...(durationMs != null ? { durationMs } : {}),
+                    ...(errMsg ? { error: errMsg } : {}),
+                    tEnd:
+                      typeof v.t === "number"
+                        ? v.t
+                        : Math.round(performance.now() - r.startedAt),
+                  };
+                }
+                return { toolCalls: list };
+              });
+              const legacySource = String(
+                v.source ??
+                  (v.sources as string[] | undefined)?.join(", ") ??
+                  "",
+              );
+              const detail = errMsg
+                ? errMsg
+                : durationMs != null
+                  ? `${Math.round(durationMs)} ms`
+                  : legacySource;
               runStore.addEvent({
                 kind: "data",
-                label: "Data ready",
-                detail: String(
-                  v.source ??
-                    (v.sources as string[] | undefined)?.join(", ") ??
-                    "",
-                ),
-                tone: "data",
+                label: toolName
+                  ? ok
+                    ? `Tool ${toolName} done`
+                    : `Tool ${toolName} failed`
+                  : "Data ready",
+                detail: detail || undefined,
+                tone: ok ? "data" : "error",
               });
               break;
+            }
             case "user:action": {
               runStore.addAction({
                 runId: run.id,

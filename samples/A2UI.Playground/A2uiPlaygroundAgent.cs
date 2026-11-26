@@ -20,13 +20,14 @@ public sealed class A2uiPlaygroundAgent : A2uiAguiAgent
     public A2uiPlaygroundAgent(
         IChatClient chatClient,
         CatalogService catalogService,
+        IRoslynCodeLensService codeLensService,
         PlaygroundOptions options,
         PlaygroundSpanTracker spanTracker,
         ActiveRunRegistry runRegistry,
         ILoggerFactory loggerFactory)
         : base(
             chatClient,
-            CreateAgentOptions(catalogService, options, spanTracker, loggerFactory),
+            CreateAgentOptions(catalogService, codeLensService, options, spanTracker, loggerFactory),
             runRegistry,
             loggerFactory)
     {
@@ -34,6 +35,7 @@ public sealed class A2uiPlaygroundAgent : A2uiAguiAgent
 
     private static A2uiAguiAgentOptions CreateAgentOptions(
         CatalogService catalogService,
+        IRoslynCodeLensService codeLensService,
         PlaygroundOptions options,
         PlaygroundSpanTracker spanTracker,
         ILoggerFactory loggerFactory) => new A2uiAguiAgentOptions
@@ -41,23 +43,50 @@ public sealed class A2uiPlaygroundAgent : A2uiAguiAgent
         Name = "default",
         Description = "A2UI Playground .NET Agent",
         Catalog = catalogService.Catalog,
+        CatalogResolver = runInput => catalogService.ResolveProfile(ExtractRequestedCatalogId(runInput)).Catalog,
+        RendererCapabilitiesResolver = runInput => catalogService.ResolveProfile(ExtractRequestedCatalogId(runInput)).Capabilities,
         FormatResolver = ResolvePlaygroundFormat,
         PendingChildPlaceholderFactory = CreateBlueprintPlaceholder,
         EmitRawTextDeltas = true,
+        ConfigureChatOptions = (runContext, chatOptions) =>
+        {
+            if (string.Equals(runContext.CatalogId, CatalogService.CodeLensCatalogId, StringComparison.Ordinal) &&
+                codeLensService.AnalysisTools.Count > 0)
+            {
+                chatOptions.Tools ??= [];
+                foreach (var tool in codeLensService.AnalysisTools)
+                {
+                    chatOptions.Tools.Add(tool);
+                }
+            }
+        },
         RunObserverFactory = () => new PlaygroundPipelineObserver(
             options.EffectiveModelName,
-            catalogService.DecompilerService,
+            catalogService,
             options,
             spanTracker),
         ChatClientOptions = new A2uiChatClientOptions
         {
             Generator = catalogService.Generator,
             DefaultRendererCapabilities = catalogService.RendererCapabilities,
-            MacroExpander = catalogService.MacroExpander,
+            MacroExpander = null,
+            MessagePostProcessor = catalogService.ExpandMacros,
             LoggerFactory = loggerFactory,
-            SystemPromptBuilder = ctx => BuildSystemPrompt(ctx, catalogService.CatalogId),
+            SystemPromptBuilder = ctx => BuildSystemPrompt(ctx, codeLensService),
         },
     }.UseCopilotKit(customSurfaceIdResolver: FindHandEditedSurfaceId);
+
+    private static string? ExtractRequestedCatalogId(RunAgentInput? runInput)
+    {
+        if (runInput?.ForwardedProperties is { ValueKind: JsonValueKind.Object } root &&
+            root.TryGetProperty("catalogId", out var catProp) &&
+            catProp.ValueKind == JsonValueKind.String)
+        {
+            return catProp.GetString();
+        }
+
+        return null;
+    }
 
     private static A2uiInferenceFormat ResolvePlaygroundFormat(RunAgentInput? runInput)
     {
@@ -152,8 +181,58 @@ public sealed class A2uiPlaygroundAgent : A2uiAguiAgent
         return null;
     }
 
-    private static string BuildSystemPrompt(A2uiPromptContext ctx, string catalogId)
+    private static string BuildSystemPrompt(A2uiPromptContext ctx, IRoslynCodeLensService codeLensService)
     {
+        var activeCatalogId = ctx.Processor.ActiveCatalogs.FirstOrDefault()?.CatalogId
+            ?? CatalogService.PlaygroundCatalogId;
+
+        if (string.Equals(activeCatalogId, CatalogService.CodeLensCatalogId, StringComparison.Ordinal))
+        {
+            var activeSolution = codeLensService.ActiveSolutionPath ?? "none";
+            var mcpStatus = codeLensService.Status.ToString();
+            var toolGuidance = $"""
+                ROSLYN CODELENS MCP WORKFLOW
+                - Active MCP status: {mcpStatus}. Active solution: {activeSolution}.
+                - You have read-only Roslyn CodeLens MCP tools attached to this run. Call the relevant analysis tools BEFORE composing your UI so every metric, diagnostic, symbol, dependency edge, and file path comes from real static analysis.
+                - Never fabricate symbol names, diagnostic IDs, project names, counts, or file:line references.
+                - Tool schema rules: `get_project_dependencies` requires a single `project` parameter; `get_di_registrations` requires a `symbol` parameter (simple or qualified type name).
+                - If a tool returns `NoSolutionLoaded` or `SolutionNotTrusted`, render an `McpErrorNotice` macro explaining what to load or trust via the Solution switcher. Never claim you edited files or trusted a workspace automatically.
+                """;
+
+            if (ctx.Format == A2uiInferenceFormat.DirectJson)
+            {
+                return $$"""
+                    You are a .NET code intelligence assistant composing A2UI 1.0 surfaces from the Roslyn CodeLens v1 catalog.
+                    Reply with exactly one <a2ui-json>...</a2ui-json> block and nothing else.
+
+                    {{toolGuidance}}
+
+                    WRITING ORDER & RULES
+                    - Use surfaceId "{{ctx.SurfaceId}}" and catalogId "{{activeCatalogId}}".
+                    - Write a JSON array containing a `createSurface` message followed by `updateComponents` (and `updateDataModel` if needed).
+                    - Put the "root" component first, then each parent before its children in reading order so the surface paints progressively.
+                    - Use ONLY components and macros defined in the catalog below. Never invent component names or use em dashes.
+
+                    {{ctx.PromptSnippet}}
+                    """;
+            }
+
+            return $"""
+                You are a .NET code intelligence assistant composing A2UI surfaces from the Roslyn CodeLens v1 catalog.
+                Reply with exactly one <a2ui>...</a2ui> block and nothing else.
+
+                {toolGuidance}
+
+                WRITING ORDER
+                - First line: root = ... . Then each parent before its children, in reading order: the surface paints line by line while you write.
+                - One component per line, named by what it is (head, health_grid, hotspots). Never nest a component call inside another; reference it by name.
+                - Leave out an optional argument you have no value for; never write null. After one you skip, name the rest (caption="...").
+                - Use ONLY components and macros defined in the catalog below. Never use em dashes.
+
+                {ctx.PromptSnippet}
+                """;
+        }
+
         if (ctx.Format == A2uiInferenceFormat.DirectJson)
         {
             return $$"""
@@ -161,7 +240,7 @@ public sealed class A2uiPlaygroundAgent : A2uiAguiAgent
                 Reply with exactly one <a2ui-json>...</a2ui-json> block and nothing else.
 
                 WRITING ORDER & RULES
-                - Use surfaceId "{{ctx.SurfaceId}}" and catalogId "{{catalogId}}".
+                - Use surfaceId "{{ctx.SurfaceId}}" and catalogId "{{activeCatalogId}}".
                 - Write a JSON array containing a `createSurface` message followed by `updateComponents` (and `updateDataModel` if needed).
                 - Put the "root" component first, then each parent before its children in reading order so the surface paints progressively.
                 - Put real values inline as literals. Use {"@path": "/form/x"} only for input values (seed them in dataModel) and inside templates.

@@ -6,7 +6,9 @@ using System.Text.RegularExpressions;
 using A2UI.AgentSdk.Diagnostics;
 using A2UI.Extensions.AI;
 using A2UI.Hosting.AGUI;
+using A2UI.Hosting.CopilotKit;
 using Microsoft.Agents.AI;
+using Microsoft.Extensions.AI;
 
 namespace A2uiPlayground.Sample;
 
@@ -19,7 +21,7 @@ internal sealed partial class PlaygroundPipelineObserver : IA2uiAguiRunObserver
     public const string PipelineEventName = "a2ui.pipeline";
 
     private readonly string _modelName;
-    private readonly A2uiExpressDecompilerService _decompilerService;
+    private readonly CatalogService _catalogService;
     private readonly PlaygroundOptions _options;
     private readonly PlaygroundSpanTracker _spanTracker;
     private readonly Stopwatch _composeStopwatch = new();
@@ -27,19 +29,175 @@ internal sealed partial class PlaygroundPipelineObserver : IA2uiAguiRunObserver
     private readonly HashSet<string> _announcedJsonComponentIds = new(StringComparer.Ordinal);
     private readonly List<(string Id, string Macro)> _authoredMacros = [];
     private readonly HashSet<string> _recordedMacroIds = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, (string Tool, Stopwatch Timer)> _activeToolCalls = new(StringComparer.Ordinal);
+    private readonly List<(string Title, string Status, string? Time, string? Description)> _toolSteps = [];
     private PlaygroundSpanTracker.RunScope? _spanScope;
     private int _announcedExpressCount;
+    private int _completedToolCount;
+    private bool _preCompositionProgressEmitted;
+    private bool _surfacePaintingStarted;
 
     public PlaygroundPipelineObserver(
         string modelName,
-        A2uiExpressDecompilerService decompilerService,
+        CatalogService catalogService,
         PlaygroundOptions options,
         PlaygroundSpanTracker spanTracker)
     {
         _modelName = modelName;
-        _decompilerService = decompilerService;
+        _catalogService = catalogService;
         _options = options;
         _spanTracker = spanTracker;
+    }
+
+    private static bool IsExpandedMacro(string name) =>
+        PlaygroundMacros.ExpandedMacroNames.Contains(name) ||
+        CodeLensMacros.ExpandedMacroNames.Contains(name);
+
+    public IEnumerable<AgentResponseUpdate> OnToolCall(A2uiAguiRunContext context, FunctionCallContent call)
+    {
+        var toolName = string.IsNullOrWhiteSpace(call.Name) ? "tool" : call.Name;
+        var callId = string.IsNullOrWhiteSpace(call.CallId) ? Guid.NewGuid().ToString("N")[..8] : call.CallId;
+        _activeToolCalls[callId] = (toolName, Stopwatch.StartNew());
+
+        var payload = new JsonObject
+        {
+            ["tool"] = toolName,
+            ["callId"] = callId,
+        };
+        if (call.Arguments is { Count: > 0 })
+        {
+            try
+            {
+                payload["args"] = JsonSerializer.SerializeToNode(call.Arguments);
+            }
+            catch
+            {
+                // Ignore non-serializable tool args for telemetry.
+            }
+        }
+
+        yield return Pipeline(context.RunStopwatch, "data:start", payload);
+
+        if (!context.IsUpdate &&
+            !_surfacePaintingStarted &&
+            string.Equals(context.CatalogId, CatalogService.CodeLensCatalogId, StringComparison.Ordinal))
+        {
+            _toolSteps.Add((toolName, "current", $"{context.RunStopwatch.ElapsedMilliseconds}ms", null));
+            foreach (var ev in EmitPreCompositionProgress(context, $"Running {toolName}"))
+            {
+                yield return ev;
+            }
+        }
+    }
+
+    public IEnumerable<AgentResponseUpdate> OnToolResult(A2uiAguiRunContext context, FunctionResultContent result)
+    {
+        var callId = result.CallId ?? string.Empty;
+        string toolName = "tool";
+        long durationMs = 0;
+
+        if (!string.IsNullOrEmpty(callId) && _activeToolCalls.TryGetValue(callId, out var active))
+        {
+            _activeToolCalls.Remove(callId);
+            toolName = active.Tool;
+            active.Timer.Stop();
+            durationMs = active.Timer.ElapsedMilliseconds;
+        }
+        else if (_activeToolCalls.Count > 0)
+        {
+            var first = _activeToolCalls.First();
+            _activeToolCalls.Remove(first.Key);
+            toolName = first.Value.Tool;
+            first.Value.Timer.Stop();
+            durationMs = first.Value.Timer.ElapsedMilliseconds;
+        }
+
+        var ok = result.Exception is null;
+        _completedToolCount++;
+
+        var payload = new JsonObject
+        {
+            ["tool"] = toolName,
+            ["callId"] = callId,
+            ["durationMs"] = durationMs,
+            ["ok"] = ok,
+        };
+        if (!ok && result.Exception is not null)
+        {
+            payload["error"] = result.Exception.Message;
+        }
+
+        yield return Pipeline(context.RunStopwatch, "data:done", payload);
+
+        if (_preCompositionProgressEmitted && !_surfacePaintingStarted)
+        {
+            for (var i = _toolSteps.Count - 1; i >= 0; i--)
+            {
+                if (string.Equals(_toolSteps[i].Title, toolName, StringComparison.Ordinal) &&
+                    string.Equals(_toolSteps[i].Status, "current", StringComparison.Ordinal))
+                {
+                    _toolSteps[i] = (toolName, "done", $"{durationMs}ms", ok ? null : result.Exception?.Message);
+                    break;
+                }
+            }
+
+            foreach (var ev in EmitPreCompositionProgress(context, $"Completed {toolName}"))
+            {
+                yield return ev;
+            }
+        }
+    }
+
+    private static readonly A2uiSurfaceEnvelopeOptions EnvelopeOptions = CopilotKitSurfaceEnvelope.CreateOptions();
+
+    private IEnumerable<AgentResponseUpdate> EmitPreCompositionProgress(A2uiAguiRunContext context, string phase)
+    {
+        var total = Math.Max(1, _toolSteps.Count);
+        var done = _toolSteps.Count(s => s.Status == "done");
+        var percent = done == total && _activeToolCalls.Count == 0
+            ? 88
+            : Math.Min(82, 18 + (done * 56 / total));
+        var elapsed = $"{context.RunStopwatch.Elapsed.TotalSeconds:0.0}s";
+        var details = new (string Label, object Value, string? Hint)[]
+        {
+            ("Tools run", $"{_completedToolCount} done", _activeToolCalls.Count > 0 ? $"{_activeToolCalls.Count} active" : null),
+            ("Catalog", "Roslyn CodeLens v1", null),
+        };
+
+        if (!_preCompositionProgressEmitted)
+        {
+            _preCompositionProgressEmitted = true;
+            var (components, dataModel) = _catalogService.BuildOperationProgressSurface(
+                surfaceId: context.SurfaceId,
+                title: "Analyzing .NET workspace",
+                subtitle: "Roslyn CodeLens MCP",
+                status: "Analyzing",
+                percent: percent,
+                phase: phase,
+                elapsed: elapsed,
+                details: details,
+                steps: _toolSteps);
+            yield return A2uiSurfaceEmitter.CreateSurface(
+                context.SurfaceId,
+                context.CatalogId,
+                components,
+                dataModel,
+                envelope: EnvelopeOptions);
+        }
+        else
+        {
+            var dataModel = CatalogService.BuildOperationProgressDataModel(
+                status: "Analyzing",
+                percent: percent,
+                phase: phase,
+                elapsed: elapsed,
+                details: details,
+                steps: _toolSteps);
+            yield return A2uiSurfaceEmitter.UpdateDataModel(
+                context.SurfaceId,
+                dataModel,
+                envelope: EnvelopeOptions);
+        }
     }
 
     public IEnumerable<AgentResponseUpdate> OnRunStarting(A2uiAguiRunContext context)
@@ -62,6 +220,7 @@ internal sealed partial class PlaygroundPipelineObserver : IA2uiAguiRunObserver
             ["router"] = _modelName,
             ["composer"] = _modelName,
             ["format"] = context.RequestedFormat.ToWireName(),
+            ["catalogId"] = context.CatalogId,
         };
         if (!string.IsNullOrEmpty(traceId))
         {
@@ -186,6 +345,7 @@ internal sealed partial class PlaygroundPipelineObserver : IA2uiAguiRunObserver
 
     public IEnumerable<AgentResponseUpdate> OnMessagesReceived(A2uiAguiRunContext context, A2uiMessagesContent content)
     {
+        _surfacePaintingStarted = true;
         RecordAuthoredMacros(content.RawMessages);
 
         if (content.Format != A2uiInferenceFormat.DirectJson)
@@ -202,6 +362,7 @@ internal sealed partial class PlaygroundPipelineObserver : IA2uiAguiRunObserver
         bool progressive,
         bool isUpdate)
     {
+        _surfacePaintingStarted = true;
         var detail = new JsonObject
         {
             ["components"] = componentCount,
@@ -432,7 +593,7 @@ internal sealed partial class PlaygroundPipelineObserver : IA2uiAguiRunObserver
                 var type = comp["component"]?.GetValue<string>();
                 if (string.IsNullOrEmpty(id) ||
                     string.IsNullOrEmpty(type) ||
-                    !PlaygroundMacros.ExpandedMacroNames.Contains(type) ||
+                    !IsExpandedMacro(type) ||
                     !_recordedMacroIds.Add(id))
                 {
                     continue;
@@ -485,7 +646,7 @@ internal sealed partial class PlaygroundPipelineObserver : IA2uiAguiRunObserver
                     ["line"] = line,
                     ["format"] = "express",
                 };
-                if (PlaygroundMacros.ExpandedMacroNames.Contains(compType))
+                if (IsExpandedMacro(compType))
                 {
                     detail["isMacro"] = true;
                 }
@@ -543,7 +704,7 @@ internal sealed partial class PlaygroundPipelineObserver : IA2uiAguiRunObserver
                     ["line"] = serialized,
                     ["format"] = "json",
                 };
-                if (PlaygroundMacros.ExpandedMacroNames.Contains(type))
+                if (IsExpandedMacro(type))
                 {
                     detail["isMacro"] = true;
                 }
@@ -594,7 +755,7 @@ internal sealed partial class PlaygroundPipelineObserver : IA2uiAguiRunObserver
         {
             using (_spanTracker.EnterAmbientFallback(_spanScope))
             {
-                expressChars = _decompilerService.Decompile(finalOps).Express.Length;
+                expressChars = _catalogService.ResolveDecompiler(catalogId, finalOps).Decompile(finalOps).Express.Length;
             }
         }
         catch

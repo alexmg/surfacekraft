@@ -1,5 +1,6 @@
 import { A2UI_VERSION } from "@copilotkit/shared";
 import type { ComponentName } from "../definitions";
+import { codeLensComponentSamples } from "../../codelens/samples";
 import { chartsSamples } from "./charts";
 import { contentSamples } from "./content";
 import { dataSamples } from "./data";
@@ -24,9 +25,13 @@ export const samples: Partial<Record<ComponentName, Sample>> = {
 
 export { standardSamples };
 
-/** The preview for a playground component or, failing that, a Gen UI 2.0 standard component. */
+/** The preview for a playground component, CodeLens component, or Gen UI 2.0 standard component. */
 export function sampleFor(name: string): Sample | undefined {
   if (Object.hasOwn(samples, name)) return samples[name as ComponentName];
+  if (Object.hasOwn(codeLensComponentSamples, name))
+    return codeLensComponentSamples[
+      name as keyof typeof codeLensComponentSamples
+    ];
   return Object.hasOwn(standardSamples, name)
     ? standardSamples[name]
     : undefined;

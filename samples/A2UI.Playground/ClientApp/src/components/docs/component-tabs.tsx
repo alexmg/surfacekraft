@@ -28,6 +28,7 @@ export function ComponentTabs({
   name,
   intrinsic,
   wide,
+  catalogId = CATALOG_ID,
   express,
   definition,
   renderer,
@@ -35,6 +36,7 @@ export function ComponentTabs({
   name: string;
   intrinsic: boolean;
   wide: boolean;
+  catalogId?: string;
   express: Code;
   definition?: Code;
   renderer?: Code;
@@ -42,8 +44,8 @@ export function ComponentTabs({
   const [tab, setTab] = useState<TabId>("preview");
   const ops = useMemo(() => {
     const s = sampleFor(name);
-    return s ? sampleOps(name, s, CATALOG_ID) : [];
-  }, [name]);
+    return s ? sampleOps(name, s, catalogId) : [];
+  }, [name, catalogId]);
   const json = useMemo(() => JSON.stringify(ops, null, 2), [ops]);
   const tabs = TABS.filter((t) =>
     t.id === "definition"
@@ -105,7 +107,12 @@ export function ComponentTabs({
             data-preview={name}
             className="docs-stage flex min-h-[360px] items-center justify-center rounded-xl border border-border px-6 py-12 sm:px-10"
           >
-            <StagePreview name={name} intrinsic={intrinsic} wide={wide} />
+            <StagePreview
+              name={name}
+              intrinsic={intrinsic}
+              wide={wide}
+              catalogId={catalogId}
+            />
           </div>
         ) : (
           <div className="relative overflow-hidden rounded-xl border border-border bg-[oklch(0.975_0.003_285)] dark:bg-[oklch(0.155_0.004_285)]">

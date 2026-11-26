@@ -31,11 +31,12 @@ import {
   TriangleAlert,
 } from "lucide-react";
 import { standardUI } from "@copilotkit/react-core/v2/generative-ui";
-import { playgroundUI } from "@/a2ui/catalog/catalog";
 import { highlightJson } from "@/components/app/json-view";
+import { useMode } from "@/components/app/providers";
 import {
   StaticGenUIProvider,
   StaticSurface,
+  resolveStaticUI,
 } from "@/components/app/static-surface";
 import { copyText } from "@/lib/copy-text";
 import { cn } from "@/lib/utils";
@@ -50,6 +51,16 @@ const DEBOUNCE_MS = 200;
 const LINE_PX = 20;
 const PAD_PX = 12;
 const AGENT = "agent";
+
+function surfaceCatalogId(ops: A2UIOp[] | undefined): string | null {
+  if (!ops) return null;
+  for (const op of ops) {
+    const c = (op as { createSurface?: { catalogId?: unknown } })
+      .createSurface?.catalogId;
+    if (typeof c === "string" && c.length > 0) return c;
+  }
+  return null;
+}
 
 /** Shared look of the small bordered header buttons. */
 export const headerButton =
@@ -128,6 +139,7 @@ export function JsonEditPane({
   onExit: () => void;
   toggle?: boolean;
 }) {
+  const { activeCatalogUri } = useMode();
   const list = starters();
   // The agent's surface as it would be sent: its Blueprint frames are not A2UI and never reach the editor.
   const agentText = useMemo(
@@ -179,10 +191,22 @@ export function JsonEditPane({
     [],
   );
 
-  const manifest = useMemo(() => manifestOf(playgroundUI, [standardUI.id]), []);
+  const editorCatalogUri =
+    (source === AGENT
+      ? surfaceCatalogId(surface?.ops)
+      : surfaceCatalogId(list.find((s) => s.id === source)?.ops)) ??
+    activeCatalogUri;
+  const activeUi = useMemo(
+    () => resolveStaticUI(editorCatalogUri),
+    [editorCatalogUri],
+  );
+  const manifest = useMemo(
+    () => manifestOf(activeUi, [standardUI.id]),
+    [activeUi],
+  );
   const analyze = useCallback(
-    (t: string) => analyzeOps(t, playgroundUI, manifest),
-    [manifest],
+    (t: string) => analyzeOps(t, activeUi, manifest),
+    [activeUi, manifest],
   );
   const [checked, setChecked] = useState<{
     analysis: Analysis;
@@ -483,9 +507,14 @@ export function JsonEditPane({
             data-json-preview
           >
             {good ? (
-              <StaticGenUIProvider>
+              <StaticGenUIProvider
+                catalogId={surfaceCatalogId(good.ops) ?? editorCatalogUri}
+              >
                 <PreviewBoundary key={good.version}>
-                  <StaticSurface ops={good.ops} />
+                  <StaticSurface
+                    ops={good.ops}
+                    catalogId={surfaceCatalogId(good.ops) ?? editorCatalogUri}
+                  />
                 </PreviewBoundary>
               </StaticGenUIProvider>
             ) : (

@@ -8,10 +8,14 @@ import { CATALOG_ID } from "@/a2ui/catalog/ids";
 import { firstSentence } from "@/a2ui/catalog/prompt-trim";
 import { sampleFor, sampleOps } from "@/a2ui/catalog/samples";
 import type { Sample } from "@/a2ui/catalog/samples/types";
+import { codeLensOwnDefinitions } from "@/a2ui/codelens/definitions";
+import type { CodeLensOwnComponentName } from "@/a2ui/codelens/definitions";
+import { CODELENS_CATALOG_ID } from "@/a2ui/codelens/ids";
 import { toExpress } from "@/lib/express-decompile";
 import {
   CATEGORY_SLUG,
   FLAT,
+  isCodeLensComponentName,
   isComponentName,
 } from "@/components/docs/catalog-index";
 import { ComponentTabs } from "@/components/docs/component-tabs";
@@ -38,7 +42,7 @@ import { highlightCode } from "@/components/start/highlight";
  */
 export const dynamicParams = false;
 
-/** The playground's components, then the Gen UI 2.0 standard ones. Any other name is a 404. */
+/** The playground's and CodeLens' components, then the Gen UI 2.0 standard ones. Any other name is a 404. */
 export function generateStaticParams() {
   return [...FLAT, ...STANDARD_NAMES].map((name) => ({ name }));
 }
@@ -53,6 +57,11 @@ export async function generateMetadata({
     return {
       title: `${name} | A2UI Components`,
       description: definitions[name].description,
+    };
+  if (isCodeLensComponentName(name))
+    return {
+      title: `${name} | A2UI Components`,
+      description: codeLensOwnDefinitions[name].description,
     };
   if (isStandardName(name))
     return {
@@ -71,10 +80,14 @@ function code(slice: { file: string; code: string | null }): Code {
 }
 
 /** The page's sample as A2UI Express: the same operations, decompiled with `toExpress`. */
-function expressOf(name: string, sample: Sample): Code {
+function expressOf(
+  name: string,
+  sample: Sample,
+  catalogId = CATALOG_ID,
+): Code {
   let text: string | null = null;
   try {
-    text = toExpress(sampleOps(name, sample, CATALOG_ID) as never);
+    text = toExpress(sampleOps(name, sample, catalogId) as never);
   } catch {
     // The Express tab says the sample does not decompile.
   }
@@ -159,6 +172,7 @@ export default async function ComponentPage({
 }) {
   const { name } = await params;
   if (isComponentName(name)) return <PlaygroundComponent name={name} />;
+  if (isCodeLensComponentName(name)) return <CodeLensComponent name={name} />;
   if (isStandardName(name)) return <StandardComponent name={name} />;
   notFound();
 }
@@ -202,6 +216,75 @@ function PlaygroundComponent({ name }: { name: ComponentName }) {
               intrinsic={INTRINSIC.has(name)}
               wide={!!sample.wide}
               express={expressOf(name, sample)}
+              definition={code(definitionSource(name))}
+              renderer={code(rendererSource(name))}
+            />
+          </section>
+        ) : null}
+
+        <section id="props" className="mt-14 scroll-mt-20">
+          <h2 className="text-[21px] font-semibold tracking-[-0.015em]">
+            Props
+          </h2>
+          <p className="mt-2 text-[14px] text-muted-foreground">
+            Generated from the Zod definition. {BINDINGS}
+          </p>
+          <PropsTable rows={props} />
+        </section>
+
+        <Pager prev={FLAT[i - 1]} next={FLAT[i + 1]} />
+      </article>
+
+      <OnThisPage
+        links={[
+          ...(sample ? [["#preview", "Preview"] as const] : []),
+          ["#props", `Props (${props.length})`],
+        ]}
+      />
+    </div>
+  );
+}
+
+/* ---------- Roslyn CodeLens components ---------- */
+
+function CodeLensComponent({ name }: { name: CodeLensOwnComponentName }) {
+  const def = codeLensOwnDefinitions[name];
+  const sample = sampleFor(name);
+  const props = propRows(name).map((p) => ({
+    ...p,
+    description: p.description ?? PROP_HINTS[p.name] ?? null,
+  }));
+  const i = FLAT.indexOf(name);
+
+  return (
+    <div className="flex gap-12">
+      <article className="min-w-0 max-w-[860px] flex-1">
+        <Breadcrumb
+          section="Roslyn CodeLens"
+          href="/components#roslyn-codelens"
+          name={name}
+        />
+
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <h1 className="text-[30px] font-semibold leading-tight tracking-[-0.02em]">
+            {name}
+          </h1>
+          <span className="rounded-md border border-border bg-secondary/60 px-2 py-0.5 text-[12px] font-medium text-muted-foreground">
+            Roslyn CodeLens v1
+          </span>
+        </div>
+        <p className="mt-2.5 max-w-[640px] text-[15.5px] leading-relaxed text-muted-foreground">
+          {def.description}
+        </p>
+
+        {sample ? (
+          <section id="preview" className="mt-8 scroll-mt-20">
+            <ComponentTabs
+              name={name}
+              intrinsic={INTRINSIC.has(name)}
+              wide={!!sample.wide}
+              catalogId={CODELENS_CATALOG_ID}
+              express={expressOf(name, sample, CODELENS_CATALOG_ID)}
               definition={code(definitionSource(name))}
               renderer={code(rendererSource(name))}
             />

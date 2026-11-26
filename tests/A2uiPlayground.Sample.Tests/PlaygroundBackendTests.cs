@@ -90,6 +90,7 @@ public sealed class PlaygroundBackendTests
             builder.UseSetting("OPENAI_MODEL", configureModel ? "gpt-test-model" : "");
             builder.UseSetting("OPENAI_API_KEY", configureModel ? "test-key" : "");
             builder.UseSetting("PLAYGROUND_FRONTEND_URL", "http://127.0.0.1:3199");
+            builder.UseSetting("CODELENS_ENABLED", "false");
             if (aspireDashboardUrl is not null)
             {
                 builder.UseSetting("ASPIRE_DASHBOARD_URL", aspireDashboardUrl);
@@ -950,7 +951,7 @@ public sealed class PlaygroundBackendTests
         body["activeCatalogId"]!.GetValue<string>().Should().Be(PlaygroundCatalogId);
 
         var catalogs = body["catalogs"]!.AsArray().OfType<JsonObject>().ToList();
-        catalogs.Should().HaveCount(3);
+        catalogs.Should().HaveCount(5);
 
         var inference = catalogs.Single(c => c["id"]!.GetValue<string>() == "playground-inference");
         inference["componentCount"]!.GetValue<int>().Should().Be(123);
@@ -963,6 +964,9 @@ public sealed class PlaygroundBackendTests
         var transport = catalogs.Single(c => c["id"]!.GetValue<string>() == "playground-transport");
         transport["componentCount"]!.GetValue<int>().Should().Be(121);
         transport["macroCount"]!.GetValue<int>().Should().Be(0);
+
+        catalogs.Should().Contain(c => c["id"]!.GetValue<string>() == "codelens-inference");
+        catalogs.Should().Contain(c => c["id"]!.GetValue<string>() == "codelens-transport");
 
         var basic = catalogs.Single(c => c["id"]!.GetValue<string>() == "basic-v10");
         basic["componentCount"]!.GetValue<int>().Should().BeGreaterThan(10);
@@ -1115,6 +1119,7 @@ public sealed class PlaygroundBackendTests
             builder.UseSetting("OPENAI_API_KEY", "test-key");
             builder.UseSetting("PLAYGROUND_FRONTEND_MODE", "static");
             builder.UseSetting("PLAYGROUND_STATIC_PATH", staticRootPath);
+            builder.UseSetting("CODELENS_ENABLED", "false");
         }
     }
 

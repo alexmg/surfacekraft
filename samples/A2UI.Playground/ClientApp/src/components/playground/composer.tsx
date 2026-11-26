@@ -14,6 +14,7 @@ import { DropdownMenu } from "radix-ui";
 import {
   ArrowUp,
   BookOpen,
+  Boxes,
   Check,
   ChevronDown,
   ChevronLeft,
@@ -26,23 +27,25 @@ import {
   SwatchBook,
 } from "lucide-react";
 import { forgetChat } from "@/components/app/agent-tap";
-import { useMode } from "@/components/app/providers";
+import { CATALOG_CHOICES, useMode } from "@/components/app/providers";
+import type { CatalogChoiceId } from "@/components/app/providers";
 import { useSend } from "@/components/app/use-send";
 import { DesignSystemLogo } from "@/components/site/design-system-logo";
 import { useDesignSystem } from "@/design-systems/context";
 import { DESIGN_SYSTEMS, designSystemLabel } from "@/design-systems/registry";
 import type { DesignSystemId } from "@/design-systems/registry";
 import {
-  GROUPED_EXAMPLE_PROMPTS,
-  GROUPED_README_PROMPTS,
-  STARTERS,
-  SUGGESTIONS,
+  groupedExtraPromptsForCatalog,
+  groupedPromptsForCatalog,
+  startersForCatalog,
+  suggestionsForCatalog,
 } from "@/lib/example-prompts";
 import type { PromptTag } from "@/lib/example-prompts";
 import { FORMAT_OPTIONS, modelLabel } from "@/lib/model-options";
 import type { Format, ModelId } from "@/lib/model-options";
 import { runStore } from "@/lib/run-store";
 import { cn } from "@/lib/utils";
+import { SolutionSwitcher } from "./solution-switcher";
 
 function resolveModelLogo(id: string): { file: string; color: boolean } | null {
   const lower = id.toLowerCase();
@@ -165,8 +168,9 @@ const pickerTrigger =
   "group/pick inline-flex h-8 flex-none items-center gap-1.5 rounded-[8px] px-2 text-[13px] font-medium text-[var(--pg-dim)] transition-[background-color,color] hover:bg-[oklch(var(--ink)/5%)] hover:text-foreground data-[state=open]:bg-[oklch(var(--ink)/6%)] data-[state=open]:text-foreground dark:hover:bg-white/[0.06] dark:data-[state=open]:bg-white/[0.08] [&_.pick-logo]:opacity-80 [&_.pick-logo]:saturate-[.7] [&_.pick-logo]:transition-[filter,opacity] hover:[&_.pick-logo]:opacity-100 hover:[&_.pick-logo]:saturate-100 data-[state=open]:[&_.pick-logo]:opacity-100 data-[state=open]:[&_.pick-logo]:saturate-100";
 
 /** The lists the menus open. */
-type List = "design-system" | "model" | "format" | "prompts";
+type List = "catalog" | "design-system" | "model" | "format" | "prompts";
 const LIST_TITLE: Record<List, string> = {
+  catalog: "Catalog",
   "design-system": "Design system",
   model: "Model",
   format: "Format",
@@ -311,7 +315,8 @@ export function Composer({
   onStartWithoutAI: () => void;
   onOpenCatalog?: () => void;
 }) {
-  const { model, setModel, format, setFormat, models } = useMode();
+  const { model, setModel, format, setFormat, models, catalogId, setCatalogId } =
+    useMode();
   const designSystem = useDesignSystem();
   const { send, running } = useSend();
   const { agent } = useAgent({ agentId: "default", updates: [] });
@@ -346,6 +351,9 @@ export function Composer({
   }, []);
   const [menuOpen, setMenuOpen] = useState(false);
   const [showAllStarters, setShowAllStarters] = useState(false);
+  useEffect(() => {
+    setShowAllStarters(false);
+  }, [catalogId]);
   // On a phone, the Design menu shows a list in place of its entries; elsewhere lists open beside it.
   const [list, setList] = useState<List | null>(null);
   const shown = narrow ? list : null;
@@ -410,6 +418,18 @@ export function Composer({
     if (live?.isRunning) copilotkit.stopAgent({ agent: live });
   };
 
+  const switchCatalog = (next: CatalogChoiceId) => {
+    if (next === catalogId) return;
+    stop();
+    setQueued(null);
+    const live = copilotkit.getAgent("default") ?? agent;
+    if (live) {
+      live.setMessages([]);
+      live.threadId = crypto.randomUUID();
+    }
+    setCatalogId(next);
+  };
+
   // Starts over: stops a run, empties the chat and its runs and forgets the saved session.
   // A fresh thread id keeps the runtime from bringing the old thread's events back.
   const newChat = () => {
@@ -436,10 +456,40 @@ export function Composer({
   const formatLabel =
     FORMAT_OPTIONS.find((f) => f.id === format)?.label ?? "Express";
   const currentModelLabel = modelLabel(model, models) || "Loading…";
+  const currentCatalog =
+    CATALOG_CHOICES.find((c) => c.id === catalogId) ?? CATALOG_CHOICES[0];
 
-  // What the menus open: the design system, format and model pickers, and the starter prompts. The model
-  // picker is a menu of its own; the rest are entries of the Design menu.
+  const starters = startersForCatalog(catalogId);
+  const suggestions = suggestionsForCatalog(catalogId);
+  const groupedPrompts = groupedPromptsForCatalog(catalogId);
+  const extraGroupedPrompts =
+    catalogId === "playground"
+      ? groupedPrompts.filter((g) => g.category !== "Quick Starters")
+      : groupedExtraPromptsForCatalog(catalogId);
+
+  // What the menus open: the catalog, design system, format and model pickers, and the starter prompts.
   const lists: Record<List, ReactNode> = {
+    catalog: (
+      <DropdownMenu.RadioGroup
+        value={catalogId}
+        onValueChange={(v) => {
+          toPrompt.current = true;
+          switchCatalog(v as CatalogChoiceId);
+        }}
+      >
+        {CATALOG_CHOICES.map((c) => (
+          <DropdownMenu.RadioItem
+            key={c.id}
+            value={c.id}
+            data-catalog-choice={c.id}
+            className={choice}
+          >
+            <Boxes className="mt-[2px] size-4 flex-none" aria-hidden />
+            <Choice label={c.label} hint={c.hint} />
+          </DropdownMenu.RadioItem>
+        ))}
+      </DropdownMenu.RadioGroup>
+    ),
     "design-system": (
       <DropdownMenu.RadioGroup
         value={designSystem.id}
@@ -512,7 +562,7 @@ export function Composer({
         ))}
       </DropdownMenu.RadioGroup>
     ),
-    prompts: GROUPED_EXAMPLE_PROMPTS.map((group, groupIndex) => (
+    prompts: groupedPrompts.map((group, groupIndex) => (
       <DropdownMenu.Group key={group.category}>
         {groupIndex > 0 ? <DropdownMenu.Separator className={rule} /> : null}
         <DropdownMenu.Label className="px-2.5 pb-1 pt-1.5 text-[11px] font-medium uppercase tracking-[0.06em] text-[var(--pg-dim)]">
@@ -543,7 +593,7 @@ export function Composer({
     )),
   };
 
-  const readmePromptCount = GROUPED_README_PROMPTS.reduce(
+  const extraPromptCount = extraGroupedPrompts.reduce(
     (sum, group) => sum + group.items.length,
     0,
   );
@@ -567,7 +617,7 @@ export function Composer({
           <div className="mb-4" data-wb-starters>
             <h2 className="sr-only">Try one</h2>
             <ul className="grid grid-cols-2 gap-2 max-[599px]:grid-cols-1">
-              {STARTERS.map((s, i) => (
+              {starters.map((s, i) => (
                 <li
                   key={s.id}
                   className="wb-rise"
@@ -593,73 +643,82 @@ export function Composer({
                 </li>
               ))}
             </ul>
-            <div className="mt-2.5 flex justify-center">
-              <button
-                type="button"
-                data-wb-more-examples
-                aria-expanded={showAllStarters}
-                onClick={() => setShowAllStarters((prev) => !prev)}
-                className={cn(
-                  "inline-flex items-center gap-1.5 rounded-full border border-[var(--pg-line)] bg-[var(--pg-panel)] px-3 py-1 text-[12px] font-medium text-[var(--pg-dim)] transition-colors hover:border-[var(--pg-line-strong)] hover:text-foreground",
-                  focusRing,
-                )}
-              >
+            {extraPromptCount > 0 ? (
+              <>
+                <div className="mt-2.5 flex justify-center">
+                  <button
+                    type="button"
+                    data-wb-more-examples
+                    aria-expanded={showAllStarters}
+                    onClick={() => setShowAllStarters((prev) => !prev)}
+                    className={cn(
+                      "inline-flex items-center gap-1.5 rounded-full border border-[var(--pg-line)] bg-[var(--pg-panel)] px-3 py-1 text-[12px] font-medium text-[var(--pg-dim)] transition-colors hover:border-[var(--pg-line-strong)] hover:text-foreground",
+                      focusRing,
+                    )}
+                  >
+                    {showAllStarters ? (
+                      <>
+                        Fewer example prompts
+                        <ChevronUp className="size-3.5" aria-hidden />
+                      </>
+                    ) : (
+                      <>
+                        More example prompts ({extraPromptCount})
+                        <ChevronDown className="size-3.5" aria-hidden />
+                      </>
+                    )}
+                  </button>
+                </div>
                 {showAllStarters ? (
-                  <>
-                    Fewer example prompts
-                    <ChevronUp className="size-3.5" aria-hidden />
-                  </>
-                ) : (
-                  <>
-                    More example prompts ({readmePromptCount})
-                    <ChevronDown className="size-3.5" aria-hidden />
-                  </>
-                )}
-              </button>
-            </div>
-            {showAllStarters ? (
-              <div className="mt-3 space-y-3" data-wb-all-examples>
-                {GROUPED_README_PROMPTS.map((group) => (
-                  <div key={group.category}>
-                    <h3 className="mb-1.5 px-1 text-[11px] font-medium uppercase tracking-[0.06em] text-[var(--pg-dim)]">
-                      {group.category}
-                    </h3>
-                    <ul className="grid grid-cols-2 gap-2 max-[599px]:grid-cols-1">
-                      {group.items.map((item) => (
-                        <li key={item.id}>
-                          <button
-                            type="button"
-                            data-suggestion={item.prompt}
-                            onClick={() => go(item.prompt)}
-                            className={cn(
-                              "group flex h-full w-full items-start gap-3 rounded-[14px] border border-[var(--pg-line)] bg-[var(--pg-panel)] px-3 py-2.5 text-left text-[13px] leading-snug text-foreground/85 transition-[border-color,color,box-shadow] hover:border-[var(--pg-line-strong)] hover:text-foreground",
-                              focusRing,
-                            )}
-                          >
-                            <span
-                              aria-hidden
-                              className="mt-0.5 grid size-7 flex-none place-items-center rounded-[7px] bg-[oklch(var(--ink)/5%)] text-foreground/70 transition-colors group-hover:bg-foreground group-hover:text-background dark:bg-white/[0.06] dark:group-hover:bg-white/[0.12] dark:group-hover:text-foreground"
-                            >
-                              <item.Icon className="size-3.5" strokeWidth={1.75} />
-                            </span>
-                            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                              <span className="flex items-center gap-1.5 font-medium text-foreground">
-                                <span className="truncate">{item.title}</span>
-                                {item.tag ? <SuggestionTag tag={item.tag} /> : null}
-                              </span>
-                              {item.hint ? (
-                                <span className="line-clamp-1 text-[11.5px] text-[var(--pg-dim)]">
-                                  {item.hint}
+                  <div className="mt-3 space-y-3" data-wb-all-examples>
+                    {extraGroupedPrompts.map((group) => (
+                      <div key={group.category}>
+                        <h3 className="mb-1.5 px-1 text-[11px] font-medium uppercase tracking-[0.06em] text-[var(--pg-dim)]">
+                          {group.category}
+                        </h3>
+                        <ul className="grid grid-cols-2 gap-2 max-[599px]:grid-cols-1">
+                          {group.items.map((item) => (
+                            <li key={item.id}>
+                              <button
+                                type="button"
+                                data-suggestion={item.prompt}
+                                onClick={() => go(item.prompt)}
+                                className={cn(
+                                  "group flex h-full w-full items-start gap-3 rounded-[14px] border border-[var(--pg-line)] bg-[var(--pg-panel)] px-3 py-2.5 text-left text-[13px] leading-snug text-foreground/85 transition-[border-color,color,box-shadow] hover:border-[var(--pg-line-strong)] hover:text-foreground",
+                                  focusRing,
+                                )}
+                              >
+                                <span
+                                  aria-hidden
+                                  className="mt-0.5 grid size-7 flex-none place-items-center rounded-[7px] bg-[oklch(var(--ink)/5%)] text-foreground/70 transition-colors group-hover:bg-foreground group-hover:text-background dark:bg-white/[0.06] dark:group-hover:bg-white/[0.12] dark:group-hover:text-foreground"
+                                >
+                                  <item.Icon
+                                    className="size-3.5"
+                                    strokeWidth={1.75}
+                                  />
                                 </span>
-                              ) : null}
-                            </span>
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
+                                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                                  <span className="flex items-center gap-1.5 font-medium text-foreground">
+                                    <span className="truncate">{item.title}</span>
+                                    {item.tag ? (
+                                      <SuggestionTag tag={item.tag} />
+                                    ) : null}
+                                  </span>
+                                  {item.hint ? (
+                                    <span className="line-clamp-1 text-[11.5px] text-[var(--pg-dim)]">
+                                      {item.hint}
+                                    </span>
+                                  ) : null}
+                                </span>
+                              </button>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    ))}
                   </div>
-                ))}
-              </div>
+                ) : null}
+              </>
             ) : null}
           </div>
         ) : null}
@@ -669,7 +728,7 @@ export function Composer({
             {/* At most two rows, so the conversation keeps its room: the prompts that would start a third are hidden.
                 In a small frame, one row that scrolls sideways (compact.css). */}
             <ul ref={chips} className="flex flex-wrap gap-1.5" data-wb-chips>
-              {SUGGESTIONS.map((s) => (
+              {suggestions.map((s) => (
                 <li key={s.id} className="min-w-0 max-w-full">
                   <button
                     type="button"
@@ -739,9 +798,13 @@ export function Composer({
             rows={1}
             aria-describedby={noteId}
             placeholder={
-              compact || narrow
-                ? "Ask for a UI, like a ramen map"
-                : "Ask for a UI, like a map of ramen spots in Osaka"
+              catalogId === "roslyn-codelens"
+                ? compact || narrow
+                  ? "Ask about this .NET solution"
+                  : "Ask about health, complexity, dependencies, DI, or test gaps"
+                : compact || narrow
+                  ? "Ask for a UI, like a ramen map"
+                  : "Ask for a UI, like a map of ramen spots in Osaka"
             }
             className="block max-h-[220px] min-h-[52px] w-full min-w-0 resize-none bg-transparent px-2.5 pb-1 pt-1.5 text-[15.5px] leading-[1.5] text-foreground outline-none [field-sizing:content] placeholder:text-[13px] placeholder:text-foreground/35 max-[899px]:text-[16px] max-[899px]:leading-[1.4]"
           />
@@ -749,8 +812,8 @@ export function Composer({
             Enter builds it. Shift and Enter adds a line. While a run is going,
             Enter queues the prompt.
           </p>
-          {/* The second row: the A2UI design settings on the left, format + model and Build on the right. */}
-          <div className="flex items-center gap-0.5">
+          {/* The second row: the A2UI design/catalog settings on the left, format + model and Build on the right. */}
+          <div className="flex flex-wrap items-center gap-0.5">
             <DropdownMenu.Root
               open={menuOpen}
               onOpenChange={(open) => {
@@ -760,7 +823,7 @@ export function Composer({
               }}
             >
               <DropdownMenu.Trigger
-                aria-label="Design: components, format, starters and more"
+                aria-label="Design: catalog, components, format, starters and more"
                 title="Design"
                 data-wb-plus
                 className={cn(pickerTrigger, focusRing)}
@@ -817,6 +880,16 @@ export function Composer({
                     </>
                   ) : (
                     <>
+                      <Opens
+                        list="catalog"
+                        icon={<Boxes aria-hidden />}
+                        value={currentCatalog.shortLabel}
+                        inPlace={narrow}
+                        onOpen={setList}
+                        portal={portal}
+                      >
+                        {lists.catalog}
+                      </Opens>
                       {/* The design system draws the answer; the model writes it. Switching it repaints every surface. */}
                       <Opens
                         list="design-system"
@@ -874,6 +947,43 @@ export function Composer({
                 </DropdownMenu.Content>
               </DropdownMenu.Portal>
             </DropdownMenu.Root>
+            <DropdownMenu.Root>
+              <DropdownMenu.Trigger
+                aria-label={`Catalog: ${currentCatalog.label}`}
+                title="Switch A2UI catalog"
+                data-wb-catalog
+                className={cn(pickerTrigger, focusRing)}
+              >
+                <Boxes className="size-3.5 opacity-75" aria-hidden />
+                <span className="max-[479px]:hidden">
+                  {currentCatalog.shortLabel}
+                </span>
+                <ChevronDown className="size-3.5 opacity-60" aria-hidden />
+              </DropdownMenu.Trigger>
+              <DropdownMenu.Portal container={portal}>
+                <DropdownMenu.Content
+                  side="top"
+                  align="start"
+                  sideOffset={8}
+                  onPointerDown={(e) => {
+                    touched.current = e.pointerType === "touch";
+                  }}
+                  onKeyDown={() => {
+                    touched.current = false;
+                  }}
+                  onCloseAutoFocus={onMenuClose}
+                  className={cn(menu, "w-[19rem] max-[639px]:w-[18rem]")}
+                >
+                  <DropdownMenu.Label className="px-2 pb-1 pt-1.5 text-[12px] font-medium text-[var(--pg-dim)]">
+                    Catalog
+                  </DropdownMenu.Label>
+                  {lists.catalog}
+                </DropdownMenu.Content>
+              </DropdownMenu.Portal>
+            </DropdownMenu.Root>
+            {catalogId === "roslyn-codelens" ? (
+              <SolutionSwitcher portal={portal} />
+            ) : null}
             <div className="ml-auto flex items-center gap-1">
               <DropdownMenu.Root>
                 <DropdownMenu.Trigger

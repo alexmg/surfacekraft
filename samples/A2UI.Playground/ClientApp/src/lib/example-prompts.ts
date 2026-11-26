@@ -5,16 +5,23 @@ import {
   ChartColumn,
   ChefHat,
   Compass,
+  FileWarning,
+  FlaskConical,
+  Gauge,
   GraduationCap,
   Headphones,
+  HeartPulse,
   Layers,
   MapPin,
+  Network,
   Plane,
+  Plug,
   Scale,
   Sparkles,
   Wallet,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import type { CatalogChoiceId } from "@/components/app/providers";
 
 export type PromptTag = "macro" | "follow-up";
 
@@ -23,7 +30,8 @@ export type ExamplePromptCategory =
   | "Data Viz & Dashboards"
   | "Interactive Apps & Tools"
   | "Maps, Travel & Lifestyle"
-  | "Stress-Testing & Follow-Up";
+  | "Stress-Testing & Follow-Up"
+  | "Roslyn CodeLens (.NET)";
 
 export interface ExamplePrompt {
   id: string;
@@ -34,6 +42,8 @@ export interface ExamplePrompt {
   hint?: string;
   tag?: PromptTag;
   starter?: boolean;
+  /** Which catalog this prompt targets; defaults to `"playground"`. */
+  catalog?: CatalogChoiceId | "both";
 }
 
 export const EXAMPLE_PROMPT_CATEGORIES: ExamplePromptCategory[] = [
@@ -42,11 +52,12 @@ export const EXAMPLE_PROMPT_CATEGORIES: ExamplePromptCategory[] = [
   "Interactive Apps & Tools",
   "Maps, Travel & Lifestyle",
   "Stress-Testing & Follow-Up",
+  "Roslyn CodeLens (.NET)",
 ];
 
 /**
  * Built-in starter prompts plus the full set of showcase prompts from
- * `samples/A2UI.Playground/README.md` ("Example Prompts").
+ * `samples/A2UI.Playground/README.md` ("Example Prompts") and Roslyn CodeLens starters.
  */
 export const EXAMPLE_PROMPTS: ExamplePrompt[] = [
   {
@@ -190,22 +201,135 @@ export const EXAMPLE_PROMPTS: ExamplePrompt[] = [
     Icon: Sparkles,
     hint: "Run right after another prompt to test incremental updates",
     tag: "follow-up",
+    catalog: "both",
+  },
+
+  // Roslyn CodeLens (.NET)
+  {
+    id: "codelens-health",
+    title: "Solution health dashboard across all projects",
+    prompt: "Give me a health dashboard of this solution across all projects",
+    category: "Roslyn CodeLens (.NET)",
+    Icon: HeartPulse,
+    hint: "get_project_health -> ProjectHealthCard grid + BarChart",
+    tag: "macro",
+    starter: true,
+    catalog: "roslyn-codelens",
+  },
+  {
+    id: "codelens-complexity",
+    title: "Top 10 most complex methods & priorities",
+    prompt:
+      "Find the top 10 most complex methods and rank refactoring priorities",
+    category: "Roslyn CodeLens (.NET)",
+    Icon: Gauge,
+    hint: "get_complexity_metrics -> ComplexityHotspot list",
+    tag: "macro",
+    starter: true,
+    catalog: "roslyn-codelens",
+  },
+  {
+    id: "codelens-dependencies",
+    title: "Project dependency graph & cycle check",
+    prompt:
+      "Show project dependency graph and check for circular dependencies",
+    category: "Roslyn CodeLens (.NET)",
+    Icon: Network,
+    hint: "get_project_dependencies + find_circular_dependencies -> DependencyGraph",
+    starter: true,
+    catalog: "roslyn-codelens",
+  },
+  {
+    id: "codelens-test-gaps",
+    title: "Uncovered complex public methods + test skeleton",
+    prompt:
+      "Which public methods with complexity >= 5 have no test coverage? Suggest test skeletons for the top one",
+    category: "Roslyn CodeLens (.NET)",
+    Icon: FlaskConical,
+    hint: "find_uncovered_symbols + generate_test_skeleton -> TestGapActionCard",
+    tag: "macro",
+    starter: true,
+    catalog: "roslyn-codelens",
+  },
+  {
+    id: "codelens-generators-di",
+    title: "Source generators & A2UI DI registrations",
+    prompt: "Inspect source generators and DI registrations for A2UI services",
+    category: "Roslyn CodeLens (.NET)",
+    Icon: Plug,
+    hint: "get_source_generators + get_di_registrations -> DiBindingCard",
+    tag: "macro",
+    catalog: "roslyn-codelens",
+  },
+  {
+    id: "codelens-diagnostics",
+    title: "Async violations, disposable misuse & diagnostics",
+    prompt:
+      "Check for async violations, disposable misuse, and compiler diagnostics",
+    category: "Roslyn CodeLens (.NET)",
+    Icon: FileWarning,
+    hint: "find_async_violations + find_disposable_misuse + get_diagnostics -> DiagnosticList",
+    catalog: "roslyn-codelens",
   },
 ];
 
-export const STARTERS = EXAMPLE_PROMPTS.filter((p) => p.starter);
+function matchesCatalog(p: ExamplePrompt, catalogId: CatalogChoiceId): boolean {
+  if (p.catalog === "both") return true;
+  return (p.catalog ?? "playground") === catalogId;
+}
 
-export const EXTRA_EXAMPLE_PROMPTS = EXAMPLE_PROMPTS.filter((p) => !p.starter);
+export function startersForCatalog(catalogId: CatalogChoiceId): ExamplePrompt[] {
+  return EXAMPLE_PROMPTS.filter(
+    (p) => p.starter && matchesCatalog(p, catalogId),
+  );
+}
 
-export const SUGGESTIONS = EXAMPLE_PROMPTS.filter((p) => p.tag !== "follow-up");
+export function suggestionsForCatalog(
+  catalogId: CatalogChoiceId,
+): ExamplePrompt[] {
+  return EXAMPLE_PROMPTS.filter(
+    (p) => p.tag !== "follow-up" && matchesCatalog(p, catalogId),
+  );
+}
+
+export function groupedPromptsForCatalog(catalogId: CatalogChoiceId): Array<{
+  category: ExamplePromptCategory;
+  items: ExamplePrompt[];
+}> {
+  return EXAMPLE_PROMPT_CATEGORIES.map((category) => ({
+    category,
+    items: EXAMPLE_PROMPTS.filter(
+      (p) => p.category === category && matchesCatalog(p, catalogId),
+    ),
+  })).filter((g) => g.items.length > 0);
+}
+
+export function groupedExtraPromptsForCatalog(
+  catalogId: CatalogChoiceId,
+): Array<{
+  category: ExamplePromptCategory;
+  items: ExamplePrompt[];
+}> {
+  return groupedPromptsForCatalog(catalogId)
+    .map((g) => ({
+      category: g.category,
+      items: g.items.filter((p) => !p.starter),
+    }))
+    .filter((g) => g.items.length > 0);
+}
+
+export const STARTERS = startersForCatalog("playground");
+
+export const EXTRA_EXAMPLE_PROMPTS = EXAMPLE_PROMPTS.filter(
+  (p) => !p.starter && matchesCatalog(p, "playground"),
+);
+
+export const SUGGESTIONS = suggestionsForCatalog("playground");
 
 export const GROUPED_EXAMPLE_PROMPTS: Array<{
   category: ExamplePromptCategory;
   items: ExamplePrompt[];
-}> = EXAMPLE_PROMPT_CATEGORIES.map((category) => ({
-  category,
-  items: EXAMPLE_PROMPTS.filter((p) => p.category === category),
-})).filter((g) => g.items.length > 0);
+}> = groupedPromptsForCatalog("playground");
 
 export const GROUPED_README_PROMPTS: Array<{
   category: ExamplePromptCategory;

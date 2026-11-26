@@ -1,5 +1,6 @@
 import type { ComponentName } from "@/a2ui/catalog/definitions";
 import type { Category } from "@/a2ui/catalog/definitions/shared";
+import type { CodeLensOwnComponentName } from "@/a2ui/codelens/definitions";
 
 /**
  * Hand-assigned bento sizes for the /components overview (4-column grid,
@@ -92,6 +93,15 @@ export const TILE_LAYOUT: Record<Category, Array<[ComponentName, TileSize]>> = {
   ],
 };
 
+// 4 rows: [l l] | [l t t]
+export const CODELENS_TILES: Array<[CodeLensOwnComponentName, TileSize]> = [
+  ["DependencyGraph", "l"],
+  ["DiagnosticList", "l"],
+  ["SymbolCard", "l"],
+  ["HierarchyTree", "t"],
+  ["ApiDiffList", "t"],
+];
+
 /** Preview render scale per tile size: the component lays out at tileWidth / scale, then shrinks. */
 export const TILE_SCALE: Record<TileSize, number> = {
   s: 0.8,
@@ -101,7 +111,7 @@ export const TILE_SCALE: Record<TileSize, number> = {
 };
 
 /** Per-component starting scale where the size default leaves the tile looking empty. */
-export const SCALE_OVERRIDE: Partial<Record<ComponentName, number>> = {
+export const SCALE_OVERRIDE: Partial<Record<string, number>> = {
   CandlestickChart: 1.08,
   Kbd: 1,
 };
@@ -115,7 +125,7 @@ export const TILE_FLOOR: Record<TileSize, number> = {
 };
 
 /** Per-component floor where clipping would hide part of the component (a treemap's bottom row of cells). */
-export const FLOOR_OVERRIDE: Partial<Record<ComponentName, number>> = {
+export const FLOOR_OVERRIDE: Partial<Record<string, number>> = {
   Treemap: 0.5,
 };
 

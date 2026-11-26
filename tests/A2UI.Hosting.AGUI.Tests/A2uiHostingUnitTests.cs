@@ -352,4 +352,20 @@ public sealed class A2uiHostingUnitTests
         reg2.Token.IsCancellationRequested.Should().BeTrue();
         registry.TryStop("thread-1", "run-2").Should().BeFalse();
     }
+
+    [Fact]
+    public void AgentOptions_Validate_RequiresCatalogOrCatalogResolver()
+    {
+        var catalog = LoadV10BasicCatalog();
+
+        var missingBoth = new A2uiAguiAgentOptions();
+        var act = () => missingBoth.Validate();
+        act.Should().Throw<InvalidOperationException>();
+
+        var withResolverOnly = new A2uiAguiAgentOptions
+        {
+            CatalogResolver = _ => catalog,
+        };
+        withResolverOnly.Validate();
+    }
 }

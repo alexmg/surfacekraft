@@ -2,13 +2,18 @@ import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { definitions } from "@/a2ui/catalog/definitions";
 import { firstSentence } from "@/a2ui/catalog/prompt-trim";
+import { codeLensOwnDefinitions } from "@/a2ui/codelens/definitions";
+import { CODELENS_CATALOG_ID } from "@/a2ui/codelens/ids";
+import { CODELENS_MACROS } from "@/a2ui/codelens/macros";
 import { MACROS } from "@/a2ui/macros/macros";
 import {
   CATEGORY_ORDER,
   CATEGORY_SLUG,
   ALL_NAMES,
+  CODELENS_NAMES,
 } from "@/components/docs/catalog-index";
 import {
+  CODELENS_TILES,
   DEFAULT_ROW_HEIGHT,
   FLOOR_OVERRIDE,
   INTRINSIC,
@@ -61,14 +66,20 @@ export default function ComponentsOverview() {
           >
             {STANDARD_NAMES.length} Gen UI 2.0 standard components
           </a>
-          . On top of them it adds {ALL_NAMES.length} of its own across{" "}
-          {CATEGORY_ORDER.length} categories, built on shadcn/ui, TanStack
-          Charts and MapLibre, and{" "}
+          . On top of them it adds {ALL_NAMES.length} Playground components
+          across {CATEGORY_ORDER.length} categories,{" "}
+          <a
+            href="#roslyn-codelens"
+            className="text-foreground underline underline-offset-4"
+          >
+            {CODELENS_NAMES.length} Roslyn CodeLens components
+          </a>
+          , and{" "}
           <Link
             href="/components/macros"
             className="text-foreground underline underline-offset-4"
           >
-            {MACROS.length} macros
+            {MACROS.length + CODELENS_MACROS.length} macros
           </Link>{" "}
           that expand into standard components on the server. Each preview is a
           live A2UI surface, rendered from the JSON an agent would send.
@@ -133,6 +144,61 @@ export default function ComponentsOverview() {
           </section>
         );
       })}
+
+      <section id="roslyn-codelens" className="mt-14 scroll-mt-20">
+        <div className="mb-4 flex items-baseline gap-3">
+          <h2 className="text-[19px] font-semibold tracking-[-0.01em]">
+            Roslyn CodeLens
+          </h2>
+          <span className="font-mono text-[12px] tabular-nums text-muted-foreground/70">
+            {CODELENS_TILES.length}
+          </span>
+          <p className="ml-auto hidden text-[13px] text-muted-foreground sm:block">
+            Static .NET analysis components in{" "}
+            <code className="font-mono text-[12px] text-foreground/85">
+              roslyn-codelens/v1
+            </code>
+            .
+          </p>
+        </div>
+        <div
+          className="grid grid-flow-row-dense grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
+          style={{
+            gridAutoRows: `${DEFAULT_ROW_HEIGHT}px`,
+          }}
+        >
+          {CODELENS_TILES.map(([name, size]) => (
+            <div
+              key={name}
+              className={cn(
+                "docs-tile group relative flex min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-card transition-colors hover:border-[oklch(var(--ink)/16%)]",
+                SPAN[size],
+              )}
+            >
+              <div className="min-h-0 flex-1">
+                <TilePreview
+                  name={name}
+                  scale={SCALE_OVERRIDE[name] ?? TILE_SCALE[size]}
+                  floor={FLOOR_OVERRIDE[name] ?? TILE_FLOOR[size]}
+                  center={INTRINSIC.has(name)}
+                  catalogId={CODELENS_CATALOG_ID}
+                />
+              </div>
+              <div className="flex h-[58px] flex-none flex-col justify-center border-t border-border px-4">
+                <Link
+                  href={`/components/${name}`}
+                  className="docs-tile-name text-[13.5px] font-medium text-foreground/90 outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:after:ring-2 focus-visible:after:ring-ring"
+                >
+                  {name}
+                </Link>
+                <div className="mt-0.5 truncate text-[12.5px] text-muted-foreground">
+                  {codeLensOwnDefinitions[name].description}
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
 
       <section id="standard" className="mt-14 scroll-mt-20">
         <div className="mb-4 flex flex-wrap items-baseline gap-x-3 gap-y-1">

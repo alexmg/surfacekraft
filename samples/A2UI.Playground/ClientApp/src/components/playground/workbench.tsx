@@ -53,7 +53,7 @@ type Pane = "open" | "collapsed";
  */
 export function Workbench() {
   const turns = useTurns();
-  const { model, models } = useMode();
+  const { model, models, catalogId } = useMode();
   const narrow = useNarrow();
   // Agent events for the surfaces, heard from before the first run: the thread mounts only once one starts.
   useAgentPulse();
@@ -303,14 +303,28 @@ export function Workbench() {
                 {landing ? (
                   <header className="mx-auto max-w-[680px] px-6 text-center max-[899px]:px-4">
                     <h1 className="wb-rise text-balance text-[32px] font-semibold leading-[1.08] tracking-[-0.025em] max-[899px]:text-[26px]">
-                      Watch an&nbsp;agent write&nbsp;UI.
+                      {catalogId === "roslyn-codelens" ? (
+                        <>Inspect .NET&nbsp;with&nbsp;A2UI.</>
+                      ) : (
+                        <>Watch an&nbsp;agent write&nbsp;UI.</>
+                      )}
                     </h1>
                     <p
                       style={{ "--rise": 1 } as React.CSSProperties}
                       className="wb-rise mx-auto mt-3 max-w-[48ch] text-balance text-[15px] leading-[1.55] text-[var(--pg-dim)]"
                     >
-                      Ask for a UI. The model writes A2UI, Google&apos;s open
-                      protocol, and your design system draws it.
+                      {catalogId === "roslyn-codelens" ? (
+                        <>
+                          Ask about solution health, complexity, dependencies,
+                          or test gaps. The agent queries Roslyn CodeLens MCP
+                          tools and renders live A2UI dashboards.
+                        </>
+                      ) : (
+                        <>
+                          Ask for a UI. The model writes A2UI, Google&apos;s
+                          open protocol, and your design system draws it.
+                        </>
+                      )}
                     </p>
                   </header>
                 ) : (

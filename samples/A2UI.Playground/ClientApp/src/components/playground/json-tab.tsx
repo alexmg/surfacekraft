@@ -3,9 +3,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { Check, Copy, Pencil } from "lucide-react";
 import { ExpressView, JsonView } from "@/components/app/json-view";
+import { useMode } from "@/components/app/providers";
 import { cn } from "@/lib/utils";
 import { useRunStore } from "@/lib/run-store";
-import type { RunRecord } from "@/lib/run-store";
+import type { A2UIOp, RunRecord } from "@/lib/run-store";
 import {
   EditToggle,
   JsonEditPane,
@@ -22,6 +23,15 @@ const VIEWS: Array<[View, string]> = [
 
 /** Survives the tab switching away and back (the tab unmounts). */
 const viewMemory: { view: View } = { view: "express" };
+
+function surfaceCatalogId(ops: A2UIOp[]): string | null {
+  for (const op of ops) {
+    const c = (op as { createSurface?: { catalogId?: unknown } })
+      .createSurface?.catalogId;
+    if (typeof c === "string" && c.length > 0) return c;
+  }
+  return null;
+}
 
 /** What the composer wrote, when the surface's latest version came from an Express run (the agent's `format:stats` mark carries it). */
 function writtenExpress(
@@ -42,20 +52,32 @@ export type Decompiled =
   | { error: string; retry?: boolean };
 const decompiled = new Map<string, Decompiled>();
 
-/** The surface in Express, decompiled on the server by A2UI.AgentSdk (POST /api/express). Cached per surface version. */
-export function useDecompiled(opsJson: string | null): Decompiled | null {
+/** The surface in Express, decompiled on the server by A2UI.AgentSdk (POST /api/express). Cached per surface version and catalog. */
+export function useDecompiled(
+  opsJson: string | null,
+  catalogUri?: string | null,
+): Decompiled | null {
   const [, rerender] = useState(0);
+  const cacheKey = opsJson ? `${catalogUri ?? ""}\0${opsJson}` : null;
   useEffect(() => {
-    const cached = opsJson ? decompiled.get(opsJson) : undefined;
-    if (!opsJson || (cached && !("retry" in cached && cached.retry))) return;
+    const cached = cacheKey ? decompiled.get(cacheKey) : undefined;
+    if (
+      !opsJson ||
+      !cacheKey ||
+      (cached && !("retry" in cached && cached.retry))
+    )
+      return;
     const ctl = new AbortController();
     const remember = (r: Decompiled) => {
       if (decompiled.size > 24)
         decompiled.delete(decompiled.keys().next().value!);
-      decompiled.set(opsJson, r);
+      decompiled.set(cacheKey, r);
       rerender((n) => n + 1);
     };
-    fetch("/api/express", {
+    const url = catalogUri
+      ? `/api/express?catalogId=${encodeURIComponent(catalogUri)}`
+      : "/api/express";
+    fetch(url, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: `{"ops":${opsJson}}`,
@@ -86,8 +108,8 @@ export function useDecompiled(opsJson: string | null): Decompiled | null {
           });
       });
     return () => ctl.abort();
-  }, [opsJson]);
-  return opsJson ? (decompiled.get(opsJson) ?? null) : null;
+  }, [cacheKey, opsJson, catalogUri]);
+  return cacheKey ? (decompiled.get(cacheKey) ?? null) : null;
 }
 
 /** The selected surface as it would be sent, in Express or JSON, read-only, or (Edit) hand-edited with a live preview and no model. */
@@ -106,6 +128,7 @@ export function JsonTab({
   editing?: boolean;
   onEditing?: (on: boolean) => void;
 }) {
+  const { activeCatalogUri } = useMode();
   const surface = useRunStore((s) =>
     s.selected ? s.surfaces[s.selected] : undefined,
   );
@@ -138,11 +161,16 @@ export function JsonTab({
   );
   const written = writtenExpress(run);
   const writing = run?.status === "running";
+  const catalogUri =
+    (sent ? surfaceCatalogId(sent.ops) : null) ??
+    run?.catalogId ??
+    activeCatalogUri;
   // Only decompile what the model did not write in Express, and only once the surface is complete.
   const decompile = useDecompiled(
     view === "express" && sent && !written && !writing
       ? JSON.stringify(sent.ops)
       : null,
+    catalogUri,
   );
 
   if (editing)

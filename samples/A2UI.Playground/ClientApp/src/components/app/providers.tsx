@@ -1,15 +1,56 @@
 "use client";
 
-import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { CopilotKitProvider } from "@copilotkit/react-core/v2";
 import type { GenerativeUIConfig } from "@copilotkit/react-core/v2/generative-ui";
 import { playgroundUI } from "@/a2ui/catalog/catalog";
+import { CATALOG_ID } from "@/a2ui/catalog/ids";
+import { codeLensUI } from "@/a2ui/codelens/catalog";
+import { CODELENS_CATALOG_ID } from "@/a2ui/codelens/ids";
 import { useDesignSystem } from "@/design-systems/context";
 import { DESIGN_SYSTEM_THEMES } from "@/design-systems/themes";
 import type { Format, ModelChoice, ModelId } from "@/lib/model-options";
+import { runStore } from "@/lib/run-store";
+import { forgetChat } from "./agent-tap";
 import { surfaceRenderer } from "./surface-renderer";
 
 export type Mode = "compose" | "dynamic" | "auto";
+export type CatalogChoiceId = "playground" | "roslyn-codelens";
+
+export const CATALOG_CHOICES: Array<{
+  id: CatalogChoiceId;
+  uri: string;
+  label: string;
+  shortLabel: string;
+  hint: string;
+}> = [
+  {
+    id: "playground",
+    uri: CATALOG_ID,
+    label: "Playground v1.0",
+    shortLabel: "Playground",
+    hint: "Charts, maps, forms, consumer cards and macros",
+  },
+  {
+    id: "roslyn-codelens",
+    uri: CODELENS_CATALOG_ID,
+    label: "Roslyn CodeLens v1",
+    shortLabel: "CodeLens",
+    hint: ".NET static analysis tools, solution switching and diagnostics",
+  },
+];
+
+export function catalogUriFor(id: CatalogChoiceId): string {
+  return id === "roslyn-codelens" ? CODELENS_CATALOG_ID : CATALOG_ID;
+}
 
 type Settings = {
   mode: Mode;
@@ -18,6 +59,9 @@ type Settings = {
   setModel: (m: ModelId) => void;
   format: Format;
   setFormat: (f: Format) => void;
+  catalogId: CatalogChoiceId;
+  setCatalogId: (c: CatalogChoiceId) => void;
+  activeCatalogUri: string;
   /** Models discovered from the .NET server (`GET /api/models`). */
   models: ModelChoice[];
 };
@@ -29,9 +73,12 @@ const ModeContext = createContext<Settings>({
   setModel: () => {},
   format: "express",
   setFormat: () => {},
+  catalogId: "playground",
+  setCatalogId: () => {},
+  activeCatalogUri: CATALOG_ID,
   models: [],
 });
-/** The run settings: composition mode, configured model, and A2UI format (Express vs JSON). */
+/** The run settings: composition mode, configured model, A2UI format, and active catalog. */
 export const useMode = () => useContext(ModeContext);
 
 /** Which models can run on the .NET backend (`GET /api/models`). */
@@ -77,42 +124,90 @@ function useModelChoices() {
 
 const SETTINGS_KEY = "a2ui-run-settings";
 
-/** Model and format, kept for this viewer across visits. */
+/** Model, format, and catalog kept for this viewer across visits. */
 function useStoredChoice() {
   const [model, setModelState] = useState<ModelId>("");
   const [format, setFormatState] = useState<Format>("express");
+  const [catalogId, setCatalogIdState] =
+    useState<CatalogChoiceId>("playground");
+  const latestRef = useRef<{
+    model: ModelId;
+    format: Format;
+    catalogId: CatalogChoiceId;
+  }>({ model: "", format: "express", catalogId: "playground" });
+  latestRef.current = { model, format, catalogId };
+
   useEffect(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? "{}") as {
         model?: ModelId;
         format?: Format;
+        catalogId?: CatalogChoiceId;
       };
       if (typeof saved.model === "string" && saved.model.length > 0)
         setModelState(saved.model);
       if (saved.format === "json" || saved.format === "express")
         setFormatState(saved.format);
+      if (
+        saved.catalogId === "playground" ||
+        saved.catalogId === "roslyn-codelens"
+      )
+        setCatalogIdState(saved.catalogId);
     } catch {}
   }, []);
-  const save = (next: { model?: ModelId; format?: Format }) => {
-    try {
-      localStorage.setItem(
-        SETTINGS_KEY,
-        JSON.stringify({ model, format, ...next }),
-      );
-    } catch {}
-  };
-  return {
-    model,
-    format,
-    setModelForNow: setModelState,
-    setModel: (m: ModelId) => {
+
+  const save = useCallback(
+    (next: {
+      model?: ModelId;
+      format?: Format;
+      catalogId?: CatalogChoiceId;
+    }) => {
+      try {
+        localStorage.setItem(
+          SETTINGS_KEY,
+          JSON.stringify({ ...latestRef.current, ...next }),
+        );
+      } catch {}
+    },
+    [],
+  );
+
+  const setModel = useCallback(
+    (m: ModelId) => {
       setModelState(m);
       save({ model: m });
     },
-    setFormat: (f: Format) => {
+    [save],
+  );
+
+  const setFormat = useCallback(
+    (f: Format) => {
       setFormatState(f);
       save({ format: f });
     },
+    [save],
+  );
+
+  const setCatalogId = useCallback(
+    (c: CatalogChoiceId) => {
+      if (c === latestRef.current.catalogId) return;
+      setCatalogIdState(c);
+      save({ catalogId: c });
+      // Prevent surfaces from an incompatible catalog replaying into the newly keyed provider.
+      runStore.reset();
+      forgetChat();
+    },
+    [save],
+  );
+
+  return {
+    model,
+    format,
+    catalogId,
+    setModelForNow: setModelState,
+    setModel,
+    setFormat,
+    setCatalogId,
   };
 }
 
@@ -122,27 +217,33 @@ const RENDERERS = [surfaceRenderer];
  * Gen UI 2.0 with the tool transport: the browser sends the catalog to the
  * agent in the generative UI envelope, the agent streams A2UI 1.0
  * `generative-ui-surface` activities back, and CopilotKit renders them.
- * The catalog never changes with the design system, only the theme does
- * (and the components, through `src/design-systems/overrides.ts`), so the
- * surfaces on the page repaint instead of starting over.
  */
-function useGenerativeUIConfig(): GenerativeUIConfig {
+function useGenerativeUIConfig(catalogId: CatalogChoiceId): GenerativeUIConfig {
   const { id } = useDesignSystem();
+  const ui = catalogId === "roslyn-codelens" ? codeLensUI : playgroundUI;
   return useMemo(
     () => ({
-      ui: playgroundUI,
+      ui,
       theme: DESIGN_SYSTEM_THEMES[id],
       transport: "tool",
     }),
-    [id],
+    [ui, id],
   );
 }
 
 export function Providers({ children }: { children: React.ReactNode }) {
-  const generativeUI = useGenerativeUIConfig();
   const [mode, setMode] = useState<Mode>("compose");
-  const { model, setModel, format, setFormat, setModelForNow } =
-    useStoredChoice();
+  const {
+    model,
+    setModel,
+    format,
+    setFormat,
+    catalogId,
+    setCatalogId,
+    setModelForNow,
+  } = useStoredChoice();
+  const activeCatalogUri = catalogUriFor(catalogId);
+  const generativeUI = useGenerativeUIConfig(catalogId);
   const { defaultModel, models } = useModelChoices();
   // Select the server's default or first available model when no valid stored model matches.
   useEffect(() => {
@@ -162,26 +263,53 @@ export function Providers({ children }: { children: React.ReactNode }) {
       __a2uiMode?: Mode;
       __a2uiModel?: ModelId;
       __a2uiFormat?: Format;
+      __a2uiCatalogId?: CatalogChoiceId;
+      __a2uiCatalogUri?: string;
       __setFormat?: (f: Format) => void;
       __setModel?: (m: ModelId) => void;
+      __setCatalogId?: (c: CatalogChoiceId) => void;
     };
     w.__setMode = setMode;
     w.__setFormat = setFormat;
     w.__setModel = setModel;
+    w.__setCatalogId = setCatalogId;
     w.__a2uiMode = mode;
     w.__a2uiModel = model;
     w.__a2uiFormat = format;
-  }, [mode, model, format, setFormat, setModel]);
+    w.__a2uiCatalogId = catalogId;
+    w.__a2uiCatalogUri = activeCatalogUri;
+  }, [
+    mode,
+    model,
+    format,
+    catalogId,
+    activeCatalogUri,
+    setFormat,
+    setModel,
+    setCatalogId,
+  ]);
   // `properties` reach the agent as `forwardedProps`.
   const properties = useMemo(
-    () => ({ mode, model, format }),
-    [mode, model, format],
+    () => ({ mode, model, format, catalogId: activeCatalogUri }),
+    [mode, model, format, activeCatalogUri],
   );
   return (
     <ModeContext.Provider
-      value={{ mode, setMode, model, setModel, format, setFormat, models }}
+      value={{
+        mode,
+        setMode,
+        model,
+        setModel,
+        format,
+        setFormat,
+        catalogId,
+        setCatalogId,
+        activeCatalogUri,
+        models,
+      }}
     >
       <CopilotKitProvider
+        key={catalogId}
         runtimeUrl="/api/copilotkit"
         properties={properties}
         generativeUI={generativeUI}

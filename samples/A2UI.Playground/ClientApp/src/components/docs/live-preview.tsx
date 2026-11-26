@@ -6,11 +6,11 @@ import { sampleFor, sampleOps } from "@/a2ui/catalog/samples";
 import { StaticSurface } from "@/components/app/static-surface";
 import { cn } from "@/lib/utils";
 
-function useOps(name: string) {
+function useOps(name: string, catalogId: string) {
   return useMemo(() => {
     const s = sampleFor(name);
-    return s ? sampleOps(name, s, CATALOG_ID) : null;
-  }, [name]);
+    return s ? sampleOps(name, s, catalogId) : null;
+  }, [name, catalogId]);
 }
 
 /** Mount children only once the box is near the viewport (keeps the tile overview light). */
@@ -47,13 +47,15 @@ export function TilePreview({
   scale: base,
   floor,
   center,
+  catalogId = CATALOG_ID,
 }: {
   name: string;
   scale: number;
   floor: number;
   center?: boolean;
+  catalogId?: string;
 }) {
-  const ops = useOps(name);
+  const ops = useOps(name, catalogId);
   const { ref, near } = useNearViewport<HTMLDivElement>();
   const [inner, setInner] = useState<HTMLDivElement | null>(null);
   const [box, setBox] = useState({ w: 0, h: 0 });
@@ -114,7 +116,7 @@ export function TilePreview({
             transform: `translateX(-50%) scale(${scale})`,
           }}
         >
-          <StaticSurface ops={ops as never} />
+          <StaticSurface ops={ops as never} catalogId={catalogId} />
         </div>
       ) : null}
       {overflow ? (
@@ -129,12 +131,14 @@ export function StagePreview({
   name,
   intrinsic,
   wide,
+  catalogId = CATALOG_ID,
 }: {
   name: string;
   intrinsic?: boolean;
   wide?: boolean;
+  catalogId?: string;
 }) {
-  const ops = useOps(name);
+  const ops = useOps(name, catalogId);
   if (!ops)
     return (
       <p className="text-sm text-muted-foreground">No sample for {name}.</p>
@@ -149,7 +153,7 @@ export function StagePreview({
             : "w-full max-w-[560px]",
       )}
     >
-      <StaticSurface ops={ops as never} />
+      <StaticSurface ops={ops as never} catalogId={catalogId} />
     </div>
   );
 }
