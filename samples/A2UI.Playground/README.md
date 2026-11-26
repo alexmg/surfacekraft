@@ -50,6 +50,7 @@ Optional environment variables:
 | `PLAYGROUND_FRONTEND_MODE` | `auto` (`auto` \| `proxy` \| `static`) | Force static file serving vs YARP proxy; `auto` serves static files in non-dev/Release mode when `PLAYGROUND_FRONTEND_URL` is unset |
 | `PLAYGROUND_STATIC_PATH` | `wwwroot/` or `samples/A2UI.Playground/ClientApp/out/` | Override directory containing the Next.js static export (`pnpm build:static`) |
 | `PLAYGROUND_CATALOG_PATH` | `samples/A2UI.Playground/ClientApp` `inference-catalog.json` | Override path to the A2UI 1.0 catalog JSON |
+| `ASPIRE_DASHBOARD_URL` | Derived from `A2UI.AppHost` `ASPNETCORE_URLS` when running via Aspire | Base URL for the Aspire Dashboard so the Playground **Run** tab links `TraceId` directly to `/traces/detail/{traceId}` (overridable with `PLAYGROUND_ASPIRE_DASHBOARD_URL`) |
 | `OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT` | `false` | Set to `true` to include LLM prompt and completion payloads in `Microsoft.Extensions.AI` OpenTelemetry spans |
 
 ## Running the Playground

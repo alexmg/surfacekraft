@@ -88,6 +88,15 @@ export type PayloadStats = {
   express?: string;
 };
 
+/** Aggregated server-side A2uiDiagnostics ActivitySource span timing for a single run. */
+export type SpanStageSummary = {
+  name: string;
+  count: number;
+  durationMs: number;
+  maxMs?: number;
+  errors?: number;
+};
+
 export type RunRecord = {
   id: string;
   prompt: string;
@@ -105,6 +114,9 @@ export type RunRecord = {
     expandedIds?: string[];
   }>;
   attemptList?: AttemptRecord[];
+  traceId: string | null;
+  traceUrl: string | null;
+  spans: SpanStageSummary[];
   startedAt: number;
   events: TimelineEvent[];
   path: "fixed" | "dynamic" | "text" | null;
@@ -276,6 +288,9 @@ export const runStore = {
       payload: null,
       macros: [],
       attemptList: [],
+      traceId: null,
+      traceUrl: null,
+      spans: [],
       startedAt: performance.now(),
       events: [
         {

@@ -21,11 +21,12 @@ public sealed class A2uiPlaygroundAgent : A2uiAguiAgent
         IChatClient chatClient,
         CatalogService catalogService,
         PlaygroundOptions options,
+        PlaygroundSpanTracker spanTracker,
         ActiveRunRegistry runRegistry,
         ILoggerFactory loggerFactory)
         : base(
             chatClient,
-            CreateAgentOptions(catalogService, options, loggerFactory),
+            CreateAgentOptions(catalogService, options, spanTracker, loggerFactory),
             runRegistry,
             loggerFactory)
     {
@@ -34,6 +35,7 @@ public sealed class A2uiPlaygroundAgent : A2uiAguiAgent
     private static A2uiAguiAgentOptions CreateAgentOptions(
         CatalogService catalogService,
         PlaygroundOptions options,
+        PlaygroundSpanTracker spanTracker,
         ILoggerFactory loggerFactory) => new A2uiAguiAgentOptions
     {
         Name = "default",
@@ -44,7 +46,9 @@ public sealed class A2uiPlaygroundAgent : A2uiAguiAgent
         EmitRawTextDeltas = true,
         RunObserverFactory = () => new PlaygroundPipelineObserver(
             options.EffectiveModelName,
-            catalogService.DecompilerService),
+            catalogService.DecompilerService,
+            options,
+            spanTracker),
         ChatClientOptions = new A2uiChatClientOptions
         {
             Generator = catalogService.Generator,

@@ -12,6 +12,20 @@ import type { RunRecord } from "@/lib/run-store";
 
 type Pipeline = { stage: string; t: number; [k: string]: unknown };
 
+function safeHttpUrl(raw: unknown): string | null {
+  if (typeof raw !== "string") return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === "http:" || parsed.protocol === "https:"
+      ? parsed.toString()
+      : null;
+  } catch {
+    return null;
+  }
+}
+
 /** The chat of this tab, kept for the session so leaving the playground and coming back keeps it; a reload clears it. */
 const CHAT_KEY = "a2ui-playground-chat";
 
@@ -193,6 +207,12 @@ export function AgentTap() {
                 format: String(v.format),
                 router: String(v.router),
                 composer: String(v.composer),
+                ...(typeof v.traceId === "string" && v.traceId
+                  ? { traceId: v.traceId }
+                  : {}),
+                ...(safeHttpUrl(v.traceUrl)
+                  ? { traceUrl: safeHttpUrl(v.traceUrl) }
+                  : {}),
               });
               break;
             case "route:start":
@@ -470,6 +490,33 @@ export function AgentTap() {
                     : "Did not compile. The model writes it again.",
                 });
               }
+              break;
+            }
+            case "spans": {
+              const rawSpans = Array.isArray(v.spans) ? v.spans : [];
+              const spans = rawSpans
+                .filter(
+                  (s): s is Record<string, unknown> =>
+                    !!s && typeof s === "object",
+                )
+                .map((s) => ({
+                  name: String(s.name ?? ""),
+                  count: Number(s.count) || 1,
+                  durationMs: Number(s.durationMs) || 0,
+                  ...(s.maxMs != null ? { maxMs: Number(s.maxMs) || 0 } : {}),
+                  ...(s.errors != null
+                    ? { errors: Number(s.errors) || 0 }
+                    : {}),
+                }))
+                .filter((s) => s.name.length > 0);
+              const nextTraceId =
+                typeof v.traceId === "string" && v.traceId ? v.traceId : null;
+              const nextTraceUrl = safeHttpUrl(v.traceUrl);
+              runStore.patchRun(run.id, (r) => ({
+                spans,
+                traceId: nextTraceId ?? r.traceId,
+                traceUrl: nextTraceUrl ?? r.traceUrl,
+              }));
               break;
             }
             case "error":

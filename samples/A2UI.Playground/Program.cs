@@ -24,6 +24,7 @@ if (useStaticFrontend && string.IsNullOrEmpty(staticRootPath))
 }
 
 builder.Services.AddSingleton(playgroundOptions);
+builder.Services.AddSingleton<PlaygroundSpanTracker>();
 builder.Services.AddSingleton<CatalogService>();
 builder.Services.AddA2uiCopilotKitHosting();
 

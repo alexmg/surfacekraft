@@ -109,4 +109,32 @@ public sealed class AspireAppHostTests
         parameters["openai-api-key"].Secret.Should().BeTrue();
         parameters["openai-api-key"].Description.Should().NotBeNullOrWhiteSpace();
     }
+
+    [Theory]
+    [InlineData("ASPIRE_DASHBOARD_URL=http://localhost:15100", "http://localhost:15100")]
+    [InlineData("ASPNETCORE_URLS=https://localhost:17100;http://localhost:15100", "https://localhost:17100")]
+    public async Task AppHost_ForwardsAspireDashboardUrlToPlayground(string arg, string expectedDashboardUrl)
+    {
+        var appHost = await DistributedApplicationTestingBuilder.CreateAsync<Projects.A2UI_AppHost>([
+            "OPENAI_ENDPOINT=https://example.invalid/v1",
+            "OPENAI_MODEL=gpt-test",
+            "OPENAI_API_KEY=test-secret",
+            arg,
+        ]);
+
+        await using var app = await appHost.BuildAsync();
+        var model = app.Services.GetRequiredService<DistributedApplicationModel>();
+        var backend = model.Resources.OfType<ProjectResource>()
+            .Should().ContainSingle(r => r.Name == "playground").Subject;
+
+        var envVars = new Dictionary<string, object>();
+        var envContext = new EnvironmentCallbackContext(new DistributedApplicationExecutionContext(DistributedApplicationOperation.Run), envVars);
+        foreach (var callback in backend.Annotations.OfType<EnvironmentCallbackAnnotation>())
+        {
+            await callback.Callback(envContext);
+        }
+
+        envVars.Should().ContainKey("ASPIRE_DASHBOARD_URL");
+        envVars["ASPIRE_DASHBOARD_URL"].Should().Be(expectedDashboardUrl);
+    }
 }
