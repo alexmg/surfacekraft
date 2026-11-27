@@ -1,8 +1,11 @@
 import type { Sample, SampleComponent } from "../catalog/samples/types";
-import type { CodeLensOwnComponentName } from "./definitions";
-import { codeLensMacros } from "./macros";
+import type { CodeAnalyzerOwnComponentName } from "./definitions";
+import { codeAnalyzerMacros } from "./macros";
 
-export const codeLensComponentSamples: Record<CodeLensOwnComponentName, Sample> = {
+export const codeAnalyzerComponentSamples: Record<
+  CodeAnalyzerOwnComponentName,
+  Sample
+> = {
   SymbolCard: {
     components: [
       {
@@ -126,9 +129,9 @@ export const codeLensComponentSamples: Record<CodeLensOwnComponentName, Sample> 
             id: "CS8602",
             severity: "error",
             message:
-              "Dereference of a possibly null reference on 'activeSolution'.",
+              "Dereference of a possibly null reference on 'activeWorkspace'.",
             project: "A2UI.Playground",
-            file: "RoslynCodeLensMcpService.cs",
+            file: "GliderMcpService.cs",
             line: 192,
             category: "Nullability",
           },
@@ -188,14 +191,15 @@ export const codeLensComponentSamples: Record<CodeLensOwnComponentName, Sample> 
       {
         id: "root",
         component: "ApiDiffList",
-        title: "A2UI.Hosting.AGUI Public API Changes",
-        target: "main -> feature/codelens",
+        title: "A2UI.Hosting.AGUI Changed Symbols & Impact",
+        target: "main -> worktree",
         items: [
           {
             symbol: "A2uiAguiAgentOptions.CatalogResolver",
             change: "added",
             kind: "property",
-            signature: "Func<RunAgentInput?, A2uiCatalog?>? CatalogResolver { get; set; }",
+            signature:
+              "Func<RunAgentInput?, A2uiCatalog?>? CatalogResolver { get; set; }",
             detail: "Allows resolving a catalog per incoming AG-UI request.",
             project: "A2UI.Hosting.AGUI",
           },
@@ -214,17 +218,18 @@ export const codeLensComponentSamples: Record<CodeLensOwnComponentName, Sample> 
             kind: "method",
             signature:
               "IEnumerable<AgentResponseUpdate> OnToolCall(A2uiAguiRunContext, FunctionCallContent)",
-            detail: "Default interface member keeps existing observers source-compatible.",
+            detail:
+              "Default interface member keeps existing observers source-compatible.",
             project: "A2UI.Hosting.AGUI",
           },
         ],
-        actionLabel: "Review compatibility report",
+        actionLabel: "Analyze impact graph",
       },
     ],
   },
 };
 
-export const CODELENS_MACRO_SAMPLES: Record<string, SampleComponent> = {
+export const CODE_ANALYZER_MACRO_SAMPLES: Record<string, SampleComponent> = {
   OperationProgress: {
     id: "root",
     component: "OperationProgress",
@@ -251,10 +256,23 @@ export const CODELENS_MACRO_SAMPLES: Record<string, SampleComponent> = {
         description: "Compiling syntax trees",
       },
       {
-        title: "Check analyzer trust",
+        title: "Warm up compilations & watcher",
         status: "upcoming",
       },
     ],
+  },
+
+  McpErrorNotice: {
+    id: "root",
+    component: "McpErrorNotice",
+    code: "NoSolutionLoaded",
+    title: "No workspace loaded",
+    message:
+      "The code analysis MCP server has not loaded a .sln, .slnx, or .csproj workspace yet.",
+    solution: "a2ui-agent-dotnet.slnx",
+    hint: "Open the Workspace switcher popover and click Load or Reload to warm up Roslyn compilations.",
+    actionLabel: "Retry check",
+    onAction: { event: { name: "retry_check" } },
   },
 
   ProjectHealthCard: {
@@ -263,12 +281,13 @@ export const CODELENS_MACRO_SAMPLES: Record<string, SampleComponent> = {
     project: "A2UI.AgentSdk",
     status: "Healthy",
     complexityHotspots: 2,
-    largeClasses: 1,
-    namingViolations: 0,
+    maxComplexity: 15,
     unusedSymbols: 3,
-    reflectionUsages: 1,
-    asyncViolations: 0,
-    disposableMisuse: 0,
+    unusedParameters: 1,
+    warningsCount: 2,
+    errorsCount: 0,
+    linesOfCode: 4820,
+    packageDrift: 0,
     topHotspot: "A2uiExpressParser.ParseLine (CC 15)",
   },
 
@@ -282,54 +301,68 @@ export const CODELENS_MACRO_SAMPLES: Record<string, SampleComponent> = {
     file: "src/A2UI.Extensions.AI/A2uiChatClient.cs",
     line: 214,
     cyclomatic: 18,
-    cognitive: 24,
-    nestingDepth: 4,
+    linesOfCode: 142,
+    methodCount: 1,
     severity: "high",
     recommendation:
       "Extract streamed tool-call forwarding and retry accumulation into focused helper methods.",
   },
 
-  DiBindingCard: {
+  PackageDriftCard: {
     id: "root",
-    component: "DiBindingCard",
-    service: "IRoslynCodeLensService",
-    implementation: "RoslynCodeLensMcpService",
-    lifetime: "Singleton",
-    project: "A2UI.Playground",
-    site: "Program.cs:46",
-    kind: "AddHostedService + Interface",
+    component: "PackageDriftCard",
+    packageId: "Microsoft.Extensions.AI",
+    versions: ["9.5.0", "9.6.0"],
+    projectCount: 4,
+    recommendedVersion: "9.6.0",
+    hasAuditFinding: false,
+    auditSummary: "Align version references across sample and core test projects.",
+    severity: "moderate",
+    actionLabel: "Inspect package usages",
+    onAction: {
+      event: {
+        name: "inspect_package_usages",
+        context: { packageId: "Microsoft.Extensions.AI" },
+      },
+    },
   },
 
-  TestGapActionCard: {
+  SemanticQueryBuilder: {
     id: "root",
-    component: "TestGapActionCard",
-    symbol: "CatalogService.ResolveProfileFromOps",
-    project: "A2UI.Playground",
-    file: "CatalogService.cs",
-    line: 152,
-    cyclomatic: 7,
-    summary:
-      "Public catalog negotiation method with multiple fallback branches has 0 direct unit test callers.",
-    actionLabel: "Generate test skeleton",
-    onAction: { event: "generate_test_skeleton", context: { symbol: "CatalogService.ResolveProfileFromOps" } },
+    component: "SemanticQueryBuilder",
+    title: "Semantic query builder",
+    description:
+      "Filter workspace symbols by project, kind, modifiers, or missing parameter types.",
+    projects: ["A2UI.AgentSdk", "A2UI.Extensions.AI", "A2UI.Playground"],
+    basePath: "/query",
+    actionName: "run_semantic_query",
+    submitLabel: "Run semantic query",
   },
 
-  McpErrorNotice: {
+  DiffPreviewCard: {
     id: "root",
-    component: "McpErrorNotice",
-    code: "SolutionNotTrusted",
-    title: "Analyzers require trust confirmation",
-    message:
-      "Analyzer execution is disabled for newly loaded external solutions until explicitly approved in the Solution Switcher.",
-    solution: "ExternalSample.sln",
-    hint: "Open the Solution popover and click Trust analyzers to enable get_diagnostics.",
-    actionLabel: "Retry check",
-    onAction: { event: "retry_check" },
+    component: "DiffPreviewCard",
+    filePath: "samples/A2UI.Playground/CatalogService.cs",
+    operation: "organize_usings",
+    project: "A2UI.Playground",
+    hasChanges: true,
+    hunkCount: 1,
+    summary: "Removed 2 unused System using directives.",
+    diff: [
+      "--- a/samples/A2UI.Playground/CatalogService.cs",
+      "+++ b/samples/A2UI.Playground/CatalogService.cs",
+      "@@ -1,6 +1,4 @@",
+      "-using System.Diagnostics;",
+      " using System.Text.Json;",
+      " using System.Text.Json.Nodes;",
+      "-using System.Text.RegularExpressions;",
+      " using A2UI.AgentSdk;",
+    ].join("\n"),
   },
 };
 
-export function expandCodeLensMacroSample(name: string): SampleComponent[] {
-  const sample = CODELENS_MACRO_SAMPLES[name];
+export function expandCodeAnalyzerMacroSample(name: string): SampleComponent[] {
+  const sample = CODE_ANALYZER_MACRO_SAMPLES[name];
   if (!sample) return [];
-  return codeLensMacros.expandSync([sample]).components as SampleComponent[];
+  return codeAnalyzerMacros.expandSync([sample]).components as SampleComponent[];
 }

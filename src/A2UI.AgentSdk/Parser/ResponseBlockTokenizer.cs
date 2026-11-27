@@ -243,6 +243,8 @@ internal static partial class ResponseBlockTokenizer
             {
                 if (!rawString && content[i] == '\\')
                 {
+                    if (i + 1 >= end)
+                        break;
                     i += 2;
                     continue;
                 }

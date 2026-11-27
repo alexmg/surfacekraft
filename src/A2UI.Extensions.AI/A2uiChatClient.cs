@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using A2UI.AgentSdk.Core;
 using A2UI.AgentSdk.Exceptions;
 using A2UI.AgentSdk.InferenceFormats;
@@ -22,7 +23,7 @@ namespace A2UI.Extensions.AI;
 /// macro expansion and post-processing, handles compile/validation retries and Express-to-DirectJson
 /// fallback, and emits structured <c>A2UI.AgentSdk</c> OpenTelemetry traces, metrics, and logs.
 /// </summary>
-public sealed class A2uiChatClient : DelegatingChatClient
+public sealed partial class A2uiChatClient : DelegatingChatClient
 {
     private readonly A2uiChatClientOptions _options;
     private readonly ILogger<A2uiChatClient> _logger;
@@ -125,6 +126,7 @@ public sealed class A2uiChatClient : DelegatingChatClient
         var totalAttempts = 0;
         var retryCount = 0;
         var usedFallback = false;
+        string? expressFallbackError = null;
         long? overallFirstTokenMs = null;
         string? lastError = null;
         var lastRawReply = string.Empty;
@@ -253,7 +255,8 @@ public sealed class A2uiChatClient : DelegatingChatClient
                                 lastError,
                                 attemptState.RawReply,
                                 FailedAttempt: attempt,
-                                NextAttempt: attempt + 1));
+                                NextAttempt: attempt + 1),
+                            processor);
 
                         conversation.Add(new ChatMessage(ChatRole.Assistant, attemptState.RawReply));
                         conversation.Add(new ChatMessage(ChatRole.User, retryPrompt));
@@ -268,6 +271,7 @@ public sealed class A2uiChatClient : DelegatingChatClient
                 if (activeFormat == A2uiInferenceFormat.Express && enableFallback)
                 {
                     usedFallback = true;
+                    expressFallbackError = lastError;
                     A2uiChatDiagnostics.ChatFallbacks.Add(
                         1,
                         new KeyValuePair<string, object?>("a2ui.from", "express"),
@@ -304,6 +308,10 @@ public sealed class A2uiChatClient : DelegatingChatClient
                 activity?.SetTag("a2ui.format", activeFormat.ToDiagnosticName());
                 activity?.SetTag("a2ui.attempts", totalAttempts);
                 activity?.SetTag("a2ui.fallback", usedFallback);
+                if (usedFallback && !string.IsNullOrEmpty(expressFallbackError))
+                {
+                    activity?.SetTag("a2ui.fallback_reason", expressFallbackError);
+                }
                 activity?.SetTag("a2ui.result", "cancelled");
 
                 A2uiChatDiagnostics.ChatDurationMs.Record(
@@ -346,6 +354,10 @@ public sealed class A2uiChatClient : DelegatingChatClient
         activity?.SetTag("a2ui.attempts", totalAttempts);
         activity?.SetTag("a2ui.retries", retryCount);
         activity?.SetTag("a2ui.fallback", usedFallback);
+        if (usedFallback && !string.IsNullOrEmpty(expressFallbackError))
+        {
+            activity?.SetTag("a2ui.fallback_reason", expressFallbackError);
+        }
         activity?.SetTag("a2ui.messages.count", finalMessages.Count);
         activity?.SetTag("a2ui.result", resultTag);
 
@@ -798,14 +810,125 @@ public sealed class A2uiChatClient : DelegatingChatClient
         return current;
     }
 
-    private string BuildRetryPrompt(A2uiRetryPromptContext context)
+    [GeneratedRegex(@"Invalid JSON at (?<pos>\d+):", RegexOptions.Compiled)]
+    private static partial Regex InvalidJsonOffsetRegex();
+
+    private string BuildRetryPrompt(A2uiRetryPromptContext context, A2uiRequestProcessor? processor = null)
     {
         if (_options.RetryPromptBuilder is not null)
         {
             return _options.RetryPromptBuilder(context);
         }
 
+        var locationHint = context.Format == A2uiInferenceFormat.DirectJson
+            ? TryFormatJsonErrorContext(context.ErrorMessage, context.RawReply, processor, _options.Wrapped)
+            : null;
+
+        if (!string.IsNullOrEmpty(locationHint))
+        {
+            return $"That did not compile: {context.ErrorMessage}\n{locationHint}\nReply with the whole corrected {context.Format.ExpectedBlockTag()} block.";
+        }
+
         return $"That did not compile: {context.ErrorMessage}\nReply with the whole corrected {context.Format.ExpectedBlockTag()} block.";
+    }
+
+    private static string? TryFormatJsonErrorContext(
+        string? errorMessage,
+        string? rawReply,
+        A2uiRequestProcessor? processor,
+        bool wrapped)
+    {
+        if (string.IsNullOrEmpty(errorMessage) || string.IsNullOrEmpty(rawReply))
+        {
+            return null;
+        }
+
+        var match = InvalidJsonOffsetRegex().Match(errorMessage);
+        if (!match.Success || !int.TryParse(match.Groups["pos"].Value, out var pos) || pos < 0)
+        {
+            return null;
+        }
+
+        try
+        {
+            var candidates = new List<string>();
+            if (wrapped && processor is not null)
+            {
+                var parser = processor.Format.CreateParser();
+                foreach (var part in parser.Unwrap(rawReply))
+                {
+                    if (part.Part is RawA2uiPart rawPart &&
+                        DirectJsonBlocks.CleanJsonPayload(rawPart.A2uiRaw) is { Length: > 0 } cleanedBlock)
+                    {
+                        candidates.Add(cleanedBlock);
+                    }
+                }
+            }
+
+            if (candidates.Count == 0 && DirectJsonBlocks.CleanJsonPayload(rawReply) is { Length: > 0 } fallbackCleaned)
+            {
+                candidates.Add(fallbackCleaned);
+            }
+
+            if (candidates.Count == 0)
+            {
+                return null;
+            }
+
+            string? target = null;
+            if (candidates.Count > 1)
+            {
+                var marker = $"Invalid JSON at {pos}:";
+                foreach (var candidate in candidates)
+                {
+                    try
+                    {
+                        DirectJsonBlocks.ParseBlockMessages(candidate);
+                    }
+                    catch (A2uiCompilationParseError ex) when (ex.Message.Contains(marker, StringComparison.Ordinal))
+                    {
+                        target = candidate;
+                        break;
+                    }
+                    catch
+                    {
+                        // Ignore non-matching blocks while searching for the exact failing block.
+                    }
+                }
+            }
+
+            target ??= candidates.FirstOrDefault(c => pos <= c.Length) ?? candidates[0];
+
+            var idx = Math.Clamp(pos, 0, target.Length);
+            var line = 1;
+            var col = 1;
+            for (var i = 0; i < idx; i++)
+            {
+                if (target[i] == '\n')
+                {
+                    line++;
+                    col = 1;
+                }
+                else if (target[i] != '\r')
+                {
+                    col++;
+                }
+            }
+
+            const int Window = 60;
+            var beforeStart = Math.Max(0, idx - Window);
+            var afterEnd = Math.Min(target.Length, idx + Window);
+            var before = target[beforeStart..idx];
+            var after = target[idx..afterEnd];
+
+            return $"Location: line {line}, column {col} around offset {pos}:\n" +
+                   $"{before} <-- [ERROR HERE] {after}\n" +
+                   "Ensure valid JSON with no comments (// or /* */), commas between every array element and property, and escaped \\n, \\\", and \\\\ inside strings.";
+        }
+        catch
+        {
+            return null;
+        }
     }
 
     private static bool ContainsComponents(IEnumerable<JsonObject> messages)

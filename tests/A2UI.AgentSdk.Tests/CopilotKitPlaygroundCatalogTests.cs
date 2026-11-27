@@ -12,7 +12,7 @@ namespace A2UI.AgentSdk.Tests;
 
 public sealed class CopilotKitPlaygroundCatalogTests
 {
-    private const string PlaygroundCatalogId = "https://copilotkit.ai/a2ui/catalogs/playground/v1";
+    private const string PlaygroundCatalogId = "https://a2ui-dotnet.dev/a2ui/catalogs/playground/v1";
 
     private static readonly HashSet<string> ServerOnlyMacros = new(StringComparer.Ordinal)
     {

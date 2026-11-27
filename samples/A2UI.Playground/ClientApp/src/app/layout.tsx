@@ -1,9 +1,8 @@
-import "@copilotkit/react-core/v2/styles.css";
 import "@/vendor/transitions/ui-generation.css";
 import "./globals.css";
 import "@/design-systems/design-systems.css";
 import { Geist, Geist_Mono } from "next/font/google";
-import { StaticGenUIProvider } from "@/components/app/static-surface";
+import { StaticA2uiProvider } from "@/components/app/static-surface";
 import { SkipLink } from "@/components/site/site-header";
 import { THEME_SCRIPT } from "@/lib/theme-script";
 import { cn } from "@/lib/utils";
@@ -14,7 +13,7 @@ const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-mono" });
 export const metadata = {
   title: "A2UI.NET Playground",
   description:
-    "Ask a .NET agent for an interface and watch it write A2UI 1.0, then draw the same answer with CopilotKit's standard catalog, shadcn/ui, Material 3, or your own components.",
+    "Ask a .NET agent for an interface and watch it write A2UI 1.0, then draw the same answer with the A2UI standard catalog, shadcn/ui, Material 3, or your own components.",
 };
 
 export default function RootLayout({
@@ -35,7 +34,7 @@ export default function RootLayout({
       </head>
       <body>
         <SkipLink />
-        <StaticGenUIProvider>{children}</StaticGenUIProvider>
+        <StaticA2uiProvider>{children}</StaticA2uiProvider>
       </body>
     </html>
   );

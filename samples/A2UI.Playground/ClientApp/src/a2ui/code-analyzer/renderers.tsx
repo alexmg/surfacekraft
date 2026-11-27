@@ -34,25 +34,25 @@ import { asArray } from "../catalog/renderers/format";
 import { inputRenderers } from "../catalog/renderers/inputs";
 import { layoutRenderers } from "../catalog/renderers/layout";
 import type {
-  CodeLensComponentName,
-  CodeLensDefinitions,
-  CodeLensOwnComponentName,
+  CodeAnalyzerComponentName,
+  CodeAnalyzerDefinitions,
+  CodeAnalyzerOwnComponentName,
 } from "./definitions";
 
-type Out<K extends keyof CodeLensDefinitions> = z.output<
-  CodeLensDefinitions[K]["props"]
+type Out<K extends keyof CodeAnalyzerDefinitions> = z.output<
+  CodeAnalyzerDefinitions[K]["props"]
 >;
 
-type Props<K extends keyof CodeLensDefinitions> = Out<K> & {
+type Props<K extends keyof CodeAnalyzerDefinitions> = Out<K> & {
   action?: () => void;
 };
 
-type CodeLensRenderer<K extends keyof CodeLensDefinitions> = (p: {
+type CodeAnalyzerRenderer<K extends keyof CodeAnalyzerDefinitions> = (p: {
   props: Props<K>;
 }) => ReactNode;
 
-type CodeLensOwnRendererMap = {
-  [K in CodeLensOwnComponentName]: CodeLensRenderer<K>;
+type CodeAnalyzerOwnRendererMap = {
+  [K in CodeAnalyzerOwnComponentName]: CodeAnalyzerRenderer<K>;
 };
 
 function kindTone(kind: string) {
@@ -106,7 +106,7 @@ const DIFF_META: Record<string, { badge: string; label: string }> = {
   unchanged: { badge: TONE.default.soft, label: "Unchanged" },
 };
 
-export const codeLensOwnRenderers: CodeLensOwnRendererMap = {
+export const codeAnalyzerOwnRenderers: CodeAnalyzerOwnRendererMap = {
   SymbolCard: ({ props }) => {
     const kind = props.kind || "symbol";
     const modifiers = asArray<string>(props.modifiers);
@@ -791,26 +791,26 @@ export const codeLensOwnRenderers: CodeLensOwnRendererMap = {
   },
 };
 
-export const codeLensRenderers: {
-  [K in CodeLensComponentName]: CodeLensRenderer<K>;
+export const codeAnalyzerRenderers: {
+  [K in CodeAnalyzerComponentName]: CodeAnalyzerRenderer<K>;
 } = {
   ...(layoutRenderers as unknown as {
-    [K in keyof typeof layoutRenderers]: CodeLensRenderer<K>;
+    [K in keyof typeof layoutRenderers]: CodeAnalyzerRenderer<K>;
   }),
   ...(contentRenderers as unknown as {
-    [K in keyof typeof contentRenderers]: CodeLensRenderer<K>;
+    [K in keyof typeof contentRenderers]: CodeAnalyzerRenderer<K>;
   }),
   ...(dataRenderers as unknown as {
-    [K in keyof typeof dataRenderers]: CodeLensRenderer<K>;
+    [K in keyof typeof dataRenderers]: CodeAnalyzerRenderer<K>;
   }),
   ...(chartRenderers as unknown as {
-    [K in keyof typeof chartRenderers]: CodeLensRenderer<K>;
+    [K in keyof typeof chartRenderers]: CodeAnalyzerRenderer<K>;
   }),
   ...(inputRenderers as unknown as {
-    [K in keyof typeof inputRenderers]: CodeLensRenderer<K>;
+    [K in keyof typeof inputRenderers]: CodeAnalyzerRenderer<K>;
   }),
   ...(feedbackRenderers as unknown as {
-    [K in keyof typeof feedbackRenderers]: CodeLensRenderer<K>;
+    [K in keyof typeof feedbackRenderers]: CodeAnalyzerRenderer<K>;
   }),
-  ...codeLensOwnRenderers,
+  ...codeAnalyzerOwnRenderers,
 };

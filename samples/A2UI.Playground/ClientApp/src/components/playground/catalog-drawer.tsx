@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowUpRight, BookOpen, Check, Copy, Search, X } from "lucide-react";
 import { useMode } from "@/components/app/providers";
 import {
-  isCodeLensComponentName,
+  isCodeAnalyzerComponentName,
   isComponentName,
 } from "@/components/docs/catalog-index";
 import { copyText } from "@/lib/copy-text";
@@ -55,7 +55,7 @@ type CatalogInspectionPayload = {
 type McpStatusPayload = {
   status: "disabled" | "starting" | "ready" | "unavailable";
   statusMessage?: string | null;
-  activeSolution?: { name: string; projectCount?: number | null } | null;
+  activeWorkspace?: { name: string; projectCount?: number | null } | null;
 };
 
 let cachedCatalogPayload: CatalogInspectionPayload | null = null;
@@ -63,8 +63,8 @@ let cachedCatalogPayload: CatalogInspectionPayload | null = null;
 const PRESET_LABEL: Record<string, string> = {
   "playground-inference": "Playground (Inference)",
   "playground-transport": "Playground (Transport)",
-  "codelens-inference": "CodeLens (Inference)",
-  "codelens-transport": "CodeLens (Transport)",
+  "code-analyzer-inference": "Code Analyzer (Inference)",
+  "code-analyzer-transport": "Code Analyzer (Transport)",
   "basic-v1": "Basic v1.0",
 };
 
@@ -75,7 +75,7 @@ function presetLabelFor(cat: CatalogInspectionEntry): string {
 
 /**
  * Modal drawer inspecting the backend's active `CatalogConfig` entries
- * (Playground Inference vs. Transport, Roslyn CodeLens v1, and Bundled Basic v1.0),
+ * (Playground Inference vs. Transport, Code Analyzer v1, and Bundled Basic v1.0),
  * active/pruned macros, searchable components, and generated Express / DirectJson `PromptSnippet`s.
  */
 export function CatalogDrawer({
@@ -93,8 +93,8 @@ export function CatalogDrawer({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string>(() =>
-    catalogId === "roslyn-codelens"
-      ? "codelens-inference"
+    catalogId === "code-analyzer"
+      ? "code-analyzer-inference"
       : "playground-inference",
   );
   const [section, setSection] = useState<"catalog" | "prompt">("catalog");
@@ -108,8 +108,8 @@ export function CatalogDrawer({
   useEffect(() => {
     if (!open) return;
     setSelectedId(
-      catalogId === "roslyn-codelens"
-        ? "codelens-inference"
+      catalogId === "code-analyzer"
+        ? "code-analyzer-inference"
         : "playground-inference",
     );
   }, [open, catalogId]);
@@ -117,7 +117,10 @@ export function CatalogDrawer({
   useEffect(() => {
     if (!open) return;
     const ctl = new AbortController();
-    fetch("/api/codelens/solutions", { cache: "no-store", signal: ctl.signal })
+    fetch("/api/code-analyzer/workspace", {
+      cache: "no-store",
+      signal: ctl.signal,
+    })
       .then(async (res) => {
         if (!res.ok) return;
         setMcpStatus((await res.json()) as McpStatusPayload);
@@ -284,8 +287,8 @@ export function CatalogDrawer({
                 const isSelected = active?.id === cat.id;
                 const isWorkbenchActive =
                   cat.id ===
-                  (catalogId === "roslyn-codelens"
-                    ? "codelens-inference"
+                  (catalogId === "code-analyzer"
+                    ? "code-analyzer-inference"
                     : "playground-inference");
                 return (
                   <button
@@ -345,7 +348,7 @@ export function CatalogDrawer({
                       Pruned: {active.prunedComponents.join(", ")}
                     </span>
                   ) : null}
-                  {active.id.startsWith("codelens-") && mcpStatus ? (
+                  {active.id.startsWith("code-analyzer-") && mcpStatus ? (
                     <span
                       data-mcp-readiness={mcpStatus.status}
                       className={cn(
@@ -359,8 +362,8 @@ export function CatalogDrawer({
                       title={mcpStatus.statusMessage ?? undefined}
                     >
                       MCP: {mcpStatus.status}
-                      {mcpStatus.activeSolution
-                        ? ` · ${mcpStatus.activeSolution.name}`
+                      {mcpStatus.activeWorkspace
+                        ? ` · ${mcpStatus.activeWorkspace.name}`
                         : ""}
                     </span>
                   ) : null}
@@ -436,7 +439,7 @@ export function CatalogDrawer({
                   {filteredComponents.map((c) => {
                     const hasDoc =
                       isComponentName(c.name) ||
-                      isCodeLensComponentName(c.name);
+                      isCodeAnalyzerComponentName(c.name);
                     return (
                       <li
                         key={c.name}

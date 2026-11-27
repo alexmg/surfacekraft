@@ -622,4 +622,81 @@ public sealed class A2uiChatClientTests
         finalResult.Should().NotBeNull();
         finalResult!.Messages.Should().OnlyContain(m => m["x-post-processed"] != null);
     }
+
+    [Fact]
+    public async Task DirectJsonOffsetError_IncludesLocationSnippetInRetryPrompt_AndRecordsFallbackReason()
+    {
+        using var rootActivity = new Activity("a2ui-fallback-retry-test").Start();
+        var traceId = rootActivity.TraceId;
+
+        var activities = new ConcurrentQueue<Activity>();
+        using var activityListener = new ActivityListener
+        {
+            ShouldListenTo = source => source.Name == A2uiDiagnostics.ActivitySourceName,
+            Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded,
+            ActivityStopped = activity =>
+            {
+                if (activity.TraceId == traceId)
+                {
+                    activities.Enqueue(activity);
+                }
+            },
+        };
+        ActivitySource.AddActivityListener(activityListener);
+
+        var (catalog, generator) = CreateV10BasicGenerator();
+        var fake = new FakeStreamingChatClient();
+
+        // Attempt 1 & 2: Express fails -> fallback to DirectJson.
+        fake.EnqueueTextReply("<a2ui>\nroot = UnknownExpressWidget()\n</a2ui>");
+        fake.EnqueueTextReply("<a2ui>\nroot = AnotherBadWidget()\n</a2ui>");
+
+        // Attempt 3 (DirectJson): missing comma between array items triggers "Invalid JSON at <pos>: expected ',' or ']'".
+        fake.EnqueueTextReply($$"""
+            <a2ui-json>
+            [
+              { "version": "1.0", "createSurface": { "surfaceId": "fb-retry", "catalogId": "{{catalog.CatalogId}}" } }
+              { "version": "1.0", "updateComponents": { "surfaceId": "fb-retry", "components": [{ "id": "root", "component": "Text", "text": "Broken" }] } }
+            ]
+            </a2ui-json>
+            """);
+
+        // Attempt 4 (DirectJson retry): corrected JSON succeeds.
+        fake.EnqueueTextReply($$"""
+            <a2ui-json>
+            [
+              { "version": "1.0", "createSurface": { "surfaceId": "fb-retry", "catalogId": "{{catalog.CatalogId}}" } },
+              { "version": "1.0", "updateComponents": { "surfaceId": "fb-retry", "components": [{ "id": "root", "component": "Text", "text": "Recovered JSON" }] } }
+            ]
+            </a2ui-json>
+            """);
+
+        var client = fake.AsBuilder()
+            .UseA2ui(generator, opts =>
+            {
+                opts.DefaultSurfaceId = "fb-retry";
+                opts.MaxCompileRetries = 1;
+                opts.EnableExpressToDirectJsonFallback = true;
+            })
+            .Build();
+
+        var response = await client.GetResponseAsync([new ChatMessage(ChatRole.User, "Render text")]);
+        var result = response.GetA2uiResult();
+
+        result.Should().NotBeNull();
+        result!.Succeeded.Should().BeTrue();
+        result.UsedFallback.Should().BeTrue();
+        result.Attempts.Should().Be(4);
+
+        // Retry prompt sent on attempt 4 should contain exact line/column & snippet marker instead of bare offset.
+        var retryUserMsg = fake.RecordedCalls[3].Messages.Last().Text!;
+        retryUserMsg.Should().Contain("Invalid JSON at");
+        retryUserMsg.Should().Contain("Location: line");
+        retryUserMsg.Should().Contain("column");
+        retryUserMsg.Should().Contain("<-- [ERROR HERE]");
+
+        var chatSpan = activities.First(a => a.OperationName == "a2ui.chat");
+        chatSpan.GetTagItem("a2ui.fallback").Should().Be(true);
+        chatSpan.GetTagItem("a2ui.fallback_reason")?.ToString().Should().Contain("AnotherBadWidget");
+    }
 }

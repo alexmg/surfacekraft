@@ -6,7 +6,7 @@
  * accessibility, its icon, its failed check), so a swapped button behaves like the one it replaces.
  */
 import type { MouseEvent, ReactNode } from "react";
-import { useGenerativeUIAccessibility } from "@copilotkit/react-core/v2/generative-ui";
+import { useA2uiAccessibility } from "@/lib/a2ui-engine";
 import { iconFor } from "@/a2ui/catalog/renderers/data";
 import { formatNumber } from "@/a2ui/catalog/renderers/format";
 
@@ -89,7 +89,7 @@ export function pressButton(
  * and whether that check (or `disabled`, `loading`) holds it back.
  */
 export function useButton(props: StandardProps) {
-  const aria = useGenerativeUIAccessibility();
+  const aria = useA2uiAccessibility();
   const label = props.children ?? props.child ?? str(props.label ?? props.text);
   const Icon = iconFor(str(props.icon));
   const check = failedCheck(props.checks);
@@ -107,7 +107,9 @@ export function useButton(props: StandardProps) {
     attributes: {
       ...aria,
       "aria-label":
-        aria["aria-label"] ?? (!label && Icon ? str(props.icon) : undefined),
+        (typeof aria["aria-label"] === "string"
+          ? aria["aria-label"]
+          : undefined) ?? (!label && Icon ? str(props.icon) : undefined),
       "aria-busy": props.loading ? true : undefined,
       title: check?.message,
       disabled: Boolean(props.disabled || props.loading || check?.blocks),

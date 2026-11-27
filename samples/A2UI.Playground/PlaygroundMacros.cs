@@ -204,7 +204,7 @@ public static class PlaygroundMacros
     }
 
     // =========================================================================
-    // Macro Authoring Helpers (mirroring CopilotKit Playground macro.ts)
+    // Macro Authoring Helpers (mirroring A2UI Playground macro.ts)
     // =========================================================================
 
     private static MacroNode H(

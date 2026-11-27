@@ -5,11 +5,14 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="A2uiPlayground.Sample.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\A2UI.ServiceDefaults\A2UI.ServiceDefaults.csproj" />
     <ProjectReference Include="..\..\src\A2UI.AgentSdk\A2UI.AgentSdk.csproj" />
     <ProjectReference Include="..\..\src\A2UI.Extensions.AI\A2UI.Extensions.AI.csproj" />
     <ProjectReference Include="..\..\src\A2UI.Hosting.AGUI\A2UI.Hosting.AGUI.csproj" />
-    <ProjectReference Include="..\..\src\A2UI.Hosting.CopilotKit\A2UI.Hosting.CopilotKit.csproj" />
   </ItemGroup>
 
   <ItemGroup>
@@ -19,13 +22,30 @@
     <PackageReference Include="Yarp.ReverseProxy" Version="2.3.0" />
   </ItemGroup>
 
-  <Target Name="RestoreCodeLensMcpTool"
+  <Target Name="PrepareVerifyGliderMcpTool"
+          BeforeTargets="VerifyGliderMcpTool"
+          Condition="'$(VerifyGliderTool)' != 'false' And '$(ForceVerifyGliderTool)' == 'true' And Exists('$(IntermediateOutputPath)glider-tool.stamp')">
+    <Delete Files="$(IntermediateOutputPath)glider-tool.stamp" />
+  </Target>
+
+  <Target Name="VerifyGliderMcpTool"
           BeforeTargets="Build"
-          Condition="'$(RestoreCodeLensTool)' != 'false' And Exists('$(MSBuildThisFileDirectory)..\..\.config\dotnet-tools.json')"
-          Inputs="$(MSBuildThisFileDirectory)..\..\.config\dotnet-tools.json"
-          Outputs="$(IntermediateOutputPath)roslyn-codelens-tool.stamp">
-    <Exec Command="dotnet tool restore --tool-manifest &quot;$(MSBuildThisFileDirectory)..\..\.config\dotnet-tools.json&quot;"
-          WorkingDirectory="$(MSBuildThisFileDirectory)..\.." />
-    <Touch Files="$(IntermediateOutputPath)roslyn-codelens-tool.stamp" AlwaysCreate="true" />
+          Condition="'$(VerifyGliderTool)' != 'false'"
+          Inputs="$(MSBuildProjectFile)"
+          Outputs="$(IntermediateOutputPath)glider-tool.stamp">
+    <Exec Command="dotnet tool exec &quot;glider@*&quot; --no-http-cache --verbosity quiet -- --version"
+          WorkingDirectory="$(MSBuildThisFileDirectory)..\.."
+          ConsoleToMSBuild="true"
+          StandardOutputImportance="Low">
+      <Output TaskParameter="ConsoleOutput" PropertyName="_GliderVersion" />
+    </Exec>
+    <Message Importance="High" Text="Glider MCP tool version: $(_GliderVersion)" />
+    <WriteLinesToFile File="$(IntermediateOutputPath)glider-tool.stamp"
+                      Lines="$(_GliderVersion)"
+                      Overwrite="true"
+                      WriteOnlyWhenDifferent="true" />
+    <ItemGroup>
+      <FileWrites Include="$(IntermediateOutputPath)glider-tool.stamp" />
+    </ItemGroup>
   </Target>
 </Project>

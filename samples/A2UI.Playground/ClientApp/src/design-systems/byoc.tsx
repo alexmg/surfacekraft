@@ -8,7 +8,7 @@
  * so switching never remounts what a visitor typed or picked inside them.
  */
 import type { ReactNode } from "react";
-import { useGenerativeUIAccessibility } from "@copilotkit/react-core/v2/generative-ui";
+import { useA2uiAccessibility } from "@/lib/a2ui-engine";
 import { asArray } from "@/a2ui/catalog/renderers/format";
 import type { RendererMap } from "@/a2ui/catalog/renderers/types";
 import { str, trendOf, useButton, valueText } from "./shared";
@@ -31,7 +31,7 @@ const BUTTON_KIND: Record<string, string> = {
 };
 
 function ByocTag(p: StandardProps) {
-  const aria = useGenerativeUIAccessibility();
+  const aria = useA2uiAccessibility();
   return (
     <span {...aria} className="byoc-tag" data-tone={str(p.color) || "neutral"}>
       {str(p.label)}
@@ -50,7 +50,7 @@ function ByocButton(p: StandardProps) {
           ? "danger"
           : (BUTTON_KIND[str(p.variant)] ?? "secondary")
       }
-      data-block={p.block || undefined}
+      data-block={Boolean(p.block) || undefined}
     >
       {content}
     </button>

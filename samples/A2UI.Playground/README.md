@@ -4,9 +4,8 @@ This sample runs the [A2UI.NET Playground](ClientApp) frontend against a .NET ba
 
 - **`A2UI.Extensions.AI`** (`A2uiChatClient` / `ChatClientBuilderExtensions.UseA2ui(...)` delegating `IChatClient` middleware for prompt snippet injection, streaming parsing, macro expansion, compile retries, Express-to-DirectJson fallback, and OpenTelemetry diagnostics)
 - **`A2UI.Hosting.AGUI`** (generic AG-UI hosting: `A2uiAguiAgent` with per-run `CatalogResolver` & `ConfigureChatOptions`, `A2uiSurfaceEmitter`, `A2uiPendingChildFrameBuilder`, `A2uiProgressiveSurfaceSession`, `AguiActivityMessageMiddleware`, `ActiveRunRegistry`, `IA2uiAguiRunObserver`, and `MapA2uiExpressEndpoint`)
-- **`A2UI.Hosting.CopilotKit`** (CopilotKit Runtime v2 & Generative UI v2 integration: `UseCopilotKit(...)`, `CopilotKitSurfaceEnvelope`, `CopilotKitConversationHelper`, and `MapCopilotKitRuntimeEndpoints`)
 - **`A2UI.AgentSdk`** (`FileSystemCatalogProvider`, `CatalogConfig`, multi-catalog `A2uiGenerator`, `ExpressFormatFactory`, `DirectJsonFormatFactory`, `MacroExpander`, and `ExpressDecompiler`)
-- **`RoslynCodeLens.Mcp`** (repo-local `.NET` tool pinned in [`.config/dotnet-tools.json`](../../.config/dotnet-tools.json), automatically restored on build and wired over stdio via `ModelContextProtocol` when the **Roslyn CodeLens v1** catalog is active)
+- **[`Glider` Roslyn MCP](https://glidermcp.com/)** (`glider@*` invoked via `dotnet tool exec` over stdio using `ModelContextProtocol`, verified incrementally during build when `VerifyGliderTool != 'false'` and active when **Code Analyzer v1** is selected)
 - **`Yarp.ReverseProxy` or Static Export** forwarding non-API browser traffic and Next.js HMR WebSockets in dev mode, or serving the pre-built Next.js static export (`samples/A2UI.Playground/ClientApp/out` / `wwwroot`) in non-dev/Release mode
 
 ## Architecture
@@ -14,31 +13,32 @@ This sample runs the [A2UI.NET Playground](ClientApp) frontend against a .NET ba
 ```
 Browser (http://localhost:5100)
    │
-   ├── POST /api/copilotkit/agent/default/run       ──▶ MapAGUIServer (A2uiPlaygroundAgent : A2uiAguiAgent)
-   ├── GET  /api/copilotkit/info                    ──▶ MapCopilotKitRuntimeEndpoints (CopilotKit Runtime v2 metadata)
-   ├── POST /api/copilotkit/agent/{id}/connect      ──▶ MapCopilotKitRuntimeEndpoints (idle SSE stream)
-   ├── POST /api/copilotkit/agent/{id}/stop/{tid}   ──▶ MapCopilotKitRuntimeEndpoints (ActiveRunRegistry cancellation)
+   ├── POST /api/agui/agent/default/run             ──▶ MapAGUIServer (A2uiPlaygroundAgent : A2uiAguiAgent)
+   ├── GET  /api/agui/info                          ──▶ Minimal API (AG-UI agent metadata)
+   ├── POST /api/agui/agent/{id}/connect            ──▶ Minimal API (idle SSE stream)
+   ├── POST /api/agui/agent/{id}/stop/{tid}         ──▶ Minimal API (ActiveRunRegistry cancellation)
    ├── GET  /api/models                             ──▶ Minimal API (real configured OPENAI_MODEL availability)
-   ├── GET  /api/catalog                            ──▶ Minimal API (Playground + CodeLens + Basic catalogs & PromptSnippets)
-   ├── GET  /api/codelens/solutions                 ──▶ Minimal API (MCP workspace status, loaded & trusted solutions)
-   ├── POST /api/codelens/solutions/load            ──▶ Minimal API (SSE A2UI OperationProgress + load_solution)
-   ├── POST /api/codelens/solutions/{active,unload,trust} ──▶ Minimal API (switch, unload, explicit UI trust confirmation)
-   ├── POST /api/csharp                             ──▶ Minimal API (A2UI 1.0 JSON -> PlaygroundCatalog / CodeLensCatalog C#)
+   ├── GET  /api/catalog                            ──▶ Minimal API (Playground + Code Analyzer + Basic catalogs & PromptSnippets)
+   ├── GET  /api/code-analyzer/workspace            ──▶ Minimal API (MCP connection readiness, active workspace, file watcher status)
+   ├── POST /api/code-analyzer/workspace/load       ──▶ Minimal API (SSE A2UI OperationProgress + Glider load)
+   ├── POST /api/code-analyzer/workspace/reload     ──▶ Minimal API (SSE A2UI OperationProgress + Glider reload)
+   ├── POST /api/code-analyzer/workspace/unload     ──▶ Minimal API (unload active workspace)
+   ├── POST /api/csharp                             ──▶ Minimal API (A2UI 1.0 JSON -> PlaygroundCatalog / CodeAnalyzerCatalog C#)
    ├── POST /api/express                            ──▶ MapA2uiExpressEndpoint (catalog-aware ExpressDecompiler)
    └── /{**catch-all}                               ──▶ Static export (Release/static) or YARP Reverse Proxy ──▶ Next.js (:3100)
 ```
 
 ### How the Libraries Are Exercised
 
-- **Multi-catalog loading & server-side macros (`CatalogService`, `PlaygroundMacros`, `CodeLensMacros`):** Loads both `inference-catalog.json` (`playground/v1`, 121 primitives + `FlightCard`/`ProductCard` macros) and `codelens-inference-catalog.json` (`roslyn-codelens/v1`, 116 primitives including `SymbolCard`, `DependencyGraph`, `DiagnosticList`, `HierarchyTree`, `ApiDiffList` + 6 CodeLens macros including `OperationProgress`, `ProjectHealthCard`, `ComplexityHotspot`, `DiBindingCard`, `TestGapActionCard`, `McpErrorNotice`) onto a single `A2uiGenerator`. Per-run negotiation uses `A2uiAguiAgentOptions.CatalogResolver`, `RendererCapabilitiesResolver`, and `ConfigureChatOptions`.
-- **Switchable Roslyn CodeLens MCP mode & Solution Switching (`RoslynCodeLensMcpService`):** Automatically restores `RoslynCodeLens.Mcp` via MSBuild (`RestoreCodeLensMcpTool` target + `.config/dotnet-tools.json`), launches `dotnet tool run roslyn-codelens-mcp --allow-roll-forward` over stdio targeting `a2ui-agent-dotnet.slnx` by default, and attaches a strictly **read-only** `AIFunction` tool allowlist to `ChatOptions.Tools` only when `roslyn-codelens/v1` is selected (`FunctionInvokingChatClient` sits inside `A2uiChatClient`). Mutating refactoring tools (`apply_code_action`, `rename_symbol`, `change_signature`, `revoke_trust`, `rebuild_solution`) are excluded, while analyzer trust for newly loaded solutions requires explicit UI confirmation before calling `/api/codelens/solutions/trust`. Both solution loading (`/api/codelens/solutions/load`) and active chat tool calls stream reactive `@path`-bound `OperationProgress` A2UI surfaces.
+- **Multi-catalog loading & server-side macros (`CatalogService`, `PlaygroundMacros`, `CodeAnalyzerMacros`):** Loads both `inference-catalog.json` (`playground/v1`, 121 primitives + `FlightCard`/`ProductCard` macros) and `code-analyzer-inference-catalog.json` (`code-analyzer/v1`, 116 primitives including `SymbolCard`, `DependencyGraph`, `DiagnosticList`, `HierarchyTree`, `ApiDiffList` + 7 Code Analyzer macros: `OperationProgress`, `McpErrorNotice`, `ProjectHealthCard`, `ComplexityHotspot`, `PackageDriftCard`, `SemanticQueryBuilder`, `DiffPreviewCard`) onto a single `A2uiGenerator`. Per-run negotiation uses `A2uiAguiAgentOptions.CatalogResolver`, `RendererCapabilitiesResolver`, and `ConfigureChatOptions`.
+- **Switchable Code Analyzer MCP mode backed by Glider (`ICodeAnalyzerMcpService` / `GliderMcpService`):** Verifies `glider@*` during build via the incremental MSBuild target `VerifyGliderMcpTool` (`dotnet tool exec "glider@*" --no-http-cache --verbosity quiet -- --version`, producing `$(IntermediateOutputPath)glider-tool.stamp`; skip with `-p:VerifyGliderTool=false` or force refresh with `-p:ForceVerifyGliderTool=true`). At runtime, launches `dotnet tool exec "glider@*"` over stdio targeting `a2ui-agent-dotnet.slnx` (`.sln`/`.slnx`/`.csproj`) and attaches strictly **read-only** `AIFunction` tools plus `ReadOnlyDiffPreviewMcpTool` wrappers for `organize_usings` and `format_document` (enforcing `applyChanges: false`, `includeDiff: true`) to `ChatOptions.Tools` only when `code-analyzer/v1` is selected (`FunctionInvokingChatClient` sits inside `A2uiChatClient`). Mutating refactoring, package-write, workspace lifecycle, and `batch` tools are excluded. Workspace loading/reloading (`/api/code-analyzer/workspace/load` and `/reload`) and active tool calls stream reactive `@path`-bound `OperationProgress` A2UI surfaces.
 - **Dual inference formats, retry & fallback (`A2uiChatClient`):** Switches between `ExpressFormatFactory` (`express` mode) and `DirectJsonFormatFactory` (`json` mode) per request via `ChatOptions.WithA2ui(...)`, feeds token deltas into `processor.OpenStream(wrapped: true, afterRejectedBlock: "continue")`, re-parses errors via `processor.ParseResponse(...)` for exact diagnostics, retries once, and falls back to DirectJson if Express fails a second time.
-- **Progressive streaming & telemetry (`A2uiAguiAgent` + `A2uiProgressiveSurfaceSession` + `UseCopilotKit`):** Emits AG-UI `ACTIVITY_SNAPSHOT` / `ACTIVITY_DELTA` JSON patches using CopilotKit's `generative-ui-surface` envelope; the sample configures `PendingChildPlaceholderFactory` for Playground's `Blueprint` placeholders and `PlaygroundPipelineObserver` (`IA2uiAguiRunObserver`, including `OnToolCall` / `OnToolResult` for `data:start` / `data:done` Run-tab telemetry and `A2UI.Playground.Mcp` spans).
+- **Progressive streaming & telemetry (`A2uiAguiAgent` + `A2uiProgressiveSurfaceSession`):** Emits AG-UI `ACTIVITY_SNAPSHOT` / `ACTIVITY_DELTA` JSON patches using the standard `a2ui-surface` activity envelope (`A2uiSurfaceEnvelopeOptions.Default`); the sample configures `PendingChildPlaceholderFactory` for Playground's `Blueprint` placeholders and `PlaygroundPipelineObserver` (`IA2uiAguiRunObserver`, including `OnToolCall` / `OnToolResult` for `data:start` / `data:done` Run-tab telemetry and `A2UI.Playground.Mcp` spans).
 - **Decompilation (`MapA2uiExpressEndpoint`):** Resolves the catalog from `?catalogId=` or `createSurface.catalogId`, renames non-identifier IDs using `ExpressIdentifierNormalizer` and `A2uiCatalog.ComponentRefMap`, and decompiles A2UI 1.0 operations back to Express via `A2uiExpressDecompilerService`.
 
 ## Prerequisites
 
-1. .NET 10 SDK (and optionally the [.NET Aspire CLI](https://aspire.dev/) for `aspire run`). `RoslynCodeLens.Mcp` restores automatically on build from `.config/dotnet-tools.json`.
+1. .NET 10 SDK+ (and optionally the [.NET Aspire CLI](https://aspire.dev/) for `aspire run`). **Glider** requires .NET 10 SDK+ (`dotnet tool exec` downloads/verifies `glider@*` on build unless `-p:VerifyGliderTool=false` is passed); note that Glider is free for OSS/non-commercial use and Glider NuGet packages expire 90 days after release (the incremental stamp can be refreshed with `-p:ForceVerifyGliderTool=true`).
 2. Node.js >= 22 and `pnpm` (`pnpm@10`) *(not needed at runtime once built in static mode)*
 3. OpenAI-compatible model credentials:
    ```powershell
@@ -55,10 +55,11 @@ Optional environment variables:
 | `PLAYGROUND_FRONTEND_MODE` | `auto` (`auto` \| `proxy` \| `static`) | Force static file serving vs YARP proxy; `auto` serves static files in non-dev/Release mode when `PLAYGROUND_FRONTEND_URL` is unset |
 | `PLAYGROUND_STATIC_PATH` | `wwwroot/` or `samples/A2UI.Playground/ClientApp/out/` | Override directory containing the Next.js static export (`pnpm build:static`) |
 | `PLAYGROUND_CATALOG_PATH` | `samples/A2UI.Playground/ClientApp` `inference-catalog.json` | Override path to the Playground A2UI 1.0 catalog JSON |
-| `CODELENS_ENABLED` | `true` | Enable or disable the stdio `roslyn-codelens-mcp` integration |
-| `CODELENS_SOLUTION_PATH` | Auto-discovers `a2ui-agent-dotnet.slnx` | Override default `.sln`/`.slnx` solution opened when CodeLens starts |
-| `CODELENS_CATALOG_PATH` | `samples/A2UI.Playground/ClientApp` `codelens-inference-catalog.json` | Override path to the Roslyn CodeLens A2UI 1.0 catalog JSON |
-| `CODELENS_MCP_COMMAND` | `dotnet tool run roslyn-codelens-mcp --allow-roll-forward` | Custom command to launch `roslyn-codelens-mcp` |
+| `CODE_ANALYZER_ENABLED` | `true` | Enable or disable the stdio Glider Roslyn MCP integration |
+| `CODE_ANALYZER_SOLUTION_PATH` | Auto-discovers `a2ui-agent-dotnet.slnx` | Override default `.sln`/`.slnx`/`.csproj` workspace opened when Glider starts |
+| `CODE_ANALYZER_CATALOG_PATH` | `samples/A2UI.Playground/ClientApp` `code-analyzer-inference-catalog.json` | Override path to the Code Analyzer A2UI 1.0 catalog JSON |
+| `CODE_ANALYZER_MCP_COMMAND` | `dotnet tool exec "glider@*"` (flags added dynamically) | Custom command to launch the Code Analyzer MCP server |
+| `CODE_ANALYZER_NO_WATCH` | `false` | Set to `true` to disable Glider's background file watcher (`--no-watch`) |
 | `ASPIRE_DASHBOARD_URL` | Derived from `A2UI.AppHost` `ASPNETCORE_URLS` when running via Aspire | Base URL for the Aspire Dashboard so the Playground **Run** tab links `TraceId` directly to `/traces/detail/{traceId}` (overridable with `PLAYGROUND_ASPIRE_DASHBOARD_URL`) |
 | `OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT` | `false` | Set to `true` to include LLM prompt and completion payloads in `Microsoft.Extensions.AI` OpenTelemetry spans |
 
@@ -85,7 +86,7 @@ Then:
 1. Open the **Aspire Dashboard** URL printed in the console (default `http://localhost:15100`, or opens automatically on `F5` in Visual Studio).
 2. If `OPENAI_ENDPOINT`, `OPENAI_MODEL`, and `OPENAI_API_KEY` are not already configured, the dashboard prompts for them (with the API key masked). Enter your values and check **Save to user secrets** so they persist locally outside source control (never put API keys in `launchSettings.json`).
 3. Click the **A2UI Playground** endpoint on the `playground` resource to open the Playground UI.
-4. Inspect **Traces**, **Metrics**, and **Structured Logs** in the dashboard to see end-to-end spans (`POST /api/copilotkit/agent/default/run` → `a2ui.chat` → `Microsoft.Extensions.AI` LLM stream → `a2ui.stream` → `a2ui.parse` → `a2ui.validate` → `a2ui.macro.expand` → `a2ui.decompile`), latency histograms, and retry/rejected-block counters.
+4. Inspect **Traces**, **Metrics**, and **Structured Logs** in the dashboard to see end-to-end spans (`POST /api/agui/agent/default/run` → `a2ui.chat` → `Microsoft.Extensions.AI` LLM stream → `a2ui.stream` → `a2ui.parse` → `a2ui.validate` → `a2ui.macro.expand` → `a2ui.decompile`), latency histograms, and retry/rejected-block counters.
 
 Values already set as shell environment variables (`OPENAI_ENDPOINT`, `OPENAI_MODEL`, `OPENAI_API_KEY`) or pre-configured via `A2UI.AppHost` user secrets are resolved automatically without prompting:
 
@@ -181,31 +182,31 @@ Copy and paste any of these prompts into the Playground to exercise the catalog'
 10. **Follow-Up Mutation Test** *(run right after any prompt above to test incremental updates)*
     > Add a dark-mode alert callout at the top summarizing the key takeaway, convert the main table into a compact key-value summary, and add 3 follow-up suggestion chips at the bottom.
 
-### Roslyn CodeLens (.NET Workspace Analysis)
+### Code Analyzer (.NET Workspace Analysis powered by Glider)
 
-Switch the Composer's catalog picker to **Roslyn CodeLens v1** (using `a2ui-agent-dotnet.slnx` by default, or load any `.sln`/`.slnx` via the **Solution** pill with live `OperationProgress` streaming and explicit analyzer trust confirmation), then run prompts such as:
+Switch the Composer's catalog picker to **Code Analyzer v1** (using `a2ui-agent-dotnet.slnx` by default, or load/reload/unload any `.sln`/`.slnx`/`.csproj` via the **Workspace** pill with live `OperationProgress` streaming and file-watcher status), then run prompts such as:
 
-11. **Solution Health Dashboard** (`ProjectHealthCard`, `BarChart`)
-    > Give me a health dashboard of this solution across all projects
+11. **Codebase Health & Project Footprint** (`ProjectHealthCard`, `Treemap`, `ScatterChart`)
+    > Give me a codebase health dashboard across all projects: complexity hotspots, unused symbols, analyzer warnings, and a Treemap of project size plus a complexity vs lines-of-code scatter chart
 
-12. **Complexity Hotspots & Refactoring Rank** (`ComplexityHotspot`)
-    > Find the top 10 most complex methods and rank refactoring priorities
+12. **Diagnostic Matrix & Rule Hotspots** (`diagnostic_hotspots`, `get_diagnostics`, `Heatmap`, `DiagnosticList`)
+    > Analyze compiler and analyzer diagnostics across the solution, show a project-by-severity or rule Heatmap, KPI stats, and the top diagnostic findings
 
-13. **Project Dependency Graph & Cycles** (`DependencyGraph`)
-    > Show project dependency graph and check for circular dependencies
+13. **NuGet Package Drift & Unused References** (`find_package_consolidation_candidates`, `PackageDriftCard`, `DataTable`)
+    > Audit NuGet package version drift across projects, list consolidation candidates with PackageDriftCard, and check for unused project references
 
-14. **Untested Public Hotspots & Skeletons** (`TestGapActionCard`, `CodeBlock`)
-    > Which public methods with complexity >= 5 have no test coverage? Suggest test skeletons for the top one
+14. **Semantic Query Builder & Dry-Run Diff Preview** (`SemanticQueryBuilder`, `DiffPreviewCard`)
+    > Open a SemanticQueryBuilder preloaded with the solution's projects so I can search symbols, and also preview a dry-run organize_usings or format_document diff on a file with diagnostics
 
-15. **Source Generators & DI Registrations** (`DiBindingCard`, `SymbolCard`)
-    > Inspect source generators and DI registrations for A2UI services
+15. **Async CancellationToken Audit & Complexity Hotspots** (`semantic_query`, `analyze_complexity`, `ComplexityHotspot`, `BarChart`)
+    > Find async methods missing a CancellationToken parameter alongside the top cyclomatic complexity hotspots, ranked with ComplexityHotspot cards and a chart
 
-16. **Async, Disposable & Compiler Diagnostics** (`DiagnosticList`)
-    > Check for async violations, disposable misuse, and compiler diagnostics
+16. **Project Graph, Hierarchy & Git Change Impact** (`get_project_graph`, `get_type_hierarchy`, `changed_symbols`, `analyze_change_impact`, `DependencyGraph`, `HierarchyTree`, `ApiDiffList`)
+    > Show the solution project dependency graph, check for cycles, inspect A2uiChatClient's hierarchy, and analyze Git worktree changed symbols and their change impact
 
 ## Observability
 
-- **Aspire Dashboard (`samples/A2UI.ServiceDefaults` + `samples/A2UI.AppHost`):** `A2uiPlayground.Sample` calls `builder.AddServiceDefaults()`, `app.MapDefaultEndpoints()`, and wraps its `IChatClient` with `.AsBuilder().UseOpenTelemetry(...)`. `A2UI.ServiceDefaults` subscribes OpenTelemetry tracing and metrics to `A2uiDiagnostics.ActivitySourceName`, `A2uiDiagnostics.MeterName` (`"A2UI.AgentSdk"`), `RoslynCodeLensMcpService.McpActivitySourceName` (`"A2UI.Playground.Mcp"`), and `Microsoft.Extensions.AI` (`"*Microsoft.Extensions.AI"`), exporting traces, histograms, counters, and structured logs over OTLP to the Aspire Dashboard whenever `OTEL_EXPORTER_OTLP_ENDPOINT` is configured.
+- **Aspire Dashboard (`samples/A2UI.ServiceDefaults` + `samples/A2UI.AppHost`):** `A2uiPlayground.Sample` calls `builder.AddServiceDefaults()`, `app.MapDefaultEndpoints()`, and wraps its `IChatClient` with `.AsBuilder().UseOpenTelemetry(...)`. `A2UI.ServiceDefaults` subscribes OpenTelemetry tracing and metrics to `A2uiDiagnostics.ActivitySourceName`, `A2uiDiagnostics.MeterName` (`"A2UI.AgentSdk"`), `GliderMcpService.McpActivitySourceName` (`"A2UI.Playground.Mcp"`), and `Microsoft.Extensions.AI` (`"*Microsoft.Extensions.AI"`), exporting traces, histograms, counters, and structured logs over OTLP to the Aspire Dashboard whenever `OTEL_EXPORTER_OTLP_ENDPOINT` is configured.
 - **Structured console logging:** `CatalogService` passes `ILoggerFactory` into `CatalogConfig`, `A2uiGenerator`, and `ExpressDecompiler`. `appsettings.Development.json` sets `A2UI.AgentSdk` and `A2uiPlayground.Sample` to `Debug` (and `Yarp.ReverseProxy` / `Microsoft.AspNetCore` to `Warning`), so the console clearly shows catalog loading, processor creation (`express` vs `direct_json`), streaming parser open/close stats, compile retries/fallbacks, and `/api/express` decompilations.
 - **Zero-dependency library instrumentation:** `A2UI.AgentSdk` itself emits `System.Diagnostics.ActivitySource` spans and `System.Diagnostics.Metrics.Meter` instruments with zero OpenTelemetry package dependencies; any host can subscribe via `.AddSource(A2uiDiagnostics.ActivitySourceName)` and `.AddMeter(A2uiDiagnostics.MeterName)`.
 

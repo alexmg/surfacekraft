@@ -2,18 +2,18 @@ import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { definitions } from "@/a2ui/catalog/definitions";
 import { firstSentence } from "@/a2ui/catalog/prompt-trim";
-import { codeLensOwnDefinitions } from "@/a2ui/codelens/definitions";
-import { CODELENS_CATALOG_ID } from "@/a2ui/codelens/ids";
-import { CODELENS_MACROS } from "@/a2ui/codelens/macros";
+import { codeAnalyzerOwnDefinitions } from "@/a2ui/code-analyzer/definitions";
+import { CODE_ANALYZER_CATALOG_ID } from "@/a2ui/code-analyzer/ids";
+import { CODE_ANALYZER_MACROS } from "@/a2ui/code-analyzer/macros";
 import { MACROS } from "@/a2ui/macros/macros";
 import {
   CATEGORY_ORDER,
   CATEGORY_SLUG,
   ALL_NAMES,
-  CODELENS_NAMES,
+  CODE_ANALYZER_NAMES,
 } from "@/components/docs/catalog-index";
 import {
-  CODELENS_TILES,
+  CODE_ANALYZER_TILES,
   DEFAULT_ROW_HEIGHT,
   FLOOR_OVERRIDE,
   INTRINSIC,
@@ -64,22 +64,22 @@ export default function ComponentsOverview() {
             href="#standard"
             className="text-foreground underline underline-offset-4"
           >
-            {STANDARD_NAMES.length} Gen UI 2.0 standard components
+            {STANDARD_NAMES.length} A2UI v1.0 standard components
           </a>
           . On top of them it adds {ALL_NAMES.length} Playground components
           across {CATEGORY_ORDER.length} categories,{" "}
           <a
-            href="#roslyn-codelens"
+            href="#code-analyzer"
             className="text-foreground underline underline-offset-4"
           >
-            {CODELENS_NAMES.length} Roslyn CodeLens components
+            {CODE_ANALYZER_NAMES.length} Code Analyzer components
           </a>
           , and{" "}
           <Link
             href="/components/macros"
             className="text-foreground underline underline-offset-4"
           >
-            {MACROS.length + CODELENS_MACROS.length} macros
+            {MACROS.length + CODE_ANALYZER_MACROS.length} macros
           </Link>{" "}
           that expand into standard components on the server. Each preview is a
           live A2UI surface, rendered from the JSON an agent would send.
@@ -145,18 +145,18 @@ export default function ComponentsOverview() {
         );
       })}
 
-      <section id="roslyn-codelens" className="mt-14 scroll-mt-20">
+      <section id="code-analyzer" className="mt-14 scroll-mt-20">
         <div className="mb-4 flex items-baseline gap-3">
           <h2 className="text-[19px] font-semibold tracking-[-0.01em]">
-            Roslyn CodeLens
+            Code Analyzer
           </h2>
           <span className="font-mono text-[12px] tabular-nums text-muted-foreground/70">
-            {CODELENS_TILES.length}
+            {CODE_ANALYZER_TILES.length}
           </span>
           <p className="ml-auto hidden text-[13px] text-muted-foreground sm:block">
             Static .NET analysis components in{" "}
             <code className="font-mono text-[12px] text-foreground/85">
-              roslyn-codelens/v1
+              code-analyzer/v1
             </code>
             .
           </p>
@@ -167,7 +167,7 @@ export default function ComponentsOverview() {
             gridAutoRows: `${DEFAULT_ROW_HEIGHT}px`,
           }}
         >
-          {CODELENS_TILES.map(([name, size]) => (
+          {CODE_ANALYZER_TILES.map(([name, size]) => (
             <div
               key={name}
               className={cn(
@@ -181,7 +181,7 @@ export default function ComponentsOverview() {
                   scale={SCALE_OVERRIDE[name] ?? TILE_SCALE[size]}
                   floor={FLOOR_OVERRIDE[name] ?? TILE_FLOOR[size]}
                   center={INTRINSIC.has(name)}
-                  catalogId={CODELENS_CATALOG_ID}
+                  catalogId={CODE_ANALYZER_CATALOG_ID}
                 />
               </div>
               <div className="flex h-[58px] flex-none flex-col justify-center border-t border-border px-4">
@@ -192,7 +192,7 @@ export default function ComponentsOverview() {
                   {name}
                 </Link>
                 <div className="mt-0.5 truncate text-[12.5px] text-muted-foreground">
-                  {codeLensOwnDefinitions[name].description}
+                  {codeAnalyzerOwnDefinitions[name].description}
                 </div>
               </div>
             </div>
@@ -209,7 +209,7 @@ export default function ComponentsOverview() {
             {STANDARD_NAMES.length}
           </span>
           <p className="text-[13px] text-muted-foreground sm:ml-auto">
-            Built into CopilotKit Gen UI 2.0 as{" "}
+            First-party A2UI v1.0 standard components exported as{" "}
             <code className="font-mono text-[12px] text-foreground/85">
               standardUI
             </code>
@@ -220,7 +220,7 @@ export default function ComponentsOverview() {
               rel="noreferrer"
               className="inline-flex items-center gap-0.5 text-foreground underline underline-offset-4"
             >
-              Docs
+              Spec
               <ArrowUpRight className="size-3.5" />
             </a>
           </p>

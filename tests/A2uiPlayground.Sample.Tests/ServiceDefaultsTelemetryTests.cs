@@ -18,7 +18,7 @@ namespace A2uiPlayground.Sample.Tests;
 
 public sealed class ServiceDefaultsTelemetryTests
 {
-    private const string PlaygroundCatalogId = "https://copilotkit.ai/a2ui/catalogs/playground/v1";
+    private const string PlaygroundCatalogId = CatalogService.PlaygroundCatalogId;
 
     private sealed class StubStreamingChatClient(string reply) : IChatClient
     {
@@ -56,7 +56,7 @@ public sealed class ServiceDefaultsTelemetryTests
             builder.UseSetting("OPENAI_MODEL", "gpt-test-model");
             builder.UseSetting("OPENAI_API_KEY", "test-key");
             builder.UseSetting("PLAYGROUND_FRONTEND_URL", "http://127.0.0.1:3199");
-            builder.UseSetting("CODELENS_ENABLED", "false");
+            builder.UseSetting("CODE_ANALYZER_ENABLED", "false");
 
             builder.ConfigureServices(services =>
             {
@@ -119,7 +119,7 @@ public sealed class ServiceDefaultsTelemetryTests
         };
 
         var runResp = await client.PostAsync(
-            "/api/copilotkit/agent/default/run",
+            "/api/agui/agent/default/run",
             new StringContent(runInput.ToJsonString(), Encoding.UTF8, "application/json"));
         runResp.StatusCode.Should().Be(HttpStatusCode.OK);
         _ = await runResp.Content.ReadAsStringAsync();

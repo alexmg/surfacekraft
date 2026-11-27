@@ -1,14 +1,14 @@
 "use client";
 
-import { standardUI } from "@copilotkit/react-core/v2/generative-ui";
+import { standardUI } from "@/a2ui/standard";
 import { PropsTable } from "./props-table";
 import type { PropRow } from "./props-table";
 
 /**
- * Props tables for the Gen UI 2.0 standard components, read from the
- * installed package: `standardUI.manifestComponents` holds each one's
+ * Props tables for the A2UI v1.0 standard components, read from
+ * `@/a2ui/standard`: `standardUI.manifestComponents` holds each one's
  * description, a JSON Schema of its props, its child slots and its events.
- * A client component because the package is a "use client" module; it still
+ * A client component because `standardUI` is a "use client" module; it still
  * renders on the server for the first paint.
  */
 type Schema = {
@@ -102,7 +102,7 @@ export function standardPropRows(name: string): PropRow[] | null {
         }
       : null;
   };
-  // The package's own parameter order, then anything it leaves out.
+  // The catalog's own parameter order, then anything it leaves out.
   const order = [
     ...(spec.parameterOrder ?? []),
     ...Object.keys(spec.slots ?? {}),
@@ -117,7 +117,7 @@ export function StandardProps({ name }: { name: string }) {
   if (!rows)
     return (
       <p className="mt-2 text-[14px] text-muted-foreground">
-        The installed Gen UI 2.0 package does not list {name}.
+        The A2UI v1.0 standard catalog does not list {name}.
       </p>
     );
   if (!rows.length)

@@ -1,17 +1,17 @@
 /**
- * The code shown on /start and in the setup prompt. Frontend snippets type-check
- * against @copilotkit/react-core@1.85.0; backend snippets target A2UI.NET.
+ * The code shown on /start and in the setup prompt. Snippets target pure
+ * AG-UI (`A2UI.Hosting.AGUI` + `@ag-ui/client`) and the first-party
+ * A2UI v1.0 engine (`@/lib/a2ui-engine` + `@/a2ui/standard`).
  */
 
 /** Frontend React packages to install, for any Node package manager's add command. */
-export const FRONTEND_PACKAGES = "@copilotkit/react-core@1.85.0 zod@3.25.76";
+export const FRONTEND_PACKAGES = "@ag-ui/client rxjs zod@3.25.76";
 
 /** Core .NET NuGet packages for building and hosting an A2UI agent. */
 export const DOTNET_PACKAGES = [
   "A2UI.AgentSdk",
   "A2UI.Extensions.AI",
   "A2UI.Hosting.AGUI",
-  "A2UI.Hosting.CopilotKit",
 ] as const;
 
 export const DOTNET_INSTALL = DOTNET_PACKAGES.map(
@@ -30,13 +30,12 @@ using A2UI.AgentSdk.Processor;
 using A2UI.AgentSdk.Schema;
 using A2UI.Extensions.AI;
 using A2UI.Hosting.AGUI;
-using A2UI.Hosting.CopilotKit;
 using Microsoft.Agents.AI.Hosting.AGUI.AspNetCore;
 using Microsoft.Extensions.AI;
 using OpenAI;
 
 var builder = WebApplication.CreateBuilder(args);
-builder.Services.AddA2uiCopilotKitHosting();
+builder.Services.AddA2uiAguiHosting();
 
 // 1. Configure your Microsoft.Extensions.AI IChatClient
 builder.Services.AddSingleton<IChatClient>(_ =>
@@ -57,18 +56,17 @@ builder.Services.AddSingleton(sp => new A2uiAguiAgent(
     {
         Catalog = catalogConfig.TransformedCatalog,
         ChatClientOptions = new A2uiChatClientOptions { Generator = generator },
-    }.UseCopilotKit(),
+    },
     sp.GetRequiredService<ActiveRunRegistry>(),
     sp.GetRequiredService<ILoggerFactory>()));
 
 var app = builder.Build();
 
-// 3. Expose AG-UI & CopilotKit runtime v2 endpoints for the React frontend
-app.UseAguiActivityMessageCompatibility("/api/copilotkit/agent/default/run");
+// 3. Expose the Microsoft Agent Framework AG-UI endpoint for the React frontend
+app.UseAguiActivityMessageCompatibility("/api/agui/agent/default/run");
 app.MapAGUIServer(
-    "/api/copilotkit/agent/default/run",
+    "/api/agui/agent/default/run",
     (HttpContext ctx) => ctx.RequestServices.GetRequiredService<A2uiAguiAgent>());
-app.MapCopilotKitRuntimeEndpoints(opts => opts.AgentId = "default");
 
 app.Run();`;
 
@@ -90,7 +88,8 @@ var root = AppCatalog.Column(
 var messages = AppCatalog.BuildSurfaceMessages("signups-card", root);`;
 
 export const CATALOG = `"use client";
-import { createGenerativeUI, standardUI } from "@copilotkit/react-core/v2/generative-ui";
+import { createA2uiCatalog } from "@/lib/a2ui-engine";
+import { standardUI } from "@/a2ui/standard";
 import { z } from "zod";
 
 const weatherProps = z.object({
@@ -109,7 +108,7 @@ function WeatherCard({ city, tempC, summary }: z.infer<typeof weatherProps>) {
   );
 }
 
-export const ui = createGenerativeUI({
+export const ui = createA2uiCatalog({
   id: "acme/app@1",
   extends: [standardUI], // the 69 standard components: Column, Card, Text, Button...
   components: {
@@ -122,32 +121,39 @@ export const ui = createGenerativeUI({
 });`;
 
 export const PROVIDER = `"use client";
-import "@copilotkit/react-core/v2/styles.css";
-import { CopilotChat, CopilotKitProvider } from "@copilotkit/react-core/v2";
-import { ui } from "./genui";
+import { AguiProvider } from "@/lib/agui-client";
+import { A2uiSurfaceRuntimeProvider, a2uiSurfaceRenderer } from "@/lib/a2ui-engine";
+import { Chat } from "@/components/chat";
+import { ui } from "./catalog";
+
+const renderActivityMessages = [a2uiSurfaceRenderer];
 
 export default function Page() {
   return (
-    <CopilotKitProvider runtimeUrl="/api/copilotkit" generativeUI={{ ui }}>
-      <CopilotChat />
-    </CopilotKitProvider>
+    <AguiProvider runtimeUrl="/api/agui" renderActivityMessages={renderActivityMessages}>
+      <A2uiSurfaceRuntimeProvider ui={ui}>
+        <Chat />
+      </A2uiSurfaceRuntimeProvider>
+    </AguiProvider>
   );
 }`;
 
 /** The provider with the standard catalog as it ships: no catalog file of your own. */
 export const PROVIDER_STANDARD = `"use client";
-import "@copilotkit/react-core/v2/styles.css";
-import { CopilotChat, CopilotKitProvider } from "@copilotkit/react-core/v2";
-import { standardUI } from "@copilotkit/react-core/v2/generative-ui";
+import { AguiProvider } from "@/lib/agui-client";
+import { A2uiSurfaceRuntimeProvider, a2uiSurfaceRenderer } from "@/lib/a2ui-engine";
+import { standardUI } from "@/a2ui/standard";
+import { Chat } from "@/components/chat";
+
+const renderActivityMessages = [a2uiSurfaceRenderer];
 
 export default function Page() {
   return (
-    <CopilotKitProvider
-      runtimeUrl="/api/copilotkit"
-      generativeUI={{ ui: standardUI }}
-    >
-      <CopilotChat />
-    </CopilotKitProvider>
+    <AguiProvider runtimeUrl="/api/agui" renderActivityMessages={renderActivityMessages}>
+      <A2uiSurfaceRuntimeProvider ui={standardUI}>
+        <Chat />
+      </A2uiSurfaceRuntimeProvider>
+    </AguiProvider>
   );
 }`;
 
@@ -180,14 +186,11 @@ function useStandardButton(p: Props) {
   };
 }`;
 
-/** app/genui.tsx for shadcn/ui: the standard catalog with its Button, Badge and Divider drawn by shadcn. */
-export const GENUI_SHADCN = `"use client";
+/** app/catalog.tsx for shadcn/ui: the standard catalog with its Button, Badge and Divider drawn by shadcn. */
+export const CATALOG_SHADCN = `"use client";
 import type { MouseEvent } from "react";
-import {
-  createGenerativeUI,
-  standardUI,
-  useGenerativeUIAccessibility,
-} from "@copilotkit/react-core/v2/generative-ui";
+import { createA2uiCatalog, useA2uiAccessibility } from "@/lib/a2ui-engine";
+import { standardUI } from "@/a2ui/standard";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
@@ -198,7 +201,7 @@ type Props = Record<string, any>;
 ${STANDARD_BUTTON}
 
 function ShadcnButton(p: Props) {
-  const a11y = useGenerativeUIAccessibility();
+  const a11y = useA2uiAccessibility();
   const b = useStandardButton(p);
   const solid = p.variant === "primary" || p.variant === "solid";
   return (
@@ -216,7 +219,7 @@ function ShadcnButton(p: Props) {
 }
 
 function ShadcnBadge(p: Props) {
-  const a11y = useGenerativeUIAccessibility();
+  const a11y = useA2uiAccessibility();
   return (
     <Badge {...a11y} variant={p.variant === "outline" ? "outline" : "secondary"}>
       {p.label}
@@ -224,8 +227,8 @@ function ShadcnBadge(p: Props) {
   );
 }
 
-export const ui = createGenerativeUI({
-  id: "my-app/genui@1",
+export const ui = createA2uiCatalog({
+  id: "my-app/a2ui@1",
   extends: [standardUI],
   overrides: {
     Button: { component: ShadcnButton },
@@ -235,15 +238,12 @@ export const ui = createGenerativeUI({
   components: {},
 });`;
 
-/** app/genui.tsx for Material 3: the standard catalog with its Button and Divider drawn by Material 3 Expressive. */
-export const GENUI_MATERIAL = `"use client";
+/** app/catalog.tsx for Material 3: the standard catalog with its Button and Divider drawn by Material 3 Expressive. */
+export const CATALOG_MATERIAL = `"use client";
 import type { MouseEvent } from "react";
 import "@language-lit/material3-expressive/styles.css";
-import {
-  createGenerativeUI,
-  standardUI,
-  useGenerativeUIAccessibility,
-} from "@copilotkit/react-core/v2/generative-ui";
+import { createA2uiCatalog, useA2uiAccessibility } from "@/lib/a2ui-engine";
+import { standardUI } from "@/a2ui/standard";
 import { Button, Divider } from "@language-lit/material3-expressive";
 
 // Each wrapper takes the props of the standard component it replaces.
@@ -252,7 +252,7 @@ type Props = Record<string, any>;
 ${STANDARD_BUTTON}
 
 function MaterialButton(p: Props) {
-  const a11y = useGenerativeUIAccessibility();
+  const a11y = useA2uiAccessibility();
   const b = useStandardButton(p);
   const solid = p.variant === "primary" || p.variant === "solid";
   return (
@@ -269,8 +269,8 @@ function MaterialButton(p: Props) {
   );
 }
 
-export const ui = createGenerativeUI({
-  id: "my-app/genui@1",
+export const ui = createA2uiCatalog({
+  id: "my-app/a2ui@1",
   extends: [standardUI],
   overrides: {
     Button: { component: MaterialButton },

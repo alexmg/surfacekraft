@@ -1,21 +1,20 @@
 /**
- * Writes the playground catalogs as A2UI 1.0 catalog documents with CopilotKit's
- * `exportA2UICatalog`:
+ * Writes the playground catalogs as A2UI 1.0 catalog documents using `exportA2uiCatalog`:
  *
  *  - `src/a2ui/export/catalog.json`
  *  - `src/a2ui/export/inference-catalog.json`
- *  - `src/a2ui/export/codelens-catalog.json`
- *  - `src/a2ui/export/codelens-inference-catalog.json`
+ *  - `src/a2ui/export/code-analyzer-catalog.json`
+ *  - `src/a2ui/export/code-analyzer-inference-catalog.json`
  *
  *   pnpm catalog:export     (runs before `dev` and `build`)
  */
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import {
-  createGenerativeUI,
-  exportA2UICatalog,
-  standardUI,
-} from "@copilotkit/react-core/v2/generative-ui";
+  createA2uiCatalog,
+  exportA2uiCatalog,
+} from "../src/lib/a2ui-engine/schema";
+import { createStandardManifestCatalog } from "../src/a2ui/standard/meta";
 import type { ComponentType } from "react";
 import type { z } from "zod";
 import { definitions } from "../src/a2ui/catalog/definitions";
@@ -27,14 +26,14 @@ import {
   catalogInstructions,
 } from "../src/a2ui/catalog/instructions";
 import { firstSentence, STYLE_PROPS } from "../src/a2ui/catalog/prompt-trim";
-import { codeLensDefinitions } from "../src/a2ui/codelens/definitions";
-import { CODELENS_CATALOG_ID } from "../src/a2ui/codelens/ids";
+import { codeAnalyzerDefinitions } from "../src/a2ui/code-analyzer/definitions";
+import { CODE_ANALYZER_CATALOG_ID } from "../src/a2ui/code-analyzer/ids";
 import {
-  CODELENS_CATALOG_DESCRIPTION,
-  CODELENS_CATALOG_TITLE,
-  codeLensCatalogInstructions,
-} from "../src/a2ui/codelens/instructions";
-import { CODELENS_MACROS } from "../src/a2ui/codelens/macros";
+  CODE_ANALYZER_CATALOG_DESCRIPTION,
+  CODE_ANALYZER_CATALOG_TITLE,
+  codeAnalyzerCatalogInstructions,
+} from "../src/a2ui/code-analyzer/instructions";
+import { CODE_ANALYZER_MACROS } from "../src/a2ui/code-analyzer/macros";
 import type { MacroDefinition } from "../src/a2ui/macros/macro";
 import { MACROS } from "../src/a2ui/macros/macros";
 
@@ -69,18 +68,19 @@ function buildCatalogPair(params: {
   entries: Entries;
   macros: MacroDefinition[];
 }) {
-  const headless = createGenerativeUI({
+  const standardUI = createStandardManifestCatalog();
+  const headless = createA2uiCatalog({
     id: params.id,
     extends: [standardUI],
     components: params.entries,
   });
-  const catalog = exportA2UICatalog(headless, {
+  const catalog = exportA2uiCatalog(headless, {
     title: params.title,
     description: params.description,
     instructions: params.instructions,
   });
 
-  const macroUI = createGenerativeUI({
+  const macroUI = createA2uiCatalog({
     id: `${params.id}/macros`,
     components: Object.fromEntries(
       params.macros.map((m) => [
@@ -94,7 +94,7 @@ function buildCatalogPair(params: {
       ]),
     ) as unknown as Entries,
   });
-  const macroComponents = exportA2UICatalog(macroUI).components as Record<
+  const macroComponents = exportA2uiCatalog(macroUI).components as Record<
     string,
     Schema
   >;
@@ -154,18 +154,21 @@ const playgroundPair = buildCatalogPair({
   macros: MACROS,
 });
 
-const codeLensPair = buildCatalogPair({
-  id: CODELENS_CATALOG_ID,
-  title: CODELENS_CATALOG_TITLE,
-  description: CODELENS_CATALOG_DESCRIPTION,
-  instructions: codeLensCatalogInstructions(),
-  ownNames: Object.keys(codeLensDefinitions),
-  entries: entriesFromDefs(codeLensDefinitions as unknown as Record<string, { description: string; props: z.ZodObject<z.ZodRawShape>; events?: Record<string, unknown>; writable?: readonly string[] }>),
-  macros: CODELENS_MACROS,
+const codeAnalyzerPair = buildCatalogPair({
+  id: CODE_ANALYZER_CATALOG_ID,
+  title: CODE_ANALYZER_CATALOG_TITLE,
+  description: CODE_ANALYZER_CATALOG_DESCRIPTION,
+  instructions: codeAnalyzerCatalogInstructions(),
+  ownNames: Object.keys(codeAnalyzerDefinitions),
+  entries: entriesFromDefs(codeAnalyzerDefinitions as unknown as Record<string, { description: string; props: z.ZodObject<z.ZodRawShape>; events?: Record<string, unknown>; writable?: readonly string[] }>),
+  macros: CODE_ANALYZER_MACROS,
 });
 
 const dir = join(__dirname, "../src/a2ui/export");
 mkdirSync(dir, { recursive: true });
+for (const legacy of ["codelens-catalog.json", "codelens-inference-catalog.json"]) {
+  rmSync(join(dir, legacy), { force: true });
+}
 const write = (file: string, value: unknown) => {
   const out = join(dir, file);
   mkdirSync(dirname(out), { recursive: true });
@@ -180,8 +183,8 @@ console.log(
   `playground inference: + ${playgroundPair.macroCount} macros -> ${write("inference-catalog.json", playgroundPair.inference)}`,
 );
 console.log(
-  `codelens catalog: ${Object.keys(codeLensPair.catalog.components).length} components, ${Object.keys(codeLensPair.catalog.functions).length} functions -> ${write("codelens-catalog.json", codeLensPair.catalog)}`,
+  `code-analyzer catalog: ${Object.keys(codeAnalyzerPair.catalog.components).length} components, ${Object.keys(codeAnalyzerPair.catalog.functions).length} functions -> ${write("code-analyzer-catalog.json", codeAnalyzerPair.catalog)}`,
 );
 console.log(
-  `codelens inference: + ${codeLensPair.macroCount} macros -> ${write("codelens-inference-catalog.json", codeLensPair.inference)}`,
+  `code-analyzer inference: + ${codeAnalyzerPair.macroCount} macros -> ${write("code-analyzer-inference-catalog.json", codeAnalyzerPair.inference)}`,
 );

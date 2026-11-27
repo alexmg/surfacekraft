@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useDesignSystem } from "@/design-systems/context";
 import { CodeBlock, CommandLine } from "./code-block";
-import { GENUI_NOTE, GENUI_SNIPPET, providerSnippet } from "./prompt";
+import { CATALOG_NOTE, CATALOG_SNIPPET, providerSnippet } from "./prompt";
 import {
   CSHARP_SOURCEGEN,
   CSPROJ_SOURCEGEN,
@@ -30,7 +30,7 @@ export function ManualSetup() {
   const { id } = useDesignSystem();
   const [pm, setPm] = useState<PM>("pnpm");
   const p = PMS.find((x) => x.id === pm) ?? PMS[0];
-  const genui = GENUI_SNIPPET[id];
+  const catalogSnippet = CATALOG_SNIPPET[id];
   const pmTabs = (
     <Tabs
       options={PMS.map((x) => ({ id: x.id, label: x.id }))}
@@ -49,7 +49,7 @@ export function ManualSetup() {
       steps={[
         {
           title: "Install the A2UI.NET packages",
-          help: "In your ASP.NET Core project, add the SDK, Microsoft.Extensions.AI middleware, AG-UI hosting, and CopilotKit compatibility layer.",
+          help: "In your ASP.NET Core project, add the SDK, Microsoft.Extensions.AI middleware, and AG-UI hosting.",
           body: <CommandLine command={DOTNET_INSTALL} />,
         },
         {
@@ -65,7 +65,7 @@ export function ManualSetup() {
         },
         {
           title: "Wire up Program.cs",
-          help: "Expose the Microsoft Agent Framework AG-UI endpoint and CopilotKit Runtime v2 companion endpoints using an exported catalog.json (downloadable from /catalog.json).",
+          help: "Expose the Microsoft Agent Framework AG-UI endpoint using an exported catalog.json (downloadable from /catalog.json).",
           body: <CodeBlock code={DOTNET_PROGRAM} file="Program.cs" lang="cs" />,
         },
         {
@@ -89,7 +89,7 @@ export function ManualSetup() {
         },
         {
           title: "Install the React packages",
-          help: "In your Next.js / React frontend, install CopilotKit React Core and Zod, and proxy /api/copilotkit to your ASP.NET Core host.",
+          help: "In your Next.js / React frontend, install @ag-ui/client, rxjs, and Zod, and proxy /api/agui to your ASP.NET Core host.",
           body: (
             <div className="flex flex-col gap-2.5">
               {pmTabs}
@@ -103,21 +103,21 @@ export function ManualSetup() {
             </div>
           ),
         },
-        ...(genui
+        ...(catalogSnippet
           ? [
               {
                 title: "Register your components",
-                help: GENUI_NOTE[id],
-                body: <CodeBlock code={genui} file="app/genui.tsx" />,
+                help: CATALOG_NOTE[id],
+                body: <CodeBlock code={catalogSnippet} file="app/catalog.tsx" />,
               },
             ]
           : []),
         {
           title: "Add the chat to a page",
           help:
-            id === "copilotkit"
-              ? "The standard catalog comes straight from the package, so there is no catalog file to write."
-              : "The provider gets your catalog from app/genui.tsx.",
+            id === "a2ui"
+              ? "The standard catalog comes straight from `@/a2ui/standard`, so there is no catalog file to write."
+              : "The provider gets your catalog from app/catalog.tsx.",
           body: <CodeBlock code={providerSnippet(id)} file="app/page.tsx" />,
         },
         {

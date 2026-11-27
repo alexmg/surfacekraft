@@ -5,12 +5,12 @@
  * variable never falls through to the library's own dark default in one mode only. A new theme repaints
  * the surfaces without remounting them.
  */
-import type { GenerativeUITheme } from "@copilotkit/react-core/v2/generative-ui";
+import type { A2uiTheme } from "@/lib/a2ui-engine";
 import { playgroundTheme } from "@/a2ui/catalog/catalog";
 import type { DesignSystemId } from "./registry";
 
 /** shadcn/ui's neutral palettes and chart colors (light and dark). */
-const shadcnTheme: GenerativeUITheme = {
+const shadcnTheme: A2uiTheme = {
   "--a2ui-font-family":
     "var(--font-sans), ui-sans-serif, system-ui, sans-serif",
   "--a2ui-color-surface": "oklch(1 0 0)",
@@ -155,9 +155,9 @@ const LIGHT = {
   "--a2ui-radius-2xl": "6px",
   "--a2ui-radius-3xl": "8px",
   "--a2ui-radius-4xl": "8px",
-} satisfies GenerativeUITheme;
+} satisfies A2uiTheme;
 
-const byocTheme: GenerativeUITheme = {
+const byocTheme: A2uiTheme = {
   "--a2ui-font-family": '"Helvetica Neue", Helvetica, Arial, sans-serif',
   ...LIGHT,
   dark: LIGHT,
@@ -171,7 +171,7 @@ const byocTheme: GenerativeUITheme = {
  * does. Success and warning are custom colors harmonized to that seed; Material defines no roles for them.
  * Corners follow Material 3's shape scale: 12px medium, 16px large, 28px extra large.
  */
-const materialTheme: GenerativeUITheme = {
+const materialTheme: A2uiTheme = {
   "--a2ui-font-family": '"Roboto Flex Variable", Roboto, system-ui, sans-serif',
   "--a2ui-color-text-default": "#1a1b21",
   "--a2ui-color-text-prose": "#1a1b21",
@@ -319,8 +319,8 @@ const materialTheme: GenerativeUITheme = {
   },
 };
 
-export const DESIGN_SYSTEM_THEMES: Record<DesignSystemId, GenerativeUITheme> = {
-  copilotkit: playgroundTheme,
+export const DESIGN_SYSTEM_THEMES: Record<DesignSystemId, A2uiTheme> = {
+  a2ui: playgroundTheme,
   shadcn: shadcnTheme,
   material: materialTheme,
   byoc: byocTheme,

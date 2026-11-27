@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import {
-  CopilotKitCoreErrorCode,
-  useAgent,
-  useCopilotKit,
-} from "@copilotkit/react-core/v2";
 import type { Message } from "@ag-ui/client";
+import {
+  AguiErrorCode,
+  useAgent,
+  useAguiClient,
+} from "@/lib/agui-client";
 import { runStore } from "@/lib/run-store";
 import type { RunRecord } from "@/lib/run-store";
 
@@ -54,13 +54,13 @@ function forgetChatOnReload() {
 
 /** Failures the browser sees itself (the request never reached the agent, or broke on the way), in visitor words. */
 const RUN_FAILURES: Partial<Record<string, string>> = {
-  [CopilotKitCoreErrorCode.AGENT_RUN_FAILED]:
+  [AguiErrorCode.AGENT_RUN_FAILED]:
     "Couldn't reach the playground server. Check your connection and try again.",
-  [CopilotKitCoreErrorCode.AGENT_RUN_FAILED_EVENT]:
+  [AguiErrorCode.AGENT_RUN_FAILED_EVENT]:
     "Couldn't reach the playground server. Check your connection and try again.",
-  [CopilotKitCoreErrorCode.AGENT_RUN_ERROR_EVENT]:
+  [AguiErrorCode.AGENT_RUN_ERROR_EVENT]:
     "The model stopped answering. Try again.",
-  [CopilotKitCoreErrorCode.AGENT_THREAD_LOCKED]:
+  [AguiErrorCode.AGENT_THREAD_LOCKED]:
     "The agent is still busy with the last request. Try again in a moment.",
 };
 
@@ -114,7 +114,7 @@ function startRunFromWindow({
  */
 export function AgentTap() {
   const { agent, isReady } = useAgent({ agentId: "default" });
-  const { copilotkit } = useCopilotKit();
+  const { client } = useAguiClient();
   // Runs whose RUN_STARTED has arrived (or that never will). A run sent by `useSend` is recorded before it
   // starts, and can be stopped before its RUN_STARTED arrives: that late RUN_STARTED is still its own.
   const started = useRef(new Set<string>()).current;
@@ -153,13 +153,13 @@ export function AgentTap() {
       // Leaving mid-run stops the run, so the chat and the inspector come back with the same stopped run.
       const cur = runStore.current();
       if (cur?.status === "running") runStore.endRun(cur.id, "stopped");
-      if (agent.isRunning) copilotkit.stopAgent({ agent });
+      if (agent.isRunning) client.stopAgent({ agent });
     };
-  }, [agent, isReady, copilotkit]);
+  }, [agent, isReady, client]);
 
   // A run that fails before or outside the agent's own stream (network, server error).
   useEffect(() => {
-    const sub = copilotkit.subscribe({
+    const sub = client.subscribe({
       onError: ({ code, error, context }) => {
         const message = refusal(error) ?? RUN_FAILURES[code];
         if (!message || (context?.agentId && context.agentId !== "default"))
@@ -173,14 +173,14 @@ export function AgentTap() {
         // Already ended (stopped, or a second report of the same failure).
         if (cur && cur.status !== "done") return;
         const id = startRunFromWindow(
-          lastPrompt(copilotkit.getAgent("default")?.messages),
+          lastPrompt(client.getAgent("default")?.messages),
         );
         started.add(id);
         runStore.endRun(id, "error", message);
       },
     });
     return () => sub.unsubscribe();
-  }, [copilotkit, started]);
+  }, [client, started]);
 
   useEffect(() => {
     if (!agent) return;
@@ -192,9 +192,9 @@ export function AgentTap() {
             started.add(cur.id);
             // Stop pressed while the request was still being set up does nothing in the client: stop it now that it runs.
             if (cur.status === "stopped")
-              setTimeout(() => copilotkit.stopAgent({ agent }), 0);
+              setTimeout(() => client.stopAgent({ agent }), 0);
           }
-          // A click on a surface starts its run with the user message Gen UI 2.0 writes for the action.
+          // A click on a surface starts its run with the user message A2uiSurfaceView writes for the action.
           else started.add(startRunFromWindow(lastPrompt(agent.messages)));
         }
         const run = runStore.current();
@@ -644,6 +644,6 @@ export function AgentTap() {
       },
     });
     return () => sub.unsubscribe();
-  }, [agent, copilotkit, started]);
+  }, [agent, client, started]);
   return null;
 }

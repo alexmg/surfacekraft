@@ -30,11 +30,11 @@ import {
   RotateCcw,
   TriangleAlert,
 } from "lucide-react";
-import { standardUI } from "@copilotkit/react-core/v2/generative-ui";
+import { standardUI } from "@/a2ui/standard";
 import { highlightJson } from "@/components/app/json-view";
 import { useMode } from "@/components/app/providers";
 import {
-  StaticGenUIProvider,
+  StaticA2uiProvider,
   StaticSurface,
   resolveStaticUI,
 } from "@/components/app/static-surface";
@@ -507,7 +507,7 @@ export function JsonEditPane({
             data-json-preview
           >
             {good ? (
-              <StaticGenUIProvider
+              <StaticA2uiProvider
                 catalogId={surfaceCatalogId(good.ops) ?? editorCatalogUri}
               >
                 <PreviewBoundary key={good.version}>
@@ -516,7 +516,7 @@ export function JsonEditPane({
                     catalogId={surfaceCatalogId(good.ops) ?? editorCatalogUri}
                   />
                 </PreviewBoundary>
-              </StaticGenUIProvider>
+              </StaticA2uiProvider>
             ) : (
               <p className="p-1 text-[13px] text-muted-foreground">
                 Fix the problems on the left to see the preview.

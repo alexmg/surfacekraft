@@ -31,7 +31,7 @@ export type ExamplePromptCategory =
   | "Interactive Apps & Tools"
   | "Maps, Travel & Lifestyle"
   | "Stress-Testing & Follow-Up"
-  | "Roslyn CodeLens (.NET)";
+  | "Code Analyzer (.NET)";
 
 export interface ExamplePrompt {
   id: string;
@@ -52,12 +52,12 @@ export const EXAMPLE_PROMPT_CATEGORIES: ExamplePromptCategory[] = [
   "Interactive Apps & Tools",
   "Maps, Travel & Lifestyle",
   "Stress-Testing & Follow-Up",
-  "Roslyn CodeLens (.NET)",
+  "Code Analyzer (.NET)",
 ];
 
 /**
  * Built-in starter prompts plus the full set of showcase prompts from
- * `samples/A2UI.Playground/README.md` ("Example Prompts") and Roslyn CodeLens starters.
+ * `samples/A2UI.Playground/README.md` ("Example Prompts") and Code Analyzer (.NET) starters.
  */
 export const EXAMPLE_PROMPTS: ExamplePrompt[] = [
   {
@@ -204,72 +204,74 @@ export const EXAMPLE_PROMPTS: ExamplePrompt[] = [
     catalog: "both",
   },
 
-  // Roslyn CodeLens (.NET)
+  // Code Analyzer (.NET)
   {
-    id: "codelens-health",
-    title: "Solution health dashboard across all projects",
-    prompt: "Give me a health dashboard of this solution across all projects",
-    category: "Roslyn CodeLens (.NET)",
+    id: "analyzer-health",
+    title: "Codebase health & project footprint",
+    prompt:
+      "Give me a codebase health dashboard across all projects: complexity hotspots, unused symbols, analyzer warnings, and a Treemap of project size plus a complexity vs lines-of-code scatter chart",
+    category: "Code Analyzer (.NET)",
     Icon: HeartPulse,
-    hint: "get_project_health -> ProjectHealthCard grid + BarChart",
+    hint: "ProjectHealthCard + Treemap + ScatterChart",
     tag: "macro",
     starter: true,
-    catalog: "roslyn-codelens",
+    catalog: "code-analyzer",
   },
   {
-    id: "codelens-complexity",
-    title: "Top 10 most complex methods & priorities",
+    id: "analyzer-diagnostics",
+    title: "Diagnostic matrix & rule hotspots",
     prompt:
-      "Find the top 10 most complex methods and rank refactoring priorities",
-    category: "Roslyn CodeLens (.NET)",
-    Icon: Gauge,
-    hint: "get_complexity_metrics -> ComplexityHotspot list",
-    tag: "macro",
-    starter: true,
-    catalog: "roslyn-codelens",
-  },
-  {
-    id: "codelens-dependencies",
-    title: "Project dependency graph & cycle check",
-    prompt:
-      "Show project dependency graph and check for circular dependencies",
-    category: "Roslyn CodeLens (.NET)",
-    Icon: Network,
-    hint: "get_project_dependencies + find_circular_dependencies -> DependencyGraph",
-    starter: true,
-    catalog: "roslyn-codelens",
-  },
-  {
-    id: "codelens-test-gaps",
-    title: "Uncovered complex public methods + test skeleton",
-    prompt:
-      "Which public methods with complexity >= 5 have no test coverage? Suggest test skeletons for the top one",
-    category: "Roslyn CodeLens (.NET)",
-    Icon: FlaskConical,
-    hint: "find_uncovered_symbols + generate_test_skeleton -> TestGapActionCard",
-    tag: "macro",
-    starter: true,
-    catalog: "roslyn-codelens",
-  },
-  {
-    id: "codelens-generators-di",
-    title: "Source generators & A2UI DI registrations",
-    prompt: "Inspect source generators and DI registrations for A2UI services",
-    category: "Roslyn CodeLens (.NET)",
-    Icon: Plug,
-    hint: "get_source_generators + get_di_registrations -> DiBindingCard",
-    tag: "macro",
-    catalog: "roslyn-codelens",
-  },
-  {
-    id: "codelens-diagnostics",
-    title: "Async violations, disposable misuse & diagnostics",
-    prompt:
-      "Check for async violations, disposable misuse, and compiler diagnostics",
-    category: "Roslyn CodeLens (.NET)",
+      "Analyze compiler and analyzer diagnostics across the solution, show a project-by-severity or rule Heatmap, KPI stats, and the top diagnostic findings",
+    category: "Code Analyzer (.NET)",
     Icon: FileWarning,
-    hint: "find_async_violations + find_disposable_misuse + get_diagnostics -> DiagnosticList",
-    catalog: "roslyn-codelens",
+    hint: "diagnostic_hotspots + get_diagnostics -> Heatmap + DiagnosticList",
+    starter: true,
+    catalog: "code-analyzer",
+  },
+  {
+    id: "analyzer-packages",
+    title: "NuGet package drift & unused references",
+    prompt:
+      "Audit NuGet package version drift across projects, list consolidation candidates with PackageDriftCard, and check for unused project references",
+    category: "Code Analyzer (.NET)",
+    Icon: Plug,
+    hint: "find_package_consolidation_candidates -> PackageDriftCard + DataTable",
+    tag: "macro",
+    starter: true,
+    catalog: "code-analyzer",
+  },
+  {
+    id: "analyzer-query-diff",
+    title: "Semantic query builder & dry-run diff preview",
+    prompt:
+      "Open a SemanticQueryBuilder preloaded with the solution's projects so I can search symbols, and also preview a dry-run organize_usings or format_document diff on a file with diagnostics",
+    category: "Code Analyzer (.NET)",
+    Icon: FlaskConical,
+    hint: "SemanticQueryBuilder + DiffPreviewCard",
+    tag: "macro",
+    starter: true,
+    catalog: "code-analyzer",
+  },
+  {
+    id: "analyzer-async-complexity",
+    title: "Async CancellationToken audit & complexity hotspots",
+    prompt:
+      "Find async methods missing a CancellationToken parameter alongside the top cyclomatic complexity hotspots, ranked with ComplexityHotspot cards and a chart",
+    category: "Code Analyzer (.NET)",
+    Icon: Gauge,
+    hint: "semantic_query + analyze_complexity -> ComplexityHotspot + BarChart",
+    tag: "macro",
+    catalog: "code-analyzer",
+  },
+  {
+    id: "analyzer-architecture",
+    title: "Project graph, hierarchy & Git change impact",
+    prompt:
+      "Show the solution project dependency graph, check for cycles, inspect A2uiChatClient's hierarchy, and analyze Git worktree changed symbols and their change impact",
+    category: "Code Analyzer (.NET)",
+    Icon: Network,
+    hint: "get_project_graph + get_type_hierarchy + changed_symbols + analyze_change_impact",
+    catalog: "code-analyzer",
   },
 ];
 

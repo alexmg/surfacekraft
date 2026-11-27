@@ -1,6 +1,6 @@
 import type { ComponentName } from "@/a2ui/catalog/definitions";
 import type { Category } from "@/a2ui/catalog/definitions/shared";
-import type { CodeLensOwnComponentName } from "@/a2ui/codelens/definitions";
+import type { CodeAnalyzerOwnComponentName } from "@/a2ui/code-analyzer/definitions";
 
 /**
  * Hand-assigned bento sizes for the /components overview (4-column grid,
@@ -94,7 +94,7 @@ export const TILE_LAYOUT: Record<Category, Array<[ComponentName, TileSize]>> = {
 };
 
 // 4 rows: [l l] | [l t t]
-export const CODELENS_TILES: Array<[CodeLensOwnComponentName, TileSize]> = [
+export const CODE_ANALYZER_TILES: Array<[CodeAnalyzerOwnComponentName, TileSize]> = [
   ["DependencyGraph", "l"],
   ["DiagnosticList", "l"],
   ["SymbolCard", "l"],

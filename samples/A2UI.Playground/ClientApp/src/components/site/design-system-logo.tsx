@@ -1,10 +1,10 @@
 import { Puzzle } from "lucide-react";
 import type { DesignSystemId } from "@/design-systems/registry";
 import { cn } from "@/lib/utils";
-import { CopilotKitKite, MaterialMark, ShadcnMark } from "./brand";
+import { A2UIMark, MaterialMark, ShadcnMark } from "./brand";
 
 /**
- * Each design system as its own mark, in its own colour: CopilotKit's kite, Material 3's blue tile,
+ * Each design system as its own mark: A2UI's emblem, Material 3's blue tile,
  * shadcn/ui in ink (its brand is black and white), and your own components as a puzzle piece. The colours
  * are marked important: menus style their icons dim, and a logo keeps its own colour.
  */
@@ -17,8 +17,10 @@ export function DesignSystemLogo({
 }) {
   const cls = cn("flex-none", className);
   switch (id) {
-    case "copilotkit":
-      return <CopilotKitKite className={cn(cls, "!opacity-100")} />;
+    case "a2ui":
+      return (
+        <A2UIMark className={cn(cls, "!text-violet-500 !opacity-100")} />
+      );
     case "shadcn":
       return (
         <ShadcnMark className={cn(cls, "!text-foreground !opacity-100")} />

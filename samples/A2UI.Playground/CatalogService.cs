@@ -23,14 +23,14 @@ public sealed record CatalogProfile(
 
 /// <summary>
 /// Loads both the Playground v1.0 catalog (<c>inference-catalog.json</c>) and the
-/// Roslyn CodeLens v1 catalog (<c>codelens-inference-catalog.json</c>), registers them
+/// Code Analyzer v1 catalog (<c>code-analyzer-inference-catalog.json</c>), registers them
 /// together on a single multi-catalog <see cref="A2uiGenerator"/>, and routes server-side
 /// macro expansion, Express decompilation, and C# formatting per catalog.
 /// </summary>
 public sealed class CatalogService
 {
-    public const string PlaygroundCatalogId = "https://copilotkit.ai/a2ui/catalogs/playground/v1";
-    public const string CodeLensCatalogId = "https://a2ui-dotnet.dev/a2ui/catalogs/roslyn-codelens/v1";
+    public const string PlaygroundCatalogId = "https://a2ui-dotnet.dev/a2ui/catalogs/playground/v1";
+    public const string CodeAnalyzerCatalogId = "https://a2ui-dotnet.dev/a2ui/catalogs/code-analyzer/v1";
 
     /// <summary>Macros that require external data loaders not wired into this sample and are pruned from inference.</summary>
     public static readonly IReadOnlySet<string> PrunedServerMacros = new HashSet<string>(StringComparer.Ordinal)
@@ -57,7 +57,7 @@ public sealed class CatalogService
         "inference-catalog.json",
     ];
 
-    private static readonly string[] RelativeCodeLensCatalogSegments =
+    private static readonly string[] RelativeCodeAnalyzerCatalogSegments =
     [
         "samples",
         "A2UI.Playground",
@@ -65,7 +65,7 @@ public sealed class CatalogService
         "src",
         "a2ui",
         "export",
-        "codelens-inference-catalog.json",
+        "code-analyzer-inference-catalog.json",
     ];
 
     private readonly Lazy<CatalogInspectionPayload> _inspection;
@@ -82,11 +82,11 @@ public sealed class CatalogService
             RelativePlaygroundCatalogSegments,
             environment.ContentRootPath);
 
-        var codeLensPath = ResolveExportFilePath(
-            options.CodeLens.CatalogPath,
-            "CODELENS_CATALOG_PATH",
-            "codelens-inference-catalog.json",
-            RelativeCodeLensCatalogSegments,
+        var codeAnalyzerPath = ResolveExportFilePath(
+            options.CodeAnalyzer.CatalogPath,
+            "CODE_ANALYZER_CATALOG_PATH",
+            "code-analyzer-inference-catalog.json",
+            RelativeCodeAnalyzerCatalogSegments,
             environment.ContentRootPath);
 
         var (playgroundProfile, playgroundConfig) = BuildProfile(
@@ -97,17 +97,17 @@ public sealed class CatalogService
             csharpClassName: "PlaygroundCatalog",
             loggerFactory: loggerFactory);
 
-        var (codeLensProfile, codeLensConfig) = BuildProfile(
-            catalogPath: codeLensPath,
+        var (codeAnalyzerProfile, codeAnalyzerConfig) = BuildProfile(
+            catalogPath: codeAnalyzerPath,
             prunedMacros: new HashSet<string>(StringComparer.Ordinal),
-            serverOnlyMacros: CodeLensMacros.ExpandedMacroNames,
-            macros: CodeLensMacros.All,
-            csharpClassName: "CodeLensCatalog",
+            serverOnlyMacros: CodeAnalyzerMacros.ExpandedMacroNames,
+            macros: CodeAnalyzerMacros.All,
+            csharpClassName: "CodeAnalyzerCatalog",
             loggerFactory: loggerFactory);
 
         Playground = playgroundProfile;
-        CodeLens = codeLensProfile;
-        Generator = new A2uiGenerator([playgroundConfig, codeLensConfig], loggerFactory: loggerFactory);
+        CodeAnalyzer = codeAnalyzerProfile;
+        Generator = new A2uiGenerator([playgroundConfig, codeAnalyzerConfig], loggerFactory: loggerFactory);
 
         _inspection = new Lazy<CatalogInspectionPayload>(
             () => BuildCatalogInspection(loggerFactory),
@@ -115,7 +115,7 @@ public sealed class CatalogService
     }
 
     public CatalogProfile Playground { get; }
-    public CatalogProfile CodeLens { get; }
+    public CatalogProfile CodeAnalyzer { get; }
     public A2uiGenerator Generator { get; }
 
     public string CatalogId => Playground.CatalogId;
@@ -127,11 +127,11 @@ public sealed class CatalogService
         if (!string.IsNullOrWhiteSpace(catalogIdOrAlias))
         {
             var trimmed = catalogIdOrAlias.Trim();
-            if (string.Equals(trimmed, CodeLens.CatalogId, StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(trimmed, "roslyn-codelens", StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(trimmed, "codelens", StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(trimmed, CodeAnalyzer.CatalogId, StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(trimmed, "code-analyzer", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(trimmed, "glider", StringComparison.OrdinalIgnoreCase))
             {
-                return CodeLens;
+                return CodeAnalyzer;
             }
         }
 
@@ -220,13 +220,13 @@ public sealed class CatalogService
             ["createSurface"] = new JsonObject
             {
                 ["surfaceId"] = surfaceId,
-                ["catalogId"] = CodeLens.CatalogId,
+                ["catalogId"] = CodeAnalyzer.CatalogId,
                 ["components"] = new JsonArray(macroComponent),
                 ["dataModel"] = dataModel.DeepClone(),
             },
         };
 
-        var processed = CodeLens.MacroExpander.TransformToTransport([createOp]);
+        var processed = CodeAnalyzer.MacroExpander.TransformToTransport([createOp]);
         var (components, _) = A2uiSurfaceStateExtractor.ExtractSurfaceState(processed);
         return (components, dataModel);
     }
@@ -335,7 +335,7 @@ public sealed class CatalogService
             catalogId: catalogId,
             baseCatalogs: [transportCatalog],
             protocolVersion: A2uiSurfaceEmitter.A2uiVersion,
-            onError: MacroErrorPolicy.Passthrough,
+            onError: MacroErrorPolicy.Raise,
             loggerFactory: loggerFactory);
 
         var decompiler = new A2uiExpressDecompilerService(
@@ -387,26 +387,26 @@ public sealed class CatalogService
             prunedComponents: ServerOnlyMacros.OrderBy(x => x, StringComparer.Ordinal).ToArray(),
             macros: []);
 
-        var codeLensInferenceEntry = BuildEntry(
-            id: "codelens-inference",
-            name: "Roslyn CodeLens v1 (Inference)",
-            description: "Dev-focused primitives + 5 Roslyn code components + 6 server macros for live .NET analysis.",
-            catalog: CodeLens.Catalog,
+        var codeAnalyzerInferenceEntry = BuildEntry(
+            id: "code-analyzer-inference",
+            name: "Code Analyzer v1 (Inference)",
+            description: "Dev-focused primitives + 5 .NET analysis components + 7 server macros backed by Glider Roslyn MCP.",
+            catalog: CodeAnalyzer.Catalog,
             generator: Generator,
-            capabilities: CodeLens.Capabilities,
+            capabilities: CodeAnalyzer.Capabilities,
             prunedComponents: [],
-            macros: CodeLensMacros.All);
+            macros: CodeAnalyzerMacros.All);
 
-        var codeLensTransportConfig = new CatalogConfig(CodeLens.TransportCatalog, loggerFactory: loggerFactory);
-        var codeLensTransportGenerator = new A2uiGenerator([codeLensTransportConfig], loggerFactory: loggerFactory);
-        var codeLensTransportEntry = BuildEntry(
-            id: "codelens-transport",
-            name: "Roslyn CodeLens v1 (Transport)",
-            description: "CodeLens client primitives delivered to the browser after CodeLensMacroExpander runs.",
-            catalog: CodeLens.TransportCatalog,
-            generator: codeLensTransportGenerator,
-            capabilities: CodeLens.Capabilities,
-            prunedComponents: CodeLensMacros.ExpandedMacroNames.OrderBy(x => x, StringComparer.Ordinal).ToArray(),
+        var codeAnalyzerTransportConfig = new CatalogConfig(CodeAnalyzer.TransportCatalog, loggerFactory: loggerFactory);
+        var codeAnalyzerTransportGenerator = new A2uiGenerator([codeAnalyzerTransportConfig], loggerFactory: loggerFactory);
+        var codeAnalyzerTransportEntry = BuildEntry(
+            id: "code-analyzer-transport",
+            name: "Code Analyzer v1 (Transport)",
+            description: "Code Analyzer client primitives delivered to the browser after MacroExpander runs.",
+            catalog: CodeAnalyzer.TransportCatalog,
+            generator: codeAnalyzerTransportGenerator,
+            capabilities: CodeAnalyzer.Capabilities,
+            prunedComponents: CodeAnalyzerMacros.ExpandedMacroNames.OrderBy(x => x, StringComparer.Ordinal).ToArray(),
             macros: []);
 
         var basicConfig = BasicCatalog.GetConfig(A2uiVersion.V10);
@@ -435,8 +435,8 @@ public sealed class CatalogService
             [
                 playgroundInferenceEntry,
                 playgroundTransportEntry,
-                codeLensInferenceEntry,
-                codeLensTransportEntry,
+                codeAnalyzerInferenceEntry,
+                codeAnalyzerTransportEntry,
                 basicEntry,
             ]);
     }

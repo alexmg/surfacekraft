@@ -7,10 +7,10 @@ import { inputDefinitions } from "../catalog/definitions/inputs";
 import { layoutDefinitions } from "../catalog/definitions/layout";
 import { def, onAction } from "../catalog/definitions/shared";
 
-export const codeLensOwnDefinitions = {
+export const codeAnalyzerOwnDefinitions = {
   SymbolCard: def(
     "Domain",
-    "Code symbol detail card showing name, fully qualified name, kind, project, file:line location, signature, modifiers, summary, key metrics, and optional inspect action.",
+    "Code symbol detail card showing name, fully qualified name, kind, project, file:line location, signature, modifiers, summary, key metrics, and optional inspect action (backed by find_code, get_symbol_info, get_type_info).",
     z.object({
       name: z.string(),
       fullName: z.string().optional(),
@@ -41,7 +41,7 @@ export const codeLensOwnDefinitions = {
 
   DependencyGraph: def(
     "Domain",
-    "Project or symbol dependency explorer with layered nodes, edge kinds (direct, transitive, circular, nuget), interactive filtering, and circular cycle highlights.",
+    "Project or symbol dependency explorer with layered nodes, edge kinds (direct, transitive, circular, nuget), interactive filtering, and circular cycle highlights (backed by get_project_graph and get_type_dependencies).",
     z.object({
       title: z.string().optional(),
       root: z.string().optional(),
@@ -68,7 +68,7 @@ export const codeLensOwnDefinitions = {
 
   DiagnosticList: def(
     "Domain",
-    "Filterable compiler and analyzer diagnostic list showing severity, rule ID (CS/CA/IDE), message, project, file path, and line number.",
+    "Filterable compiler and analyzer diagnostic list showing severity, rule ID (CS/CA/IDE), message, project, file path, and line number (backed by get_diagnostics and diagnostic_hotspots).",
     z.object({
       title: z.string().optional(),
       items: z.array(
@@ -89,7 +89,7 @@ export const codeLensOwnDefinitions = {
 
   HierarchyTree: def(
     "Domain",
-    "Type inheritance and implementation explorer showing base types, implemented interfaces, and derived types or implementations.",
+    "Type inheritance and implementation explorer showing base types, implemented interfaces, and derived types or implementations (backed by get_type_hierarchy, find_implementations, find_overrides).",
     z.object({
       title: z.string().optional(),
       symbol: z.string(),
@@ -135,7 +135,7 @@ export const codeLensOwnDefinitions = {
 
   ApiDiffList: def(
     "Domain",
-    "Public API surface and breaking-change list showing symbol, change classification (breaking, added, removed, changed, unchanged), signature, and detail.",
+    "Changed declarations and impact analysis list showing symbol, change classification (breaking, added, removed, changed, unchanged), signature, and detail (backed by changed_symbols and analyze_change_impact).",
     z.object({
       title: z.string().optional(),
       target: z.string().optional(),
@@ -155,16 +155,16 @@ export const codeLensOwnDefinitions = {
   ),
 };
 
-export const codeLensDefinitions = {
+export const codeAnalyzerDefinitions = {
   ...layoutDefinitions,
   ...contentDefinitions,
   ...dataDefinitions,
   ...chartDefinitions,
   ...inputDefinitions,
   ...feedbackDefinitions,
-  ...codeLensOwnDefinitions,
+  ...codeAnalyzerOwnDefinitions,
 };
 
-export type CodeLensDefinitions = typeof codeLensDefinitions;
-export type CodeLensComponentName = keyof CodeLensDefinitions;
-export type CodeLensOwnComponentName = keyof typeof codeLensOwnDefinitions;
+export type CodeAnalyzerDefinitions = typeof codeAnalyzerDefinitions;
+export type CodeAnalyzerComponentName = keyof CodeAnalyzerDefinitions;
+export type CodeAnalyzerOwnComponentName = keyof typeof codeAnalyzerOwnDefinitions;

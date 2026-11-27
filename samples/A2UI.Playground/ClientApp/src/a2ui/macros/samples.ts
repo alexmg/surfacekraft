@@ -3,7 +3,7 @@
  * sample for `WeatherReport` comes with a fixed forecast, so it expands
  * anywhere, with no network.
  */
-import { A2UI_VERSION } from "@copilotkit/shared";
+import { A2UI_VERSION } from "@/a2ui/protocol";
 import { flatten } from "./macro";
 import type { FlatNode } from "./macro";
 import { macros, MACROS } from "./macros";

@@ -1,14 +1,14 @@
 # A2UI.NET Playground (Frontend)
 
-Next.js frontend for the **A2UI.NET Playground** (`samples/A2UI.Playground/ClientApp`), backed by the .NET backend in [`samples/A2UI.Playground`](..). Ask the agent for any interface ("Build a live Kubernetes production incident war room dashboard...", "Create a monthly personal finance overview...") and watch it stream **A2UI 1.0** operations rendered by **CopilotKit Gen UI 2.0**, alongside live **A2UI Express** lines, inspected JSON, C# catalog codegen, and run diagnostics.
+Next.js frontend for the **A2UI.NET Playground** (`samples/A2UI.Playground/ClientApp`), backed by the .NET backend in [`samples/A2UI.Playground`](..). Ask the agent for any interface ("Build a live Kubernetes production incident war room dashboard...", "Create a monthly personal finance overview...") and watch it stream **A2UI 1.0** operations rendered by the first-party **A2UI v1.0 React engine**, alongside live **A2UI Express** lines, inspected JSON, C# catalog codegen, and run diagnostics.
 
 ## What it shows
 
-- **A2UI 1.0 on .NET + CopilotKit Gen UI 2.0.** Every operation is `{ "version": "1.0", ... }`, streamed from `A2UI.Playground` (`Microsoft.Agents.AI.Hosting.AGUI` + `A2UI.Hosting.AGUI` + `A2UI.Hosting.CopilotKit`) as `generative-ui-surface` activities and rendered in the browser via `@copilotkit/react-core` 1.85.
+- **A2UI 1.0 on .NET + pure AG-UI.** Every operation is `{ "version": "1.0", ... }`, streamed from `A2UI.Playground` (`Microsoft.Agents.AI.Hosting.AGUI` + `A2UI.Hosting.AGUI`) as `a2ui-surface` activities over `@ag-ui/client` and rendered in the browser by the first-party A2UI engine (`src/lib/a2ui-engine/`) and standard catalog (`src/a2ui/standard/`).
 - **A2UI Express by default.** The .NET backend (`A2UI.Extensions.AI` + `A2UI.AgentSdk`) compiles Express lines incrementally as the model streams tokens, retrying and falling back to DirectJson if needed.
 - **Any OpenAI-compatible model.** `/api/models` discovers the configured .NET `IChatClient` model (`OPENAI_ENDPOINT`, `OPENAI_MODEL`, `OPENAI_API_KEY`).
-- **A real catalog.** 121 components (69 standard Gen UI 2.0 components + 52 custom components backed by shadcn/ui, TanStack Charts, and MapLibre) exported to `src/a2ui/export/{catalog,inference-catalog}.json`, plus macros (`FlightCard`, `ProductCard`, and `WeatherReport` for docs previews).
-- **Any design system.** Switch surfaces live between `copilotkit`, `shadcn`, `material` (Material 3 Expressive), and `byoc` (Bring your own), or pass `?ds=shadcn|material|byoc` and `?theme=dark`.
+- **A real catalog.** 121 components (69 standard A2UI v1.0 components + 52 custom components backed by shadcn/ui, TanStack Charts, and MapLibre) exported to `src/a2ui/export/{catalog,inference-catalog}.json`, plus macros (`FlightCard`, `ProductCard`, and `WeatherReport` for docs previews).
+- **Any design system.** Switch surfaces live between `a2ui`, `shadcn`, `material` (Material 3 Expressive), and `byoc` (Bring your own), or pass `?ds=shadcn|material|byoc` and `?theme=dark`.
 - **Workbench & docs routes.**
   - `/` (and `/playground`): interactive workbench with prompt composer, live surface floor, Express/JSON/C#/Run tabs, and inline JSON editor.
   - `/components` (and `/components/macros`): interactive catalog documentation and live previews.
@@ -47,14 +47,17 @@ pnpm build            # standard Next.js production build
 
 | Path | What it holds |
 | --- | --- |
+| `src/a2ui/standard/` | First-party A2UI v1.0 standard catalog renderers and schemas (69 components) |
 | `src/a2ui/catalog/` | Zod component definitions, React renderers, and doc samples |
 | `src/a2ui/macros/` | Playground macros (`FlightCard`, `ProductCard`, `WeatherReport`) |
 | `src/a2ui/export/` | Generated `catalog.json` and `inference-catalog.json` consumed by both frontend and .NET backend |
 | `src/app/` | App Router pages (`/`, `/playground`, `/components`, `/start`, `/watch`, `/catalog.json`) |
-| `src/components/app/` | CopilotKit Gen UI provider, AG-UI / `run-store` bridge, animations, and send helpers |
+| `src/components/app/` | AG-UI provider, A2UI surface runtime & `run-store` bridge, animations, and send helpers |
 | `src/components/playground/` | Thread, composer, Express/JSON/C#/Run inspector tabs, and JSON editor |
 | `src/components/docs/` | Component catalog browser, live previews, and props tables |
-| `src/design-systems/` | CopilotKit, shadcn/ui, Material 3, and BYOC overrides and theme tokens |
+| `src/design-systems/` | A2UI, shadcn/ui, Material 3, and BYOC overrides and theme tokens |
+| `src/lib/a2ui-engine/` | First-party A2UI v1.0 catalog compiler, evaluator, and React surface renderer |
+| `src/lib/agui-client/` | `@ag-ui/client` wrapper, `AguiProvider`, `useAgent`, and activity hooks |
 | `src/data/` | Recorded replay streams for `/watch` |
 | `src/vendor/transitions/` | Transitions.dev UI generation runtime (`LICENSE.txt`, `ui-generation.js`) |
 | `scripts/` | Catalog exporter (`export-catalog.ts`) and static export runner (`build-static.mjs`) |

@@ -246,7 +246,7 @@ public sealed class GeneratedCatalogRoundTripTests
     [Fact]
     public void CopilotKitPlayground_121ComponentCatalog_ValidatesAndRoundTripsThroughExpressAndFromJson()
     {
-        Playground.PlaygroundCatalog.CatalogId.Should().Be("https://copilotkit.ai/a2ui/catalogs/playground/v1");
+        Playground.PlaygroundCatalog.CatalogId.Should().Be("https://a2ui-dotnet.dev/a2ui/catalogs/playground/v1");
         Playground.PlaygroundCatalog.ProtocolVersion.Should().Be("1.0");
         Playground.PlaygroundCatalog.ComponentNames.Should().HaveCount(121);
         Playground.PlaygroundCatalog.ComponentNames.Should().NotContain(PlaygroundServerOnlyMacros);

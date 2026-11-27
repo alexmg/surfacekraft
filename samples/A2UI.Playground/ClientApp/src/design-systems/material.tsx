@@ -9,7 +9,7 @@
  */
 import type { ReactNode } from "react";
 import { ArrowDownRight, ArrowUpRight, Minus } from "lucide-react";
-import { useGenerativeUIAccessibility } from "@copilotkit/react-core/v2/generative-ui";
+import { useA2uiAccessibility } from "@/lib/a2ui-engine";
 import {
   Button,
   Card,
@@ -81,7 +81,7 @@ function MaterialButton(p: StandardProps) {
  * a tonal container instead, in the color role of its tone.
  */
 function MaterialLabel(p: StandardProps) {
-  const aria = useGenerativeUIAccessibility();
+  const aria = useA2uiAccessibility();
   return (
     <Text
       {...aria}

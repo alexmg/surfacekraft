@@ -27,7 +27,7 @@ public sealed class PlaygroundOptions
     public string? StaticPath { get; set; }
     public string? CatalogPath { get; set; }
     public string? AspireDashboardUrl { get; set; }
-    public CodeLensOptions CodeLens { get; set; } = new();
+    public CodeAnalyzerOptions CodeAnalyzer { get; set; } = new();
 
     public bool IsModelConfigured =>
         !string.IsNullOrWhiteSpace(OpenAiEndpoint) &&
@@ -142,20 +142,23 @@ public sealed class PlaygroundOptions
                 Environment.GetEnvironmentVariable("PLAYGROUND_ASPIRE_DASHBOARD_URL"),
                 configuration["ASPIRE_DASHBOARD_URL"],
                 Environment.GetEnvironmentVariable("ASPIRE_DASHBOARD_URL"))),
-            CodeLens = new CodeLensOptions
+            CodeAnalyzer = new CodeAnalyzerOptions
             {
                 Enabled = ParseBool(
-                    FirstNonEmpty(configuration["CODELENS_ENABLED"], Environment.GetEnvironmentVariable("CODELENS_ENABLED")),
+                    FirstNonEmpty(configuration["CODE_ANALYZER_ENABLED"], Environment.GetEnvironmentVariable("CODE_ANALYZER_ENABLED")),
                     defaultValue: true),
                 McpCommand = FirstNonEmpty(
-                    configuration["CODELENS_MCP_COMMAND"],
-                    Environment.GetEnvironmentVariable("CODELENS_MCP_COMMAND")),
+                    configuration["CODE_ANALYZER_MCP_COMMAND"],
+                    Environment.GetEnvironmentVariable("CODE_ANALYZER_MCP_COMMAND")),
                 SolutionPath = FirstNonEmpty(
-                    configuration["CODELENS_SOLUTION_PATH"],
-                    Environment.GetEnvironmentVariable("CODELENS_SOLUTION_PATH")),
+                    configuration["CODE_ANALYZER_SOLUTION_PATH"],
+                    Environment.GetEnvironmentVariable("CODE_ANALYZER_SOLUTION_PATH")),
                 CatalogPath = FirstNonEmpty(
-                    configuration["CODELENS_CATALOG_PATH"],
-                    Environment.GetEnvironmentVariable("CODELENS_CATALOG_PATH")),
+                    configuration["CODE_ANALYZER_CATALOG_PATH"],
+                    Environment.GetEnvironmentVariable("CODE_ANALYZER_CATALOG_PATH")),
+                NoWatch = ParseBool(
+                    FirstNonEmpty(configuration["CODE_ANALYZER_NO_WATCH"], Environment.GetEnvironmentVariable("CODE_ANALYZER_NO_WATCH")),
+                    defaultValue: false),
             },
         };
     }
@@ -218,10 +221,11 @@ public sealed class PlaygroundOptions
         values.FirstOrDefault(v => !string.IsNullOrWhiteSpace(v))?.Trim();
 }
 
-public sealed class CodeLensOptions
+public sealed class CodeAnalyzerOptions
 {
     public bool Enabled { get; set; } = true;
     public string? McpCommand { get; set; }
     public string? SolutionPath { get; set; }
     public string? CatalogPath { get; set; }
+    public bool NoWatch { get; set; }
 }

@@ -18,7 +18,7 @@ namespace A2uiPlayground.Sample.Tests;
 
 public sealed class PlaygroundBackendTests
 {
-    private const string PlaygroundCatalogId = "https://copilotkit.ai/a2ui/catalogs/playground/v1";
+    private const string PlaygroundCatalogId = CatalogService.PlaygroundCatalogId;
 
     private sealed class FakeStreamingChatClient : IChatClient
     {
@@ -90,7 +90,7 @@ public sealed class PlaygroundBackendTests
             builder.UseSetting("OPENAI_MODEL", configureModel ? "gpt-test-model" : "");
             builder.UseSetting("OPENAI_API_KEY", configureModel ? "test-key" : "");
             builder.UseSetting("PLAYGROUND_FRONTEND_URL", "http://127.0.0.1:3199");
-            builder.UseSetting("CODELENS_ENABLED", "false");
+            builder.UseSetting("CODE_ANALYZER_ENABLED", "false");
             if (aspireDashboardUrl is not null)
             {
                 builder.UseSetting("ASPIRE_DASHBOARD_URL", aspireDashboardUrl);
@@ -141,8 +141,8 @@ public sealed class PlaygroundBackendTests
         using var factory = new PlaygroundFactory(fakeLlm, configureModel: true);
         using var client = factory.CreateClient();
 
-        // GET /api/copilotkit/info
-        var infoResp = await client.GetAsync("/api/copilotkit/info");
+        // GET /api/agui/info
+        var infoResp = await client.GetAsync("/api/agui/info");
         infoResp.StatusCode.Should().Be(HttpStatusCode.OK);
         var infoJson = JsonNode.Parse(await infoResp.Content.ReadAsStringAsync())!.AsObject();
         infoJson["agents"]?["default"]?["name"]?.GetValue<string>().Should().Be("default");
@@ -161,16 +161,16 @@ public sealed class PlaygroundBackendTests
         model["available"]!.GetValue<bool>().Should().BeTrue();
         model["note"]!.GetValue<string>().Should().Be("example.invalid");
 
-        // POST /api/copilotkit/agent/default/connect
+        // POST /api/agui/agent/default/connect
         var connectResp = await client.PostAsync(
-            "/api/copilotkit/agent/default/connect",
+            "/api/agui/agent/default/connect",
             new StringContent("""{"threadId":"t-1"}""", Encoding.UTF8, "application/json"));
         connectResp.StatusCode.Should().Be(HttpStatusCode.OK);
         connectResp.Content.Headers.ContentType?.MediaType.Should().Be("text/event-stream");
 
-        // POST /api/copilotkit/agent/default/stop/{threadId} (idle thread)
+        // POST /api/agui/agent/default/stop/{threadId} (idle thread)
         var stopResp = await client.PostAsync(
-            "/api/copilotkit/agent/default/stop/t-idle",
+            "/api/agui/agent/default/stop/t-idle",
             new StringContent("{}", Encoding.UTF8, "application/json"));
         stopResp.StatusCode.Should().Be(HttpStatusCode.OK);
         var stopJson = JsonNode.Parse(await stopResp.Content.ReadAsStringAsync())!.AsObject();
@@ -178,7 +178,7 @@ public sealed class PlaygroundBackendTests
 
         // Unknown body key rejected with 400
         var badStopResp = await client.PostAsync(
-            "/api/copilotkit/agent/default/stop/t-idle",
+            "/api/agui/agent/default/stop/t-idle",
             new StringContent("""{"unknown":true}""", Encoding.UTF8, "application/json"));
         badStopResp.StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
@@ -289,7 +289,7 @@ public sealed class PlaygroundBackendTests
         };
 
         var resp = await client.PostAsync(
-            "/api/copilotkit/agent/default/run",
+            "/api/agui/agent/default/run",
             new StringContent(runInput.ToJsonString(), Encoding.UTF8, "application/json"));
 
         var events = await ParseSseEventsAsync(resp);
@@ -302,8 +302,8 @@ public sealed class PlaygroundBackendTests
         types.Should().Contain("CUSTOM");
 
         var snapshot = events.First(e => e["type"]?.GetValue<string>() == "ACTIVITY_SNAPSHOT");
-        snapshot["activityType"]?.GetValue<string>().Should().Be("generative-ui-surface");
-        snapshot["messageId"]?.GetValue<string>().Should().StartWith("genui:ui-");
+        snapshot["activityType"]?.GetValue<string>().Should().Be("a2ui-surface");
+        snapshot["messageId"]?.GetValue<string>().Should().StartWith("a2ui:ui-");
         snapshot["content"]?["catalogId"]?.GetValue<string>().Should().Be(PlaygroundCatalogId);
 
         var pipelineStages = events
@@ -377,7 +377,7 @@ public sealed class PlaygroundBackendTests
         };
 
         var resp = await client.PostAsync(
-            "/api/copilotkit/agent/default/run",
+            "/api/agui/agent/default/run",
             new StringContent(runInput.ToJsonString(), Encoding.UTF8, "application/json"));
 
         var events = await ParseSseEventsAsync(resp);
@@ -421,7 +421,7 @@ public sealed class PlaygroundBackendTests
         };
 
         var resp = await client.PostAsync(
-            "/api/copilotkit/agent/default/run",
+            "/api/agui/agent/default/run",
             new StringContent(runInput.ToJsonString(), Encoding.UTF8, "application/json"));
 
         var events = await ParseSseEventsAsync(resp);
@@ -498,9 +498,9 @@ public sealed class PlaygroundBackendTests
                 },
                 new JsonObject
                 {
-                    ["id"] = "genui:edited-abc123",
+                    ["id"] = "a2ui:edited-abc123",
                     ["role"] = "activity",
-                    ["activityType"] = "generative-ui-surface",
+                    ["activityType"] = "a2ui-surface",
                     ["content"] = new JsonObject
                     {
                         ["surfaceId"] = "edited-abc123",
@@ -544,16 +544,16 @@ public sealed class PlaygroundBackendTests
         };
 
         var resp = await client.PostAsync(
-            "/api/copilotkit/agent/default/run",
+            "/api/agui/agent/default/run",
             new StringContent(runInput.ToJsonString(), Encoding.UTF8, "application/json"));
 
         var events = await ParseSseEventsAsync(resp);
 
-        // In-place update reopens and patches existing genui:edited-abc123 instead of creating a new snapshot
+        // In-place update reopens and patches existing a2ui:edited-abc123 instead of creating a new snapshot
         events.Any(e => e["type"]?.GetValue<string>() == "ACTIVITY_SNAPSHOT").Should().BeFalse();
         var deltas = events.Where(e => e["type"]?.GetValue<string>() == "ACTIVITY_DELTA").ToList();
         deltas.Should().NotBeEmpty();
-        deltas.All(d => d["messageId"]?.GetValue<string>() == "genui:edited-abc123").Should().BeTrue();
+        deltas.All(d => d["messageId"]?.GetValue<string>() == "a2ui:edited-abc123").Should().BeTrue();
     }
 
     [Fact]
@@ -604,7 +604,7 @@ public sealed class PlaygroundBackendTests
         };
 
         var resp = await client.PostAsync(
-            "/api/copilotkit/agent/default/run",
+            "/api/agui/agent/default/run",
             new StringContent(runInput.ToJsonString(), Encoding.UTF8, "application/json"));
 
         var events = await ParseSseEventsAsync(resp);
@@ -664,13 +664,13 @@ public sealed class PlaygroundBackendTests
         };
 
         var runTask = client.PostAsync(
-            "/api/copilotkit/agent/default/run",
+            "/api/agui/agent/default/run",
             new StringContent(runInput.ToJsonString(), Encoding.UTF8, "application/json"));
 
         await started.Task.WaitAsync(TimeSpan.FromSeconds(5));
 
         var stopResp = await client.PostAsync(
-            "/api/copilotkit/agent/default/stop/thread-stop-1",
+            "/api/agui/agent/default/stop/thread-stop-1",
             new StringContent("""{"runId":"run-stop-1"}""", Encoding.UTF8, "application/json"));
         stopResp.StatusCode.Should().Be(HttpStatusCode.OK);
         var stopJson = JsonNode.Parse(await stopResp.Content.ReadAsStringAsync())!.AsObject();
@@ -711,9 +711,9 @@ public sealed class PlaygroundBackendTests
                 },
                 new JsonObject
                 {
-                    ["id"] = "genui:ui-99aabb",
+                    ["id"] = "a2ui:ui-99aabb",
                     ["role"] = "activity",
-                    ["activityType"] = "generative-ui-surface",
+                    ["activityType"] = "a2ui-surface",
                     ["content"] = new JsonObject
                     {
                         ["surfaceId"] = "ui-99aabb",
@@ -750,14 +750,14 @@ public sealed class PlaygroundBackendTests
         };
 
         var resp = await client.PostAsync(
-            "/api/copilotkit/agent/default/run",
+            "/api/agui/agent/default/run",
             new StringContent(runInput.ToJsonString(), Encoding.UTF8, "application/json"));
 
         var events = await ParseSseEventsAsync(resp);
         events.Any(e => e["type"]?.GetValue<string>() == "ACTIVITY_SNAPSHOT").Should().BeFalse();
         var deltas = events.Where(e => e["type"]?.GetValue<string>() == "ACTIVITY_DELTA").ToList();
         deltas.Should().NotBeEmpty();
-        deltas.All(d => d["messageId"]?.GetValue<string>() == "genui:ui-99aabb").Should().BeTrue();
+        deltas.All(d => d["messageId"]?.GetValue<string>() == "a2ui:ui-99aabb").Should().BeTrue();
         fakeLlm.RecordedCalls[0].Last().Text.Should().Contain("Revenue 2025");
     }
 
@@ -788,7 +788,7 @@ public sealed class PlaygroundBackendTests
         };
 
         var resp = await client.PostAsync(
-            "/api/copilotkit/agent/default/run",
+            "/api/agui/agent/default/run",
             new StringContent(runInput.ToJsonString(), Encoding.UTF8, "application/json"));
 
         var events = await ParseSseEventsAsync(resp);
@@ -897,7 +897,7 @@ public sealed class PlaygroundBackendTests
         };
 
         var resp = await client.PostAsync(
-            "/api/copilotkit/agent/default/run",
+            "/api/agui/agent/default/run",
             new StringContent(runInput.ToJsonString(), Encoding.UTF8, "application/json"));
 
         var events = await ParseSseEventsAsync(resp);
@@ -965,8 +965,8 @@ public sealed class PlaygroundBackendTests
         transport["componentCount"]!.GetValue<int>().Should().Be(121);
         transport["macroCount"]!.GetValue<int>().Should().Be(0);
 
-        catalogs.Should().Contain(c => c["id"]!.GetValue<string>() == "codelens-inference");
-        catalogs.Should().Contain(c => c["id"]!.GetValue<string>() == "codelens-transport");
+        catalogs.Should().Contain(c => c["id"]!.GetValue<string>() == "code-analyzer-inference");
+        catalogs.Should().Contain(c => c["id"]!.GetValue<string>() == "code-analyzer-transport");
 
         var basic = catalogs.Single(c => c["id"]!.GetValue<string>() == "basic-v10");
         basic["componentCount"]!.GetValue<int>().Should().BeGreaterThan(10);
@@ -1053,7 +1053,7 @@ public sealed class PlaygroundBackendTests
     }
 
     [Fact]
-    public async Task AguiRunEndpoint_WithCopilotKitUiAction_EmitsUserActionPipelineEvent()
+    public async Task AguiRunEndpoint_WithA2uiAction_EmitsUserActionPipelineEvent()
     {
         var fakeLlm = new FakeStreamingChatClient();
         fakeLlm.EnqueueTextReply("""
@@ -1077,24 +1077,21 @@ public sealed class PlaygroundBackendTests
             ["forwardedProps"] = new JsonObject
             {
                 ["format"] = "express",
-                ["copilotkit"] = new JsonObject
+                ["a2ui"] = new JsonObject
                 {
-                    ["ui"] = new JsonObject
+                    ["action"] = new JsonObject
                     {
-                        ["action"] = new JsonObject
-                        {
-                            ["name"] = "select_flight",
-                            ["surfaceId"] = "ui-flight-1",
-                            ["sourceComponentId"] = "btn_select",
-                            ["context"] = new JsonObject { ["flight"] = "UA863" },
-                        },
+                        ["name"] = "select_flight",
+                        ["surfaceId"] = "ui-flight-1",
+                        ["sourceComponentId"] = "btn_select",
+                        ["context"] = new JsonObject { ["flight"] = "UA863" },
                     },
                 },
             },
         };
 
         var resp = await client.PostAsync(
-            "/api/copilotkit/agent/default/run",
+            "/api/agui/agent/default/run",
             new StringContent(runInput.ToJsonString(), Encoding.UTF8, "application/json"));
 
         var events = await ParseSseEventsAsync(resp);
@@ -1119,7 +1116,7 @@ public sealed class PlaygroundBackendTests
             builder.UseSetting("OPENAI_API_KEY", "test-key");
             builder.UseSetting("PLAYGROUND_FRONTEND_MODE", "static");
             builder.UseSetting("PLAYGROUND_STATIC_PATH", staticRootPath);
-            builder.UseSetting("CODELENS_ENABLED", "false");
+            builder.UseSetting("CODE_ANALYZER_ENABLED", "false");
         }
     }
 
@@ -1241,7 +1238,7 @@ public sealed class PlaygroundBackendTests
         };
 
         var resp = await client.PostAsync(
-            "/api/copilotkit/agent/default/run",
+            "/api/agui/agent/default/run",
             new StringContent(runInput.ToJsonString(), Encoding.UTF8, "application/json"));
 
         var events = await ParseSseEventsAsync(resp);
@@ -1324,7 +1321,7 @@ public sealed class PlaygroundBackendTests
         };
 
         var resp = await client.PostAsync(
-            "/api/copilotkit/agent/default/run",
+            "/api/agui/agent/default/run",
             new StringContent(runInput.ToJsonString(), Encoding.UTF8, "application/json"));
 
         var events = await ParseSseEventsAsync(resp);
@@ -1445,7 +1442,7 @@ public sealed class PlaygroundBackendTests
         };
 
         var resp = await client.PostAsync(
-            "/api/copilotkit/agent/default/run",
+            "/api/agui/agent/default/run",
             new StringContent(runInput.ToJsonString(), Encoding.UTF8, "application/json"));
 
         var events = await ParseSseEventsAsync(resp);
@@ -1489,7 +1486,7 @@ public sealed class PlaygroundBackendTests
         };
 
         var resp = await client.PostAsync(
-            "/api/copilotkit/agent/default/run",
+            "/api/agui/agent/default/run",
             new StringContent(runInput.ToJsonString(), Encoding.UTF8, "application/json"));
 
         var events = await ParseSseEventsAsync(resp);
@@ -1535,7 +1532,7 @@ public sealed class PlaygroundBackendTests
         };
 
         var resp = await client.PostAsync(
-            "/api/copilotkit/agent/default/run",
+            "/api/agui/agent/default/run",
             new StringContent(runInput.ToJsonString(), Encoding.UTF8, "application/json"));
 
         var events = await ParseSseEventsAsync(resp);
@@ -1579,7 +1576,7 @@ public sealed class PlaygroundBackendTests
         };
 
         var resp = await client.PostAsync(
-            "/api/copilotkit/agent/default/run",
+            "/api/agui/agent/default/run",
             new StringContent(runInput.ToJsonString(), Encoding.UTF8, "application/json"));
 
         var events = await ParseSseEventsAsync(resp);

@@ -1,12 +1,14 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { ComponentType } from "react";
-import { useCopilotKit } from "@copilotkit/react-core/v2";
-import type { ReactActivityMessageRenderer } from "@copilotkit/react-core/v2";
-import { GENERATIVE_UI_ACTIVITY_TYPE } from "@copilotkit/shared";
-import type { GenerativeUISurfaceContent } from "@copilotkit/shared";
 import { z } from "zod";
+import { A2UI_ACTIVITY_TYPE } from "@/a2ui/protocol";
+import type { A2UISurfaceContent } from "@/a2ui/protocol";
+import type {
+  ActivityMessageRenderer,
+  ActivityMessageRenderProps,
+} from "@/lib/agui-client";
+import { A2uiSurfaceView } from "@/lib/a2ui-engine";
 import { cn } from "@/lib/utils";
 import {
   contentCount,
@@ -22,35 +24,15 @@ import { useDesignSystemRedraw } from "./use-design-system-redraw";
 import { useLandingReveal } from "./use-landing-reveal";
 import { useUIGeneration } from "./use-ui-generation";
 
-type Props = React.ComponentProps<
-  ReactActivityMessageRenderer<GenerativeUISurfaceContent>["render"]
->;
-
-/**
- * CopilotKit's own Gen UI 2.0 surface renderer: the one the provider registers
- * for `generative-ui-surface` activities when `generativeUI` is set. It
- * validates and applies each A2UI 1.0 operation and paints the surface.
- * The playground's mirror sits in front of it, so it is looked up past that.
- */
-export function useBaseSurfaceRenderer(): ComponentType<Props> | undefined {
-  const { copilotkit } = useCopilotKit();
-  const base = copilotkit.renderActivityMessages.find(
-    (r) =>
-      r.activityType === GENERATIVE_UI_ACTIVITY_TYPE && r !== surfaceRenderer,
-  );
-  return base?.render as ComponentType<Props> | undefined;
-}
+type Props = ActivityMessageRenderProps<A2UISurfaceContent>;
 
 /**
  * The chat's surface renderer, wrapped:
- *  - CopilotKit's renderer still paints the surface inside the chat transcript
- *    (validation, bindings, events, all of it);
- *  - every operation list is also mirrored into the playground store, so the
- *    json tab, the build log and the live canvas see exactly the operations
- *    the chat applied.
+ *  - A2uiSurfaceView renders the surface inside the chat transcript (validation, bindings, actions);
+ *  - every operation list is mirrored into the playground store, so the JSON tab,
+ *    build log, and live canvas see the operations the chat applied.
  */
 function Mirrored(props: Props) {
-  const Base = useBaseSurfaceRenderer();
   const key = props.message?.id ?? "surface";
   const ops = props.content?.operations;
   // The operations can change in place (an activity delta patches the same array, keeping its length, as a
@@ -140,16 +122,15 @@ function Mirrored(props: Props) {
         data-build={generating ? "building" : "done"}
         data-halted={collapse || undefined}
       >
-        {Base ? <Base {...props} /> : null}
+        <A2uiSurfaceView {...props} />
       </div>
     </ResizeBox>
   );
 }
 
-export const surfaceRenderer: ReactActivityMessageRenderer<GenerativeUISurfaceContent> =
-  {
-    activityType: GENERATIVE_UI_ACTIVITY_TYPE,
-    content:
-      z.any() as unknown as ReactActivityMessageRenderer<GenerativeUISurfaceContent>["content"],
-    render: Mirrored,
-  };
+export const surfaceRenderer: ActivityMessageRenderer<A2UISurfaceContent> = {
+  activityType: A2UI_ACTIVITY_TYPE,
+  content:
+    z.any() as unknown as ActivityMessageRenderer<A2UISurfaceContent>["content"],
+  render: Mirrored,
+};
