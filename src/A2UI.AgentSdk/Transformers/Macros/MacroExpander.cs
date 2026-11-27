@@ -216,12 +216,9 @@ public sealed class MacroExpander
             return result;
         }
 
-        if (catalogList.Count != 1)
-        {
-            throw new A2uiCatalogError("A2UI v0.9 supports only a single catalog per surface.");
-        }
-
-        return [TransformToInferenceCatalog(catalogList[0])];
+        return catalogList.Count != 1
+            ? throw new A2uiCatalogError("A2UI v0.9 supports only a single catalog per surface.")
+            : [TransformToInferenceCatalog(catalogList[0])];
     }
 
     /// <summary>Derives an authoring/inference catalog by augmenting <paramref name="baseCatalog"/> with macro schemas.</summary>
@@ -251,7 +248,7 @@ public sealed class MacroExpander
         var schemaCopy = baseCatalog.ToJson();
         var compsMap = schemaCopy[A2uiConstants.CatalogComponentsKey] is JsonObject existingComps
             ? (JsonObject)existingComps.DeepClone()
-            : new JsonObject();
+            : [];
 
         var defsMap = schemaCopy["$defs"] is JsonObject existingDefs
             ? (JsonObject)existingDefs.DeepClone()
@@ -270,10 +267,9 @@ public sealed class MacroExpander
         List<JsonObject>? anyCompRefs = null;
         if (anyComp?["oneOf"] is JsonArray oneOfArr)
         {
-            anyCompRefs = oneOfArr
+            anyCompRefs = [.. oneOfArr
                 .OfType<JsonObject>()
-                .Select(o => (JsonObject)o.DeepClone())
-                .ToList();
+                .Select(o => (JsonObject)o.DeepClone())];
         }
         else if (wasEmptyNot && _macros.Count > 0 && defsMap is not null)
         {
@@ -293,14 +289,11 @@ public sealed class MacroExpander
                 compsMap.Remove(name);
             }
 
-            if (anyCompRefs is not null)
-            {
-                anyCompRefs.RemoveAll(r =>
+            anyCompRefs?.RemoveAll(r =>
                 {
                     var refStr = r["$ref"]?.GetValue<string>() ?? string.Empty;
                     return prunedBaseNames.Any(name => refStr.EndsWith($"/{name}", StringComparison.Ordinal));
                 });
-            }
         }
 
         foreach (var macro in _macros)
@@ -443,7 +436,7 @@ public sealed class MacroExpander
 
         if (_macros.Count == 0 && !_targetFamily.HasValue)
         {
-            return messageList.Select(m => (JsonObject)m.DeepClone()).ToList();
+            return [.. messageList.Select(m => (JsonObject)m.DeepClone())];
         }
 
         using var activity = A2uiDiagnostics.ActivitySource.StartActivity("a2ui.macro.expand");
@@ -596,7 +589,7 @@ public sealed class MacroExpander
     public IReadOnlyList<JsonObject> TransformToInference(IEnumerable<JsonObject> messages)
     {
         ArgumentNullException.ThrowIfNull(messages);
-        return messages.Select(m => (JsonObject)m.DeepClone()).ToList();
+        return [.. messages.Select(m => (JsonObject)m.DeepClone())];
     }
 
     private void RegisterBaseComponents(A2uiCatalog catalog)
@@ -644,12 +637,10 @@ public sealed class MacroExpander
         {
             if (_registeredBaseCatalogIds.Count == 0)
             {
-                if (rewriteCreateSurface)
-                {
-                    throw new A2uiCatalogError(
-                        $"Surface default catalogId '{normCid}' is a standalone macro catalog, and no baseCatalogs are registered on MacroExpander to resolve a transport catalog.");
-                }
-                return (normCid, null);
+                return rewriteCreateSurface
+                    ? throw new A2uiCatalogError(
+                        $"Surface default catalogId '{normCid}' is a standalone macro catalog, and no baseCatalogs are registered on MacroExpander to resolve a transport catalog.")
+                    : ((string? InferenceCatalogId, string? TransportCatalogId))(normCid, null);
             }
 
             if (_registeredBaseCatalogIds.Count == 1)
@@ -668,7 +659,7 @@ public sealed class MacroExpander
         int depth,
         string? enclosingCatalogId,
         string? surfaceCatalogId,
-        IReadOnlySet<string> activeMacros)
+        HashSet<string> activeMacros)
     {
         if (depth == 0 || enclosingCatalogId is null)
         {
@@ -688,12 +679,7 @@ public sealed class MacroExpander
             return false;
         }
 
-        if (activeMacros.Contains(componentName) && !_catalogBaseComponents.Values.Any(comps => comps.Count > 0))
-        {
-            return false;
-        }
-
-        return true;
+        return !activeMacros.Contains(componentName) || _catalogBaseComponents.Values.Any(comps => comps.Count > 0);
     }
 
     private List<JsonNode?> ExpandComponentList(
@@ -848,7 +834,7 @@ public sealed class MacroExpander
 
                 var nextActive = new HashSet<string>(activeMacros, StringComparer.Ordinal) { compName };
                 var expandedSub = ExpandComponentList(
-                    expandedMacro.Cast<JsonNode?>().ToList(),
+                    [.. expandedMacro.Cast<JsonNode?>()],
                     depth: depth + 1,
                     maxDepth: maxDepth,
                     surfaceId: surfaceId,
@@ -1025,12 +1011,8 @@ public sealed class MacroExpander
         }
 
         var context = new MacroContext(meta.Name, instanceId, coercedArgs, protocolVersion, useV10);
-        var rootNode = meta.Expand(context);
-        if (rootNode is null)
-        {
-            throw new A2uiValidationError($"Macro '{meta.Name}' returned null instead of a MacroNode.");
-        }
-
+        var rootNode = meta.Expand(context)
+            ?? throw new A2uiValidationError($"Macro '{meta.Name}' returned null instead of a MacroNode.");
         var nodeVersions = new HashSet<MacroVersionFamily>();
         MacroFlattener.CollectNodeVersions(rootNode, nodeVersions);
         if (nodeVersions.Count > 1)

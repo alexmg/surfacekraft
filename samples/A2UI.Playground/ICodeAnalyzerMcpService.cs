@@ -1,6 +1,6 @@
 using Microsoft.Extensions.AI;
 
-namespace A2uiPlayground.Sample;
+namespace A2UI.Playground;
 
 public enum CodeAnalyzerConnectionStatus
 {

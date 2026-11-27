@@ -5,7 +5,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <InternalsVisibleTo Include="A2uiPlayground.Sample.Tests" />
+    <InternalsVisibleTo Include="A2UI.Playground.Tests" />
   </ItemGroup>
 
   <ItemGroup>

@@ -206,14 +206,14 @@ Switch the Composer's catalog picker to **Code Analyzer v1** (using `a2ui-agent-
 
 ## Observability
 
-- **Aspire Dashboard (`samples/A2UI.ServiceDefaults` + `samples/A2UI.AppHost`):** `A2uiPlayground.Sample` calls `builder.AddServiceDefaults()`, `app.MapDefaultEndpoints()`, and wraps its `IChatClient` with `.AsBuilder().UseOpenTelemetry(...)`. `A2UI.ServiceDefaults` subscribes OpenTelemetry tracing and metrics to `A2uiDiagnostics.ActivitySourceName`, `A2uiDiagnostics.MeterName` (`"A2UI.AgentSdk"`), `GliderMcpService.McpActivitySourceName` (`"A2UI.Playground.Mcp"`), and `Microsoft.Extensions.AI` (`"*Microsoft.Extensions.AI"`), exporting traces, histograms, counters, and structured logs over OTLP to the Aspire Dashboard whenever `OTEL_EXPORTER_OTLP_ENDPOINT` is configured.
-- **Structured console logging:** `CatalogService` passes `ILoggerFactory` into `CatalogConfig`, `A2uiGenerator`, and `ExpressDecompiler`. `appsettings.Development.json` sets `A2UI.AgentSdk` and `A2uiPlayground.Sample` to `Debug` (and `Yarp.ReverseProxy` / `Microsoft.AspNetCore` to `Warning`), so the console clearly shows catalog loading, processor creation (`express` vs `direct_json`), streaming parser open/close stats, compile retries/fallbacks, and `/api/express` decompilations.
+- **Aspire Dashboard (`samples/A2UI.ServiceDefaults` + `samples/A2UI.AppHost`):** `A2UI.Playground` calls `builder.AddServiceDefaults()`, `app.MapDefaultEndpoints()`, and wraps its `IChatClient` with `.AsBuilder().UseOpenTelemetry(...)`. `A2UI.ServiceDefaults` subscribes OpenTelemetry tracing and metrics to `A2uiDiagnostics.ActivitySourceName`, `A2uiDiagnostics.MeterName` (`"A2UI.AgentSdk"`), `GliderMcpService.McpActivitySourceName` (`"A2UI.Playground.Mcp"`), and `Microsoft.Extensions.AI` (`"*Microsoft.Extensions.AI"`), exporting traces, histograms, counters, and structured logs over OTLP to the Aspire Dashboard whenever `OTEL_EXPORTER_OTLP_ENDPOINT` is configured.
+- **Structured console logging:** `CatalogService` passes `ILoggerFactory` into `CatalogConfig`, `A2uiGenerator`, and `ExpressDecompiler`. `appsettings.Development.json` sets `A2UI.AgentSdk` and `A2UI.Playground` to `Debug` (and `Yarp.ReverseProxy` / `Microsoft.AspNetCore` to `Warning`), so the console clearly shows catalog loading, processor creation (`express` vs `direct_json`), streaming parser open/close stats, compile retries/fallbacks, and `/api/express` decompilations.
 - **Zero-dependency library instrumentation:** `A2UI.AgentSdk` itself emits `System.Diagnostics.ActivitySource` spans and `System.Diagnostics.Metrics.Meter` instruments with zero OpenTelemetry package dependencies; any host can subscribe via `.AddSource(A2uiDiagnostics.ActivitySourceName)` and `.AddMeter(A2uiDiagnostics.MeterName)`.
 
 ## Automated Tests
 
 ```powershell
-dotnet test tests/A2uiPlayground.Sample.Tests/A2uiPlayground.Sample.Tests.csproj
+dotnet test tests/A2UI.Playground.Tests/A2UI.Playground.Tests.csproj
 dotnet test tests/A2UI.Hosting.AGUI.Tests/A2UI.Hosting.AGUI.Tests.csproj
 dotnet test tests/A2UI.AgentSdk.Tests/A2UI.AgentSdk.Tests.csproj --filter CopilotKitPlaygroundCatalogTests
 ```

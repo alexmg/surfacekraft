@@ -5,7 +5,7 @@ using A2UI.Hosting.AGUI;
 using AGUI.Abstractions;
 using Microsoft.Extensions.AI;
 
-namespace A2uiPlayground.Sample;
+namespace A2UI.Playground;
 
 /// <summary>
 /// A2UI Playground agent backed by <see cref="A2uiAguiAgent"/> and <see cref="A2uiChatClient"/>.

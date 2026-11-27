@@ -3,7 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using A2UI.AgentSdk.Transformers.Macros;
 
-namespace A2uiPlayground.Sample;
+namespace A2UI.Playground;
 
 /// <summary>
 /// Server-side A2UI v1.0 macro definitions for the <c>code-analyzer/v1</c> catalog,

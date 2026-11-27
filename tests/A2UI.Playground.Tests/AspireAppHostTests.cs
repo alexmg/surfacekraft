@@ -5,7 +5,7 @@ using Aspire.Hosting.Testing;
 using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace A2uiPlayground.Sample.Tests;
+namespace A2UI.Playground.Tests;
 
 public sealed class AspireAppHostTests
 {

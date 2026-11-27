@@ -1,4 +1,4 @@
-namespace A2uiPlayground.Sample;
+namespace A2UI.Playground;
 
 public enum PlaygroundFrontendMode
 {

@@ -4,6 +4,7 @@ using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.Json.Nodes;
 using A2UI.AgentSdk.Diagnostics;
+using A2UI.Playground;
 using FluentAssertions;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -14,7 +15,7 @@ using Microsoft.Extensions.Logging;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Trace;
 
-namespace A2uiPlayground.Sample.Tests;
+namespace A2UI.Playground.Tests;
 
 public sealed class ServiceDefaultsTelemetryTests
 {

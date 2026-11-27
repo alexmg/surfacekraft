@@ -9,6 +9,7 @@ using A2UI.AgentSdk.Parser;
 using A2UI.AgentSdk.Processor;
 using A2UI.AgentSdk.Utils;
 using A2UI.Hosting.AGUI;
+using A2UI.Playground;
 using FluentAssertions;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -18,7 +19,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging.Abstractions;
 
-namespace A2uiPlayground.Sample.Tests;
+namespace A2UI.Playground.Tests;
 
 public sealed class CodeAnalyzerPlaygroundTests
 {
@@ -553,7 +554,7 @@ public sealed class CodeAnalyzerPlaygroundTests
             "A2UI.Hosting.CopilotKit",
             "A2UI.Hosting.CopilotKit.Tests",
             "A2UI.Playground",
-            "A2uiPlayground.Sample.Tests",
+            "A2UI.Playground.Tests",
             "A2UI.ServiceDefaults",
             "A2UI.Web",
             "A2UI.Web.Tests",
@@ -579,7 +580,7 @@ public sealed class CodeAnalyzerPlaygroundTests
                 "A2UI.Hosting.CopilotKit",
                 "A2UI.Hosting.CopilotKit.Tests",
                 "A2UI.Playground",
-                "A2uiPlayground.Sample.Tests",
+                "A2UI.Playground.Tests",
                 "A2UI.ServiceDefaults",
                 "A2UI.Web",
                 "A2UI.Web.Tests"
@@ -1116,7 +1117,7 @@ public sealed class CodeAnalyzerPlaygroundTests
     private sealed class FakeHostEnvironment(string contentRootPath) : IHostEnvironment
     {
         public string EnvironmentName { get; set; } = Environments.Development;
-        public string ApplicationName { get; set; } = "A2uiPlayground.Sample.Tests";
+        public string ApplicationName { get; set; } = "A2UI.Playground.Tests";
         public string ContentRootPath { get; set; } = contentRootPath;
         public Microsoft.Extensions.FileProviders.IFileProvider ContentRootFileProvider { get; set; } =
             new Microsoft.Extensions.FileProviders.NullFileProvider();

@@ -6,10 +6,11 @@ using System.Text.RegularExpressions;
 using A2UI.AgentSdk.Diagnostics;
 using A2UI.Extensions.AI;
 using A2UI.Hosting.AGUI;
+using A2UI.Playground;
 using Microsoft.Agents.AI;
 using Microsoft.Extensions.AI;
 
-namespace A2uiPlayground.Sample;
+namespace A2UI.Playground;
 
 /// <summary>
 /// Playground-specific <see cref="IA2uiAguiRunObserver"/> that emits <c>a2ui.pipeline</c>
