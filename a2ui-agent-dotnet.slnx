@@ -14,15 +14,19 @@
     <File Path=".gitmodules" />
     <File Path="README.md" />
   </Folder>
-  <Project Path="src/A2UI.AgentSdk/A2UI.AgentSdk.csproj" />
-  <Project Path="src/A2UI.Extensions.AI/A2UI.Extensions.AI.csproj" />
-  <Project Path="src/A2UI.Hosting.AGUI/A2UI.Hosting.AGUI.csproj" />
-  <Project Path="src/A2UI.Hosting.CopilotKit/A2UI.Hosting.CopilotKit.csproj" />
-  <Project Path="src/A2UI.SourceGenerator/A2UI.SourceGenerator.csproj" />
-  <Project Path="tests/A2UI.AgentSdk.Tests/A2UI.AgentSdk.Tests.csproj" />
-  <Project Path="tests/A2UI.Extensions.AI.Tests/A2UI.Extensions.AI.Tests.csproj" />
-  <Project Path="tests/A2UI.Hosting.AGUI.Tests/A2UI.Hosting.AGUI.Tests.csproj" />
-  <Project Path="tests/A2UI.Hosting.CopilotKit.Tests/A2UI.Hosting.CopilotKit.Tests.csproj" />
-  <Project Path="tests/A2UI.SourceGenerator.Tests/A2UI.SourceGenerator.Tests.csproj" />
-  <Project Path="tests/A2UI.Playground.Tests/A2UI.Playground.Tests.csproj" />
+  <Folder Name="/src/">
+    <Project Path="src/A2UI.AgentSdk/A2UI.AgentSdk.csproj" />
+    <Project Path="src/A2UI.Extensions.AI/A2UI.Extensions.AI.csproj" />
+    <Project Path="src/A2UI.Hosting.AGUI/A2UI.Hosting.AGUI.csproj" />
+    <Project Path="src/A2UI.Hosting.CopilotKit/A2UI.Hosting.CopilotKit.csproj" />
+    <Project Path="src/A2UI.SourceGenerator/A2UI.SourceGenerator.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/A2UI.AgentSdk.Tests/A2UI.AgentSdk.Tests.csproj" />
+    <Project Path="tests/A2UI.Extensions.AI.Tests/A2UI.Extensions.AI.Tests.csproj" />
+    <Project Path="tests/A2UI.Hosting.AGUI.Tests/A2UI.Hosting.AGUI.Tests.csproj" />
+    <Project Path="tests/A2UI.Hosting.CopilotKit.Tests/A2UI.Hosting.CopilotKit.Tests.csproj" />
+    <Project Path="tests/A2UI.Playground.Tests/A2UI.Playground.Tests.csproj" />
+    <Project Path="tests/A2UI.SourceGenerator.Tests/A2UI.SourceGenerator.Tests.csproj" />
+  </Folder>
 </Solution>
