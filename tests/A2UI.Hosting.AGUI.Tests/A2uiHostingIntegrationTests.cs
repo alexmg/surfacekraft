@@ -721,6 +721,114 @@ public sealed class A2uiHostingIntegrationTests
         snapshots[0]["messageId"]!.GetValue<string>().Should().Be(snapshots[1]["messageId"]!.GetValue<string>());
     }
 
+    [Fact]
+    public async Task GenericAguiHost_CustomOperationsPropertyName_EmitsAndReplaysConfiguredProperty()
+    {
+        var fake = new FakeStreamingChatClient();
+        fake.EnqueueTextReply("""
+            <a2ui>
+            root = Text("First")
+            </a2ui>
+            """, chunkSize: 32);
+        fake.EnqueueTextReply("""
+            <a2ui>
+            root = Text("Updated")
+            </a2ui>
+            """, chunkSize: 32);
+
+        var (app, client, catalog, _) = await CreateTestHostAsync(
+            fake,
+            configureAgent: opts => opts.Envelope.OperationsPropertyName = "a2ui_operations");
+        await using var _ = app;
+        using var __ = client;
+
+        // Turn 1: emits snapshot with a2ui_operations and delta patching /a2ui_operations/-
+        var turn1 = new JsonObject
+        {
+            ["threadId"] = "t-ops-prop",
+            ["runId"] = "r-ops-prop-1",
+            ["messages"] = new JsonArray
+            {
+                new JsonObject { ["id"] = "m1", ["role"] = "user", ["content"] = "Build card" },
+            },
+        };
+
+        var resp1 = await client.PostAsync(
+            "/agui/run",
+            new StringContent(turn1.ToJsonString(), Encoding.UTF8, "application/json"));
+        var events1 = await ParseSseEventsAsync(resp1);
+
+        var snapshot1 = events1.Single(e => e["type"]?.GetValue<string>() == "ACTIVITY_SNAPSHOT");
+        snapshot1["content"]!["operations"].Should().BeNull();
+        snapshot1["content"]!["a2ui_operations"]!.AsArray().Should().ContainSingle();
+
+        var deltas1 = events1.Where(e => e["type"]?.GetValue<string>() == "ACTIVITY_DELTA").ToList();
+        deltas1.SelectMany(d => d["patch"]!.AsArray().OfType<JsonObject>())
+            .Any(p => p["path"]?.GetValue<string>() == "/a2ui_operations/-")
+            .Should().BeTrue();
+        deltas1.SelectMany(d => d["patch"]!.AsArray().OfType<JsonObject>())
+            .Any(p => p["path"]?.GetValue<string>() == "/operations/-")
+            .Should().BeFalse();
+
+        // Turn 2: replays activity message carrying a2ui_operations for in-place follow-up
+        var surfaceId = snapshot1["content"]!["surfaceId"]!.GetValue<string>();
+        var messageId = snapshot1["messageId"]!.GetValue<string>();
+        var turn2 = new JsonObject
+        {
+            ["threadId"] = "t-ops-prop",
+            ["runId"] = "r-ops-prop-2",
+            ["messages"] = new JsonArray
+            {
+                new JsonObject { ["id"] = "m1", ["role"] = "user", ["content"] = "Build card" },
+                new JsonObject
+                {
+                    ["id"] = messageId,
+                    ["role"] = "activity",
+                    ["activityType"] = A2uiSurfaceEnvelopeOptions.DefaultActivityType,
+                    ["content"] = new JsonObject
+                    {
+                        ["surfaceId"] = surfaceId,
+                        ["catalogId"] = catalog.CatalogId,
+                        ["status"] = "ready",
+                        ["a2ui_operations"] = new JsonArray
+                        {
+                            new JsonObject
+                            {
+                                ["version"] = "1.0",
+                                ["createSurface"] = new JsonObject
+                                {
+                                    ["surfaceId"] = surfaceId,
+                                    ["catalogId"] = catalog.CatalogId,
+                                    ["components"] = new JsonArray
+                                    {
+                                        new JsonObject { ["id"] = "root", ["component"] = "Text", ["text"] = "First" },
+                                    },
+                                },
+                            },
+                        },
+                    },
+                },
+                new JsonObject { ["id"] = "m2", ["role"] = "user", ["content"] = "Update it" },
+            },
+        };
+
+        var resp2 = await client.PostAsync(
+            "/agui/run",
+            new StringContent(turn2.ToJsonString(), Encoding.UTF8, "application/json"));
+        var events2 = await ParseSseEventsAsync(resp2);
+
+        events2.Any(e => e["type"]?.GetValue<string>() == "ACTIVITY_SNAPSHOT").Should().BeFalse();
+        var deltas2 = events2.Where(e => e["type"]?.GetValue<string>() == "ACTIVITY_DELTA").ToList();
+        deltas2.Should().NotBeEmpty();
+        deltas2.All(d => d["messageId"]?.GetValue<string>() == messageId).Should().BeTrue();
+        deltas2.SelectMany(d => d["patch"]!.AsArray().OfType<JsonObject>())
+            .Any(p => p["path"]?.GetValue<string>() == "/a2ui_operations/-")
+            .Should().BeTrue();
+
+        var turn2UserPrompt = fake.RecordedCalls[1].Last(m => m.Role == ChatRole.User).Text;
+        turn2UserPrompt.Should().Contain(surfaceId);
+    }
+
     private static async IAsyncEnumerable<ChatResponseUpdate> StreamSingleUpdate(
         ChatResponseUpdate update,
         [EnumeratorCancellation] CancellationToken ct = default)

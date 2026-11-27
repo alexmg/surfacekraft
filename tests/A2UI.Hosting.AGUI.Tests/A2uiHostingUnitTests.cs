@@ -367,5 +367,112 @@ public sealed class A2uiHostingUnitTests
             CatalogResolver = _ => catalog,
         };
         withResolverOnly.Validate();
+
+        var blankOperationsProp = new A2uiAguiAgentOptions
+        {
+            Catalog = catalog,
+            Envelope = new A2uiSurfaceEnvelopeOptions { OperationsPropertyName = "   " },
+        };
+        var actBlankOps = () => blankOperationsProp.Validate();
+        actBlankOps.Should().Throw<InvalidOperationException>();
+    }
+
+    [Fact]
+    public void SurfaceEnvelopeOptions_OperationsPropertyName_ConfiguresEmissionAndCloning()
+    {
+        var envelope = new A2uiSurfaceEnvelopeOptions
+        {
+            OperationsPropertyName = "a2ui_operations",
+        };
+        var cloned = envelope.Clone();
+        cloned.OperationsPropertyName.Should().Be("a2ui_operations");
+        cloned.FormatOperationsAppendPath().Should().Be("/a2ui_operations/-");
+
+        var escaped = new A2uiSurfaceEnvelopeOptions { OperationsPropertyName = "a/b~c" };
+        escaped.FormatOperationsAppendPath().Should().Be("/a~1b~0c/-");
+
+        var create = Unwrap(A2uiSurfaceEmitter.CreateSurface("surf-custom", "cat-1", envelope: cloned))
+            .Should().BeOfType<ActivitySnapshotEvent>().Subject;
+        var createContent = JsonNode.Parse(create.Content.GetRawText())!.AsObject();
+        createContent["operations"].Should().BeNull();
+        createContent["a2ui_operations"]!.AsArray().Should().ContainSingle();
+
+        var upsert = Unwrap(A2uiSurfaceEmitter.UpsertComponents(
+                "surf-custom",
+                [new JsonObject { ["id"] = "root", ["component"] = "Text", ["text"] = "Hi" }],
+                cloned))
+            .Should().BeOfType<ActivityDeltaEvent>().Subject;
+        JsonNode.Parse(upsert.Patch.GetRawText())!.AsArray()[0]!["path"]!.GetValue<string>()
+            .Should().Be("/a2ui_operations/-");
+
+        var dataDelta = Unwrap(A2uiSurfaceEmitter.UpdateDataModel(
+                "surf-custom",
+                new JsonObject { ["count"] = 1 },
+                envelope: cloned))
+            .Should().BeOfType<ActivityDeltaEvent>().Subject;
+        JsonNode.Parse(dataDelta.Patch.GetRawText())!.AsArray()[0]!["path"]!.GetValue<string>()
+            .Should().Be("/a2ui_operations/-");
+    }
+
+    [Fact]
+    public void ConversationInspector_ExtractSurfacesFromHistory_HonorsOperationsPropertyName()
+    {
+        var inputJson = new JsonObject
+        {
+            ["threadId"] = "t-custom-ops",
+            ["runId"] = "r-custom-ops",
+            ["messages"] = new JsonArray
+            {
+                new JsonObject { ["id"] = "u1", ["role"] = "user", ["content"] = "Show summary" },
+                new JsonObject
+                {
+                    ["id"] = "a2ui:surf-custom-1",
+                    ["role"] = "activity",
+                    ["activityType"] = A2uiSurfaceEnvelopeOptions.DefaultActivityType,
+                    ["content"] = new JsonObject
+                    {
+                        ["surfaceId"] = "surf-custom-1",
+                        ["a2ui_operations"] = new JsonArray
+                        {
+                            new JsonObject
+                            {
+                                ["version"] = "1.0",
+                                ["createSurface"] = new JsonObject
+                                {
+                                    ["surfaceId"] = "surf-custom-1",
+                                    ["catalogId"] = "cat-1",
+                                    ["components"] = new JsonArray
+                                    {
+                                        new JsonObject { ["id"] = "root", ["component"] = "Text", ["text"] = "Initial" },
+                                    },
+                                },
+                            },
+                        },
+                    },
+                },
+                new JsonObject { ["id"] = "u2", ["role"] = "user", ["content"] = "Update it" },
+            },
+        };
+
+        var rewrittenBytes = AguiActivityMessageMiddleware.RewriteIfContainsActivityMessages(
+            Encoding.UTF8.GetBytes(inputJson.ToJsonString()));
+        var runInput = System.Text.Json.JsonSerializer.Deserialize<RunAgentInput>(rewrittenBytes)!;
+
+        AguiConversationInspector.FindTargetPriorSurface(
+                runInput,
+                A2uiSurfaceEnvelopeOptions.DefaultActivityType,
+                explicitTargetSurfaceId: null,
+                "Update it")
+            .Should().BeNull();
+
+        var found = AguiConversationInspector.FindTargetPriorSurface(
+            runInput,
+            A2uiSurfaceEnvelopeOptions.DefaultActivityType,
+            explicitTargetSurfaceId: null,
+            "Update it",
+            operationsPropertyName: "a2ui_operations");
+        found.Should().NotBeNull();
+        found!.SurfaceId.Should().Be("surf-custom-1");
+        found.Components.Should().ContainSingle();
     }
 }

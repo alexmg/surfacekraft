@@ -23,7 +23,8 @@ public static class CopilotKitAguiAgentOptionsExtensions
                 runInput,
                 latestUserPrompt,
                 customSurfaceIdResolver,
-                enableEditIntentHeuristic);
+                enableEditIntentHeuristic,
+                options.Envelope.OperationsPropertyName);
 
         return options;
     }

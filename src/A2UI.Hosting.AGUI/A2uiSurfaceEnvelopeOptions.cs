@@ -9,6 +9,7 @@ public sealed class A2uiSurfaceEnvelopeOptions
     public const string DefaultProtocolVersion = "1.0";
     public const string DefaultActivityType = "a2ui-surface";
     public const string DefaultMessageIdPrefix = "a2ui:";
+    public const string DefaultOperationsPropertyName = "operations";
 
     public static A2uiSurfaceEnvelopeOptions Default { get; } = new();
 
@@ -20,6 +21,12 @@ public sealed class A2uiSurfaceEnvelopeOptions
 
     /// <summary>Prefix prepended to <c>surfaceId</c> to form AG-UI activity <c>messageId</c> values.</summary>
     public string MessageIdPrefix { get; set; } = DefaultMessageIdPrefix;
+
+    /// <summary>
+    /// JSON property name on surface activity content holding the A2UI operations array
+    /// (default <c>"operations"</c>; set to <c>"a2ui_operations"</c> for upstream <c>@ag-ui/a2ui-middleware</c> compatibility).
+    /// </summary>
+    public string OperationsPropertyName { get; set; } = DefaultOperationsPropertyName;
 
     /// <summary>Optional target hint written into the initial surface snapshot content (omitted when <c>null</c>).</summary>
     public string? Target { get; set; }
@@ -36,11 +43,30 @@ public sealed class A2uiSurfaceEnvelopeOptions
         return string.IsNullOrEmpty(MessageIdPrefix) ? surfaceId : $"{MessageIdPrefix}{surfaceId}";
     }
 
+    public string FormatOperationsAppendPath()
+    {
+        var prop = ResolveOperationsPropertyName()
+            .Replace("~", "~0", StringComparison.Ordinal)
+            .Replace("/", "~1", StringComparison.Ordinal);
+        return $"/{prop}/-";
+    }
+
+    internal string ResolveOperationsPropertyName()
+    {
+        if (string.IsNullOrWhiteSpace(OperationsPropertyName))
+        {
+            throw new InvalidOperationException($"{nameof(OperationsPropertyName)} cannot be null or whitespace.");
+        }
+
+        return OperationsPropertyName;
+    }
+
     public A2uiSurfaceEnvelopeOptions Clone() => new()
     {
         ProtocolVersion = ProtocolVersion,
         ActivityType = ActivityType,
         MessageIdPrefix = MessageIdPrefix,
+        OperationsPropertyName = OperationsPropertyName,
         Target = Target,
         IncludeRejectedArray = IncludeRejectedArray,
     };

@@ -64,14 +64,15 @@ public static partial class AguiConversationInspector
         string? explicitTargetSurfaceId,
         string latestUserPrompt,
         Func<RunAgentInput, IReadOnlyDictionary<string, AguiPriorSurface>, string?>? customSurfaceIdResolver = null,
-        bool enableEditIntentHeuristic = true)
+        bool enableEditIntentHeuristic = true,
+        string operationsPropertyName = A2uiSurfaceEnvelopeOptions.DefaultOperationsPropertyName)
     {
         if (runInput is null)
         {
             return null;
         }
 
-        var surfaces = ExtractSurfacesFromHistory(runInput, activityType);
+        var surfaces = ExtractSurfacesFromHistory(runInput, activityType, operationsPropertyName);
         if (surfaces.Count == 0)
         {
             return null;
@@ -112,10 +113,12 @@ public static partial class AguiConversationInspector
 
     public static Dictionary<string, AguiPriorSurface> ExtractSurfacesFromHistory(
         RunAgentInput runInput,
-        string activityType = A2uiSurfaceEnvelopeOptions.DefaultActivityType)
+        string activityType = A2uiSurfaceEnvelopeOptions.DefaultActivityType,
+        string operationsPropertyName = A2uiSurfaceEnvelopeOptions.DefaultOperationsPropertyName)
     {
         ArgumentNullException.ThrowIfNull(runInput);
         ArgumentException.ThrowIfNullOrWhiteSpace(activityType);
+        ArgumentException.ThrowIfNullOrWhiteSpace(operationsPropertyName);
 
         var result = new Dictionary<string, AguiPriorSurface>(StringComparer.Ordinal);
 
@@ -126,7 +129,7 @@ public static partial class AguiConversationInspector
                 if (msg is AGUIActivityMessage activity &&
                     string.Equals(activity.ActivityType, activityType, StringComparison.Ordinal))
                 {
-                    var parsed = ParseActivitySurface(activity.Content);
+                    var parsed = ParseActivitySurface(activity.Content, operationsPropertyName);
                     if (parsed is not null)
                     {
                         result[parsed.SurfaceId] = parsed;
@@ -151,7 +154,7 @@ public static partial class AguiConversationInspector
                 string.Equals(actType.GetString(), activityType, StringComparison.Ordinal) &&
                 activityEl.TryGetProperty("content", out var contentEl))
             {
-                var parsed = ParseActivitySurface(contentEl);
+                var parsed = ParseActivitySurface(contentEl, operationsPropertyName);
                 if (parsed is not null)
                 {
                     result[parsed.SurfaceId] = parsed;
@@ -249,8 +252,12 @@ public static partial class AguiConversationInspector
     public static bool LooksLikeSurfaceEditRequest(string prompt) =>
         !string.IsNullOrWhiteSpace(prompt) && EditIntentRegex().IsMatch(prompt);
 
-    public static AguiPriorSurface? ParseActivitySurface(JsonElement content)
+    public static AguiPriorSurface? ParseActivitySurface(
+        JsonElement content,
+        string operationsPropertyName = A2uiSurfaceEnvelopeOptions.DefaultOperationsPropertyName)
     {
+        ArgumentException.ThrowIfNullOrWhiteSpace(operationsPropertyName);
+
         if (content.ValueKind != JsonValueKind.Object)
         {
             return null;
@@ -267,7 +274,7 @@ public static partial class AguiConversationInspector
             return null;
         }
 
-        if (!content.TryGetProperty("operations", out var opsProp) || opsProp.ValueKind != JsonValueKind.Array)
+        if (!content.TryGetProperty(operationsPropertyName, out var opsProp) || opsProp.ValueKind != JsonValueKind.Array)
         {
             return null;
         }

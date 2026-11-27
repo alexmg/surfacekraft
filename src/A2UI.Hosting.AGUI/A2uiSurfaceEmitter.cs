@@ -74,7 +74,7 @@ public static class A2uiSurfaceEmitter
         }
 
         content["catalogId"] = catalogId;
-        content["operations"] = new JsonArray(createOp);
+        content[effective.ResolveOperationsPropertyName()] = new JsonArray(createOp);
         content["status"] = "streaming";
 
         if (effective.IncludeRejectedArray)
@@ -139,7 +139,7 @@ public static class A2uiSurfaceEmitter
             new JsonObject
             {
                 ["op"] = "add",
-                ["path"] = "/operations/-",
+                ["path"] = effective.FormatOperationsAppendPath(),
                 ["value"] = operation,
             },
         };
@@ -174,7 +174,7 @@ public static class A2uiSurfaceEmitter
             new JsonObject
             {
                 ["op"] = "add",
-                ["path"] = "/operations/-",
+                ["path"] = effective.FormatOperationsAppendPath(),
                 ["value"] = operation,
             },
         };

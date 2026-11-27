@@ -55,7 +55,8 @@ public static class CopilotKitConversationHelper
         RunAgentInput? runInput,
         string latestUserPrompt,
         Func<RunAgentInput, IReadOnlyDictionary<string, AguiPriorSurface>, string?>? customSurfaceIdResolver = null,
-        bool enableEditIntentHeuristic = true)
+        bool enableEditIntentHeuristic = true,
+        string operationsPropertyName = A2uiSurfaceEnvelopeOptions.DefaultOperationsPropertyName)
     {
         var actionSurfaceId = ResolveActionSurfaceId(runInput?.ForwardedProperties);
         return AguiConversationInspector.FindTargetPriorSurface(
@@ -64,6 +65,7 @@ public static class CopilotKitConversationHelper
             actionSurfaceId,
             latestUserPrompt,
             customSurfaceIdResolver,
-            enableEditIntentHeuristic);
+            enableEditIntentHeuristic,
+            operationsPropertyName);
     }
 }

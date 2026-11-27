@@ -111,6 +111,12 @@ public sealed class A2uiAguiAgentOptions
             throw new InvalidOperationException($"{nameof(Envelope)} cannot be null.");
         }
 
+        if (string.IsNullOrWhiteSpace(Envelope.OperationsPropertyName))
+        {
+            throw new InvalidOperationException(
+                $"{nameof(Envelope)}.{nameof(A2uiSurfaceEnvelopeOptions.OperationsPropertyName)} cannot be null or whitespace.");
+        }
+
         if (SurfaceIdGenerator is null)
         {
             throw new InvalidOperationException($"{nameof(SurfaceIdGenerator)} cannot be null.");
@@ -214,7 +220,8 @@ public class A2uiAguiAgent : DelegatingAIAgent
                 runInput,
                 _envelope.ActivityType,
                 explicitTargetSurfaceId: null,
-                latestUserPrompt);
+                latestUserPrompt,
+                operationsPropertyName: _envelope.OperationsPropertyName);
         var isUpdate = priorSurface is not null;
         var surfaceId = priorSurface?.SurfaceId ?? _options.SurfaceIdGenerator();
         var conversationSummary = AguiConversationInspector.BuildConversationSummary(

@@ -135,9 +135,43 @@ public sealed class CopilotKitHostingTests
         var options = CopilotKitSurfaceEnvelope.CreateOptions();
         options.ActivityType.Should().Be("generative-ui-surface");
         options.MessageIdPrefix.Should().Be("genui:");
+        options.OperationsPropertyName.Should().Be(A2uiSurfaceEnvelopeOptions.DefaultOperationsPropertyName);
         options.Target.Should().Be("chat");
         options.IncludeRejectedArray.Should().BeTrue();
         options.FormatMessageId("abc").Should().Be("genui:abc");
+
+        var agentOptions = new A2uiAguiAgentOptions().UseCopilotKit();
+        agentOptions.Envelope.OperationsPropertyName = "a2ui_operations";
+        var historyPayload = JsonDocument.Parse("""
+            {
+              "threadId": "ck-t",
+              "runId": "ck-r",
+              "messages": [
+                {
+                  "id": "genui:surf-ck",
+                  "role": "activity",
+                  "activityType": "generative-ui-surface",
+                  "content": {
+                    "surfaceId": "surf-ck",
+                    "a2ui_operations": [
+                      {
+                        "version": "1.0",
+                        "createSurface": {
+                          "surfaceId": "surf-ck",
+                          "catalogId": "cat-1",
+                          "components": [{ "id": "root", "component": "Text", "text": "Hi" }]
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+            """);
+        var runInput = JsonSerializer.Deserialize<global::AGUI.Abstractions.RunAgentInput>(historyPayload.RootElement.GetRawText());
+        var resolved = agentOptions.PriorSurfaceResolver!(runInput, "Update it");
+        resolved.Should().NotBeNull();
+        resolved!.SurfaceId.Should().Be("surf-ck");
     }
 
     [Fact]
