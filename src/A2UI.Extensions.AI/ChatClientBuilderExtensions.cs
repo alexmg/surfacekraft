@@ -1,8 +1,8 @@
 using A2UI.AgentSdk.Processor;
-using A2UI.Extensions.AI;
+using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging;
 
-namespace Microsoft.Extensions.AI;
+namespace A2UI.Extensions.AI;
 
 /// <summary>
 /// Extension methods for adding <see cref="A2uiChatClient"/> middleware to a <see cref="ChatClientBuilder"/> pipeline.

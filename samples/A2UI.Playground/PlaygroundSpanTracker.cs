@@ -2,7 +2,7 @@ using System.Collections.Concurrent;
 using System.Diagnostics;
 using A2UI.AgentSdk.Diagnostics;
 
-namespace A2uiPlayground.Sample;
+namespace A2UI.Playground;
 
 internal sealed record PlaygroundSpanStageSummary(
     string Name,

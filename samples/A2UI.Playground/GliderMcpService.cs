@@ -7,7 +7,7 @@ using Microsoft.Extensions.AI;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 
-namespace A2uiPlayground.Sample;
+namespace A2UI.Playground;
 
 /// <summary>
 /// Glider MCP implementation of <see cref="ICodeAnalyzerMcpService"/> communicating with

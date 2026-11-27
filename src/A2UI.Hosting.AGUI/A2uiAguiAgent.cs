@@ -224,13 +224,9 @@ public class A2uiAguiAgent : DelegatingAIAgent
             _options.MaxHistoryMessages,
             _options.MaxPromptChars);
 
-        var activeCatalog = _options.CatalogResolver?.Invoke(runInput) ?? _options.Catalog;
-        if (activeCatalog is null)
-        {
-            throw new InvalidOperationException(
+        var activeCatalog = (_options.CatalogResolver?.Invoke(runInput) ?? _options.Catalog)
+            ?? throw new InvalidOperationException(
                 $"No catalog could be resolved for run {runId} on thread {threadId}.");
-        }
-
         var rendererCapabilities = _options.RendererCapabilitiesResolver?.Invoke(runInput);
 
         var runContext = new A2uiAguiRunContext
@@ -295,7 +291,7 @@ public class A2uiAguiAgent : DelegatingAIAgent
         A2uiChatResult? finalResult = null;
 
         var streamEnumerator = _a2uiChatClient
-            .GetStreamingResponseAsync(Array.Empty<ChatMessage>(), chatOptions, ct)
+            .GetStreamingResponseAsync([], chatOptions, ct)
             .GetAsyncEnumerator(ct);
 
         try
@@ -560,13 +556,10 @@ public class A2uiAguiAgent : DelegatingAIAgent
             return chatClient;
         }
 
-        if (options.ChatClientOptions is null)
-        {
-            throw new InvalidOperationException(
-                $"Either wrap the {nameof(IChatClient)} with UseA2ui(...) or provide {nameof(A2uiAguiAgentOptions.ChatClientOptions)}.");
-        }
-
-        return chatClient.AsBuilder()
+        return options.ChatClientOptions is null
+            ? throw new InvalidOperationException(
+                $"Either wrap the {nameof(IChatClient)} with UseA2ui(...) or provide {nameof(A2uiAguiAgentOptions.ChatClientOptions)}.")
+            : chatClient.AsBuilder()
             .UseA2ui(options.ChatClientOptions, loggerFactory)
             .Build();
     }

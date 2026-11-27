@@ -6,7 +6,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using A2UI.AgentSdk.Schema;
-using A2uiPlayground.Sample;
+using A2UI.Playground;
 using FluentAssertions;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -14,7 +14,7 @@ using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
-namespace A2uiPlayground.Sample.Tests;
+namespace A2UI.Playground.Tests;
 
 public sealed class PlaygroundBackendTests
 {

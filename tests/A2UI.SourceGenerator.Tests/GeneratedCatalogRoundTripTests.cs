@@ -107,7 +107,7 @@ public sealed class GeneratedCatalogRoundTripTests
         // Validate against bundled v0.9 Basic Catalog schema
         var catalog = LoadBundledBasicCatalog(A2uiVersion.V09);
         var validator = new A2uiValidator(catalog);
-        var payload = new JsonArray(messages.Select(m => (JsonNode?)m.DeepClone()).ToArray());
+        var payload = new JsonArray([.. messages.Select(m => (JsonNode?)m.DeepClone())]);
         validator.Validate(payload);
 
         // Decompile through ExpressDecompiler
@@ -213,7 +213,7 @@ public sealed class GeneratedCatalogRoundTripTests
         // Validate against bundled v1.0 Basic Catalog schema
         var catalog = LoadBundledBasicCatalog(A2uiVersion.V10);
         var validator = new A2uiValidator(catalog);
-        var payload = new JsonArray(messages.Select(m => (JsonNode?)m.DeepClone()).ToArray());
+        var payload = new JsonArray([.. messages.Select(m => (JsonNode?)m.DeepClone())]);
         validator.Validate(payload);
 
         // Decompile through ExpressDecompiler
@@ -253,7 +253,7 @@ public sealed class GeneratedCatalogRoundTripTests
         Playground.PlaygroundCatalog.TryGetComponentType("FlightCard").Should().BeNull();
         Playground.PlaygroundCatalog.TryGetComponentType("ProductCard").Should().BeNull();
         Playground.PlaygroundCatalog.TryGetComponentType("WeatherReport").Should().BeNull();
-        Playground.PlaygroundCatalog.TryGetComponentType("Stat").Should().Be(typeof(Playground.Stat));
+        Playground.PlaygroundCatalog.TryGetComponentType("Stat").Should().Be<Playground.Stat>();
 
         var root = Playground.PlaygroundCatalog.Column(
             Playground.PlaygroundCatalog.Heading(

@@ -10,7 +10,7 @@ using A2UI.AgentSdk.Transformers.Macros;
 using A2UI.Extensions.AI;
 using A2UI.Hosting.AGUI;
 
-namespace A2uiPlayground.Sample;
+namespace A2UI.Playground;
 
 public sealed record CatalogProfile(
     string CatalogId,
@@ -372,7 +372,7 @@ public sealed class CatalogService
             catalog: Playground.Catalog,
             generator: Generator,
             capabilities: Playground.Capabilities,
-            prunedComponents: PrunedServerMacros.OrderBy(x => x, StringComparer.Ordinal).ToArray(),
+            prunedComponents: [.. PrunedServerMacros.OrderBy(x => x, StringComparer.Ordinal)],
             macros: PlaygroundMacros.All);
 
         var playgroundTransportConfig = new CatalogConfig(Playground.TransportCatalog, loggerFactory: loggerFactory);
@@ -384,7 +384,7 @@ public sealed class CatalogService
             catalog: Playground.TransportCatalog,
             generator: playgroundTransportGenerator,
             capabilities: Playground.Capabilities,
-            prunedComponents: ServerOnlyMacros.OrderBy(x => x, StringComparer.Ordinal).ToArray(),
+            prunedComponents: [.. ServerOnlyMacros.OrderBy(x => x, StringComparer.Ordinal)],
             macros: []);
 
         var codeAnalyzerInferenceEntry = BuildEntry(
@@ -406,7 +406,7 @@ public sealed class CatalogService
             catalog: CodeAnalyzer.TransportCatalog,
             generator: codeAnalyzerTransportGenerator,
             capabilities: CodeAnalyzer.Capabilities,
-            prunedComponents: CodeAnalyzerMacros.ExpandedMacroNames.OrderBy(x => x, StringComparer.Ordinal).ToArray(),
+            prunedComponents: [.. CodeAnalyzerMacros.ExpandedMacroNames.OrderBy(x => x, StringComparer.Ordinal)],
             macros: []);
 
         var basicConfig = BasicCatalog.GetConfig(A2uiVersion.V10);
@@ -470,9 +470,7 @@ public sealed class CatalogService
             .Select(m => new CatalogMacroInfo(
                 Name: m.Name,
                 Description: m.Description,
-                Parameters: m.Parameters
-                    .Select(p => new CatalogMacroParameterInfo(p.Name, p.Kind.ToString(), p.Required))
-                    .ToArray()))
+                Parameters: [.. m.Parameters.Select(p => new CatalogMacroParameterInfo(p.Name, p.Kind.ToString(), p.Required))]))
             .ToArray();
 
         return new CatalogInspectionEntry(

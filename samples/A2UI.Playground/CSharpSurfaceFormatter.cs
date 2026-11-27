@@ -5,7 +5,7 @@ using System.Text.Json.Nodes;
 using A2UI.AgentSdk.InferenceFormats.Shared;
 using A2UI.AgentSdk.Schema;
 
-namespace A2uiPlayground.Sample;
+namespace A2UI.Playground;
 
 public sealed record CSharpFormatResult(string Code, string SurfaceId, int ComponentCount);
 
