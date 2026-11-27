@@ -11,8 +11,8 @@ import {
 } from "react";
 import type { RefObject } from "react";
 import type { ActivityMessage } from "@ag-ui/client";
-import { useAgent, useRenderActivityMessage } from "@copilotkit/react-core/v2";
-import { GENERATIVE_UI_ACTIVITY_TYPE } from "@copilotkit/shared";
+import { A2UI_ACTIVITY_TYPE } from "@/a2ui/protocol";
+import { useAgent, useRenderActivityMessage } from "@/lib/agui-client";
 import { Code2 } from "lucide-react";
 import { DotOutline } from "@/a2ui/catalog/renderers/blueprint";
 import { useMode } from "@/components/app/providers";
@@ -50,7 +50,7 @@ export type OnSelect = (turnId: string, open: boolean) => void;
 export const LinesBeside = createContext(true);
 
 /**
- * The conversation: each prompt with the UI it asked for, inline, painting as the model writes it. Surfaces render through the provider's Gen UI 2.0 activity renderer
+ * The conversation: each prompt with the UI it asked for, inline, painting as the model writes it. Surfaces render through the provider's A2UI activity renderer
  * (src/components/app/surface-renderer.tsx), so their buttons and inputs still reach the agent.
  */
 export function Thread({
@@ -76,7 +76,7 @@ export function Thread({
     return () => ro.disconnect();
   }, []);
 
-  // A click or key press inside a surface can start a turn of its own (Gen UI 2.0 forwards the action
+  // A click or key press inside a surface can start a turn of its own (A2UI forwards the action
   // to the agent). That turn does not take the view: the surface the visitor is using stays in sight.
   const actedAt = useRef(0);
   const quiet = useRef(new Set<string>()).current;
@@ -741,7 +741,7 @@ function useSurfaceMessage(
             (x) =>
               x.id === key &&
               x.role === "activity" &&
-              x.activityType === GENERATIVE_UI_ACTIVITY_TYPE,
+              x.activityType === A2UI_ACTIVITY_TYPE,
           ) as ActivityMessage | undefined)
         : undefined;
       const version = m ? surfaceVersion(m) : "";
@@ -760,7 +760,7 @@ function useSurfaceMessage(
 
 /**
  * The surface of an activity message, through the provider's activity renderers (the playground's mirror,
- * then Gen UI 2.0's own). Re-rendered only when the surface changed, not when a hover lights a line.
+ * then A2UI's own). Re-rendered only when the surface changed, not when a hover lights a line.
  */
 const LiveSurface = memo(
   function LiveSurface({

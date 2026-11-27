@@ -6,7 +6,6 @@ using System.Text.RegularExpressions;
 using A2UI.AgentSdk.Diagnostics;
 using A2UI.Extensions.AI;
 using A2UI.Hosting.AGUI;
-using A2UI.Hosting.CopilotKit;
 using Microsoft.Agents.AI;
 using Microsoft.Extensions.AI;
 
@@ -14,7 +13,7 @@ namespace A2uiPlayground.Sample;
 
 /// <summary>
 /// Playground-specific <see cref="IA2uiAguiRunObserver"/> that emits <c>a2ui.pipeline</c>
-/// AG-UI custom events powering the CopilotKit A2UI Playground build inspector and metrics UI.
+/// AG-UI custom events powering the A2UI Playground build inspector and metrics UI.
 /// </summary>
 internal sealed partial class PlaygroundPipelineObserver : IA2uiAguiRunObserver
 {
@@ -51,7 +50,7 @@ internal sealed partial class PlaygroundPipelineObserver : IA2uiAguiRunObserver
 
     private static bool IsExpandedMacro(string name) =>
         PlaygroundMacros.ExpandedMacroNames.Contains(name) ||
-        CodeLensMacros.ExpandedMacroNames.Contains(name);
+        CodeAnalyzerMacros.ExpandedMacroNames.Contains(name);
 
     public IEnumerable<AgentResponseUpdate> OnToolCall(A2uiAguiRunContext context, FunctionCallContent call)
     {
@@ -80,7 +79,7 @@ internal sealed partial class PlaygroundPipelineObserver : IA2uiAguiRunObserver
 
         if (!context.IsUpdate &&
             !_surfacePaintingStarted &&
-            string.Equals(context.CatalogId, CatalogService.CodeLensCatalogId, StringComparison.Ordinal))
+            string.Equals(context.CatalogId, CatalogService.CodeAnalyzerCatalogId, StringComparison.Ordinal))
         {
             _toolSteps.Add((toolName, "current", $"{context.RunStopwatch.ElapsedMilliseconds}ms", null));
             foreach (var ev in EmitPreCompositionProgress(context, $"Running {toolName}"))
@@ -148,7 +147,7 @@ internal sealed partial class PlaygroundPipelineObserver : IA2uiAguiRunObserver
         }
     }
 
-    private static readonly A2uiSurfaceEnvelopeOptions EnvelopeOptions = CopilotKitSurfaceEnvelope.CreateOptions();
+    private static readonly A2uiSurfaceEnvelopeOptions EnvelopeOptions = A2uiSurfaceEnvelopeOptions.Default;
 
     private IEnumerable<AgentResponseUpdate> EmitPreCompositionProgress(A2uiAguiRunContext context, string phase)
     {
@@ -161,7 +160,7 @@ internal sealed partial class PlaygroundPipelineObserver : IA2uiAguiRunObserver
         var details = new (string Label, object Value, string? Hint)[]
         {
             ("Tools run", $"{_completedToolCount} done", _activeToolCalls.Count > 0 ? $"{_activeToolCalls.Count} active" : null),
-            ("Catalog", "Roslyn CodeLens v1", null),
+            ("Catalog", "Code Analyzer v1", null),
         };
 
         if (!_preCompositionProgressEmitted)
@@ -170,7 +169,7 @@ internal sealed partial class PlaygroundPipelineObserver : IA2uiAguiRunObserver
             var (components, dataModel) = _catalogService.BuildOperationProgressSurface(
                 surfaceId: context.SurfaceId,
                 title: "Analyzing .NET workspace",
-                subtitle: "Roslyn CodeLens MCP",
+                subtitle: "Code Analyzer MCP",
                 status: "Analyzing",
                 percent: percent,
                 phase: phase,
@@ -522,11 +521,9 @@ internal sealed partial class PlaygroundPipelineObserver : IA2uiAguiRunObserver
     private static JsonObject? TryExtractUserAction(JsonElement? forwardedProps)
     {
         if (forwardedProps is not { ValueKind: JsonValueKind.Object } root ||
-            !root.TryGetProperty("copilotkit", out var ck) ||
-            ck.ValueKind != JsonValueKind.Object ||
-            !ck.TryGetProperty("ui", out var ui) ||
-            ui.ValueKind != JsonValueKind.Object ||
-            !ui.TryGetProperty("action", out var actionEl) ||
+            !root.TryGetProperty("a2ui", out var a2ui) ||
+            a2ui.ValueKind != JsonValueKind.Object ||
+            !a2ui.TryGetProperty("action", out var actionEl) ||
             actionEl.ValueKind != JsonValueKind.Object)
         {
             return null;
@@ -542,7 +539,7 @@ internal sealed partial class PlaygroundPipelineObserver : IA2uiAguiRunObserver
             ?? parsed["action"]?["name"]?.GetValue<string>()
             ?? "action";
         var surfaceId = parsed["surfaceId"]?.GetValue<string>()
-            ?? (ui.TryGetProperty("surfaceId", out var directSid) && directSid.ValueKind == JsonValueKind.String
+            ?? (a2ui.TryGetProperty("surfaceId", out var directSid) && directSid.ValueKind == JsonValueKind.String
                 ? directSid.GetString()
                 : null);
         var sourceComponentId = parsed["sourceComponentId"]?.GetValue<string>();

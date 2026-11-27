@@ -21,7 +21,7 @@ import { Composer, focusRing } from "./composer";
 import { editorMemory } from "./json-editor";
 import { LinkContext, useLinkState, useShownLines } from "./lines";
 import type { LineViewMode } from "./lines";
-import { SolutionSwitcher } from "./solution-switcher";
+import { WorkspaceSwitcher } from "./workspace-switcher";
 import { LinesBeside, Thread, useAgentPulse } from "./thread";
 import type { OnSelect, Selection } from "./thread";
 import { isHandEdited, runOf, surfaceOfTurn, useTurns } from "./turns";
@@ -318,7 +318,7 @@ export function Workbench() {
                       style={{ "--rise": 1 } as React.CSSProperties}
                       className="wb-rise text-balance text-[32px] font-semibold leading-[1.08] tracking-[-0.025em] max-[899px]:text-[26px]"
                     >
-                      {catalogId === "roslyn-codelens" ? (
+                      {catalogId === "code-analyzer" ? (
                         <>Inspect .NET&nbsp;with&nbsp;A2UI.</>
                       ) : (
                         <>Watch an&nbsp;agent write&nbsp;UI.</>
@@ -328,11 +328,11 @@ export function Workbench() {
                       style={{ "--rise": 2 } as React.CSSProperties}
                       className="wb-rise mx-auto mt-3 max-w-[48ch] text-balance text-[15px] leading-[1.55] text-[var(--pg-dim)]"
                     >
-                      {catalogId === "roslyn-codelens" ? (
+                      {catalogId === "code-analyzer" ? (
                         <>
-                          Ask about solution health, complexity, dependencies,
-                          or test gaps. The agent queries Roslyn CodeLens MCP
-                          tools and renders live A2UI dashboards.
+                          Ask about codebase health, diagnostic matrices,
+                          package drift, semantic queries, or dry-run diff
+                          previews via Glider Roslyn MCP.
                         </>
                       ) : (
                         <>
@@ -341,13 +341,13 @@ export function Workbench() {
                         </>
                       )}
                     </p>
-                    {catalogId === "roslyn-codelens" ? (
+                    {catalogId === "code-analyzer" ? (
                       <div
                         data-wb-solution-wrap
                         style={{ "--rise": 3 } as React.CSSProperties}
                         className="wb-rise mt-3.5 flex justify-center"
                       >
-                        <SolutionSwitcher portal={portal} variant="landing" />
+                        <WorkspaceSwitcher portal={portal} variant="landing" />
                       </div>
                     ) : null}
                   </header>
@@ -358,8 +358,8 @@ export function Workbench() {
                       className="@container flex h-[52px] min-w-0 flex-none items-center justify-between gap-2 border-b border-[var(--pg-line)] bg-[var(--pg-bg)] px-5 max-[899px]:px-4"
                     >
                       <CatalogSwitcher size="compact" />
-                      {catalogId === "roslyn-codelens" ? (
-                        <SolutionSwitcher portal={portal} variant="header" />
+                      {catalogId === "code-analyzer" ? (
+                        <WorkspaceSwitcher portal={portal} variant="header" />
                       ) : null}
                     </div>
                     <Thread

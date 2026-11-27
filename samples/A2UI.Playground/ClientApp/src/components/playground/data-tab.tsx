@@ -23,7 +23,7 @@ function formatTime(ts: number) {
 
 /**
  * Live `dataModel` inspector for the selected surface paired with a real-time
- * log of client `userAction` payloads sent to `.NET` (`CopilotKitConversationHelper`).
+ * log of client `userAction` payloads sent to `.NET` (`AguiConversationInspector`).
  */
 export function DataTab() {
   const surface = useRunStore((s) =>
@@ -130,7 +130,7 @@ export function DataTab() {
               No <code className="font-mono">userAction</code> events yet. Click
               a button or submit a form in a rendered surface to inspect the
               action payload sent to{" "}
-              <code className="font-mono">A2UI.Hosting.CopilotKit</code>.
+              <code className="font-mono">A2UI.Hosting.AGUI</code>.
             </p>
           ) : (
             <ol className="space-y-3" data-action-log>

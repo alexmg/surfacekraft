@@ -11,7 +11,7 @@ import { useSyncExternalStore } from "react";
 export type A2UIOp = Record<string, unknown>;
 
 export type SurfaceRecord = {
-  key: string; // activity message id (`genui:<surfaceId>`)
+  key: string; // activity message id (`a2ui:<surfaceId>`)
   surfaceId: string;
   ops: A2UIOp[];
   runId: string | null;
@@ -113,7 +113,7 @@ export type RunRecord = {
   id: string;
   prompt: string;
   mode: string;
-  /** The catalog URI active for this run (e.g. playground/v1 or roslyn-codelens/v1). */
+  /** The catalog URI active for this run (e.g. playground/v1 or code-analyzer/v1). */
   catalogId: string | null;
   /** The model picked for the run (`gemini`, `gemma`, `gpt`) and the format the composer wrote. */
   model: string | null;

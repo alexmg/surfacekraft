@@ -1,7 +1,7 @@
 import type { Sample, SampleComponent } from "./types";
 
 /**
- * Previews for the Gen UI 2.0 standard components (`standardUI`), keyed by
+ * Previews for the A2UI 1.0 standard components (`standardUI`), keyed by
  * component name. Only components with a sensible minimal example are here:
  * media, maps and link previews load from the network, and Spacer, Radio and
  * Pressable mean little on their own, so their pages show props only.
@@ -341,7 +341,7 @@ export const standardSamples: Record<string, Sample> = {
         id: "root",
         component: "Link",
         text: "Read the standard catalog docs",
-        href: "https://docs.copilotkit.ai/generative-ui/components/standard-catalog",
+        href: "https://a2ui.org/",
       },
     ],
   },

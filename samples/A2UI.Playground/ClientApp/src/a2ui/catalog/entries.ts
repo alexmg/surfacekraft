@@ -1,5 +1,5 @@
 /**
- * The playground's own components as `createGenerativeUI` entries, with the
+ * The playground's own components as `createA2uiCatalog` entries, with the
  * component supplied by the caller. The app passes the real renderers
  * (`./catalog.ts`); the catalog export passes a stub, so it runs in Node with
  * no DOM, CSS or map libraries.

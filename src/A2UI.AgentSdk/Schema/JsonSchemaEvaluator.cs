@@ -217,7 +217,7 @@ internal static class JsonSchemaEvaluator
                         localEvaluatedProps.Add(p);
                     }
                 }
-                else if (bestBranchErrors is null || branchErrors.Count < bestBranchErrors.Count)
+                else if (bestBranchErrors is null || IsBetterFailureBranch(branchErrors, bestBranchErrors, path))
                 {
                     bestBranchErrors = branchErrors;
                 }
@@ -257,7 +257,7 @@ internal static class JsonSchemaEvaluator
                         localEvaluatedProps.Add(p);
                     }
                 }
-                else if (bestBranchErrors is null || branchErrors.Count < bestBranchErrors.Count)
+                else if (bestBranchErrors is null || IsBetterFailureBranch(branchErrors, bestBranchErrors, path))
                 {
                     bestBranchErrors = branchErrors;
                 }
@@ -265,7 +265,7 @@ internal static class JsonSchemaEvaluator
 
             if (passedCount == 0)
             {
-                if (bestBranchErrors is { Count: > 0 } && oneOfArr.Count == 1)
+                if (bestBranchErrors is { Count: > 0 } && (oneOfArr.Count == 1 || !IsShallowTypeMismatch(bestBranchErrors, path)))
                 {
                     errors.AddRange(bestBranchErrors);
                 }
@@ -502,6 +502,51 @@ internal static class JsonSchemaEvaluator
                 }
             }
         }
+    }
+
+    private static bool IsShallowTypeMismatch(List<A2uiErrorDetail> branchErrors, string unionPath) =>
+        branchErrors.Count > 0 &&
+        branchErrors.All(e => string.Equals(e.Path, unionPath, StringComparison.Ordinal) &&
+                              string.Equals(e.Code, "type_mismatch", StringComparison.Ordinal));
+
+    private static int MaxRelativeDepth(List<A2uiErrorDetail> branchErrors, string unionPath)
+    {
+        var max = 0;
+        foreach (var err in branchErrors)
+        {
+            if (err.Path.Length > unionPath.Length)
+            {
+                var rel = err.Path.Length - unionPath.Length;
+                if (rel > max)
+                {
+                    max = rel;
+                }
+            }
+        }
+
+        return max;
+    }
+
+    private static bool IsBetterFailureBranch(
+        List<A2uiErrorDetail> candidate,
+        List<A2uiErrorDetail> currentBest,
+        string unionPath)
+    {
+        var candidateShallow = IsShallowTypeMismatch(candidate, unionPath);
+        var bestShallow = IsShallowTypeMismatch(currentBest, unionPath);
+        if (candidateShallow != bestShallow)
+        {
+            return !candidateShallow;
+        }
+
+        var candidateDepth = MaxRelativeDepth(candidate, unionPath);
+        var bestDepth = MaxRelativeDepth(currentBest, unionPath);
+        if (candidateDepth != bestDepth)
+        {
+            return candidateDepth > bestDepth;
+        }
+
+        return candidate.Count < currentBest.Count;
     }
 
     private static string? ExtractUnionExpectedTypes(JsonArray oneOfArr, JsonObject rootSchema)

@@ -21,7 +21,7 @@ const DesignSystemContext = createContext<Choice>({
   setId: () => {},
 });
 
-/** The design system surfaces draw with. Outside a provider (the component docs) it is CopilotKit's. */
+/** The design system surfaces draw with. Outside a provider (the component docs) it is the default A2UI theme. */
 export const useDesignSystem = () => useContext(DesignSystemContext);
 
 /** The visitor's last pick, read after mount so the server render and the first client render agree. */

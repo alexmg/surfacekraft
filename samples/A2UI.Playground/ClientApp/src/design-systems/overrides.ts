@@ -21,7 +21,7 @@ type Overrides = {
 };
 
 const OVERRIDES: Record<DesignSystemId, Overrides> = {
-  copilotkit: { standard: {}, own: {} },
+  a2ui: { standard: {}, own: {} },
   shadcn: {
     standard: shadcnStandard as Record<string, AnyComponent>,
     own: shadcnOwn as Record<string, AnyComponent>,

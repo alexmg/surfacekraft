@@ -9,12 +9,12 @@ import {
   useRef,
   useState,
 } from "react";
-import { CopilotKitProvider } from "@copilotkit/react-core/v2";
-import type { GenerativeUIConfig } from "@copilotkit/react-core/v2/generative-ui";
+import { AguiProvider } from "@/lib/agui-client";
+import { A2uiSurfaceRuntimeProvider } from "@/lib/a2ui-engine";
 import { playgroundUI } from "@/a2ui/catalog/catalog";
 import { CATALOG_ID } from "@/a2ui/catalog/ids";
-import { codeLensUI } from "@/a2ui/codelens/catalog";
-import { CODELENS_CATALOG_ID } from "@/a2ui/codelens/ids";
+import { codeAnalyzerUI } from "@/a2ui/code-analyzer/catalog";
+import { CODE_ANALYZER_CATALOG_ID } from "@/a2ui/code-analyzer/ids";
 import { useDesignSystem } from "@/design-systems/context";
 import { DESIGN_SYSTEM_THEMES } from "@/design-systems/themes";
 import type { Format, ModelChoice, ModelId } from "@/lib/model-options";
@@ -23,7 +23,7 @@ import { forgetChat } from "./agent-tap";
 import { surfaceRenderer } from "./surface-renderer";
 
 export type Mode = "compose" | "dynamic" | "auto";
-export type CatalogChoiceId = "playground" | "roslyn-codelens";
+export type CatalogChoiceId = "playground" | "code-analyzer";
 
 export const CATALOG_CHOICES: Array<{
   id: CatalogChoiceId;
@@ -40,16 +40,16 @@ export const CATALOG_CHOICES: Array<{
     hint: "Charts, maps, forms, consumer cards and macros",
   },
   {
-    id: "roslyn-codelens",
-    uri: CODELENS_CATALOG_ID,
-    label: "Roslyn CodeLens v1",
-    shortLabel: "CodeLens",
-    hint: ".NET static analysis tools, solution switching and diagnostics",
+    id: "code-analyzer",
+    uri: CODE_ANALYZER_CATALOG_ID,
+    label: "Code Analyzer v1",
+    shortLabel: "Code Analyzer",
+    hint: ".NET static analysis (Glider MCP), workspace switching and diff previews",
   },
 ];
 
 export function catalogUriFor(id: CatalogChoiceId): string {
-  return id === "roslyn-codelens" ? CODELENS_CATALOG_ID : CATALOG_ID;
+  return id === "code-analyzer" ? CODE_ANALYZER_CATALOG_ID : CATALOG_ID;
 }
 
 type Settings = {
@@ -174,8 +174,8 @@ function useStoredChoice() {
     resetCatalogOnReload();
     try {
       const sessionCatalog = sessionStorage.getItem(CATALOG_SESSION_KEY);
-      if (sessionCatalog === "roslyn-codelens") {
-        setCatalogIdState("roslyn-codelens");
+      if (sessionCatalog === "code-analyzer") {
+        setCatalogIdState("code-analyzer");
       }
     } catch {}
   }, []);
@@ -237,25 +237,8 @@ function useStoredChoice() {
 
 const RENDERERS = [surfaceRenderer];
 
-/**
- * Gen UI 2.0 with the tool transport: the browser sends the catalog to the
- * agent in the generative UI envelope, the agent streams A2UI 1.0
- * `generative-ui-surface` activities back, and CopilotKit renders them.
- */
-function useGenerativeUIConfig(catalogId: CatalogChoiceId): GenerativeUIConfig {
-  const { id } = useDesignSystem();
-  const ui = catalogId === "roslyn-codelens" ? codeLensUI : playgroundUI;
-  return useMemo(
-    () => ({
-      ui,
-      theme: DESIGN_SYSTEM_THEMES[id],
-      transport: "tool",
-    }),
-    [ui, id],
-  );
-}
-
 export function Providers({ children }: { children: React.ReactNode }) {
+  const { id: designSystemId } = useDesignSystem();
   const [mode, setMode] = useState<Mode>("compose");
   const {
     model,
@@ -267,7 +250,8 @@ export function Providers({ children }: { children: React.ReactNode }) {
     setModelForNow,
   } = useStoredChoice();
   const activeCatalogUri = catalogUriFor(catalogId);
-  const generativeUI = useGenerativeUIConfig(catalogId);
+  const activeUi = catalogId === "code-analyzer" ? codeAnalyzerUI : playgroundUI;
+  const activeTheme = DESIGN_SYSTEM_THEMES[designSystemId];
   const { defaultModel, models } = useModelChoices();
   // Select the server's default or first available model when no valid stored model matches.
   useEffect(() => {
@@ -332,16 +316,16 @@ export function Providers({ children }: { children: React.ReactNode }) {
         models,
       }}
     >
-      <CopilotKitProvider
+      <AguiProvider
         key={catalogId}
-        runtimeUrl="/api/copilotkit"
+        runtimeUrl="/api/agui"
         properties={properties}
-        generativeUI={generativeUI}
         renderActivityMessages={RENDERERS}
-        enableInspector={false}
       >
-        {children}
-      </CopilotKitProvider>
+        <A2uiSurfaceRuntimeProvider ui={activeUi} theme={activeTheme}>
+          {children}
+        </A2uiSurfaceRuntimeProvider>
+      </AguiProvider>
     </ModeContext.Provider>
   );
 }

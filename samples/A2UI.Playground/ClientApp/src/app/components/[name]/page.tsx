@@ -8,14 +8,14 @@ import { CATALOG_ID } from "@/a2ui/catalog/ids";
 import { firstSentence } from "@/a2ui/catalog/prompt-trim";
 import { sampleFor, sampleOps } from "@/a2ui/catalog/samples";
 import type { Sample } from "@/a2ui/catalog/samples/types";
-import { codeLensOwnDefinitions } from "@/a2ui/codelens/definitions";
-import type { CodeLensOwnComponentName } from "@/a2ui/codelens/definitions";
-import { CODELENS_CATALOG_ID } from "@/a2ui/codelens/ids";
+import { codeAnalyzerOwnDefinitions } from "@/a2ui/code-analyzer/definitions";
+import type { CodeAnalyzerOwnComponentName } from "@/a2ui/code-analyzer/definitions";
+import { CODE_ANALYZER_CATALOG_ID } from "@/a2ui/code-analyzer/ids";
 import { toExpress } from "@/lib/express-decompile";
 import {
   CATEGORY_SLUG,
   FLAT,
-  isCodeLensComponentName,
+  isCodeAnalyzerComponentName,
   isComponentName,
 } from "@/components/docs/catalog-index";
 import { ComponentTabs } from "@/components/docs/component-tabs";
@@ -42,7 +42,7 @@ import { highlightCode } from "@/components/start/highlight";
  */
 export const dynamicParams = false;
 
-/** The playground's and CodeLens' components, then the Gen UI 2.0 standard ones. Any other name is a 404. */
+/** The playground's and Code Analyzer's components, then the A2UI v1.0 standard ones. Any other name is a 404. */
 export function generateStaticParams() {
   return [...FLAT, ...STANDARD_NAMES].map((name) => ({ name }));
 }
@@ -58,10 +58,10 @@ export async function generateMetadata({
       title: `${name} | A2UI Components`,
       description: definitions[name].description,
     };
-  if (isCodeLensComponentName(name))
+  if (isCodeAnalyzerComponentName(name))
     return {
       title: `${name} | A2UI Components`,
-      description: codeLensOwnDefinitions[name].description,
+      description: codeAnalyzerOwnDefinitions[name].description,
     };
   if (isStandardName(name))
     return {
@@ -172,7 +172,8 @@ export default async function ComponentPage({
 }) {
   const { name } = await params;
   if (isComponentName(name)) return <PlaygroundComponent name={name} />;
-  if (isCodeLensComponentName(name)) return <CodeLensComponent name={name} />;
+  if (isCodeAnalyzerComponentName(name))
+    return <CodeAnalyzerComponent name={name} />;
   if (isStandardName(name)) return <StandardComponent name={name} />;
   notFound();
 }
@@ -245,10 +246,14 @@ function PlaygroundComponent({ name }: { name: ComponentName }) {
   );
 }
 
-/* ---------- Roslyn CodeLens components ---------- */
+/* ---------- Code Analyzer components ---------- */
 
-function CodeLensComponent({ name }: { name: CodeLensOwnComponentName }) {
-  const def = codeLensOwnDefinitions[name];
+function CodeAnalyzerComponent({
+  name,
+}: {
+  name: CodeAnalyzerOwnComponentName;
+}) {
+  const def = codeAnalyzerOwnDefinitions[name];
   const sample = sampleFor(name);
   const props = propRows(name).map((p) => ({
     ...p,
@@ -260,8 +265,8 @@ function CodeLensComponent({ name }: { name: CodeLensOwnComponentName }) {
     <div className="flex gap-12">
       <article className="min-w-0 max-w-[860px] flex-1">
         <Breadcrumb
-          section="Roslyn CodeLens"
-          href="/components#roslyn-codelens"
+          section="Code Analyzer"
+          href="/components#code-analyzer"
           name={name}
         />
 
@@ -270,7 +275,7 @@ function CodeLensComponent({ name }: { name: CodeLensOwnComponentName }) {
             {name}
           </h1>
           <span className="rounded-md border border-border bg-secondary/60 px-2 py-0.5 text-[12px] font-medium text-muted-foreground">
-            Roslyn CodeLens v1
+            Code Analyzer v1
           </span>
         </div>
         <p className="mt-2.5 max-w-[640px] text-[15.5px] leading-relaxed text-muted-foreground">
@@ -283,8 +288,8 @@ function CodeLensComponent({ name }: { name: CodeLensOwnComponentName }) {
               name={name}
               intrinsic={INTRINSIC.has(name)}
               wide={!!sample.wide}
-              catalogId={CODELENS_CATALOG_ID}
-              express={expressOf(name, sample, CODELENS_CATALOG_ID)}
+              catalogId={CODE_ANALYZER_CATALOG_ID}
+              express={expressOf(name, sample, CODE_ANALYZER_CATALOG_ID)}
               definition={code(definitionSource(name))}
               renderer={code(rendererSource(name))}
             />
@@ -314,7 +319,7 @@ function CodeLensComponent({ name }: { name: CodeLensOwnComponentName }) {
   );
 }
 
-/* ---------- the Gen UI 2.0 standard components ---------- */
+/* ---------- the A2UI v1.0 standard components ---------- */
 
 function StandardComponent({ name }: { name: string }) {
   const sample = sampleFor(name);
@@ -334,23 +339,23 @@ function StandardComponent({ name }: { name: string }) {
             {name}
           </h1>
           <span className="rounded-md border border-border bg-secondary/60 px-2 py-0.5 text-[12px] font-medium text-muted-foreground">
-            Gen UI 2.0 standard
+            A2UI v1.0 standard
           </span>
         </div>
         <p className="mt-2.5 max-w-[640px] text-[15.5px] leading-relaxed text-muted-foreground">
           {standardDescription(name)}
         </p>
         <p className="mt-3 max-w-[640px] text-[14px] leading-relaxed text-muted-foreground">
-          One of the {STANDARD_NAMES.length} components in CopilotKit&apos;s{" "}
-          <C>standardUI</C>. The playground&apos;s catalog extends it, so every
-          agent here can use {name}.{" "}
+          One of the {STANDARD_NAMES.length} components in the first-party{" "}
+          <C>standardUI</C> catalog. The playground&apos;s catalog extends it, so
+          every agent here can use {name}.{" "}
           <a
             href={STANDARD_DOCS_URL}
             target="_blank"
             rel="noreferrer"
             className="inline-flex items-center gap-0.5 text-foreground underline underline-offset-4"
           >
-            Standard catalog docs
+            A2UI specification
             <ArrowUpRight className="size-3.5" />
           </a>
         </p>
@@ -371,8 +376,8 @@ function StandardComponent({ name }: { name: string }) {
             Props
           </h2>
           <p className="mt-2 text-[14px] text-muted-foreground">
-            Read from <C>standardUI.manifestComponents</C> in the installed{" "}
-            <C>@copilotkit/react-core</C>. {BINDINGS}
+            Read from <C>standardUI.manifestComponents</C> in{" "}
+            <C>@/a2ui/standard</C>. {BINDINGS}
           </p>
           <StandardProps name={name} />
         </section>

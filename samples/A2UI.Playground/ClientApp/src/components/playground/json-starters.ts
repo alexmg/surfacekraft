@@ -5,7 +5,7 @@
  * prefix so several samples fit on one surface. A sample that leaves the
  * catalog simply drops out of its starter.
  */
-import { A2UI_VERSION } from "@copilotkit/shared";
+import { A2UI_VERSION } from "@/a2ui/protocol";
 import { CATALOG_ID } from "@/a2ui/catalog/ids";
 import { samples } from "@/a2ui/catalog/samples";
 import type { SampleComponent } from "@/a2ui/catalog/samples/types";

@@ -6,7 +6,7 @@
  * The JSON tab, its Copy and Export, the editor and the Express view all read
  * this, never the raw streamed operations.
  */
-import { A2UI_VERSION } from "@copilotkit/shared";
+import { A2UI_VERSION } from "@/a2ui/protocol";
 import { CATALOG_ID } from "@/a2ui/catalog/ids";
 import { latestComponents, latestData, surfaceIdOf } from "@/lib/run-store";
 import type { A2UIOp } from "@/lib/run-store";

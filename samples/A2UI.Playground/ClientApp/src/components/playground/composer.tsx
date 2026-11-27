@@ -9,8 +9,8 @@ import {
   useSyncExternalStore,
 } from "react";
 import type { FormEvent, KeyboardEvent, ReactNode } from "react";
-import { useAgent, useCopilotKit } from "@copilotkit/react-core/v2";
 import { DropdownMenu } from "radix-ui";
+import { useAgent, useAguiClient } from "@/lib/agui-client";
 import {
   ArrowUp,
   BookOpen,
@@ -321,7 +321,7 @@ export function Composer({
   const designSystem = useDesignSystem();
   const { send, running } = useSend();
   const { agent } = useAgent({ agentId: "default", updates: [] });
-  const { copilotkit } = useCopilotKit();
+  const { client } = useAguiClient();
   const [text, setText] = useState("");
   const [queued, setQueued] = useState<string | null>(null);
   const box = useRef<HTMLTextAreaElement>(null);
@@ -415,8 +415,8 @@ export function Composer({
   const stop = () => {
     const cur = runStore.current();
     if (cur?.status === "running") runStore.endRun(cur.id, "stopped");
-    const live = copilotkit.getAgent("default") ?? agent;
-    if (live?.isRunning) copilotkit.stopAgent({ agent: live });
+    const live = client.getAgent("default") ?? agent;
+    if (live?.isRunning) client.stopAgent({ agent: live });
   };
 
   const switchCatalog = useSwitchCatalog(() => setQueued(null));
@@ -427,7 +427,7 @@ export function Composer({
     stop();
     setQueued(null);
     setText("");
-    const live = copilotkit.getAgent("default") ?? agent;
+    const live = client.getAgent("default") ?? agent;
     if (live) {
       live.setMessages([]);
       live.threadId = crypto.randomUUID();
@@ -792,10 +792,10 @@ export function Composer({
             rows={1}
             aria-describedby={noteId}
             placeholder={
-              catalogId === "roslyn-codelens"
+              catalogId === "code-analyzer"
                 ? compact || narrow
-                  ? "Ask about this .NET solution"
-                  : "Ask about health, complexity, dependencies, DI, or test gaps"
+                  ? "Ask about this .NET workspace"
+                  : "Ask about health, diagnostics, package drift, semantic queries, or diff previews"
                 : compact || narrow
                   ? "Ask for a UI, like a ramen map"
                   : "Ask for a UI, like a map of ramen spots in Osaka"

@@ -1,13 +1,13 @@
 "use client";
 
 /**
- * The playground's generative UI (CopilotKit Gen UI 2.0, A2UI 1.0).
+ * The playground's A2UI 1.0 catalog (`@/lib/a2ui-engine`).
  *
  * `standardUI` brings the 69 standard components (Column, Row, Grid, Card,
  * Tabs, Text, Title, Button, TextField, Chart, Map, Table, ...). On top of it
  * sit the playground's own components: KPIs, TanStack charts, MapLibre maps,
  * extra inputs and domain cards. A name may come from only one place
- * (`createGenerativeUI` throws on a duplicate), so the playground's old
+ * (`createA2uiCatalog` throws on a duplicate), so the playground's old
  * Column, Card, Button and the rest were dropped for the standard ones.
  *
  * Each of our components renders inside a `display: contents` element that
@@ -22,11 +22,9 @@
  */
 import { createElement } from "react";
 import type { ComponentType } from "react";
-import {
-  createGenerativeUI,
-  standardUI,
-} from "@copilotkit/react-core/v2/generative-ui";
-import type { GenerativeUITheme } from "@copilotkit/react-core/v2/generative-ui";
+import { createA2uiCatalog } from "@/lib/a2ui-engine";
+import type { A2uiTheme } from "@/lib/a2ui-engine";
+import { standardUI } from "@/a2ui/standard";
 import { z } from "zod";
 import { useOverride } from "@/design-systems/overrides";
 import type { ComponentName } from "./definitions";
@@ -123,7 +121,7 @@ export const markedStandard = Object.fromEntries(
   ]),
 );
 
-export const playgroundUI = createGenerativeUI({
+export const playgroundUI = createA2uiCatalog({
   id: CATALOG_ID,
   extends: [standardUI],
   overrides: markedStandard as never,
@@ -140,7 +138,7 @@ export const playgroundUI = createGenerativeUI({
 });
 
 /** The playground's palette for the standard components (`--a2ui-*`): light, and dark under `.dark`. */
-export const playgroundTheme: GenerativeUITheme = {
+export const playgroundTheme: A2uiTheme = {
   "--a2ui-font-family":
     "var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif",
   "--a2ui-color-surface": "oklch(1 0 0)",

@@ -1,10 +1,10 @@
 "use client";
 
 import { useCallback } from "react";
-import { useAgent, useCopilotKit } from "@copilotkit/react-core/v2";
 import { Boxes, Braces } from "lucide-react";
 import { CATALOG_CHOICES, useMode } from "@/components/app/providers";
 import type { CatalogChoiceId } from "@/components/app/providers";
+import { useAgent, useAguiClient } from "@/lib/agui-client";
 import { runStore } from "@/lib/run-store";
 import { cn } from "@/lib/utils";
 
@@ -12,13 +12,13 @@ const focusRing =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--wb-violet-ring)]";
 
 /**
- * Shared hook to switch between the `Playground` and `Roslyn CodeLens` catalogs cleanly:
+ * Shared hook to switch between the `Playground` and `Code Analyzer` catalogs cleanly:
  * stops any in-flight run, resets thread messages, rotates the threadId, and updates the active catalog.
  */
 export function useSwitchCatalog(onBeforeSwitch?: () => void) {
   const { catalogId, setCatalogId } = useMode();
   const { agent } = useAgent({ agentId: "default", updates: [] });
-  const { copilotkit } = useCopilotKit();
+  const { client } = useAguiClient();
 
   return useCallback(
     (next: CatalogChoiceId) => {
@@ -26,31 +26,31 @@ export function useSwitchCatalog(onBeforeSwitch?: () => void) {
       onBeforeSwitch?.();
       const cur = runStore.current();
       if (cur?.status === "running") runStore.endRun(cur.id, "stopped");
-      const live = copilotkit.getAgent("default") ?? agent;
-      if (live?.isRunning) copilotkit.stopAgent({ agent: live });
+      const live = client.getAgent("default") ?? agent;
+      if (live?.isRunning) client.stopAgent({ agent: live });
       if (live) {
         live.setMessages([]);
         live.threadId = crypto.randomUUID();
       }
       setCatalogId(next);
     },
-    [catalogId, setCatalogId, copilotkit, agent, onBeforeSwitch],
+    [catalogId, setCatalogId, client, agent, onBeforeSwitch],
   );
 }
 
 const DISPLAY_LABEL_LANDING: Record<CatalogChoiceId, string> = {
   playground: "UI Playground",
-  "roslyn-codelens": "Roslyn CodeLens",
+  "code-analyzer": "Code Analyzer",
 };
 
 const DISPLAY_LABEL_COMPACT: Record<CatalogChoiceId, string> = {
   playground: "Playground",
-  "roslyn-codelens": "CodeLens",
+  "code-analyzer": "Code Analyzer",
 };
 
 /**
  * Segmented catalog switcher placed prominently in the landing hero and the conversation column header
- * so both Playground UI generation and Roslyn CodeLens .NET inspection are immediately discoverable.
+ * so both Playground UI generation and Code Analyzer .NET inspection are immediately discoverable.
  */
 export function CatalogSwitcher({
   size = "landing",
@@ -92,7 +92,7 @@ export function CatalogSwitcher({
     >
       {CATALOG_CHOICES.map((c) => {
         const selected = catalogId === c.id;
-        const Icon = c.id === "roslyn-codelens" ? Braces : Boxes;
+        const Icon = c.id === "code-analyzer" ? Braces : Boxes;
         return (
           <button
             key={c.id}

@@ -4,7 +4,7 @@ import { PlaygroundClient } from "./playground-client";
 export const metadata = {
   title: "A2UI.NET Playground",
   description:
-    "Ask a .NET agent for an interface and watch it write A2UI 1.0, one line per component, then draw the same answer with CopilotKit's standard catalog, shadcn/ui, Material 3, or your own components.",
+    "Ask a .NET agent for an interface and watch it write A2UI 1.0, one line per component, then draw the same answer with the A2UI standard catalog, shadcn/ui, Material 3, or your own components.",
 };
 
 /** The workbench: the site's front door, at / and at /playground. */

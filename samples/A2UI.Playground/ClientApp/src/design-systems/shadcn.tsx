@@ -8,7 +8,7 @@
  */
 import type { ReactNode } from "react";
 import { ArrowDownRight, ArrowUpRight, Minus } from "lucide-react";
-import { useGenerativeUIAccessibility } from "@copilotkit/react-core/v2/generative-ui";
+import { useA2uiAccessibility } from "@/lib/a2ui-engine";
 import { asArray } from "@/a2ui/catalog/renderers/format";
 import type { RendererMap } from "@/a2ui/catalog/renderers/types";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -54,7 +54,7 @@ function TrendBadge({ delta, trend }: { delta?: string; trend?: string }) {
 }
 
 function ShadcnBadge(p: StandardProps) {
-  const aria = useGenerativeUIAccessibility();
+  const aria = useA2uiAccessibility();
   return (
     <Badge
       {...aria}

@@ -21,7 +21,7 @@ export const contentSamples: Partial<Record<ComponentName, Sample>> = {
         component: "CodeBlock",
         filename: "catalog.ts",
         language: "ts",
-        code: "export const playgroundUI = createGenerativeUI({\n  id: CATALOG_ID,\n  extends: [standardUI],\n  components,\n});",
+        code: "export const playgroundUI = createA2uiCatalog({\n  id: CATALOG_ID,\n  extends: [standardUI],\n  components,\n});",
       },
     ],
   },

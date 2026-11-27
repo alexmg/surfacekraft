@@ -108,7 +108,15 @@ export const contentRenderers: RendererMap<
 
   CodeBlock: ({ props }) => {
     const [copied, setCopied] = useState(false);
-    const html = useMemo(() => highlight(props.code ?? ""), [props.code]);
+    const isDiff = (props.language ?? "").trim().toLowerCase() === "diff";
+    const diffLines = useMemo(
+      () => (isDiff ? (props.code ?? "").split(/\r?\n/) : []),
+      [isDiff, props.code],
+    );
+    const html = useMemo(
+      () => (isDiff ? "" : highlight(props.code ?? "")),
+      [isDiff, props.code],
+    );
     return (
       <figure className="a2-card a2-enter w-full min-w-0 overflow-hidden">
         <figcaption className="flex items-center justify-between border-b border-[var(--a2-line)] px-3.5 py-2">
@@ -136,9 +144,45 @@ export const contentRenderers: RendererMap<
             {copied ? "Copied" : "Copy"}
           </button>
         </figcaption>
-        <pre className="a2-code overflow-x-auto px-4 py-3 font-mono text-[12.5px] leading-[1.65]">
-          <code dangerouslySetInnerHTML={{ __html: html }} />
-        </pre>
+        {isDiff ? (
+          <pre className="a2-code overflow-x-auto py-2 font-mono text-[12px] leading-[1.6]">
+            <code>
+              {diffLines.map((line, i) => {
+                const isAdd =
+                  line.startsWith("+") && !line.startsWith("+++");
+                const isRemove =
+                  line.startsWith("-") && !line.startsWith("---");
+                const isHunk = line.startsWith("@@");
+                const isHeader =
+                  line.startsWith("diff ") ||
+                  line.startsWith("index ") ||
+                  line.startsWith("--- ") ||
+                  line.startsWith("+++ ");
+                return (
+                  <span
+                    key={i}
+                    className={cn(
+                      "block px-4 whitespace-pre",
+                      isAdd &&
+                        "bg-emerald-500/12 text-emerald-900 dark:bg-emerald-400/15 dark:text-emerald-200",
+                      isRemove &&
+                        "bg-rose-500/12 text-rose-900 dark:bg-rose-400/15 dark:text-rose-200",
+                      isHunk &&
+                        "bg-sky-500/10 text-sky-800 dark:bg-sky-400/12 dark:text-sky-300",
+                      isHeader && "text-muted-foreground",
+                    )}
+                  >
+                    {line.length ? line : " "}
+                  </span>
+                );
+              })}
+            </code>
+          </pre>
+        ) : (
+          <pre className="a2-code overflow-x-auto px-4 py-3 font-mono text-[12.5px] leading-[1.65]">
+            <code dangerouslySetInnerHTML={{ __html: html }} />
+          </pre>
+        )}
       </figure>
     );
   },

@@ -1,11 +1,11 @@
-import { A2UI_VERSION } from "@copilotkit/shared";
+import { A2UI_VERSION } from "@/a2ui/protocol";
 import { CATALOG_ID } from "@/a2ui/catalog/ids";
-import { CODELENS_CATALOG_ID } from "@/a2ui/codelens/ids";
-import { CODELENS_MACROS } from "@/a2ui/codelens/macros";
+import { CODE_ANALYZER_CATALOG_ID } from "@/a2ui/code-analyzer/ids";
+import { CODE_ANALYZER_MACROS } from "@/a2ui/code-analyzer/macros";
 import {
-  CODELENS_MACRO_SAMPLES,
-  expandCodeLensMacroSample,
-} from "@/a2ui/codelens/samples";
+  CODE_ANALYZER_MACRO_SAMPLES,
+  expandCodeAnalyzerMacroSample,
+} from "@/a2ui/code-analyzer/samples";
 import { MACROS } from "@/a2ui/macros/macros";
 import { expandSample, MACRO_SAMPLES } from "@/a2ui/macros/samples";
 import { MacroPreview } from "@/components/docs/macro-preview";
@@ -72,7 +72,7 @@ export default function MacrosPage() {
       </h1>
       <p className="mt-4 max-w-[70ch] text-[15.5px] leading-relaxed text-muted-foreground">
         A macro is a high-level component the model writes in one call. The
-        server expands it into Gen UI 2.0 standard components before anything
+        server expands it into A2UI v1.0 standard components before anything
         reaches the browser, so the client renders plain A2UI and needs no code
         for it. The design follows the A2UI Python SDK&apos;s{" "}
         <C>MacroExpander</C>: macro schemas join the catalog the model reads,
@@ -150,39 +150,39 @@ export default function MacrosPage() {
       </div>
 
       <section
-        id="roslyn-codelens-macros"
+        id="code-analyzer-macros"
         className="mt-20 border-t border-border pt-12"
       >
         <div className="flex flex-wrap items-baseline justify-between gap-3">
           <h2 className="text-[26px] font-semibold tracking-[-0.02em]">
-            Roslyn CodeLens Macros
+            Code Analyzer Macros
           </h2>
           <span className="font-mono text-[12.5px] text-muted-foreground">
-            {CODELENS_MACROS.length} macros · roslyn-codelens/v1
+            {CODE_ANALYZER_MACROS.length} macros · code-analyzer/v1
           </span>
         </div>
         <p className="mt-3 max-w-[70ch] text-[14.5px] leading-relaxed text-muted-foreground">
-          Expanded on the .NET server by <C>CodeLensMacros</C> into standard
+          Expanded on the .NET server by <C>CodeAnalyzerMacros</C> into standard
           A2UI v1.0 components, including <C>OperationProgress</C> bound to
           live SSE <C>updateDataModel</C> streams during workspace loading.
         </p>
 
         <div className="mt-10 flex flex-col gap-16">
-          {CODELENS_MACROS.map((m) => {
-            const expanded = expandCodeLensMacroSample(m.name);
+          {CODE_ANALYZER_MACROS.map((m) => {
+            const expanded = expandCodeAnalyzerMacroSample(m.name);
             const ops = [
               {
                 version: A2UI_VERSION,
                 createSurface: {
-                  surfaceId: `codelens-macro-${m.name}`,
-                  catalogId: CODELENS_CATALOG_ID,
+                  surfaceId: `code-analyzer-macro-${m.name}`,
+                  catalogId: CODE_ANALYZER_CATALOG_ID,
                   components: expanded,
                 },
               },
             ];
             const line = expressLine(
-              CODELENS_MACRO_SAMPLES[m.name],
-              CODELENS_CATALOG_ID,
+              CODE_ANALYZER_MACRO_SAMPLES[m.name],
+              CODE_ANALYZER_CATALOG_ID,
             );
             return (
               <section
@@ -233,7 +233,7 @@ export default function MacrosPage() {
                   <MacroPreview
                     ops={ops}
                     name={m.name}
-                    catalogId={CODELENS_CATALOG_ID}
+                    catalogId={CODE_ANALYZER_CATALOG_ID}
                   />
                 </div>
               </section>

@@ -10,17 +10,15 @@
  * `{ "@call": "fn", args }` function call. So a schema describes only the
  * literal value; there is no `{ path }` union any more.
  *
- * Child references use the A2UI 1.0 `ComponentId` / `ChildList` marks, the
- * same ones `child()` / `childList()` from
- * `@copilotkit/react-core/v2/generative-ui` write. They are re-declared here
- * because that module is client-only. The engine renders the referenced
+ * Child references use the A2UI 1.0 `ComponentId` / `ChildList` marks from
+ * `@/a2ui/protocol`. The engine renders the referenced
  * components and hands the renderer React nodes in place of the ids.
  */
 import type { ReactNode } from "react";
 import {
   A2UI_CHILD_LIST_MARK,
   A2UI_COMPONENT_ID_MARK,
-} from "@copilotkit/shared";
+} from "@/a2ui/protocol";
 import { z } from "zod";
 
 const toNode = (value: unknown) => value as ReactNode;

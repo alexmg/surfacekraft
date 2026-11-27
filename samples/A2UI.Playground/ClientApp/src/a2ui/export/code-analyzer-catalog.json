@@ -1,10 +1,10 @@
 {
  "$schema": "https://json-schema.org/draft/2020-12/schema",
  "protocolVersion": "1.0",
- "catalogId": "https://a2ui-dotnet.dev/a2ui/catalogs/roslyn-codelens/v1",
- "title": "Roslyn CodeLens v1 catalog",
- "description": "A2UI 1.0 .NET code intelligence catalog combining standard Gen UI 2.0 primitives, charts, inputs, and Roslyn CodeLens analysis components and macros.",
- "instructions": "## Design rules\n\n- Inspect the live loaded .NET solution via the Roslyn CodeLens MCP tools before answering any question about projects, types, diagnostics, metrics, tests, dependencies, or DI registrations. Never fabricate file paths, symbol names, diagnostic codes, or counts.\n- Lead with a Heading summarizing the active solution and analysis scope, then pick the most specific CodeLens component or macro: ProjectHealthCard for per-project health dashboards, ComplexityHotspot for high-complexity methods, DependencyGraph for project dependency trees and circular dependencies, DiagnosticList for compiler/analyzer diagnostics, SymbolCard for single symbol inspection, HierarchyTree for inheritance and implementations, DiBindingCard for DI registrations, TestGapActionCard for uncovered complexity hotspots, ApiDiffList for public API surfaces and breaking changes, and CodeBlock for C# test skeletons or source snippets.\n- Layout with Column, Row, and Grid. Aim for 6 to 16 components and show each fact once without repeating the same data in both a table and cards.\n- Respect Roslyn CodeLens MCP parameter schemas: get_project_dependencies requires a single project parameter; get_di_registrations requires a symbol parameter (simple or qualified type name).\n- If a tool fails with SolutionNotTrusted or NoSolutionLoaded, render an McpErrorNotice macro explaining that analyzers or a loaded solution must be enabled or loaded in the Solution switcher. Never claim you modified files or trusted a solution automatically.\n- Use short clear technical copy and omit em dashes everywhere.",
+ "catalogId": "https://a2ui-dotnet.dev/a2ui/catalogs/code-analyzer/v1",
+ "title": "Code Analyzer v1 catalog",
+ "description": "A2UI 1.0 .NET static analysis catalog combining Gen UI 2.0 primitives, charts, inputs, and Code Analyzer components and macros powered by Glider Roslyn MCP.",
+ "instructions": "## Design rules\n\n- Inspect the live loaded .NET workspace via the Code Analyzer MCP tools (Glider) before answering any question about projects, types, diagnostics, metrics, packages, Git changes, or refactoring diffs. Never fabricate file paths, symbol names, diagnostic codes, or counts.\n- Respect the opaque symbolKey workflow: obtain symbolKey from find_code, semantic_query, get_structure, or get_symbol_at_position before calling get_symbol_info, get_source, find_references, find_callers, get_outgoing_calls, find_implementations, find_overrides, get_type_hierarchy, or analyze_change_impact.\n- Lead with a Heading summarizing the active workspace and analysis scope, then pick the best Code Analyzer component or macro: ProjectHealthCard, ComplexityHotspot, PackageDriftCard, SemanticQueryBuilder, DiffPreviewCard, McpErrorNotice, DependencyGraph, DiagnosticList, SymbolCard, HierarchyTree, ApiDiffList, Treemap, Heatmap, ScatterChart, BarChart, or StatGroup.\n- Layout with Column, Row, and Grid. Aim for 6 to 16 components and show each fact once without repeating the same data in both a table and cards.\n- Use organize_usings and format_document only as read-only dry-run previews (applyChanges is forced to false on the server) and render results with DiffPreviewCard; never claim files were modified on disk.\n- If a tool fails because no workspace is loaded or an operation times out, render an McpErrorNotice macro guiding the user to the Workspace switcher.\n- Use short clear technical copy and omit em dashes everywhere.",
  "components": {
   "Box": {
    "type": "object",
@@ -244,56 +244,16 @@
          "type": "object",
          "properties": {
           "topLeft": {
-           "anyOf": [
-            {
-             "type": "string"
-            },
-            {
-             "$ref": "common_types.json#/$defs/DataBinding"
-            },
-            {
-             "$ref": "common_types.json#/$defs/FunctionCall"
-            }
-           ]
+           "type": "string"
           },
           "topRight": {
-           "anyOf": [
-            {
-             "type": "string"
-            },
-            {
-             "$ref": "common_types.json#/$defs/DataBinding"
-            },
-            {
-             "$ref": "common_types.json#/$defs/FunctionCall"
-            }
-           ]
+           "type": "string"
           },
           "bottomLeft": {
-           "anyOf": [
-            {
-             "type": "string"
-            },
-            {
-             "$ref": "common_types.json#/$defs/DataBinding"
-            },
-            {
-             "$ref": "common_types.json#/$defs/FunctionCall"
-            }
-           ]
+           "type": "string"
           },
           "bottomRight": {
-           "anyOf": [
-            {
-             "type": "string"
-            },
-            {
-             "$ref": "common_types.json#/$defs/DataBinding"
-            },
-            {
-             "$ref": "common_types.json#/$defs/FunctionCall"
-            }
-           ]
+           "type": "string"
           }
          },
          "additionalProperties": false
@@ -797,56 +757,16 @@
          "type": "object",
          "properties": {
           "topLeft": {
-           "anyOf": [
-            {
-             "type": "string"
-            },
-            {
-             "$ref": "common_types.json#/$defs/DataBinding"
-            },
-            {
-             "$ref": "common_types.json#/$defs/FunctionCall"
-            }
-           ]
+           "type": "string"
           },
           "topRight": {
-           "anyOf": [
-            {
-             "type": "string"
-            },
-            {
-             "$ref": "common_types.json#/$defs/DataBinding"
-            },
-            {
-             "$ref": "common_types.json#/$defs/FunctionCall"
-            }
-           ]
+           "type": "string"
           },
           "bottomLeft": {
-           "anyOf": [
-            {
-             "type": "string"
-            },
-            {
-             "$ref": "common_types.json#/$defs/DataBinding"
-            },
-            {
-             "$ref": "common_types.json#/$defs/FunctionCall"
-            }
-           ]
+           "type": "string"
           },
           "bottomRight": {
-           "anyOf": [
-            {
-             "type": "string"
-            },
-            {
-             "$ref": "common_types.json#/$defs/DataBinding"
-            },
-            {
-             "$ref": "common_types.json#/$defs/FunctionCall"
-            }
-           ]
+           "type": "string"
           }
          },
          "additionalProperties": false
@@ -1350,56 +1270,16 @@
          "type": "object",
          "properties": {
           "topLeft": {
-           "anyOf": [
-            {
-             "type": "string"
-            },
-            {
-             "$ref": "common_types.json#/$defs/DataBinding"
-            },
-            {
-             "$ref": "common_types.json#/$defs/FunctionCall"
-            }
-           ]
+           "type": "string"
           },
           "topRight": {
-           "anyOf": [
-            {
-             "type": "string"
-            },
-            {
-             "$ref": "common_types.json#/$defs/DataBinding"
-            },
-            {
-             "$ref": "common_types.json#/$defs/FunctionCall"
-            }
-           ]
+           "type": "string"
           },
           "bottomLeft": {
-           "anyOf": [
-            {
-             "type": "string"
-            },
-            {
-             "$ref": "common_types.json#/$defs/DataBinding"
-            },
-            {
-             "$ref": "common_types.json#/$defs/FunctionCall"
-            }
-           ]
+           "type": "string"
           },
           "bottomRight": {
-           "anyOf": [
-            {
-             "type": "string"
-            },
-            {
-             "$ref": "common_types.json#/$defs/DataBinding"
-            },
-            {
-             "$ref": "common_types.json#/$defs/FunctionCall"
-            }
-           ]
+           "type": "string"
           }
          },
          "additionalProperties": false
@@ -1952,56 +1832,16 @@
          "type": "object",
          "properties": {
           "topLeft": {
-           "anyOf": [
-            {
-             "type": "string"
-            },
-            {
-             "$ref": "common_types.json#/$defs/DataBinding"
-            },
-            {
-             "$ref": "common_types.json#/$defs/FunctionCall"
-            }
-           ]
+           "type": "string"
           },
           "topRight": {
-           "anyOf": [
-            {
-             "type": "string"
-            },
-            {
-             "$ref": "common_types.json#/$defs/DataBinding"
-            },
-            {
-             "$ref": "common_types.json#/$defs/FunctionCall"
-            }
-           ]
+           "type": "string"
           },
           "bottomLeft": {
-           "anyOf": [
-            {
-             "type": "string"
-            },
-            {
-             "$ref": "common_types.json#/$defs/DataBinding"
-            },
-            {
-             "$ref": "common_types.json#/$defs/FunctionCall"
-            }
-           ]
+           "type": "string"
           },
           "bottomRight": {
-           "anyOf": [
-            {
-             "type": "string"
-            },
-            {
-             "$ref": "common_types.json#/$defs/DataBinding"
-            },
-            {
-             "$ref": "common_types.json#/$defs/FunctionCall"
-            }
-           ]
+           "type": "string"
           }
          },
          "additionalProperties": false
@@ -2531,56 +2371,16 @@
          "type": "object",
          "properties": {
           "topLeft": {
-           "anyOf": [
-            {
-             "type": "string"
-            },
-            {
-             "$ref": "common_types.json#/$defs/DataBinding"
-            },
-            {
-             "$ref": "common_types.json#/$defs/FunctionCall"
-            }
-           ]
+           "type": "string"
           },
           "topRight": {
-           "anyOf": [
-            {
-             "type": "string"
-            },
-            {
-             "$ref": "common_types.json#/$defs/DataBinding"
-            },
-            {
-             "$ref": "common_types.json#/$defs/FunctionCall"
-            }
-           ]
+           "type": "string"
           },
           "bottomLeft": {
-           "anyOf": [
-            {
-             "type": "string"
-            },
-            {
-             "$ref": "common_types.json#/$defs/DataBinding"
-            },
-            {
-             "$ref": "common_types.json#/$defs/FunctionCall"
-            }
-           ]
+           "type": "string"
           },
           "bottomRight": {
-           "anyOf": [
-            {
-             "type": "string"
-            },
-            {
-             "$ref": "common_types.json#/$defs/DataBinding"
-            },
-            {
-             "$ref": "common_types.json#/$defs/FunctionCall"
-            }
-           ]
+           "type": "string"
           }
          },
          "additionalProperties": false
@@ -3108,56 +2908,16 @@
          "type": "object",
          "properties": {
           "topLeft": {
-           "anyOf": [
-            {
-             "type": "string"
-            },
-            {
-             "$ref": "common_types.json#/$defs/DataBinding"
-            },
-            {
-             "$ref": "common_types.json#/$defs/FunctionCall"
-            }
-           ]
+           "type": "string"
           },
           "topRight": {
-           "anyOf": [
-            {
-             "type": "string"
-            },
-            {
-             "$ref": "common_types.json#/$defs/DataBinding"
-            },
-            {
-             "$ref": "common_types.json#/$defs/FunctionCall"
-            }
-           ]
+           "type": "string"
           },
           "bottomLeft": {
-           "anyOf": [
-            {
-             "type": "string"
-            },
-            {
-             "$ref": "common_types.json#/$defs/DataBinding"
-            },
-            {
-             "$ref": "common_types.json#/$defs/FunctionCall"
-            }
-           ]
+           "type": "string"
           },
           "bottomRight": {
-           "anyOf": [
-            {
-             "type": "string"
-            },
-            {
-             "$ref": "common_types.json#/$defs/DataBinding"
-            },
-            {
-             "$ref": "common_types.json#/$defs/FunctionCall"
-            }
-           ]
+           "type": "string"
           }
          },
          "additionalProperties": false
@@ -3743,56 +3503,16 @@
          "type": "object",
          "properties": {
           "topLeft": {
-           "anyOf": [
-            {
-             "type": "string"
-            },
-            {
-             "$ref": "common_types.json#/$defs/DataBinding"
-            },
-            {
-             "$ref": "common_types.json#/$defs/FunctionCall"
-            }
-           ]
+           "type": "string"
           },
           "topRight": {
-           "anyOf": [
-            {
-             "type": "string"
-            },
-            {
-             "$ref": "common_types.json#/$defs/DataBinding"
-            },
-            {
-             "$ref": "common_types.json#/$defs/FunctionCall"
-            }
-           ]
+           "type": "string"
           },
           "bottomLeft": {
-           "anyOf": [
-            {
-             "type": "string"
-            },
-            {
-             "$ref": "common_types.json#/$defs/DataBinding"
-            },
-            {
-             "$ref": "common_types.json#/$defs/FunctionCall"
-            }
-           ]
+           "type": "string"
           },
           "bottomRight": {
-           "anyOf": [
-            {
-             "type": "string"
-            },
-            {
-             "$ref": "common_types.json#/$defs/DataBinding"
-            },
-            {
-             "$ref": "common_types.json#/$defs/FunctionCall"
-            }
-           ]
+           "type": "string"
           }
          },
          "additionalProperties": false
@@ -4339,56 +4059,16 @@
          "type": "object",
          "properties": {
           "topLeft": {
-           "anyOf": [
-            {
-             "type": "string"
-            },
-            {
-             "$ref": "common_types.json#/$defs/DataBinding"
-            },
-            {
-             "$ref": "common_types.json#/$defs/FunctionCall"
-            }
-           ]
+           "type": "string"
           },
           "topRight": {
-           "anyOf": [
-            {
-             "type": "string"
-            },
-            {
-             "$ref": "common_types.json#/$defs/DataBinding"
-            },
-            {
-             "$ref": "common_types.json#/$defs/FunctionCall"
-            }
-           ]
+           "type": "string"
           },
           "bottomLeft": {
-           "anyOf": [
-            {
-             "type": "string"
-            },
-            {
-             "$ref": "common_types.json#/$defs/DataBinding"
-            },
-            {
-             "$ref": "common_types.json#/$defs/FunctionCall"
-            }
-           ]
+           "type": "string"
           },
           "bottomRight": {
-           "anyOf": [
-            {
-             "type": "string"
-            },
-            {
-             "$ref": "common_types.json#/$defs/DataBinding"
-            },
-            {
-             "$ref": "common_types.json#/$defs/FunctionCall"
-            }
-           ]
+           "type": "string"
           }
          },
          "additionalProperties": false
@@ -5012,56 +4692,16 @@
          "type": "object",
          "properties": {
           "topLeft": {
-           "anyOf": [
-            {
-             "type": "string"
-            },
-            {
-             "$ref": "common_types.json#/$defs/DataBinding"
-            },
-            {
-             "$ref": "common_types.json#/$defs/FunctionCall"
-            }
-           ]
+           "type": "string"
           },
           "topRight": {
-           "anyOf": [
-            {
-             "type": "string"
-            },
-            {
-             "$ref": "common_types.json#/$defs/DataBinding"
-            },
-            {
-             "$ref": "common_types.json#/$defs/FunctionCall"
-            }
-           ]
+           "type": "string"
           },
           "bottomLeft": {
-           "anyOf": [
-            {
-             "type": "string"
-            },
-            {
-             "$ref": "common_types.json#/$defs/DataBinding"
-            },
-            {
-             "$ref": "common_types.json#/$defs/FunctionCall"
-            }
-           ]
+           "type": "string"
           },
           "bottomRight": {
-           "anyOf": [
-            {
-             "type": "string"
-            },
-            {
-             "$ref": "common_types.json#/$defs/DataBinding"
-            },
-            {
-             "$ref": "common_types.json#/$defs/FunctionCall"
-            }
-           ]
+           "type": "string"
           }
          },
          "additionalProperties": false
@@ -5565,56 +5205,16 @@
          "type": "object",
          "properties": {
           "topLeft": {
-           "anyOf": [
-            {
-             "type": "string"
-            },
-            {
-             "$ref": "common_types.json#/$defs/DataBinding"
-            },
-            {
-             "$ref": "common_types.json#/$defs/FunctionCall"
-            }
-           ]
+           "type": "string"
           },
           "topRight": {
-           "anyOf": [
-            {
-             "type": "string"
-            },
-            {
-             "$ref": "common_types.json#/$defs/DataBinding"
-            },
-            {
-             "$ref": "common_types.json#/$defs/FunctionCall"
-            }
-           ]
+           "type": "string"
           },
           "bottomLeft": {
-           "anyOf": [
-            {
-             "type": "string"
-            },
-            {
-             "$ref": "common_types.json#/$defs/DataBinding"
-            },
-            {
-             "$ref": "common_types.json#/$defs/FunctionCall"
-            }
-           ]
+           "type": "string"
           },
           "bottomRight": {
-           "anyOf": [
-            {
-             "type": "string"
-            },
-            {
-             "$ref": "common_types.json#/$defs/DataBinding"
-            },
-            {
-             "$ref": "common_types.json#/$defs/FunctionCall"
-            }
-           ]
+           "type": "string"
           }
          },
          "additionalProperties": false
@@ -6178,56 +5778,16 @@
          "type": "object",
          "properties": {
           "topLeft": {
-           "anyOf": [
-            {
-             "type": "string"
-            },
-            {
-             "$ref": "common_types.json#/$defs/DataBinding"
-            },
-            {
-             "$ref": "common_types.json#/$defs/FunctionCall"
-            }
-           ]
+           "type": "string"
           },
           "topRight": {
-           "anyOf": [
-            {
-             "type": "string"
-            },
-            {
-             "$ref": "common_types.json#/$defs/DataBinding"
-            },
-            {
-             "$ref": "common_types.json#/$defs/FunctionCall"
-            }
-           ]
+           "type": "string"
           },
           "bottomLeft": {
-           "anyOf": [
-            {
-             "type": "string"
-            },
-            {
-             "$ref": "common_types.json#/$defs/DataBinding"
-            },
-            {
-             "$ref": "common_types.json#/$defs/FunctionCall"
-            }
-           ]
+           "type": "string"
           },
           "bottomRight": {
-           "anyOf": [
-            {
-             "type": "string"
-            },
-            {
-             "$ref": "common_types.json#/$defs/DataBinding"
-            },
-            {
-             "$ref": "common_types.json#/$defs/FunctionCall"
-            }
-           ]
+           "type": "string"
           }
          },
          "additionalProperties": false
@@ -8271,60 +7831,20 @@
                 "type": "object",
                 "properties": {
                  "valid": {
-                  "anyOf": [
-                   {
-                    "type": "boolean"
-                   },
-                   {
-                    "$ref": "common_types.json#/$defs/DataBinding"
-                   },
-                   {
-                    "$ref": "common_types.json#/$defs/FunctionCall"
-                   }
-                  ]
+                  "type": "boolean"
                  },
                  "message": {
-                  "anyOf": [
-                   {
-                    "type": "string"
-                   },
-                   {
-                    "$ref": "common_types.json#/$defs/DataBinding"
-                   },
-                   {
-                    "$ref": "common_types.json#/$defs/FunctionCall"
-                   }
-                  ]
+                  "type": "string"
                  },
                  "code": {
-                  "anyOf": [
-                   {
-                    "type": "string"
-                   },
-                   {
-                    "$ref": "common_types.json#/$defs/DataBinding"
-                   },
-                   {
-                    "$ref": "common_types.json#/$defs/FunctionCall"
-                   }
-                  ]
+                  "type": "string"
                  },
                  "severity": {
-                  "anyOf": [
-                   {
-                    "type": "string",
-                    "enum": [
-                     "error",
-                     "warning",
-                     "info"
-                    ]
-                   },
-                   {
-                    "$ref": "common_types.json#/$defs/DataBinding"
-                   },
-                   {
-                    "$ref": "common_types.json#/$defs/FunctionCall"
-                   }
+                  "type": "string",
+                  "enum": [
+                   "error",
+                   "warning",
+                   "info"
                   ]
                  }
                 },
@@ -8877,56 +8397,16 @@
          "type": "object",
          "properties": {
           "topLeft": {
-           "anyOf": [
-            {
-             "type": "string"
-            },
-            {
-             "$ref": "common_types.json#/$defs/DataBinding"
-            },
-            {
-             "$ref": "common_types.json#/$defs/FunctionCall"
-            }
-           ]
+           "type": "string"
           },
           "topRight": {
-           "anyOf": [
-            {
-             "type": "string"
-            },
-            {
-             "$ref": "common_types.json#/$defs/DataBinding"
-            },
-            {
-             "$ref": "common_types.json#/$defs/FunctionCall"
-            }
-           ]
+           "type": "string"
           },
           "bottomLeft": {
-           "anyOf": [
-            {
-             "type": "string"
-            },
-            {
-             "$ref": "common_types.json#/$defs/DataBinding"
-            },
-            {
-             "$ref": "common_types.json#/$defs/FunctionCall"
-            }
-           ]
+           "type": "string"
           },
           "bottomRight": {
-           "anyOf": [
-            {
-             "type": "string"
-            },
-            {
-             "$ref": "common_types.json#/$defs/DataBinding"
-            },
-            {
-             "$ref": "common_types.json#/$defs/FunctionCall"
-            }
-           ]
+           "type": "string"
           }
          },
          "additionalProperties": false
@@ -9471,56 +8951,16 @@
          "type": "object",
          "properties": {
           "topLeft": {
-           "anyOf": [
-            {
-             "type": "string"
-            },
-            {
-             "$ref": "common_types.json#/$defs/DataBinding"
-            },
-            {
-             "$ref": "common_types.json#/$defs/FunctionCall"
-            }
-           ]
+           "type": "string"
           },
           "topRight": {
-           "anyOf": [
-            {
-             "type": "string"
-            },
-            {
-             "$ref": "common_types.json#/$defs/DataBinding"
-            },
-            {
-             "$ref": "common_types.json#/$defs/FunctionCall"
-            }
-           ]
+           "type": "string"
           },
           "bottomLeft": {
-           "anyOf": [
-            {
-             "type": "string"
-            },
-            {
-             "$ref": "common_types.json#/$defs/DataBinding"
-            },
-            {
-             "$ref": "common_types.json#/$defs/FunctionCall"
-            }
-           ]
+           "type": "string"
           },
           "bottomRight": {
-           "anyOf": [
-            {
-             "type": "string"
-            },
-            {
-             "$ref": "common_types.json#/$defs/DataBinding"
-            },
-            {
-             "$ref": "common_types.json#/$defs/FunctionCall"
-            }
-           ]
+           "type": "string"
           }
          },
          "additionalProperties": false
@@ -9864,60 +9304,20 @@
                 "type": "object",
                 "properties": {
                  "valid": {
-                  "anyOf": [
-                   {
-                    "type": "boolean"
-                   },
-                   {
-                    "$ref": "common_types.json#/$defs/DataBinding"
-                   },
-                   {
-                    "$ref": "common_types.json#/$defs/FunctionCall"
-                   }
-                  ]
+                  "type": "boolean"
                  },
                  "message": {
-                  "anyOf": [
-                   {
-                    "type": "string"
-                   },
-                   {
-                    "$ref": "common_types.json#/$defs/DataBinding"
-                   },
-                   {
-                    "$ref": "common_types.json#/$defs/FunctionCall"
-                   }
-                  ]
+                  "type": "string"
                  },
                  "code": {
-                  "anyOf": [
-                   {
-                    "type": "string"
-                   },
-                   {
-                    "$ref": "common_types.json#/$defs/DataBinding"
-                   },
-                   {
-                    "$ref": "common_types.json#/$defs/FunctionCall"
-                   }
-                  ]
+                  "type": "string"
                  },
                  "severity": {
-                  "anyOf": [
-                   {
-                    "type": "string",
-                    "enum": [
-                     "error",
-                     "warning",
-                     "info"
-                    ]
-                   },
-                   {
-                    "$ref": "common_types.json#/$defs/DataBinding"
-                   },
-                   {
-                    "$ref": "common_types.json#/$defs/FunctionCall"
-                   }
+                  "type": "string",
+                  "enum": [
+                   "error",
+                   "warning",
+                   "info"
                   ]
                  }
                 },
@@ -10194,60 +9594,20 @@
                 "type": "object",
                 "properties": {
                  "valid": {
-                  "anyOf": [
-                   {
-                    "type": "boolean"
-                   },
-                   {
-                    "$ref": "common_types.json#/$defs/DataBinding"
-                   },
-                   {
-                    "$ref": "common_types.json#/$defs/FunctionCall"
-                   }
-                  ]
+                  "type": "boolean"
                  },
                  "message": {
-                  "anyOf": [
-                   {
-                    "type": "string"
-                   },
-                   {
-                    "$ref": "common_types.json#/$defs/DataBinding"
-                   },
-                   {
-                    "$ref": "common_types.json#/$defs/FunctionCall"
-                   }
-                  ]
+                  "type": "string"
                  },
                  "code": {
-                  "anyOf": [
-                   {
-                    "type": "string"
-                   },
-                   {
-                    "$ref": "common_types.json#/$defs/DataBinding"
-                   },
-                   {
-                    "$ref": "common_types.json#/$defs/FunctionCall"
-                   }
-                  ]
+                  "type": "string"
                  },
                  "severity": {
-                  "anyOf": [
-                   {
-                    "type": "string",
-                    "enum": [
-                     "error",
-                     "warning",
-                     "info"
-                    ]
-                   },
-                   {
-                    "$ref": "common_types.json#/$defs/DataBinding"
-                   },
-                   {
-                    "$ref": "common_types.json#/$defs/FunctionCall"
-                   }
+                  "type": "string",
+                  "enum": [
+                   "error",
+                   "warning",
+                   "info"
                   ]
                  }
                 },
@@ -10480,43 +9840,13 @@
             "type": "object",
             "properties": {
              "value": {
-              "anyOf": [
-               {
-                "type": "string"
-               },
-               {
-                "$ref": "common_types.json#/$defs/DataBinding"
-               },
-               {
-                "$ref": "common_types.json#/$defs/FunctionCall"
-               }
-              ]
+              "type": "string"
              },
              "label": {
-              "anyOf": [
-               {
-                "type": "string"
-               },
-               {
-                "$ref": "common_types.json#/$defs/DataBinding"
-               },
-               {
-                "$ref": "common_types.json#/$defs/FunctionCall"
-               }
-              ]
+              "type": "string"
              },
              "description": {
-              "anyOf": [
-               {
-                "type": "string"
-               },
-               {
-                "$ref": "common_types.json#/$defs/DataBinding"
-               },
-               {
-                "$ref": "common_types.json#/$defs/FunctionCall"
-               }
-              ]
+              "type": "string"
              }
             },
             "required": [
@@ -10579,60 +9909,20 @@
                 "type": "object",
                 "properties": {
                  "valid": {
-                  "anyOf": [
-                   {
-                    "type": "boolean"
-                   },
-                   {
-                    "$ref": "common_types.json#/$defs/DataBinding"
-                   },
-                   {
-                    "$ref": "common_types.json#/$defs/FunctionCall"
-                   }
-                  ]
+                  "type": "boolean"
                  },
                  "message": {
-                  "anyOf": [
-                   {
-                    "type": "string"
-                   },
-                   {
-                    "$ref": "common_types.json#/$defs/DataBinding"
-                   },
-                   {
-                    "$ref": "common_types.json#/$defs/FunctionCall"
-                   }
-                  ]
+                  "type": "string"
                  },
                  "code": {
-                  "anyOf": [
-                   {
-                    "type": "string"
-                   },
-                   {
-                    "$ref": "common_types.json#/$defs/DataBinding"
-                   },
-                   {
-                    "$ref": "common_types.json#/$defs/FunctionCall"
-                   }
-                  ]
+                  "type": "string"
                  },
                  "severity": {
-                  "anyOf": [
-                   {
-                    "type": "string",
-                    "enum": [
-                     "error",
-                     "warning",
-                     "info"
-                    ]
-                   },
-                   {
-                    "$ref": "common_types.json#/$defs/DataBinding"
-                   },
-                   {
-                    "$ref": "common_types.json#/$defs/FunctionCall"
-                   }
+                  "type": "string",
+                  "enum": [
+                   "error",
+                   "warning",
+                   "info"
                   ]
                  }
                 },
@@ -10901,60 +10191,20 @@
                 "type": "object",
                 "properties": {
                  "valid": {
-                  "anyOf": [
-                   {
-                    "type": "boolean"
-                   },
-                   {
-                    "$ref": "common_types.json#/$defs/DataBinding"
-                   },
-                   {
-                    "$ref": "common_types.json#/$defs/FunctionCall"
-                   }
-                  ]
+                  "type": "boolean"
                  },
                  "message": {
-                  "anyOf": [
-                   {
-                    "type": "string"
-                   },
-                   {
-                    "$ref": "common_types.json#/$defs/DataBinding"
-                   },
-                   {
-                    "$ref": "common_types.json#/$defs/FunctionCall"
-                   }
-                  ]
+                  "type": "string"
                  },
                  "code": {
-                  "anyOf": [
-                   {
-                    "type": "string"
-                   },
-                   {
-                    "$ref": "common_types.json#/$defs/DataBinding"
-                   },
-                   {
-                    "$ref": "common_types.json#/$defs/FunctionCall"
-                   }
-                  ]
+                  "type": "string"
                  },
                  "severity": {
-                  "anyOf": [
-                   {
-                    "type": "string",
-                    "enum": [
-                     "error",
-                     "warning",
-                     "info"
-                    ]
-                   },
-                   {
-                    "$ref": "common_types.json#/$defs/DataBinding"
-                   },
-                   {
-                    "$ref": "common_types.json#/$defs/FunctionCall"
-                   }
+                  "type": "string",
+                  "enum": [
+                   "error",
+                   "warning",
+                   "info"
                   ]
                  }
                 },
@@ -11197,43 +10447,13 @@
             "type": "object",
             "properties": {
              "value": {
-              "anyOf": [
-               {
-                "type": "string"
-               },
-               {
-                "$ref": "common_types.json#/$defs/DataBinding"
-               },
-               {
-                "$ref": "common_types.json#/$defs/FunctionCall"
-               }
-              ]
+              "type": "string"
              },
              "label": {
-              "anyOf": [
-               {
-                "type": "string"
-               },
-               {
-                "$ref": "common_types.json#/$defs/DataBinding"
-               },
-               {
-                "$ref": "common_types.json#/$defs/FunctionCall"
-               }
-              ]
+              "type": "string"
              },
              "description": {
-              "anyOf": [
-               {
-                "type": "string"
-               },
-               {
-                "$ref": "common_types.json#/$defs/DataBinding"
-               },
-               {
-                "$ref": "common_types.json#/$defs/FunctionCall"
-               }
-              ]
+              "type": "string"
              }
             },
             "required": [
@@ -11296,60 +10516,20 @@
                 "type": "object",
                 "properties": {
                  "valid": {
-                  "anyOf": [
-                   {
-                    "type": "boolean"
-                   },
-                   {
-                    "$ref": "common_types.json#/$defs/DataBinding"
-                   },
-                   {
-                    "$ref": "common_types.json#/$defs/FunctionCall"
-                   }
-                  ]
+                  "type": "boolean"
                  },
                  "message": {
-                  "anyOf": [
-                   {
-                    "type": "string"
-                   },
-                   {
-                    "$ref": "common_types.json#/$defs/DataBinding"
-                   },
-                   {
-                    "$ref": "common_types.json#/$defs/FunctionCall"
-                   }
-                  ]
+                  "type": "string"
                  },
                  "code": {
-                  "anyOf": [
-                   {
-                    "type": "string"
-                   },
-                   {
-                    "$ref": "common_types.json#/$defs/DataBinding"
-                   },
-                   {
-                    "$ref": "common_types.json#/$defs/FunctionCall"
-                   }
-                  ]
+                  "type": "string"
                  },
                  "severity": {
-                  "anyOf": [
-                   {
-                    "type": "string",
-                    "enum": [
-                     "error",
-                     "warning",
-                     "info"
-                    ]
-                   },
-                   {
-                    "$ref": "common_types.json#/$defs/DataBinding"
-                   },
-                   {
-                    "$ref": "common_types.json#/$defs/FunctionCall"
-                   }
+                  "type": "string",
+                  "enum": [
+                   "error",
+                   "warning",
+                   "info"
                   ]
                  }
                 },
@@ -11567,60 +10747,20 @@
                 "type": "object",
                 "properties": {
                  "valid": {
-                  "anyOf": [
-                   {
-                    "type": "boolean"
-                   },
-                   {
-                    "$ref": "common_types.json#/$defs/DataBinding"
-                   },
-                   {
-                    "$ref": "common_types.json#/$defs/FunctionCall"
-                   }
-                  ]
+                  "type": "boolean"
                  },
                  "message": {
-                  "anyOf": [
-                   {
-                    "type": "string"
-                   },
-                   {
-                    "$ref": "common_types.json#/$defs/DataBinding"
-                   },
-                   {
-                    "$ref": "common_types.json#/$defs/FunctionCall"
-                   }
-                  ]
+                  "type": "string"
                  },
                  "code": {
-                  "anyOf": [
-                   {
-                    "type": "string"
-                   },
-                   {
-                    "$ref": "common_types.json#/$defs/DataBinding"
-                   },
-                   {
-                    "$ref": "common_types.json#/$defs/FunctionCall"
-                   }
-                  ]
+                  "type": "string"
                  },
                  "severity": {
-                  "anyOf": [
-                   {
-                    "type": "string",
-                    "enum": [
-                     "error",
-                     "warning",
-                     "info"
-                    ]
-                   },
-                   {
-                    "$ref": "common_types.json#/$defs/DataBinding"
-                   },
-                   {
-                    "$ref": "common_types.json#/$defs/FunctionCall"
-                   }
+                  "type": "string",
+                  "enum": [
+                   "error",
+                   "warning",
+                   "info"
                   ]
                  }
                 },
@@ -11873,43 +11013,13 @@
             "type": "object",
             "properties": {
              "value": {
-              "anyOf": [
-               {
-                "type": "string"
-               },
-               {
-                "$ref": "common_types.json#/$defs/DataBinding"
-               },
-               {
-                "$ref": "common_types.json#/$defs/FunctionCall"
-               }
-              ]
+              "type": "string"
              },
              "label": {
-              "anyOf": [
-               {
-                "type": "string"
-               },
-               {
-                "$ref": "common_types.json#/$defs/DataBinding"
-               },
-               {
-                "$ref": "common_types.json#/$defs/FunctionCall"
-               }
-              ]
+              "type": "string"
              },
              "description": {
-              "anyOf": [
-               {
-                "type": "string"
-               },
-               {
-                "$ref": "common_types.json#/$defs/DataBinding"
-               },
-               {
-                "$ref": "common_types.json#/$defs/FunctionCall"
-               }
-              ]
+              "type": "string"
              }
             },
             "required": [
@@ -11972,60 +11082,20 @@
                 "type": "object",
                 "properties": {
                  "valid": {
-                  "anyOf": [
-                   {
-                    "type": "boolean"
-                   },
-                   {
-                    "$ref": "common_types.json#/$defs/DataBinding"
-                   },
-                   {
-                    "$ref": "common_types.json#/$defs/FunctionCall"
-                   }
-                  ]
+                  "type": "boolean"
                  },
                  "message": {
-                  "anyOf": [
-                   {
-                    "type": "string"
-                   },
-                   {
-                    "$ref": "common_types.json#/$defs/DataBinding"
-                   },
-                   {
-                    "$ref": "common_types.json#/$defs/FunctionCall"
-                   }
-                  ]
+                  "type": "string"
                  },
                  "code": {
-                  "anyOf": [
-                   {
-                    "type": "string"
-                   },
-                   {
-                    "$ref": "common_types.json#/$defs/DataBinding"
-                   },
-                   {
-                    "$ref": "common_types.json#/$defs/FunctionCall"
-                   }
-                  ]
+                  "type": "string"
                  },
                  "severity": {
-                  "anyOf": [
-                   {
-                    "type": "string",
-                    "enum": [
-                     "error",
-                     "warning",
-                     "info"
-                    ]
-                   },
-                   {
-                    "$ref": "common_types.json#/$defs/DataBinding"
-                   },
-                   {
-                    "$ref": "common_types.json#/$defs/FunctionCall"
-                   }
+                  "type": "string",
+                  "enum": [
+                   "error",
+                   "warning",
+                   "info"
                   ]
                  }
                 },
@@ -12200,43 +11270,13 @@
             "type": "object",
             "properties": {
              "value": {
-              "anyOf": [
-               {
-                "type": "string"
-               },
-               {
-                "$ref": "common_types.json#/$defs/DataBinding"
-               },
-               {
-                "$ref": "common_types.json#/$defs/FunctionCall"
-               }
-              ]
+              "type": "string"
              },
              "label": {
-              "anyOf": [
-               {
-                "type": "string"
-               },
-               {
-                "$ref": "common_types.json#/$defs/DataBinding"
-               },
-               {
-                "$ref": "common_types.json#/$defs/FunctionCall"
-               }
-              ]
+              "type": "string"
              },
              "description": {
-              "anyOf": [
-               {
-                "type": "string"
-               },
-               {
-                "$ref": "common_types.json#/$defs/DataBinding"
-               },
-               {
-                "$ref": "common_types.json#/$defs/FunctionCall"
-               }
-              ]
+              "type": "string"
              }
             },
             "required": [
@@ -12312,60 +11352,20 @@
                 "type": "object",
                 "properties": {
                  "valid": {
-                  "anyOf": [
-                   {
-                    "type": "boolean"
-                   },
-                   {
-                    "$ref": "common_types.json#/$defs/DataBinding"
-                   },
-                   {
-                    "$ref": "common_types.json#/$defs/FunctionCall"
-                   }
-                  ]
+                  "type": "boolean"
                  },
                  "message": {
-                  "anyOf": [
-                   {
-                    "type": "string"
-                   },
-                   {
-                    "$ref": "common_types.json#/$defs/DataBinding"
-                   },
-                   {
-                    "$ref": "common_types.json#/$defs/FunctionCall"
-                   }
-                  ]
+                  "type": "string"
                  },
                  "code": {
-                  "anyOf": [
-                   {
-                    "type": "string"
-                   },
-                   {
-                    "$ref": "common_types.json#/$defs/DataBinding"
-                   },
-                   {
-                    "$ref": "common_types.json#/$defs/FunctionCall"
-                   }
-                  ]
+                  "type": "string"
                  },
                  "severity": {
-                  "anyOf": [
-                   {
-                    "type": "string",
-                    "enum": [
-                     "error",
-                     "warning",
-                     "info"
-                    ]
-                   },
-                   {
-                    "$ref": "common_types.json#/$defs/DataBinding"
-                   },
-                   {
-                    "$ref": "common_types.json#/$defs/FunctionCall"
-                   }
+                  "type": "string",
+                  "enum": [
+                   "error",
+                   "warning",
+                   "info"
                   ]
                  }
                 },
@@ -12570,60 +11570,20 @@
                 "type": "object",
                 "properties": {
                  "valid": {
-                  "anyOf": [
-                   {
-                    "type": "boolean"
-                   },
-                   {
-                    "$ref": "common_types.json#/$defs/DataBinding"
-                   },
-                   {
-                    "$ref": "common_types.json#/$defs/FunctionCall"
-                   }
-                  ]
+                  "type": "boolean"
                  },
                  "message": {
-                  "anyOf": [
-                   {
-                    "type": "string"
-                   },
-                   {
-                    "$ref": "common_types.json#/$defs/DataBinding"
-                   },
-                   {
-                    "$ref": "common_types.json#/$defs/FunctionCall"
-                   }
-                  ]
+                  "type": "string"
                  },
                  "code": {
-                  "anyOf": [
-                   {
-                    "type": "string"
-                   },
-                   {
-                    "$ref": "common_types.json#/$defs/DataBinding"
-                   },
-                   {
-                    "$ref": "common_types.json#/$defs/FunctionCall"
-                   }
-                  ]
+                  "type": "string"
                  },
                  "severity": {
-                  "anyOf": [
-                   {
-                    "type": "string",
-                    "enum": [
-                     "error",
-                     "warning",
-                     "info"
-                    ]
-                   },
-                   {
-                    "$ref": "common_types.json#/$defs/DataBinding"
-                   },
-                   {
-                    "$ref": "common_types.json#/$defs/FunctionCall"
-                   }
+                  "type": "string",
+                  "enum": [
+                   "error",
+                   "warning",
+                   "info"
                   ]
                  }
                 },
@@ -13266,64 +12226,24 @@
             "type": "object",
             "properties": {
              "label": {
-              "anyOf": [
-               {
-                "type": "string"
-               },
-               {
-                "$ref": "common_types.json#/$defs/DataBinding"
-               },
-               {
-                "$ref": "common_types.json#/$defs/FunctionCall"
-               }
-              ]
+              "type": "string"
              },
              "align": {
-              "anyOf": [
-               {
-                "type": "string",
-                "enum": [
-                 "start",
-                 "center",
-                 "end"
-                ]
-               },
-               {
-                "$ref": "common_types.json#/$defs/DataBinding"
-               },
-               {
-                "$ref": "common_types.json#/$defs/FunctionCall"
-               }
+              "type": "string",
+              "enum": [
+               "start",
+               "center",
+               "end"
               ]
              },
              "width": {
-              "anyOf": [
-               {
-                "type": [
-                 "number",
-                 "string"
-                ]
-               },
-               {
-                "$ref": "common_types.json#/$defs/DataBinding"
-               },
-               {
-                "$ref": "common_types.json#/$defs/FunctionCall"
-               }
+              "type": [
+               "number",
+               "string"
               ]
              },
              "componentId": {
-              "anyOf": [
-               {
-                "type": "string"
-               },
-               {
-                "$ref": "common_types.json#/$defs/DataBinding"
-               },
-               {
-                "$ref": "common_types.json#/$defs/FunctionCall"
-               }
-              ]
+              "type": "string"
              }
             },
             "required": [
@@ -13337,17 +12257,7 @@
               "type": "object",
               "properties": {
                "componentId": {
-                "anyOf": [
-                 {
-                  "type": "string"
-                 },
-                 {
-                  "$ref": "common_types.json#/$defs/DataBinding"
-                 },
-                 {
-                  "$ref": "common_types.json#/$defs/FunctionCall"
-                 }
-                ]
+                "type": "string"
                }
               },
               "required": [
@@ -13359,17 +12269,7 @@
               "type": "object",
               "properties": {
                "id": {
-                "anyOf": [
-                 {
-                  "type": "string"
-                 },
-                 {
-                  "$ref": "common_types.json#/$defs/DataBinding"
-                 },
-                 {
-                  "$ref": "common_types.json#/$defs/FunctionCall"
-                 }
-                ]
+                "type": "string"
                }
               },
               "required": [
@@ -13780,61 +12680,21 @@
             "type": "object",
             "properties": {
              "label": {
-              "anyOf": [
-               {
-                "type": "string"
-               },
-               {
-                "$ref": "common_types.json#/$defs/DataBinding"
-               },
-               {
-                "$ref": "common_types.json#/$defs/FunctionCall"
-               }
-              ]
+              "type": "string"
              },
              "description": {
-              "anyOf": [
-               {
-                "type": "string"
-               },
-               {
-                "$ref": "common_types.json#/$defs/DataBinding"
-               },
-               {
-                "$ref": "common_types.json#/$defs/FunctionCall"
-               }
-              ]
+              "type": "string"
              },
              "icon": {
-              "description": "Lucide icon name",
-              "anyOf": [
-               {
-                "type": "string"
-               },
-               {
-                "$ref": "common_types.json#/$defs/DataBinding"
-               },
-               {
-                "$ref": "common_types.json#/$defs/FunctionCall"
-               }
-              ]
+              "type": "string",
+              "description": "Lucide icon name"
              },
              "value": {
-              "description": "Without an action: shown on the right of the label, for a key and value fact. With an action: the payload of the pick, not shown",
-              "anyOf": [
-               {
-                "type": [
-                 "string",
-                 "number"
-                ]
-               },
-               {
-                "$ref": "common_types.json#/$defs/DataBinding"
-               },
-               {
-                "$ref": "common_types.json#/$defs/FunctionCall"
-               }
-              ]
+              "type": [
+               "string",
+               "number"
+              ],
+              "description": "Without an action: shown on the right of the label, for a key and value fact. With an action: the payload of the pick, not shown"
              }
             },
             "required": [
@@ -14139,17 +12999,7 @@
         "anyOf": [
          {
           "type": "object",
-          "additionalProperties": {
-           "anyOf": [
-            {},
-            {
-             "$ref": "common_types.json#/$defs/DataBinding"
-            },
-            {
-             "$ref": "common_types.json#/$defs/FunctionCall"
-            }
-           ]
-          }
+          "additionalProperties": {}
          },
          {
           "$ref": "common_types.json#/$defs/DataBinding"
@@ -14198,44 +13048,14 @@
             "type": "object",
             "properties": {
              "key": {
-              "anyOf": [
-               {
-                "type": "string"
-               },
-               {
-                "$ref": "common_types.json#/$defs/DataBinding"
-               },
-               {
-                "$ref": "common_types.json#/$defs/FunctionCall"
-               }
-              ]
+              "type": "string"
              },
              "label": {
-              "anyOf": [
-               {
-                "type": "string"
-               },
-               {
-                "$ref": "common_types.json#/$defs/DataBinding"
-               },
-               {
-                "$ref": "common_types.json#/$defs/FunctionCall"
-               }
-              ]
+              "type": "string"
              },
              "color": {
-              "description": "A text color token or a CSS color",
-              "anyOf": [
-               {
-                "type": "string"
-               },
-               {
-                "$ref": "common_types.json#/$defs/DataBinding"
-               },
-               {
-                "$ref": "common_types.json#/$defs/FunctionCall"
-               }
-              ]
+              "type": "string",
+              "description": "A text color token or a CSS color"
              }
             },
             "required": [
@@ -15132,56 +13952,16 @@
          "type": "object",
          "properties": {
           "topLeft": {
-           "anyOf": [
-            {
-             "type": "string"
-            },
-            {
-             "$ref": "common_types.json#/$defs/DataBinding"
-            },
-            {
-             "$ref": "common_types.json#/$defs/FunctionCall"
-            }
-           ]
+           "type": "string"
           },
           "topRight": {
-           "anyOf": [
-            {
-             "type": "string"
-            },
-            {
-             "$ref": "common_types.json#/$defs/DataBinding"
-            },
-            {
-             "$ref": "common_types.json#/$defs/FunctionCall"
-            }
-           ]
+           "type": "string"
           },
           "bottomLeft": {
-           "anyOf": [
-            {
-             "type": "string"
-            },
-            {
-             "$ref": "common_types.json#/$defs/DataBinding"
-            },
-            {
-             "$ref": "common_types.json#/$defs/FunctionCall"
-            }
-           ]
+           "type": "string"
           },
           "bottomRight": {
-           "anyOf": [
-            {
-             "type": "string"
-            },
-            {
-             "$ref": "common_types.json#/$defs/DataBinding"
-            },
-            {
-             "$ref": "common_types.json#/$defs/FunctionCall"
-            }
-           ]
+           "type": "string"
           }
          },
          "additionalProperties": false
@@ -15330,17 +14110,7 @@
          "type": "object",
          "properties": {
           "svgPath": {
-           "anyOf": [
-            {
-             "type": "string"
-            },
-            {
-             "$ref": "common_types.json#/$defs/DataBinding"
-            },
-            {
-             "$ref": "common_types.json#/$defs/FunctionCall"
-            }
-           ]
+           "type": "string"
           }
          },
          "required": [
@@ -16821,31 +15591,11 @@
             "type": "object",
             "properties": {
              "label": {
-              "anyOf": [
-               {
-                "type": "string"
-               },
-               {
-                "$ref": "common_types.json#/$defs/DataBinding"
-               },
-               {
-                "$ref": "common_types.json#/$defs/FunctionCall"
-               }
-              ]
+              "type": "string"
              },
              "message": {
-              "description": "The text sent when the user clicks. Default: label",
-              "anyOf": [
-               {
-                "type": "string"
-               },
-               {
-                "$ref": "common_types.json#/$defs/DataBinding"
-               },
-               {
-                "$ref": "common_types.json#/$defs/FunctionCall"
-               }
-              ]
+              "type": "string",
+              "description": "The text sent when the user clicks. Default: label"
              }
             },
             "required": [
@@ -21919,7 +20669,7 @@
   },
   "SymbolCard": {
    "type": "object",
-   "description": "Code symbol detail card showing name, fully qualified name, kind, project, file:line location, signature, modifiers, summary, key metrics, and optional inspect action.",
+   "description": "Code symbol detail card showing name, fully qualified name, kind, project, file:line location, signature, modifiers, summary, key metrics, and optional inspect action (backed by find_code, get_symbol_info, get_type_info).",
    "properties": {
     "component": {
      "const": "SymbolCard"
@@ -22156,7 +20906,7 @@
   },
   "DependencyGraph": {
    "type": "object",
-   "description": "Project or symbol dependency explorer with layered nodes, edge kinds (direct, transitive, circular, nuget), interactive filtering, and circular cycle highlights.",
+   "description": "Project or symbol dependency explorer with layered nodes, edge kinds (direct, transitive, circular, nuget), interactive filtering, and circular cycle highlights (backed by get_project_graph and get_type_dependencies).",
    "properties": {
     "component": {
      "const": "DependencyGraph"
@@ -22423,7 +21173,7 @@
   },
   "DiagnosticList": {
    "type": "object",
-   "description": "Filterable compiler and analyzer diagnostic list showing severity, rule ID (CS/CA/IDE), message, project, file path, and line number.",
+   "description": "Filterable compiler and analyzer diagnostic list showing severity, rule ID (CS/CA/IDE), message, project, file path, and line number (backed by get_diagnostics and diagnostic_hotspots).",
    "properties": {
     "component": {
      "const": "DiagnosticList"
@@ -22605,7 +21355,7 @@
   },
   "HierarchyTree": {
    "type": "object",
-   "description": "Type inheritance and implementation explorer showing base types, implemented interfaces, and derived types or implementations.",
+   "description": "Type inheritance and implementation explorer showing base types, implemented interfaces, and derived types or implementations (backed by get_type_hierarchy, find_implementations, find_overrides).",
    "properties": {
     "component": {
      "const": "HierarchyTree"
@@ -22941,7 +21691,7 @@
   },
   "ApiDiffList": {
    "type": "object",
-   "description": "Public API surface and breaking-change list showing symbol, change classification (breaking, added, removed, changed, unchanged), signature, and detail.",
+   "description": "Changed declarations and impact analysis list showing symbol, change classification (breaking, added, removed, changed, unchanged), signature, and detail (backed by changed_symbols and analyze_change_impact).",
    "properties": {
     "component": {
      "const": "ApiDiffList"
@@ -23677,6 +22427,58 @@
   }
  },
  "$defs": {
+  "anyFunction": {
+   "oneOf": [
+    {
+     "$ref": "#/functions/required"
+    },
+    {
+     "$ref": "#/functions/regex"
+    },
+    {
+     "$ref": "#/functions/length"
+    },
+    {
+     "$ref": "#/functions/numeric"
+    },
+    {
+     "$ref": "#/functions/email"
+    },
+    {
+     "$ref": "#/functions/formatString"
+    },
+    {
+     "$ref": "#/functions/formatNumber"
+    },
+    {
+     "$ref": "#/functions/formatCurrency"
+    },
+    {
+     "$ref": "#/functions/formatDate"
+    },
+    {
+     "$ref": "#/functions/pluralize"
+    },
+    {
+     "$ref": "#/functions/openUrl"
+    },
+    {
+     "$ref": "#/functions/and"
+    },
+    {
+     "$ref": "#/functions/or"
+    },
+    {
+     "$ref": "#/functions/not"
+    },
+    {
+     "$ref": "#/functions/calc"
+    },
+    {
+     "$ref": "#/functions/series"
+    }
+   ]
+  },
   "anyComponent": {
    "oneOf": [
     {
@@ -24031,58 +22833,6 @@
    "discriminator": {
     "propertyName": "component"
    }
-  },
-  "anyFunction": {
-   "oneOf": [
-    {
-     "$ref": "#/functions/required"
-    },
-    {
-     "$ref": "#/functions/regex"
-    },
-    {
-     "$ref": "#/functions/length"
-    },
-    {
-     "$ref": "#/functions/numeric"
-    },
-    {
-     "$ref": "#/functions/email"
-    },
-    {
-     "$ref": "#/functions/formatString"
-    },
-    {
-     "$ref": "#/functions/formatNumber"
-    },
-    {
-     "$ref": "#/functions/formatCurrency"
-    },
-    {
-     "$ref": "#/functions/formatDate"
-    },
-    {
-     "$ref": "#/functions/pluralize"
-    },
-    {
-     "$ref": "#/functions/openUrl"
-    },
-    {
-     "$ref": "#/functions/and"
-    },
-    {
-     "$ref": "#/functions/or"
-    },
-    {
-     "$ref": "#/functions/not"
-    },
-    {
-     "$ref": "#/functions/calc"
-    },
-    {
-     "$ref": "#/functions/series"
-    }
-   ]
   }
  }
 }

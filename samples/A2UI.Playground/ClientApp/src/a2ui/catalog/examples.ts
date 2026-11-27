@@ -3,7 +3,7 @@
  * The generated skills show them to a model (in Express or JSON), so an agent
  * outside the playground sees what a finished answer looks like.
  */
-import { A2UI_VERSION } from "@copilotkit/shared";
+import { A2UI_VERSION } from "@/a2ui/protocol";
 import { CATALOG_ID } from "./ids";
 
 type Message = Record<string, unknown>;

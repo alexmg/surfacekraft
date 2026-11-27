@@ -6,11 +6,11 @@
  */
 import { useEffect, useState } from "react";
 import type { Message } from "@ag-ui/client";
-import { useAgent } from "@copilotkit/react-core/v2";
 import {
-  GENERATIVE_UI_ACTIVITY_TYPE,
-  generativeUISurfaceMessageId,
-} from "@copilotkit/shared";
+  A2UI_ACTIVITY_TYPE,
+  a2uiSurfaceMessageId,
+} from "@/a2ui/protocol";
+import { useAgent } from "@/lib/agui-client";
 import type { RunRecord } from "@/lib/run-store";
 
 /**
@@ -43,7 +43,7 @@ function turnsOf(messages: readonly Message[]): Turn[] {
     }
     const cur = out[out.length - 1];
     if (!cur) continue;
-    if (m.role === "activity" && m.activityType === GENERATIVE_UI_ACTIVITY_TYPE)
+    if (m.role === "activity" && m.activityType === A2UI_ACTIVITY_TYPE)
       cur.surfaceKey = m.id;
     else if (m.role === "tool")
       cur.updatedKey = updatedSurface(m.content) ?? cur.updatedKey;
@@ -68,7 +68,7 @@ function updatedSurface(content: unknown) {
       updated?: unknown;
     };
     return r?.updated === true && typeof r.surface?.surfaceId === "string"
-      ? generativeUISurfaceMessageId(r.surface.surfaceId)
+      ? a2uiSurfaceMessageId(r.surface.surfaceId)
       : null;
   } catch {
     return null;

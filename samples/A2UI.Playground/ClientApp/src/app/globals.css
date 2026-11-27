@@ -50,7 +50,7 @@
 }
 
 /* The page is light unless <html> has the dark class (src/lib/theme.ts). Surface hosts repeat the tokens
-   because CopilotKit's chat scope ([data-copilotkit]) redefines them, and a surface keeps the app's. */
+   so surfaces always match the app palette. */
 :root,
 .a2-surface-host,
 .pg-canvas {
@@ -198,7 +198,7 @@
 
 /* A Gen UI 2.0 surface outside the chat draws no box of its own: the page around it frames it.
    Unlayered, so it wins over the chat card's own classes. */
-.a2-static [data-generative-ui-chat-surface] {
+.a2-static [data-a2ui-surface] {
   margin: 0;
   padding: 0;
   border: 0;
@@ -607,8 +607,8 @@ main[tabindex="-1"]:focus {
     opacity 0.2s,
     filter 0.2s;
 }
-/* The preview frames the surface itself: no chat card box (unlayered, so it beats CopilotKit's cpk: border classes). */
-.pg-jed-preview [data-generative-ui-chat-surface] {
+/* The preview frames the surface itself: no chat card box (unlayered, so it beats surface border utility classes). */
+.pg-jed-preview [data-a2ui-surface] {
   margin: 0;
   padding: 0;
   border: 0;
@@ -821,7 +821,7 @@ main[tabindex="-1"]:focus {
   overflow-x: clip;
   overflow-clip-margin: 12px;
 }
-.wb-surface [data-generative-ui-chat-surface] {
+.wb-surface [data-a2ui-surface] {
   margin: 0;
   padding: 0;
   border: 0;

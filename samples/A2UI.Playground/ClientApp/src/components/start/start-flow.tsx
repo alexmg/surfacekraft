@@ -18,8 +18,8 @@ const PICKS: Record<
     note: string;
   }
 > = {
-  copilotkit: {
-    label: "CopilotKit",
+  a2ui: {
+    label: "A2UI",
     note: "The standard catalog",
   },
   shadcn: {

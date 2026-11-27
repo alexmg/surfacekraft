@@ -10,7 +10,7 @@ type ValueSetter<T> = "value" extends keyof T
   : unknown;
 
 /**
- * What a renderer gets: the props after the Gen UI 2.0 engine resolved every
+ * What a renderer gets: the props after the A2UI 1.0 engine resolved every
  * `{ "@path" }` binding and `{ "@call" }` function, child references as
  * rendered nodes, `setValue` for writable inputs, and `action` for the
  * component's `onAction` event (when the model bound one).

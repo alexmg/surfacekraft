@@ -2,32 +2,30 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using A2UI.Extensions.AI;
 using A2UI.Hosting.AGUI;
-using A2UI.Hosting.CopilotKit;
 using AGUI.Abstractions;
 using Microsoft.Extensions.AI;
 
 namespace A2uiPlayground.Sample;
 
 /// <summary>
-/// CopilotKit A2UI Playground agent backed by <see cref="A2uiAguiAgent"/>,
-/// <see cref="A2uiChatClient"/>, and <c>A2UI.Hosting.CopilotKit</c>.
+/// A2UI Playground agent backed by <see cref="A2uiAguiAgent"/> and <see cref="A2uiChatClient"/>.
 /// Configures Playground-specific conventions (<c>Blueprint</c> placeholders,
-/// <c>a2ui.pipeline</c> observer, <c>forwardedProps.format</c>, and <c>edited-*</c> hand-edited
-/// surface resolution) inside the sample rather than in the shared libraries.
+/// <c>a2ui.pipeline</c> observer, <c>forwardedProps.format</c>, <c>forwardedProps.a2ui.action</c>,
+/// and <c>edited-*</c> hand-edited surface resolution) inside the sample rather than in the shared libraries.
 /// </summary>
 public sealed class A2uiPlaygroundAgent : A2uiAguiAgent
 {
     public A2uiPlaygroundAgent(
         IChatClient chatClient,
         CatalogService catalogService,
-        IRoslynCodeLensService codeLensService,
+        ICodeAnalyzerMcpService analyzerService,
         PlaygroundOptions options,
         PlaygroundSpanTracker spanTracker,
         ActiveRunRegistry runRegistry,
         ILoggerFactory loggerFactory)
         : base(
             chatClient,
-            CreateAgentOptions(catalogService, codeLensService, options, spanTracker, loggerFactory),
+            CreateAgentOptions(catalogService, analyzerService, options, spanTracker, loggerFactory),
             runRegistry,
             loggerFactory)
     {
@@ -35,10 +33,10 @@ public sealed class A2uiPlaygroundAgent : A2uiAguiAgent
 
     private static A2uiAguiAgentOptions CreateAgentOptions(
         CatalogService catalogService,
-        IRoslynCodeLensService codeLensService,
+        ICodeAnalyzerMcpService analyzerService,
         PlaygroundOptions options,
         PlaygroundSpanTracker spanTracker,
-        ILoggerFactory loggerFactory) => new A2uiAguiAgentOptions
+        ILoggerFactory loggerFactory) => new()
     {
         Name = "default",
         Description = "A2UI Playground .NET Agent",
@@ -46,15 +44,23 @@ public sealed class A2uiPlaygroundAgent : A2uiAguiAgent
         CatalogResolver = runInput => catalogService.ResolveProfile(ExtractRequestedCatalogId(runInput)).Catalog,
         RendererCapabilitiesResolver = runInput => catalogService.ResolveProfile(ExtractRequestedCatalogId(runInput)).Capabilities,
         FormatResolver = ResolvePlaygroundFormat,
+        Envelope = A2uiSurfaceEnvelopeOptions.Default,
+        PriorSurfaceResolver = (runInput, latestPrompt) =>
+            AguiConversationInspector.FindTargetPriorSurface(
+                runInput,
+                A2uiSurfaceEnvelopeOptions.DefaultActivityType,
+                ResolveA2uiActionSurfaceId(runInput?.ForwardedProperties),
+                latestPrompt,
+                FindHandEditedSurfaceId),
         PendingChildPlaceholderFactory = CreateBlueprintPlaceholder,
         EmitRawTextDeltas = true,
         ConfigureChatOptions = (runContext, chatOptions) =>
         {
-            if (string.Equals(runContext.CatalogId, CatalogService.CodeLensCatalogId, StringComparison.Ordinal) &&
-                codeLensService.AnalysisTools.Count > 0)
+            if (string.Equals(runContext.CatalogId, CatalogService.CodeAnalyzerCatalogId, StringComparison.Ordinal) &&
+                analyzerService.AnalysisTools.Count > 0)
             {
                 chatOptions.Tools ??= [];
-                foreach (var tool in codeLensService.AnalysisTools)
+                foreach (var tool in analyzerService.AnalysisTools)
                 {
                     chatOptions.Tools.Add(tool);
                 }
@@ -72,9 +78,35 @@ public sealed class A2uiPlaygroundAgent : A2uiAguiAgent
             MacroExpander = null,
             MessagePostProcessor = catalogService.ExpandMacros,
             LoggerFactory = loggerFactory,
-            SystemPromptBuilder = ctx => BuildSystemPrompt(ctx, codeLensService),
+            SystemPromptBuilder = ctx => BuildSystemPrompt(ctx, analyzerService),
         },
-    }.UseCopilotKit(customSurfaceIdResolver: FindHandEditedSurfaceId);
+    };
+
+    private static string? ResolveA2uiActionSurfaceId(JsonElement? forwardedProps)
+    {
+        if (forwardedProps is not { ValueKind: JsonValueKind.Object } root ||
+            !root.TryGetProperty("a2ui", out var a2ui) ||
+            a2ui.ValueKind != JsonValueKind.Object)
+        {
+            return null;
+        }
+
+        if (a2ui.TryGetProperty("action", out var actionEl) &&
+            actionEl.ValueKind == JsonValueKind.Object &&
+            actionEl.TryGetProperty("surfaceId", out var sidProp) &&
+            sidProp.ValueKind == JsonValueKind.String)
+        {
+            return sidProp.GetString();
+        }
+
+        if (a2ui.TryGetProperty("surfaceId", out var directSid) &&
+            directSid.ValueKind == JsonValueKind.String)
+        {
+            return directSid.GetString();
+        }
+
+        return null;
+    }
 
     private static string? ExtractRequestedCatalogId(RunAgentInput? runInput)
     {
@@ -130,7 +162,7 @@ public sealed class A2uiPlaygroundAgent : A2uiAguiAgent
                 }
 
                 if (m is AGUIActivityMessage act &&
-                    string.Equals(act.ActivityType, CopilotKitSurfaceEnvelope.ActivityType, StringComparison.Ordinal) &&
+                    string.Equals(act.ActivityType, A2uiSurfaceEnvelopeOptions.DefaultActivityType, StringComparison.Ordinal) &&
                     act.Content.ValueKind == JsonValueKind.Object &&
                     act.Content.TryGetProperty("surfaceId", out var sidProp) &&
                     sidProp.ValueKind == JsonValueKind.String)
@@ -164,7 +196,7 @@ public sealed class A2uiPlaygroundAgent : A2uiAguiAgent
 
             if (activityEl.TryGetProperty("activityType", out var actType) &&
                 actType.ValueKind == JsonValueKind.String &&
-                string.Equals(actType.GetString(), CopilotKitSurfaceEnvelope.ActivityType, StringComparison.Ordinal) &&
+                string.Equals(actType.GetString(), A2uiSurfaceEnvelopeOptions.DefaultActivityType, StringComparison.Ordinal) &&
                 activityEl.TryGetProperty("content", out var contentEl) &&
                 contentEl.ValueKind == JsonValueKind.Object &&
                 contentEl.TryGetProperty("surfaceId", out var sidProp) &&
@@ -181,28 +213,34 @@ public sealed class A2uiPlaygroundAgent : A2uiAguiAgent
         return null;
     }
 
-    private static string BuildSystemPrompt(A2uiPromptContext ctx, IRoslynCodeLensService codeLensService)
+    private static string BuildSystemPrompt(A2uiPromptContext ctx, ICodeAnalyzerMcpService analyzerService)
     {
         var activeCatalogId = ctx.Processor.ActiveCatalogs.FirstOrDefault()?.CatalogId
             ?? CatalogService.PlaygroundCatalogId;
 
-        if (string.Equals(activeCatalogId, CatalogService.CodeLensCatalogId, StringComparison.Ordinal))
+        if (string.Equals(activeCatalogId, CatalogService.CodeAnalyzerCatalogId, StringComparison.Ordinal))
         {
-            var activeSolution = codeLensService.ActiveSolutionPath ?? "none";
-            var mcpStatus = codeLensService.Status.ToString();
-            var toolGuidance = $"""
-                ROSLYN CODELENS MCP WORKFLOW
-                - Active MCP status: {mcpStatus}. Active solution: {activeSolution}.
-                - You have read-only Roslyn CodeLens MCP tools attached to this run. Call the relevant analysis tools BEFORE composing your UI so every metric, diagnostic, symbol, dependency edge, and file path comes from real static analysis.
-                - Never fabricate symbol names, diagnostic IDs, project names, counts, or file:line references.
-                - Tool schema rules: `get_project_dependencies` requires a single `project` parameter; `get_di_registrations` requires a `symbol` parameter (simple or qualified type name).
-                - If a tool returns `NoSolutionLoaded` or `SolutionNotTrusted`, render an `McpErrorNotice` macro explaining what to load or trust via the Solution switcher. Never claim you edited files or trusted a workspace automatically.
+            var activeWorkspace = analyzerService.ActiveWorkspacePath ?? "none";
+            var mcpStatus = analyzerService.Status.ToString();
+            var toolGuidance = $$"""
+                CODE ANALYZER MCP WORKFLOW
+                - Active MCP status: {{mcpStatus}}. Active workspace: {{activeWorkspace}}.
+                - You have read-only Roslyn Code Analyzer MCP tools (backed by Glider) attached to this run. Call the relevant analysis tools BEFORE composing your UI so every metric, diagnostic, symbol, dependency edge, package drift, diff hunk, and file:line reference comes from real static analysis.
+                - Never fabricate symbol names, diagnostic IDs, project names, package versions, diff hunks, counts, or file:line references.
+                - Tool schema rules:
+                  1. Opaque `symbolKey` workflow: `get_symbol_info`, `get_source`, `find_references`, `find_callers`, `get_outgoing_calls`, `find_implementations`, `find_overrides`, `get_type_hierarchy`, and `analyze_change_impact` all require an opaque `symbolKey` returned by `find_code`, `semantic_query`, `get_structure`, or `get_symbol_at_position`. Never pass a plain symbol name as `symbolKey`.
+                  2. `find_code` takes `query` (`*` and `?` globs, not regex) and optional `kinds` CSV (e.g. `"Class,Method"`).
+                  3. `semantic_query` accepts `kinds`, `modifiers`, `namePattern`, `returnType`, `mustHaveAttribute`, `mustNotHaveAttribute`, `mustHaveParameterType`, `mustNotHaveParameterType`, and `scope` (`{ "mode": "solution" | "project" | "document" | "pathPrefix", "projectName"?, "filePath"?, "pathPrefix"? }`).
+                  4. `changed_symbols` takes `git: { "mode": "worktree" | "staged" | "unstaged" | "branch" | "direct" }`.
+                  5. Dry-run previews: `organize_usings` and `format_document` accept `{ filePath, projectName?, maxDiffChars? }` (keep `maxDiffChars` concise, e.g. `2500`) and execute server-side in strict dry-run preview mode (`applyChanges: false`, `includeDiff: true`). Render their unified diff using `DiffPreviewCard(filePath, operation, diff, project?, hasChanges?, summary?, hunkCount?)` and never claim files were modified on disk.
+                  6. Interactive `SemanticQueryBuilder`: populate `projects` from `server_status(includeProjects: true)` when rendering a query builder form, and when receiving a submitted `run_semantic_query` UI action, translate non-empty fields (`"all"` means omit filter) into `semantic_query` arguments and show candidate files with actions to preview `organize_usings` / `format_document` diffs.
+                - If no workspace is loaded or a tool reports an error (`NoSolutionLoaded`, `WorkspaceLoading`, `SymbolNotFound`, `FileNotFound`), render an `McpErrorNotice` macro explaining what to load or retry via the Workspace switcher. Never claim you modified files on disk.
                 """;
 
             if (ctx.Format == A2uiInferenceFormat.DirectJson)
             {
                 return $$"""
-                    You are a .NET code intelligence assistant composing A2UI 1.0 surfaces from the Roslyn CodeLens v1 catalog.
+                    You are a .NET code intelligence assistant composing A2UI 1.0 surfaces from the Code Analyzer v1 catalog.
                     Reply with exactly one <a2ui-json>...</a2ui-json> block and nothing else.
 
                     {{toolGuidance}}
@@ -211,14 +249,15 @@ public sealed class A2uiPlaygroundAgent : A2uiAguiAgent
                     - Use surfaceId "{{ctx.SurfaceId}}" and catalogId "{{activeCatalogId}}".
                     - Write a JSON array containing a `createSurface` message followed by `updateComponents` (and `updateDataModel` if needed).
                     - Put the "root" component first, then each parent before its children in reading order so the surface paints progressively.
+                    - Emit strictly valid JSON: no `//` or `/* */` comments, commas between every array item and property, and properly escaped `\n`, `\"`, and `\\` inside paths and `DiffPreviewCard.diff` strings.
                     - Use ONLY components and macros defined in the catalog below. Never invent component names or use em dashes.
 
                     {{ctx.PromptSnippet}}
                     """;
             }
 
-            return $"""
-                You are a .NET code intelligence assistant composing A2UI surfaces from the Roslyn CodeLens v1 catalog.
+            return $""""
+                You are a .NET code intelligence assistant composing A2UI surfaces from the Code Analyzer v1 catalog.
                 Reply with exactly one <a2ui>...</a2ui> block and nothing else.
 
                 {toolGuidance}
@@ -227,16 +266,17 @@ public sealed class A2uiPlaygroundAgent : A2uiAguiAgent
                 - First line: root = ... . Then each parent before its children, in reading order: the surface paints line by line while you write.
                 - One component per line, named by what it is (head, health_grid, hotspots). Never nest a component call inside another; reference it by name.
                 - Leave out an optional argument you have no value for; never write null. After one you skip, name the rest (caption="...").
+                - For multiline values such as `DiffPreviewCard.diff`, emit a single-line double-quoted string with `\n`, `\"`, and `\\` escapes instead of literal newlines or `"""..."""` (which breaks if the code contains `"""`).
                 - Use ONLY components and macros defined in the catalog below. Never use em dashes.
 
                 {ctx.PromptSnippet}
-                """;
+                """";
         }
 
         if (ctx.Format == A2uiInferenceFormat.DirectJson)
         {
             return $$"""
-                You compose A2UI 1.0 surfaces for a chat app from the CopilotKit Playground catalog.
+                You compose A2UI 1.0 surfaces for a chat app from the A2UI Playground catalog.
                 Reply with exactly one <a2ui-json>...</a2ui-json> block and nothing else.
 
                 WRITING ORDER & RULES
@@ -251,7 +291,7 @@ public sealed class A2uiPlaygroundAgent : A2uiAguiAgent
         }
 
         return $"""
-            You compose A2UI surfaces for a chat app from the CopilotKit Playground catalog.
+            You compose A2UI surfaces for a chat app from the A2UI Playground catalog.
             Reply with exactly one <a2ui>...</a2ui> block and nothing else.
 
             WRITING ORDER

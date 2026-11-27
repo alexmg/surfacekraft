@@ -1,23 +1,23 @@
 /**
  * Checks hand-edited A2UI 1.0 operations the way the renderer will:
- * JSON syntax first, then `validateOperation` from `@copilotkit/shared`
- * against the catalog manifest (the same call CopilotKit's surface manager
- * makes), then the prop types the manager checks before it applies a
+ * JSON syntax first, then `validateOperation` from `@/a2ui/protocol`
+ * against the catalog manifest (the same call the A2UI surface engine
+ * makes), then the prop types the engine checks before it applies a
  * component. Every problem carries an offset into the text so the editor
  * can jump to it.
  */
 import {
   A2UI_COMPONENT_ENVELOPE_KEYS,
-  GENERATIVE_UI_ROOT_ID,
+  A2UI_ROOT_ID,
   getOperationKind,
   getOperationSurfaceId,
   isActionBinding,
   isCallBinding,
   isPathBinding,
   validateOperation,
-} from "@copilotkit/shared";
-import type { ValidateOperationOptions } from "@copilotkit/shared";
-import type { GenerativeUI } from "@copilotkit/react-core/v2/generative-ui";
+} from "@/a2ui/protocol";
+import type { ValidateOperationOptions } from "@/a2ui/protocol";
+import type { A2uiCatalog } from "@/lib/a2ui-engine";
 import { latestComponents, surfaceIdOf } from "@/lib/run-store";
 import type { A2UIOp } from "@/lib/run-store";
 
@@ -45,8 +45,8 @@ export type Analysis = {
 
 type Manifest = ValidateOperationOptions["manifest"];
 
-/** What `validateOperation` needs from a generative UI: its id, the ids of its bases, and the model-facing components. */
-export function manifestOf(ui: GenerativeUI, baseIds: string[]): Manifest {
+/** What `validateOperation` needs from an A2UI catalog: its id, the ids of its bases, and the model-facing components. */
+export function manifestOf(ui: A2uiCatalog, baseIds: string[]): Manifest {
   return {
     catalogId: ui.id,
     catalogIds: [...new Set([ui.id, ...baseIds])],
@@ -56,7 +56,7 @@ export function manifestOf(ui: GenerativeUI, baseIds: string[]): Manifest {
 
 export function analyzeOps(
   text: string,
-  ui: GenerativeUI,
+  ui: A2uiCatalog,
   manifest: Manifest,
 ): Analysis {
   const empty = {
@@ -203,11 +203,11 @@ export function analyzeOps(
   if (!blocking) {
     const ids = new Set(comps.map((c) => c.id));
     // An empty surface (no components yet, or a final deleteSurface) renders nothing either.
-    if (!ids.has(GENERATIVE_UI_ROOT_ID)) {
+    if (!ids.has(A2UI_ROOT_ID)) {
       problems.push({
         severity: "error",
         where: "surface",
-        message: `no component has the id "${GENERATIVE_UI_ROOT_ID}", so nothing renders`,
+        message: `no component has the id "${A2UI_ROOT_ID}", so nothing renders`,
         offset: 0,
       });
     }
@@ -293,16 +293,29 @@ const issueKey = (issue: Issue) => {
 };
 
 /**
- * The prop-type check CopilotKit's surface manager runs before it applies a
+ * The prop-type check the A2UI surface engine runs before it applies a
  * component (it rejects the whole operation on a failure): the literal props
  * against the component's props schema. Bound props are left out, they are
  * only known at render time; a `null` is read as "not set".
  */
-function propTypeProblem(ui: GenerativeUI, node: Node): string | undefined {
+function propTypeProblem(ui: A2uiCatalog, node: Node): string | undefined {
   const def = ui.components.get(node.component);
   const schema = def?.props;
-  if (!def || !schema) return undefined;
-  const unknownNow = new Set(Object.keys(def.selectors ?? {}));
+  if (
+    !def ||
+    !schema ||
+    typeof schema !== "object" ||
+    !("~standard" in schema)
+  )
+    return undefined;
+  const standard = (
+    schema as {
+      "~standard": {
+        validate: (v: unknown) => { issues?: readonly Issue[] } | Promise<unknown>;
+      };
+    }
+  )["~standard"];
+  const unknownNow = new Set<string>();
   const literals: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(node)) {
     if (
@@ -316,7 +329,7 @@ function propTypeProblem(ui: GenerativeUI, node: Node): string | undefined {
     if (isDynamic(value)) unknownNow.add(key);
     else if (value !== null) literals[key] = value;
   }
-  const result = schema["~standard"].validate(literals);
+  const result = standard.validate(literals);
   if (result instanceof Promise || !result.issues) return undefined;
   const issues = (result.issues as readonly Issue[]).filter((issue) => {
     const key = issueKey(issue);

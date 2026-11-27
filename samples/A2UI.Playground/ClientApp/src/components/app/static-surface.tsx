@@ -2,46 +2,36 @@
 
 import { useId, useMemo } from "react";
 import type { ReactNode } from "react";
-import { AbstractAgent } from "@ag-ui/client";
-import type { BaseEvent } from "@ag-ui/client";
 import {
-  CopilotChatConfigurationProvider,
-  CopilotKitProvider,
-} from "@copilotkit/react-core/v2";
-import { useGenerativeUIRuntime } from "@copilotkit/react-core/v2/generative-ui";
-import {
-  GENERATIVE_UI_ACTIVITY_TYPE,
-  GENERATIVE_UI_CHAT_TARGET,
-} from "@copilotkit/shared";
+  A2UI_ACTIVITY_TYPE,
+  A2UI_CHAT_TARGET,
+} from "@/a2ui/protocol";
 import type {
   A2UIOperation,
-  GenerativeUISurfaceContent,
-} from "@copilotkit/shared";
-import { EMPTY } from "rxjs";
-import type { Observable } from "rxjs";
+  A2UISurfaceContent,
+} from "@/a2ui/protocol";
+import { A2uiThreadProvider } from "@/lib/agui-client";
+import {
+  A2uiSurfaceRuntimeProvider,
+  A2uiSurfaceView,
+  useA2uiRuntime,
+} from "@/lib/a2ui-engine";
 import { playgroundUI } from "@/a2ui/catalog/catalog";
 import { CATALOG_ID } from "@/a2ui/catalog/ids";
-import { codeLensUI } from "@/a2ui/codelens/catalog";
-import { CODELENS_CATALOG_ID } from "@/a2ui/codelens/ids";
+import { codeAnalyzerUI } from "@/a2ui/code-analyzer/catalog";
+import { CODE_ANALYZER_CATALOG_ID } from "@/a2ui/code-analyzer/ids";
 import { useDesignSystem } from "@/design-systems/context";
 import { HOST_CLASS } from "@/design-systems/registry";
 import { DESIGN_SYSTEM_THEMES } from "@/design-systems/themes";
 import { cn } from "@/lib/utils";
 import { surfaceIdOf } from "@/lib/run-store";
 import type { A2UIOp } from "@/lib/run-store";
-import { useBaseSurfaceRenderer } from "./surface-renderer";
-
-/** Static surfaces have no agent behind them; the provider still needs one to start. */
-class NoAgent extends AbstractAgent {
-  run(): Observable<BaseEvent> {
-    return EMPTY;
-  }
-}
-const AGENTS = { default: new NoAgent() };
 
 export function resolveStaticUI(catalogId?: string) {
-  return catalogId === CODELENS_CATALOG_ID || catalogId === "roslyn-codelens"
-    ? codeLensUI
+  return catalogId === CODE_ANALYZER_CATALOG_ID ||
+    catalogId === "code-analyzer" ||
+    catalogId === "glider"
+    ? codeAnalyzerUI
     : playgroundUI;
 }
 
@@ -55,13 +45,11 @@ function opsCatalogId(ops: A2UIOp[]): string | undefined {
 }
 
 /**
- * A Gen UI 2.0 provider with no runtime, for pages that show surfaces without
- * a chat (catalog previews, recorded runs on /watch). Mounted once
- * in the root layout; the playground nests its own provider inside it. Under
- * a design system (the playground's JSON preview) it takes that theme, so the
- * swapped components and the standard ones agree.
+ * An A2UI provider with no agent runtime, for pages that show surfaces without
+ * a chat (catalog previews, recorded runs on /watch). Mounted once in the
+ * root layout; the playground nests its own provider inside it.
  */
-export function StaticGenUIProvider({
+export function StaticA2uiProvider({
   children,
   catalogId,
 }: {
@@ -70,28 +58,17 @@ export function StaticGenUIProvider({
 }) {
   const { id } = useDesignSystem();
   const ui = resolveStaticUI(catalogId);
-  const generativeUI = useMemo(
-    () => ({ ui, theme: DESIGN_SYSTEM_THEMES[id] }),
-    [ui, id],
-  );
   return (
-    <CopilotKitProvider
-      key={ui.id}
-      agents__unsafe_dev_only={AGENTS}
-      generativeUI={generativeUI}
-      enableInspector={false}
-      showDevConsole={false}
-    >
+    <A2uiSurfaceRuntimeProvider ui={ui} theme={DESIGN_SYSTEM_THEMES[id]}>
       {children}
-    </CopilotKitProvider>
+    </A2uiSurfaceRuntimeProvider>
   );
 }
 
 /**
  * Renders a list of A2UI 1.0 operations outside the chat, with the same
- * engine and the same validation the chat uses. Each instance is its own
- * thread, so its surface id never collides with another surface on the page.
- * Re-feeding a grown op list (streaming) only applies what is new.
+ * engine and validation the chat uses. Each instance gets its own thread id,
+ * so its surface id never collides with another surface on the page.
  */
 export function StaticSurface({
   ops,
@@ -109,7 +86,7 @@ export function StaticSurface({
     [ops, catalogId],
   );
   const targetUi = resolveStaticUI(effectiveCatalogId);
-  const runtime = useGenerativeUIRuntime();
+  const runtime = useA2uiRuntime();
   const body = (
     <Body
       ops={ops}
@@ -121,7 +98,7 @@ export function StaticSurface({
   return runtime?.ui.id === targetUi.id ? (
     body
   ) : (
-    <StaticGenUIProvider catalogId={targetUi.id}>{body}</StaticGenUIProvider>
+    <StaticA2uiProvider catalogId={targetUi.id}>{body}</StaticA2uiProvider>
   );
 }
 
@@ -137,12 +114,11 @@ function Body({
   status: "streaming" | "ready";
 }) {
   const threadId = `static-${useId()}`;
-  const Base = useBaseSurfaceRenderer();
   const surfaceId = useMemo(() => surfaceIdOf(ops), [ops]);
-  const content = useMemo<GenerativeUISurfaceContent>(
+  const content = useMemo<A2UISurfaceContent>(
     () => ({
       surfaceId,
-      target: GENERATIVE_UI_CHAT_TARGET,
+      target: A2UI_CHAT_TARGET,
       catalogId,
       operations: ops as unknown as A2UIOperation[],
       status,
@@ -154,23 +130,22 @@ function Body({
     () => ({
       id: `static:${surfaceId}`,
       role: "activity" as const,
-      activityType: GENERATIVE_UI_ACTIVITY_TYPE,
+      activityType: A2UI_ACTIVITY_TYPE,
       content: content as unknown as Record<string, unknown>,
     }),
     [content, surfaceId],
   );
   const ds = useDesignSystem().id;
-  if (!Base) return null;
   return (
     <div className={cn("a2-static", HOST_CLASS[ds], className)} data-ds={ds}>
-      <CopilotChatConfigurationProvider threadId={threadId}>
-        <Base
-          activityType={GENERATIVE_UI_ACTIVITY_TYPE}
+      <A2uiThreadProvider threadId={threadId}>
+        <A2uiSurfaceView
+          activityType={A2UI_ACTIVITY_TYPE}
           content={content}
           message={message}
           agent={undefined}
         />
-      </CopilotChatConfigurationProvider>
+      </A2uiThreadProvider>
     </div>
   );
 }

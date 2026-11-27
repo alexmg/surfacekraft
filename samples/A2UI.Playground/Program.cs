@@ -3,7 +3,6 @@ using System.Runtime.CompilerServices;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using A2UI.Hosting.AGUI;
-using A2UI.Hosting.CopilotKit;
 using A2uiPlayground.Sample;
 using Microsoft.Agents.AI.Hosting.AGUI.AspNetCore;
 using Microsoft.Extensions.AI;
@@ -26,10 +25,10 @@ if (useStaticFrontend && string.IsNullOrEmpty(staticRootPath))
 builder.Services.AddSingleton(playgroundOptions);
 builder.Services.AddSingleton<PlaygroundSpanTracker>();
 builder.Services.AddSingleton<CatalogService>();
-builder.Services.AddSingleton<RoslynCodeLensMcpService>();
-builder.Services.AddSingleton<IRoslynCodeLensService>(sp => sp.GetRequiredService<RoslynCodeLensMcpService>());
-builder.Services.AddHostedService(sp => sp.GetRequiredService<RoslynCodeLensMcpService>());
-builder.Services.AddA2uiCopilotKitHosting();
+builder.Services.AddSingleton<GliderMcpService>();
+builder.Services.AddSingleton<ICodeAnalyzerMcpService>(sp => sp.GetRequiredService<GliderMcpService>());
+builder.Services.AddHostedService(sp => sp.GetRequiredService<GliderMcpService>());
+builder.Services.AddA2uiAguiHosting();
 
 builder.Services.ConfigureHttpJsonOptions(options =>
 {
@@ -93,19 +92,108 @@ var app = builder.Build();
 
 // Preserve incoming "role": "activity" surface snapshots before MapAGUIServer runs
 // (AGUI.Abstractions 1.0.0 throws on role "activity" in MapChatRole).
-app.UseAguiActivityMessageCompatibility("/api/copilotkit/agent/default/run");
+app.UseAguiActivityMessageCompatibility("/api/agui/agent/default/run");
 
 // Standard Microsoft Agent Framework AG-UI endpoint powering the Playground frontend.
 app.MapAGUIServer(
-    "/api/copilotkit/agent/default/run",
+    "/api/agui/agent/default/run",
     (HttpContext ctx) => ctx.RequestServices.GetRequiredService<A2uiPlaygroundAgent>());
 
-// CopilotKit Runtime v2 companion endpoints (/info, /agent/{id}/connect, /agent/{id}/stop/{threadId})
-app.MapCopilotKitRuntimeEndpoints(opts =>
+// AG-UI companion endpoints (/info, /agent/{id}/connect, /agent/{id}/stop/{threadId})
+app.MapGet("/api/agui/info", () => Results.Json(new
 {
-    opts.AgentId = "default";
-    opts.AgentDescription = "A2UI Playground .NET Agent (Microsoft Agent Framework + A2UI.AgentSdk)";
-    opts.AgentClassName = nameof(A2uiPlaygroundAgent);
+    version = "1.0-agui",
+    agents = new Dictionary<string, object>
+    {
+        ["default"] = new
+        {
+            name = "default",
+            description = "A2UI Playground .NET Agent (Microsoft Agent Framework + A2UI.AgentSdk)",
+            className = nameof(A2uiPlaygroundAgent),
+        },
+    },
+    audioFileTranscriptionEnabled = false,
+}));
+
+app.MapPost("/api/agui/agent/{agentId}/connect", async (string agentId, HttpContext ctx) =>
+{
+    if (!string.Equals(agentId, "default", StringComparison.Ordinal))
+    {
+        ctx.Response.StatusCode = StatusCodes.Status404NotFound;
+        await ctx.Response.WriteAsJsonAsync(new { error = $"Agent '{agentId}' not found." }, ctx.RequestAborted);
+        return;
+    }
+
+    ctx.Response.Headers.ContentType = "text/event-stream";
+    ctx.Response.Headers.CacheControl = "no-cache";
+    ctx.Response.Headers.Connection = "keep-alive";
+    await ctx.Response.Body.FlushAsync(ctx.RequestAborted);
+});
+
+app.MapPost("/api/agui/agent/{agentId}/stop/{threadId}", async (
+    string agentId,
+    string threadId,
+    HttpRequest request) =>
+{
+    if (!string.Equals(agentId, "default", StringComparison.Ordinal))
+    {
+        return Results.NotFound(new { error = $"Agent '{agentId}' not found." });
+    }
+
+    string? runId = null;
+    using (var reader = new StreamReader(request.Body))
+    {
+        var raw = (await reader.ReadToEndAsync(request.HttpContext.RequestAborted)).Trim();
+        if (raw.Length > 0)
+        {
+            try
+            {
+                using var doc = JsonDocument.Parse(raw);
+                if (doc.RootElement.ValueKind != JsonValueKind.Object)
+                {
+                    return Results.BadRequest(new { error = "Invalid stop request" });
+                }
+
+                foreach (var prop in doc.RootElement.EnumerateObject())
+                {
+                    if (!string.Equals(prop.Name, "runId", StringComparison.Ordinal))
+                    {
+                        return Results.BadRequest(new { error = "Invalid stop request" });
+                    }
+
+                    if (prop.Value.ValueKind != JsonValueKind.String ||
+                        string.IsNullOrWhiteSpace(prop.Value.GetString()))
+                    {
+                        return Results.BadRequest(new { error = "Invalid runId" });
+                    }
+
+                    runId = prop.Value.GetString();
+                }
+            }
+            catch (JsonException)
+            {
+                return Results.BadRequest(new { error = "Invalid stop request" });
+            }
+        }
+    }
+
+    var registry = request.HttpContext.RequestServices.GetRequiredService<ActiveRunRegistry>();
+    var stopped = registry.TryStop(threadId, runId);
+    if (!stopped)
+    {
+        return Results.Json(new { stopped = false });
+    }
+
+    return Results.Json(new
+    {
+        stopped = true,
+        interrupt = new
+        {
+            type = "RUN_ERROR",
+            message = "Run stopped by user",
+            code = "STOPPED",
+        },
+    });
 });
 
 // Model availability picker: reflects the configured .NET IChatClient model instead of hardcoded slots.
@@ -148,309 +236,118 @@ app.MapGet("/api/catalog", (CatalogService catalogService, HttpResponse response
     return Results.Json(catalogService.GetCatalogInspection());
 });
 
-// Roslyn CodeLens MCP workspace & solution switching endpoints.
-app.MapGet("/api/codelens/solutions", async (
-    IRoslynCodeLensService codeLensService,
+// Code Analyzer MCP single-workspace inspection & lifecycle endpoints.
+app.MapGet("/api/code-analyzer/workspace", async (
+    ICodeAnalyzerMcpService analyzerService,
     HttpResponse response,
     CancellationToken ct) =>
 {
     response.Headers.CacheControl = "no-store";
-    var state = await codeLensService.GetSolutionStateAsync(ct);
-    return Results.Json(SerializeSolutionState(state));
+    var state = await analyzerService.GetWorkspaceStateAsync(ct);
+    return Results.Json(SerializeWorkspaceState(state));
 });
 
-app.MapPost("/api/codelens/solutions/load", async (
+app.MapPost("/api/code-analyzer/workspace/load", async (
     HttpContext httpContext,
-    IRoslynCodeLensService codeLensService,
+    ICodeAnalyzerMcpService analyzerService,
     CatalogService catalogService) =>
 {
-    LoadSolutionRequest? req;
+    LoadWorkspaceRequest? req;
     try
     {
-        req = await httpContext.Request.ReadFromJsonAsync<LoadSolutionRequest>(httpContext.RequestAborted);
+        req = await httpContext.Request.ReadFromJsonAsync<LoadWorkspaceRequest>(httpContext.RequestAborted);
     }
     catch (JsonException)
     {
-        return Results.BadRequest(new { error = "Expected JSON: { path, include?, rootProjects? }" });
+        return Results.BadRequest(new { error = "Expected JSON: { path, includeProjects? }" });
     }
 
     if (req is null || string.IsNullOrWhiteSpace(req.Path))
     {
-        return Results.BadRequest(new { error = "Solution path is required." });
+        return Results.BadRequest(new { error = "Workspace path is required." });
     }
 
     var fullPath = Path.GetFullPath(req.Path.Trim());
     if (!File.Exists(fullPath))
     {
-        return Results.BadRequest(new { error = $"Solution file not found: {fullPath}" });
+        return Results.BadRequest(new { error = $"Workspace file not found: {fullPath}" });
     }
 
     var ext = Path.GetExtension(fullPath);
     if (!string.Equals(ext, ".sln", StringComparison.OrdinalIgnoreCase) &&
-        !string.Equals(ext, ".slnx", StringComparison.OrdinalIgnoreCase))
+        !string.Equals(ext, ".slnx", StringComparison.OrdinalIgnoreCase) &&
+        !string.Equals(ext, ".csproj", StringComparison.OrdinalIgnoreCase))
     {
-        return Results.BadRequest(new { error = "Only .sln and .slnx files are supported." });
+        return Results.BadRequest(new { error = "Only .sln, .slnx, and .csproj files are supported." });
     }
 
-    var response = httpContext.Response;
-    response.Headers.ContentType = "text/event-stream; charset=utf-8";
-    response.Headers.CacheControl = "no-cache";
     var ct = httpContext.RequestAborted;
-
-    var scan = codeLensService.ScanSolutionManifest(fullPath);
-    var surfaceId = $"codelens-load-{Guid.NewGuid().ToString("N")[..6]}";
+    var scan = analyzerService.ScanSolutionManifest(fullPath);
+    var surfaceId = $"code-analyzer-load-{Guid.NewGuid().ToString("N")[..6]}";
     var fileName = Path.GetFileName(fullPath);
 
-    static IReadOnlyList<(string Title, string Status, string? Time, string? Description)> BuildSteps(
-        int scannedCount,
-        string step2Status,
-        string? step2Desc,
-        string step3Status,
-        string? step3Desc) =>
-    [
-        ("Scan manifest", "done", "0ms", scannedCount > 0 ? $"{scannedCount} projects discovered" : "Ready"),
-        ("Load MSBuild workspace", step2Status, null, step2Desc),
-        ("Check analyzer trust", step3Status, null, step3Desc),
-    ];
-
-    var initialDetails = new (string Label, object Value, string? Hint)[]
-    {
-        ("Target", fileName, null),
-        ("Projects", scan.ProjectCount > 0 ? scan.ProjectCount : "Scanning", null),
-    };
-
-    var (components, dataModel) = catalogService.BuildOperationProgressSurface(
-        surfaceId: surfaceId,
+    return await StreamWorkspaceOperationAsync(
+        httpContext.Response,
+        catalogService,
+        surfaceId,
         title: $"Loading {fileName}",
         subtitle: fullPath,
-        status: "Loading",
-        percent: 12,
-        phase: "Opening Roslyn workspace",
-        elapsed: "0.0s",
-        details: initialDetails,
-        steps: BuildSteps(scan.ProjectCount, "current", "Invoking Roslyn workspace loader", "upcoming", null));
+        targetName: fileName,
+        scannedCount: scan.ProjectCount,
+        step1Desc: scan.ProjectCount > 0 ? $"{scan.ProjectCount} projects discovered" : "Ready",
+        step2DescInitial: "Opening Roslyn MSBuild workspace",
+        operation: () => analyzerService.LoadWorkspaceAsync(fullPath, req.IncludeProjects ?? true, ct),
+        ct);
+});
 
-    var createOp = new System.Text.Json.Nodes.JsonObject
+app.MapPost("/api/code-analyzer/workspace/reload", async (
+    HttpContext httpContext,
+    ICodeAnalyzerMcpService analyzerService,
+    CatalogService catalogService) =>
+{
+    ReloadWorkspaceRequest? req = null;
+    if (httpContext.Request.ContentLength is > 0)
     {
-        ["version"] = A2uiSurfaceEmitter.A2uiVersion,
-        ["createSurface"] = new System.Text.Json.Nodes.JsonObject
+        try
         {
-            ["surfaceId"] = surfaceId,
-            ["catalogId"] = CatalogService.CodeLensCatalogId,
-            ["components"] = new System.Text.Json.Nodes.JsonArray(components.Select(c => c.DeepClone()).ToArray()),
-            ["dataModel"] = dataModel.DeepClone(),
-        },
-    };
-
-    async Task WriteSseAsync(object payload)
-    {
-        var json = JsonSerializer.Serialize(payload, new JsonSerializerOptions(JsonSerializerDefaults.Web));
-        await response.WriteAsync($"data: {json}\n\n", ct);
-        await response.Body.FlushAsync(ct);
-    }
-
-    await WriteSseAsync(new
-    {
-        type = "a2ui",
-        surfaceId,
-        status = "streaming",
-        op = createOp,
-    });
-
-    var startResult = await codeLensService.StartLoadSolutionAsync(fullPath, req.Include, req.RootProjects, ct);
-    if (!startResult.Started)
-    {
-        var errMsg = startResult.Error ?? "Could not start solution load.";
-        var errModel = CatalogService.BuildOperationProgressDataModel(
-            status: "Failed",
-            percent: 100,
-            phase: errMsg,
-            elapsed: "0.0s",
-            details: initialDetails,
-            steps: BuildSteps(scan.ProjectCount, "done", errMsg, "upcoming", null));
-        await WriteSseAsync(new
+            req = await httpContext.Request.ReadFromJsonAsync<ReloadWorkspaceRequest>(httpContext.RequestAborted);
+        }
+        catch (JsonException)
         {
-            type = "a2ui",
-            surfaceId,
-            status = "ready",
-            op = BuildUpdateDataModelOp(surfaceId, errModel),
-        });
-        await WriteSseAsync(new
-        {
-            type = "result",
-            ok = false,
-            error = errMsg,
-            state = SerializeSolutionState(startResult.State),
-        });
-        return Results.Empty;
-    }
-
-    CodeLensSolutionState finalState = startResult.State;
-    string? finalError = null;
-    var ok = true;
-
-    if (!string.IsNullOrWhiteSpace(startResult.TaskId))
-    {
-        var sw = System.Diagnostics.Stopwatch.StartNew();
-        while (!ct.IsCancellationRequested)
-        {
-            var poll = await codeLensService.GetTaskStatusAsync(startResult.TaskId, waitSeconds: 1, ct);
-            var elapsedMs = poll.ElapsedMs > 0 ? poll.ElapsedMs : sw.ElapsedMilliseconds;
-            var elapsedSec = elapsedMs / 1000.0;
-
-            if (string.Equals(poll.Status, "Succeeded", StringComparison.OrdinalIgnoreCase))
-            {
-                finalState = await codeLensService.GetSolutionStateAsync(ct);
-                var loadedCount = finalState.ActiveSolution?.ProjectCount ?? (poll.LoadedProjects > 0 ? poll.LoadedProjects : scan.ProjectCount);
-                var trusted = finalState.ActiveSolution?.IsTrusted ?? poll.IsTrusted ?? false;
-                var doneDetails = new (string Label, object Value, string? Hint)[]
-                {
-                    ("Target", fileName, null),
-                    ("Projects", loadedCount, null),
-                };
-                var doneModel = CatalogService.BuildOperationProgressDataModel(
-                    status: trusted ? "Ready" : "Untrusted",
-                    percent: 100,
-                    phase: $"Loaded {loadedCount} projects",
-                    elapsed: $"{elapsedSec:0.0}s",
-                    details: doneDetails,
-                    steps: BuildSteps(
-                        scan.ProjectCount,
-                        "done",
-                        $"{loadedCount} projects compiled",
-                        "done",
-                        trusted ? "Analyzers trusted" : "Confirmation required to run analyzers"));
-                await WriteSseAsync(new
-                {
-                    type = "a2ui",
-                    surfaceId,
-                    status = "ready",
-                    op = BuildUpdateDataModelOp(surfaceId, doneModel),
-                });
-                break;
-            }
-
-            if (string.Equals(poll.Status, "Failed", StringComparison.OrdinalIgnoreCase))
-            {
-                ok = false;
-                finalError = poll.Error ?? poll.Message ?? "Solution load failed.";
-                finalState = await codeLensService.GetSolutionStateAsync(ct);
-                var failModel = CatalogService.BuildOperationProgressDataModel(
-                    status: "Failed",
-                    percent: 100,
-                    phase: finalError,
-                    elapsed: $"{elapsedSec:0.0}s",
-                    details: initialDetails,
-                    steps: BuildSteps(scan.ProjectCount, "done", finalError, "upcoming", null));
-                await WriteSseAsync(new
-                {
-                    type = "a2ui",
-                    surfaceId,
-                    status = "ready",
-                    op = BuildUpdateDataModelOp(surfaceId, failModel),
-                });
-                break;
-            }
-
-            // Asymptotic bounded progress (15% -> 92%) backed by real MCP get_task_status elapsedMs.
-            var pct = Math.Min(92, 18 + 74 * (1 - Math.Exp(-elapsedSec / 6.0)));
-            var tickModel = CatalogService.BuildOperationProgressDataModel(
-                status: "Loading",
-                percent: Math.Round(pct),
-                phase: poll.Message ?? $"Loading {fileName} into Roslyn workspace",
-                elapsed: $"{elapsedSec:0.0}s",
-                details: initialDetails,
-                steps: BuildSteps(scan.ProjectCount, "current", $"Elapsed {elapsedSec:0.0}s", "upcoming", null));
-            await WriteSseAsync(new
-            {
-                type = "a2ui",
-                surfaceId,
-                status = "streaming",
-                op = BuildUpdateDataModelOp(surfaceId, tickModel),
-            });
+            return Results.BadRequest(new { error = "Expected JSON: { includeProjects? }" });
         }
     }
-    else
-    {
-        finalState = await codeLensService.GetSolutionStateAsync(ct);
-        var loadedCount = finalState.ActiveSolution?.ProjectCount ?? scan.ProjectCount;
-        var trusted = finalState.ActiveSolution?.IsTrusted ?? false;
-        var readyModel = CatalogService.BuildOperationProgressDataModel(
-            status: trusted ? "Ready" : "Untrusted",
-            percent: 100,
-            phase: $"Active ({loadedCount} projects)",
-            elapsed: "0.1s",
-            details: new (string Label, object Value, string? Hint)[]
-            {
-                ("Target", fileName, null),
-                ("Projects", loadedCount, null),
-            },
-            steps: BuildSteps(scan.ProjectCount, "done", "Already loaded in workspace", "done", trusted ? "Analyzers trusted" : "Untrusted"));
-        await WriteSseAsync(new
-        {
-            type = "a2ui",
-            surfaceId,
-            status = "ready",
-            op = BuildUpdateDataModelOp(surfaceId, readyModel),
-        });
-    }
 
-    await WriteSseAsync(new
-    {
-        type = "result",
-        ok,
-        error = finalError,
-        state = SerializeSolutionState(finalState),
-    });
-    return Results.Empty;
+    var ct = httpContext.RequestAborted;
+    var activePath = analyzerService.ActiveWorkspacePath;
+    var fileName = string.IsNullOrWhiteSpace(activePath) ? "workspace" : Path.GetFileName(activePath);
+    var scanCount = !string.IsNullOrWhiteSpace(activePath)
+        ? analyzerService.ScanSolutionManifest(activePath).ProjectCount
+        : 0;
+    var surfaceId = $"code-analyzer-reload-{Guid.NewGuid().ToString("N")[..6]}";
+
+    return await StreamWorkspaceOperationAsync(
+        httpContext.Response,
+        catalogService,
+        surfaceId,
+        title: $"Reloading {fileName}",
+        subtitle: activePath,
+        targetName: fileName,
+        scannedCount: scanCount,
+        step1Desc: scanCount > 0 ? $"{scanCount} projects in manifest" : "Checking workspace",
+        step2DescInitial: "Reloading Roslyn workspace compilations",
+        operation: () => analyzerService.ReloadWorkspaceAsync(req?.IncludeProjects ?? true, ct),
+        ct);
 });
 
-app.MapPost("/api/codelens/solutions/active", async (
-    SolutionNameRequest req,
-    IRoslynCodeLensService codeLensService,
+app.MapPost("/api/code-analyzer/workspace/unload", async (
+    ICodeAnalyzerMcpService analyzerService,
     CancellationToken ct) =>
 {
-    if (string.IsNullOrWhiteSpace(req.NameOrPath))
-    {
-        return Results.BadRequest(new { error = "nameOrPath is required." });
-    }
-
-    var result = await codeLensService.SetActiveSolutionAsync(req.NameOrPath, ct);
+    var result = await analyzerService.UnloadWorkspaceAsync(ct);
     return result.Success
-        ? Results.Json(new { ok = true, state = SerializeSolutionState(result.State) })
-        : Results.UnprocessableEntity(new { ok = false, error = result.Error, state = SerializeSolutionState(result.State) });
-});
-
-app.MapPost("/api/codelens/solutions/unload", async (
-    SolutionNameRequest req,
-    IRoslynCodeLensService codeLensService,
-    CancellationToken ct) =>
-{
-    if (string.IsNullOrWhiteSpace(req.NameOrPath))
-    {
-        return Results.BadRequest(new { error = "nameOrPath is required." });
-    }
-
-    var result = await codeLensService.UnloadSolutionAsync(req.NameOrPath, ct);
-    return result.Success
-        ? Results.Json(new { ok = true, state = SerializeSolutionState(result.State) })
-        : Results.UnprocessableEntity(new { ok = false, error = result.Error, state = SerializeSolutionState(result.State) });
-});
-
-app.MapPost("/api/codelens/solutions/trust", async (
-    TrustSolutionRequest req,
-    IRoslynCodeLensService codeLensService,
-    CancellationToken ct) =>
-{
-    if (string.IsNullOrWhiteSpace(req.Path))
-    {
-        return Results.BadRequest(new { error = "path is required." });
-    }
-
-    var result = await codeLensService.TrustSolutionAsync(req.Path, req.Scope ?? "session", ct);
-    return result.Success
-        ? Results.Json(new { ok = true, state = SerializeSolutionState(result.State) })
-        : Results.UnprocessableEntity(new { ok = false, error = result.Error, state = SerializeSolutionState(result.State) });
+        ? Results.Json(new { ok = true, state = SerializeWorkspaceState(result.State) })
+        : Results.UnprocessableEntity(new { ok = false, error = result.Error, state = SerializeWorkspaceState(result.State) });
 });
 
 // A2UI 1.0 JSON -> A2UI.SourceGenerator fluent C# builder code formatter.
@@ -649,6 +546,171 @@ static void ApplyStaticSecurityHeaders(IHeaderDictionary headers)
     headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()";
 }
 
+static async Task<IResult> StreamWorkspaceOperationAsync(
+    HttpResponse response,
+    CatalogService catalogService,
+    string surfaceId,
+    string title,
+    string? subtitle,
+    string targetName,
+    int scannedCount,
+    string step1Desc,
+    string step2DescInitial,
+    Func<Task<CodeAnalyzerOperationResult>> operation,
+    CancellationToken ct)
+{
+    response.Headers.ContentType = "text/event-stream; charset=utf-8";
+    response.Headers.CacheControl = "no-cache";
+
+    static IReadOnlyList<(string Title, string Status, string? Time, string? Description)> BuildSteps(
+        string step1,
+        string step2Status,
+        string? step2Desc,
+        string step3Status,
+        string? step3Desc) =>
+    [
+        ("Scan manifest", "done", "0ms", step1),
+        ("Load MSBuild workspace", step2Status, null, step2Desc),
+        ("Warm up compilations & watcher", step3Status, null, step3Desc),
+    ];
+
+    var initialDetails = new (string Label, object Value, string? Hint)[]
+    {
+        ("Target", targetName, null),
+        ("Projects", scannedCount > 0 ? scannedCount : "Scanning", null),
+    };
+
+    var (components, dataModel) = catalogService.BuildOperationProgressSurface(
+        surfaceId: surfaceId,
+        title: title,
+        subtitle: subtitle,
+        status: "Loading",
+        percent: 12,
+        phase: $"Opening {targetName}",
+        elapsed: "0.0s",
+        details: initialDetails,
+        steps: BuildSteps(step1Desc, "current", step2DescInitial, "upcoming", null));
+
+    var createOp = new System.Text.Json.Nodes.JsonObject
+    {
+        ["version"] = A2uiSurfaceEmitter.A2uiVersion,
+        ["createSurface"] = new System.Text.Json.Nodes.JsonObject
+        {
+            ["surfaceId"] = surfaceId,
+            ["catalogId"] = CatalogService.CodeAnalyzerCatalogId,
+            ["components"] = new System.Text.Json.Nodes.JsonArray(components.Select(c => c.DeepClone()).ToArray()),
+            ["dataModel"] = dataModel.DeepClone(),
+        },
+    };
+
+    async Task WriteSseAsync(object payload)
+    {
+        var json = JsonSerializer.Serialize(payload, new JsonSerializerOptions(JsonSerializerDefaults.Web));
+        await response.WriteAsync($"data: {json}\n\n", ct);
+        await response.Body.FlushAsync(ct);
+    }
+
+    await WriteSseAsync(new
+    {
+        type = "a2ui",
+        surfaceId,
+        status = "streaming",
+        op = createOp,
+    });
+
+    var sw = System.Diagnostics.Stopwatch.StartNew();
+    var opTask = operation();
+
+    while (!opTask.IsCompleted && !ct.IsCancellationRequested)
+    {
+        var delayTask = Task.Delay(300, ct);
+        await Task.WhenAny(opTask, delayTask).ConfigureAwait(false);
+        if (opTask.IsCompleted || ct.IsCancellationRequested)
+        {
+            break;
+        }
+
+        var elapsedSec = sw.Elapsed.TotalSeconds;
+        var pct = Math.Min(92, 18 + 74 * (1 - Math.Exp(-elapsedSec / 6.0)));
+        var tickModel = CatalogService.BuildOperationProgressDataModel(
+            status: "Loading",
+            percent: Math.Round(pct),
+            phase: $"Loading {targetName} into Roslyn workspace",
+            elapsed: $"{elapsedSec:0.0}s",
+            details: initialDetails,
+            steps: BuildSteps(step1Desc, "current", $"Elapsed {elapsedSec:0.0}s", "upcoming", null));
+        await WriteSseAsync(new
+        {
+            type = "a2ui",
+            surfaceId,
+            status = "streaming",
+            op = BuildUpdateDataModelOp(surfaceId, tickModel),
+        });
+    }
+
+    var result = await opTask;
+    var totalElapsedSec = sw.Elapsed.TotalSeconds;
+
+    if (result.Success)
+    {
+        var loadedCount = result.State.ActiveWorkspace?.ProjectCount ?? scannedCount;
+        var watcherDesc = result.State.FileWatcherEnabled
+            ? $"Watcher {result.State.FileWatcherState ?? "active"}"
+            : "File watcher disabled";
+        var doneDetails = new (string Label, object Value, string? Hint)[]
+        {
+            ("Target", targetName, null),
+            ("Projects", loadedCount, null),
+        };
+        var doneModel = CatalogService.BuildOperationProgressDataModel(
+            status: "Ready",
+            percent: 100,
+            phase: $"Loaded {loadedCount} projects",
+            elapsed: $"{totalElapsedSec:0.0}s",
+            details: doneDetails,
+            steps: BuildSteps(
+                step1Desc,
+                "done",
+                $"{loadedCount} projects compiled",
+                "done",
+                watcherDesc));
+        await WriteSseAsync(new
+        {
+            type = "a2ui",
+            surfaceId,
+            status = "ready",
+            op = BuildUpdateDataModelOp(surfaceId, doneModel),
+        });
+    }
+    else
+    {
+        var errMsg = result.Error ?? "Workspace operation failed.";
+        var failModel = CatalogService.BuildOperationProgressDataModel(
+            status: "Failed",
+            percent: 100,
+            phase: errMsg,
+            elapsed: $"{totalElapsedSec:0.0}s",
+            details: initialDetails,
+            steps: BuildSteps(step1Desc, "done", errMsg, "upcoming", null));
+        await WriteSseAsync(new
+        {
+            type = "a2ui",
+            surfaceId,
+            status = "ready",
+            op = BuildUpdateDataModelOp(surfaceId, failModel),
+        });
+    }
+
+    await WriteSseAsync(new
+    {
+        type = "result",
+        ok = result.Success,
+        error = result.Error,
+        state = SerializeWorkspaceState(result.State),
+    });
+    return Results.Empty;
+}
+
 static System.Text.Json.Nodes.JsonObject BuildUpdateDataModelOp(
     string surfaceId,
     System.Text.Json.Nodes.JsonObject dataModel) =>
@@ -663,45 +725,37 @@ static System.Text.Json.Nodes.JsonObject BuildUpdateDataModelOp(
         },
     };
 
-static object SerializeSolutionState(CodeLensSolutionState state) =>
+static object SerializeWorkspaceState(CodeAnalyzerWorkspaceState state) =>
     new
     {
         status = state.Status.ToString().ToLowerInvariant(),
         statusMessage = state.StatusMessage,
         defaultSolutionPath = state.DefaultSolutionPath,
-        activeSolution = state.ActiveSolution is null
+        activeWorkspace = state.ActiveWorkspace is null
             ? null
             : new
             {
-                name = state.ActiveSolution.Name,
-                path = state.ActiveSolution.Path,
-                isActive = state.ActiveSolution.IsActive,
-                isTrusted = state.ActiveSolution.IsTrusted,
-                projectCount = state.ActiveSolution.ProjectCount,
-                projects = state.ActiveSolution.Projects,
+                name = state.ActiveWorkspace.Name,
+                path = state.ActiveWorkspace.Path,
+                solutionRoot = state.ActiveWorkspace.SolutionRoot,
+                projectCount = state.ActiveWorkspace.ProjectCount,
+                projects = state.ActiveWorkspace.Projects,
+                sdkStyleCount = state.ActiveWorkspace.SdkStyleCount,
+                legacyCount = state.ActiveWorkspace.LegacyCount,
             },
-        solutions = state.Solutions.Select(s => new
-        {
-            name = s.Name,
-            path = s.Path,
-            isActive = s.IsActive,
-            isTrusted = s.IsTrusted,
-            projectCount = s.ProjectCount,
-            projects = s.Projects,
-        }),
-        trustedPaths = state.TrustedPaths,
+        fileWatcherEnabled = state.FileWatcherEnabled,
+        fileWatcherState = state.FileWatcherState,
+        providerName = state.ProviderName,
     };
 
 public partial class Program;
 
-internal sealed record LoadSolutionRequest(
+internal sealed record LoadWorkspaceRequest(
     string Path,
-    IReadOnlyList<string>? Include = null,
-    IReadOnlyList<string>? RootProjects = null);
+    bool? IncludeProjects = true);
 
-internal sealed record SolutionNameRequest(string NameOrPath);
-
-internal sealed record TrustSolutionRequest(string Path, string? Scope = null);
+internal sealed record ReloadWorkspaceRequest(
+    bool? IncludeProjects = true);
 
 internal sealed class UnconfiguredChatClient : IChatClient
 {

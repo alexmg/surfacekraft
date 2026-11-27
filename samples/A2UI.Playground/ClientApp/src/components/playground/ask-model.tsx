@@ -4,7 +4,7 @@
  * "Ask the model to change this": hands a hand-edited surface to the agent.
  *
  * The surface goes into the chat the way the agent's own surfaces do: a user
- * turn, an assistant `generate_a2ui` call, the `generative-ui-surface`
+ * turn, an assistant `generate_a2ui` call, the `a2ui-surface`
  * activity (so it renders in the chat) and the tool result. The .NET backend
  * reads surfaces back from tool results (`AguiConversationInspector` /
  * `FindHandEditedSurfaceId` in `A2uiPlaygroundAgent.cs`), so the agent updates
@@ -14,14 +14,14 @@ import { useId, useState } from "react";
 import type { FormEvent } from "react";
 import { ArrowUp } from "lucide-react";
 import type { AbstractAgent, Message } from "@ag-ui/client";
-import { useAgent } from "@copilotkit/react-core/v2";
 import {
-  GENERATIVE_UI_ACTIVITY_TYPE,
-  GENERATIVE_UI_CHAT_TARGET,
-  generativeUISurfaceMessageId,
-} from "@copilotkit/shared";
-import type { GenerativeUISurfaceContent } from "@copilotkit/shared";
+  A2UI_ACTIVITY_TYPE,
+  A2UI_CHAT_TARGET,
+  a2uiSurfaceMessageId,
+} from "@/a2ui/protocol";
+import type { A2UISurfaceContent } from "@/a2ui/protocol";
 import { useSend } from "@/components/app/use-send";
+import { useAgent } from "@/lib/agui-client";
 import { runStore } from "@/lib/run-store";
 import type { A2UIOp } from "@/lib/run-store";
 import { sendable } from "./sendable";
@@ -42,11 +42,11 @@ function seedSurface(agent: AbstractAgent, ops: A2UIOp[]): string {
     dataModel?: Record<string, unknown>;
   };
   const callId = crypto.randomUUID();
-  const content: GenerativeUISurfaceContent = {
+  const content: A2UISurfaceContent = {
     surfaceId,
-    target: GENERATIVE_UI_CHAT_TARGET,
+    target: A2UI_CHAT_TARGET,
     catalogId: create.catalogId,
-    operations: sent as unknown as GenerativeUISurfaceContent["operations"],
+    operations: sent as unknown as A2UISurfaceContent["operations"],
     status: "ready",
     rejected: [],
   };
@@ -74,9 +74,9 @@ function seedSurface(agent: AbstractAgent, ops: A2UIOp[]): string {
       ],
     },
     {
-      id: generativeUISurfaceMessageId(surfaceId),
+      id: a2uiSurfaceMessageId(surfaceId),
       role: "activity",
-      activityType: GENERATIVE_UI_ACTIVITY_TYPE,
+      activityType: A2UI_ACTIVITY_TYPE,
       content: content as unknown as Record<string, unknown>,
     },
     {
@@ -93,7 +93,7 @@ function seedSurface(agent: AbstractAgent, ops: A2UIOp[]): string {
     },
   ];
   agent.addMessages(messages);
-  return generativeUISurfaceMessageId(surfaceId);
+  return a2uiSurfaceMessageId(surfaceId);
 }
 
 /** Resolves once `ready()` holds, or after `ms`. */

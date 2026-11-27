@@ -559,34 +559,17 @@ public sealed partial class ExpressPromptGenerator : PromptGenerator
 
                 if (pSchema is not null)
                 {
-                    var pType = pSchema["type"]?.GetValue<string>();
-                    if (pType == "object" && pSchema["properties"] is JsonObject objProps)
+                    if (UnwrapObjectProperties(h, pSchema, out var objReqs) is { } objProps)
                     {
-                        var subKeys = new List<string>();
-                        foreach (var (subK, subV) in objProps)
-                        {
-                            var desc = (subV as JsonObject)?["description"]?.GetValue<string>() ?? "";
-                            var descSuffix = !string.IsNullOrEmpty(desc) ? $" - {desc}" : "";
-                            subKeys.Add($"    * {subK}{descSuffix}");
-                        }
-
+                        var subKeys = FormatMapKeys(objProps, objReqs);
                         if (propDetails.Count > 0 && propDetails[^1].StartsWith($"  - {p}:", StringComparison.Ordinal))
                             propDetails[^1] += "\n    Map keys:\n" + string.Join("\n", subKeys);
                         else
                             propDetails.Add($"  - {p}: Map with keys:\n" + string.Join("\n", subKeys));
                     }
-                    else if (pType == "array" && pSchema["items"] is JsonObject itemsSchema &&
-                             itemsSchema["type"]?.GetValue<string>() == "object" &&
-                             itemsSchema["properties"] is JsonObject itemProps)
+                    else if (UnwrapArrayOfObjectProperties(h, pSchema, out var itemReqs) is { } itemProps)
                     {
-                        var subKeys = new List<string>();
-                        foreach (var (subK, subV) in itemProps)
-                        {
-                            var desc = (subV as JsonObject)?["description"]?.GetValue<string>() ?? "";
-                            var descSuffix = !string.IsNullOrEmpty(desc) ? $" - {desc}" : "";
-                            subKeys.Add($"    * {subK}{descSuffix}");
-                        }
-
+                        var subKeys = FormatMapKeys(itemProps, itemReqs);
                         if (propDetails.Count > 0 && propDetails[^1].StartsWith($"  - {p}:", StringComparison.Ordinal))
                             propDetails[^1] += "\n    List of maps keys:\n" + string.Join("\n", subKeys);
                         else
@@ -708,6 +691,127 @@ public sealed partial class ExpressPromptGenerator : PromptGenerator
             }
         }
         return null;
+    }
+
+    private static bool IsDynamicBindingBranch(JsonObject branch)
+    {
+        if (branch["$ref"] is JsonValue rv && rv.TryGetValue<string>(out var refStr) &&
+            refStr.Contains("common_types.json", StringComparison.Ordinal))
+        {
+            return true;
+        }
+
+        if (branch["properties"] is JsonObject props &&
+            (props.ContainsKey("@path") || props.ContainsKey("@call")))
+        {
+            return true;
+        }
+
+        return false;
+    }
+
+    private static JsonObject? UnwrapSingleDynamicUnion(JsonObject schema)
+    {
+        foreach (var combinator in new[] { "anyOf", "oneOf" })
+        {
+            if (schema[combinator] is JsonArray branches)
+            {
+                var concrete = branches
+                    .OfType<JsonObject>()
+                    .Where(b => !IsDynamicBindingBranch(b))
+                    .ToList();
+                if (concrete.Count == 1)
+                    return concrete[0];
+            }
+        }
+
+        return null;
+    }
+
+    private static JsonObject? UnwrapObjectProperties(
+        CatalogSchemaHelper h,
+        JsonObject? schema,
+        out HashSet<string> requiredKeys,
+        int depth = 0)
+    {
+        requiredKeys = new HashSet<string>(StringComparer.Ordinal);
+        if (schema is null || depth > 5)
+            return null;
+
+        if (IsDynamicBindingBranch(schema))
+            return null;
+
+        var resolved = schema["$ref"] is not null ? h.ResolveRef(schema) : schema;
+        if (resolved["type"] is JsonValue typeVal &&
+            typeVal.TryGetValue<string>(out var typeStr) &&
+            typeStr == "object" &&
+            resolved["properties"] is JsonObject objProps &&
+            !objProps.ContainsKey("@path") &&
+            !objProps.ContainsKey("@call"))
+        {
+            if (resolved["required"] is JsonArray reqArr)
+            {
+                foreach (var item in reqArr)
+                {
+                    if (item is JsonValue tv && tv.TryGetValue<string>(out var reqName))
+                        requiredKeys.Add(reqName);
+                }
+            }
+
+            return objProps;
+        }
+
+        if (UnwrapSingleDynamicUnion(resolved) is { } singleBranch)
+            return UnwrapObjectProperties(h, singleBranch, out requiredKeys, depth + 1);
+
+        return null;
+    }
+
+    private static JsonObject? UnwrapArrayOfObjectProperties(
+        CatalogSchemaHelper h,
+        JsonObject? schema,
+        out HashSet<string> requiredKeys,
+        int depth = 0)
+    {
+        requiredKeys = new HashSet<string>(StringComparer.Ordinal);
+        if (schema is null || depth > 5)
+            return null;
+
+        if (IsDynamicBindingBranch(schema))
+            return null;
+
+        var resolved = schema["$ref"] is not null ? h.ResolveRef(schema) : schema;
+        if (resolved["type"] is JsonValue typeVal &&
+            typeVal.TryGetValue<string>(out var typeStr) &&
+            typeStr == "array" &&
+            resolved["items"] is JsonObject itemsSchema)
+        {
+            return UnwrapObjectProperties(h, itemsSchema, out requiredKeys, depth + 1);
+        }
+
+        if (UnwrapSingleDynamicUnion(resolved) is { } singleBranch)
+            return UnwrapArrayOfObjectProperties(h, singleBranch, out requiredKeys, depth + 1);
+
+        return null;
+    }
+
+    private static List<string> FormatMapKeys(JsonObject props, HashSet<string> requiredKeys)
+    {
+        var subKeys = new List<string>();
+        foreach (var (subK, subV) in props)
+        {
+            var subObj = subV as JsonObject;
+            var opt = requiredKeys.Count > 0 && !requiredKeys.Contains(subK) ? "?" : "";
+            var desc = subObj?["description"]?.GetValue<string>() ?? "";
+            var enumVals = GetSchemaEnum(subObj);
+            var enumSuffix = enumVals is { Count: > 0 }
+                ? $" ({string.Join(" | ", enumVals.Select(v => $"'{v}'"))})"
+                : "";
+            var descSuffix = !string.IsNullOrEmpty(desc) ? $" - {desc}" : "";
+            subKeys.Add($"    * {subK}{opt}{enumSuffix}{descSuffix}");
+        }
+
+        return subKeys;
     }
 
     private static string? ExampleRootComponent(IReadOnlyList<A2uiCatalog> catalogs)

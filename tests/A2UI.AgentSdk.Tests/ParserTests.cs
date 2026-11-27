@@ -35,4 +35,16 @@ public sealed class ParserTests
         Assert.Single(fixedPayload);
         Assert.Equal("Text", fixedPayload[0]!["type"]!.GetValue<string>());
     }
+
+    [Fact]
+    public void DirectJsonParser_UnwrapHandlesTrailingBackslashAtEndOfInput()
+    {
+        var catalog = new A2UI.AgentSdk.BasicCatalog.BundledCatalogProvider(A2uiVersion.V10).Load();
+        var parser = new A2UI.AgentSdk.InferenceFormats.DirectJson.DirectJsonParser([catalog]);
+
+        var parts = parser.Unwrap("<a2ui-json>{\"text\":\"unterminated\\");
+
+        Assert.Single(parts);
+        Assert.False(parts[0].IsFinal);
+    }
 }
