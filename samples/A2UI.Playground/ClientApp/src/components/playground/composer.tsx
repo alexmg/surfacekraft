@@ -8,7 +8,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import type { FormEvent, KeyboardEvent, ReactNode } from "react";
+import type { SubmitEvent, KeyboardEvent, ReactNode } from "react";
 import { DropdownMenu } from "radix-ui";
 import { useAgent, useAguiClient } from "@/lib/agui-client";
 import {
@@ -402,7 +402,7 @@ export function Composer({
     void send(clean);
   };
 
-  const submit = (e?: FormEvent) => {
+  const submit = (e?: SubmitEvent<HTMLFormElement>) => {
     e?.preventDefault();
     if (!text.trim()) {
       box.current?.focus();

@@ -39,6 +39,7 @@ import {
   resolveStaticUI,
 } from "@/components/app/static-surface";
 import { copyText } from "@/lib/copy-text";
+import { execLegacyCommand } from "@/lib/legacy-exec-command";
 import { cn } from "@/lib/utils";
 import type { A2UIOp, SurfaceRecord } from "@/lib/run-store";
 import { AskModel } from "./ask-model";
@@ -799,11 +800,7 @@ function CodeEditor({
 /** Replaces the selection with `text` through the browser, so undo and redo keep working. */
 function insert(el: HTMLTextAreaElement, text: string) {
   el.focus();
-  let done = false;
-  try {
-    done = document.execCommand("insertText", false, text);
-  } catch {}
-  if (!done) {
+  if (!execLegacyCommand("insertText", text)) {
     el.setRangeText(text, el.selectionStart, el.selectionEnd, "end");
     el.dispatchEvent(new Event("input", { bubbles: true }));
   }

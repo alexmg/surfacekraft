@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { FormEvent } from "react";
+import type { SubmitEvent } from "react";
 import { Popover } from "radix-ui";
 import {
   Activity,
@@ -224,7 +224,7 @@ export function WorkspaceSwitcher({
     }
   };
 
-  const handleLoadSubmit = async (e: FormEvent) => {
+  const handleLoadSubmit = async (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     const trimmed = pathInput.trim();
     if (!trimmed || streamingOp || busyAction) return;
