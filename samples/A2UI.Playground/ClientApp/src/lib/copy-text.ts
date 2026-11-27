@@ -1,3 +1,5 @@
+import { execLegacyCommand } from "./legacy-exec-command";
+
 /** The Clipboard API, else the old copy command (it works where the API is not allowed, such as an http:// LAN address). */
 export async function copyText(text: string): Promise<boolean> {
   try {
@@ -12,10 +14,7 @@ export async function copyText(text: string): Promise<boolean> {
   const before = document.activeElement as HTMLElement | null;
   document.body.appendChild(tmp);
   tmp.select();
-  let ok = false;
-  try {
-    ok = document.execCommand("copy");
-  } catch {}
+  const ok = execLegacyCommand("copy");
   tmp.remove();
   before?.focus({ preventScroll: true });
   return ok;
