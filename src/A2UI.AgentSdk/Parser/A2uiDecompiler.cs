@@ -21,14 +21,14 @@ public static class A2uiDecompiler
     /// Converts an A2UI message (JsonObject) back to a tagged format string.
     /// </summary>
     public static string Decompile(JsonObject message) =>
-        WrapBlock(JsonSerializer.Serialize(message, _prettyOptions));
+        WrapBlock(message.ToJsonString(_prettyOptions));
 
     /// <summary>
     /// Converts an A2UI payload array back to a tagged format string.
     /// Each message in the array is pretty-printed and joined with newlines inside tags.
     /// </summary>
     public static string Decompile(JsonArray messages) =>
-        WrapBlock(string.Join("\n", messages.Select(m => JsonSerializer.Serialize(m, _prettyOptions))));
+        WrapBlock(string.Join("\n", messages.Select(m => m?.ToJsonString(_prettyOptions) ?? "null")));
 
     /// <summary>
     /// Converts an A2UI payload (as JsonNode) back to a tagged format string.
@@ -44,7 +44,7 @@ public static class A2uiDecompiler
     /// Useful for batching multiple messages in an LLM prompt.
     /// </summary>
     public static string DecompileMany(params JsonObject[] messages) =>
-        WrapBlock(string.Join("\n", messages.Select(m => JsonSerializer.Serialize(m, _prettyOptions))));
+        WrapBlock(string.Join("\n", messages.Select(m => m.ToJsonString(_prettyOptions))));
 
     private static string WrapBlock(string json)
     {

@@ -942,11 +942,11 @@ public abstract class A2uiStreamParser
                         if (item is JsonValue idVal && idVal.TryGetValue<string>(out var childId))
                         {
                             if (SeenComponents.ContainsKey(childId))
-                                validChildren.Add(JsonValue.Create(childId));
+                                validChildren.Add((JsonNode)childId);
                             else
                             {
                                 var placeholderId = GetPlaceholderId(childId);
-                                validChildren.Add(JsonValue.Create(placeholderId));
+                                validChildren.Add((JsonNode)placeholderId);
                                 AddPlaceholder(placeholderId, extraComponents);
                             }
                         }
@@ -963,7 +963,7 @@ public abstract class A2uiStreamParser
                             if (bracketIdx >= 0 && !afterField[bracketIdx..].Contains(']'))
                             {
                                 var placeholderId = $"loading_children_{compId}";
-                                validChildren.Add(JsonValue.Create(placeholderId));
+                                validChildren.Add((JsonNode)placeholderId);
                                 AddPlaceholder(placeholderId, extraComponents);
                             }
                         }
@@ -1024,7 +1024,7 @@ public abstract class A2uiStreamParser
                 else
                 {
                     var newArr = new JsonArray();
-                    foreach (var pm in prunedMap) newArr.Add((JsonObject)pm.DeepClone());
+                    foreach (var pm in prunedMap) newArr.Add(pm.DeepClone());
                     entry["valueMap"] = newArr;
                     hasVal = true;
                 }

@@ -422,7 +422,7 @@ public sealed class DynamicStringList : IBuilderValue, IEnumerable<string>
             var arr = new JsonArray();
             foreach (var item in Literal)
             {
-                arr.Add(JsonValue.Create(item));
+                arr.Add((JsonNode?)JsonValue.Create(item));
             }
             return arr;
         }

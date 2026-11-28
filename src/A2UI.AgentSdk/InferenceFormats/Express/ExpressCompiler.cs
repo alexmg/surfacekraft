@@ -937,7 +937,7 @@ public sealed partial class ExpressCompiler
                     foreach (var opt in mappedArr)
                     {
                         if (opt is JsonValue jv && jv.TryGetValue<string>(out var optStr))
-                            convertedArr.Add(new JsonObject { ["label"] = optStr, ["value"] = optStr });
+                            convertedArr.Add((JsonNode)new JsonObject { ["label"] = optStr, ["value"] = optStr });
                         else
                             convertedArr.Add(opt?.DeepClone());
                     }
@@ -980,7 +980,7 @@ public sealed partial class ExpressCompiler
             foreach (var rc in rawChecks)
             {
                 var (condition, message) = CompileCheck(rc, rawSymbols, ctx);
-                compiledChecks.Add(new JsonObject
+                compiledChecks.Add((JsonNode)new JsonObject
                 {
                     ["condition"] = condition,
                     ["message"] = message
@@ -1930,7 +1930,7 @@ public sealed partial class ExpressCompiler
             if (uc["components"] is JsonArray comps)
             {
                 foreach (var c in comps.OfType<JsonObject>())
-                    v08Comps.Add(ConvertComponentToV08(c));
+                    v08Comps.Add((JsonNode)ConvertComponentToV08(c));
             }
             return new JsonObject
             {
@@ -2010,7 +2010,7 @@ public sealed partial class ExpressCompiler
                 var ctxList = new JsonArray();
                 foreach (var (ck, cv) in ctxObj)
                 {
-                    ctxList.Add(new JsonObject
+                    ctxList.Add((JsonNode)new JsonObject
                     {
                         ["key"] = ck,
                         ["value"] = ConvertDynamicValueToV08(cv)
@@ -2060,7 +2060,7 @@ public sealed partial class ExpressCompiler
             {
                 entry["valueMap"] = ConvertValueToV08Contents(subObj);
             }
-            arr.Add(entry);
+            arr.Add((JsonNode)entry);
         }
         return arr;
     }

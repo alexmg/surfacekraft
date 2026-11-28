@@ -136,8 +136,9 @@ internal sealed class AgentFunctionRegistry
         var version = message["version"] is JsonValue vv && vv.TryGetValue<string>(out var vs) ? vs : null;
         if (version != A2uiConstants.Version10)
         {
+            var formattedVersion = version is null ? "null" : JsonValue.Create(version)!.ToJsonString();
             throw new A2uiValidationError(
-                $"callAgentFunction requires protocol version '1.0', got {JsonSerializer.Serialize(version)}.");
+                $"callAgentFunction requires protocol version '1.0', got {formattedVersion}.");
         }
 
         if (message.Any(kv => kv.Key is not ("version" or "callAgentFunction")))

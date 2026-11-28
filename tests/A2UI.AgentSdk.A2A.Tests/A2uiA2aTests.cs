@@ -2,7 +2,7 @@ using System.Text.Json.Nodes;
 using A2UI.AgentSdk.A2A;
 using A2UI.AgentSdk.Core;
 
-namespace A2UI.AgentSdk.Tests;
+namespace A2UI.AgentSdk.A2A.Tests;
 
 public sealed class A2uiA2aTests
 {

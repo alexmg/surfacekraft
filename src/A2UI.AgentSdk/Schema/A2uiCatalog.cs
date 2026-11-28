@@ -1257,7 +1257,7 @@ public sealed class A2uiCatalog
                             item[kv.Key] = kv.Value?.DeepClone();
                         }
 
-                        arr.Add(item);
+                        arr.Add((JsonNode)item);
                     }
                     else
                     {
@@ -1272,7 +1272,7 @@ public sealed class A2uiCatalog
                         item["parameters"] = argsNode is not null
                             ? argsNode.DeepClone()
                             : new JsonObject { ["type"] = "object" };
-                        arr.Add(item);
+                        arr.Add((JsonNode)item);
                     }
                 }
 
@@ -1663,13 +1663,13 @@ public sealed class A2uiCatalog
             finalProps["component"] = new JsonObject { ["const"] = compConst };
             flattened["properties"] = finalProps;
 
-            var reqArray = new JsonArray { "id" };
+            var reqArray = new JsonArray((JsonNode)"id");
             foreach (var r in reqSet.OrderBy(x => x, StringComparer.Ordinal))
             {
-                reqArray.Add(r);
+                reqArray.Add((JsonNode)r);
             }
 
-            reqArray.Add("component");
+            reqArray.Add((JsonNode)"component");
             flattened["required"] = reqArray;
 
             if (unmerged.Count > 0)
@@ -1800,17 +1800,17 @@ public sealed class A2uiCatalog
         sb.AppendLine(A2uiConstants.A2uiSchemaBlockStart);
         sb.AppendLine();
         sb.AppendLine("### Server To Client Schema:");
-        sb.AppendLine(JsonSerializer.Serialize(ServerToClientSchema, compact));
+        sb.AppendLine(ServerToClientSchema.ToJsonString(compact));
         if (CommonTypesSchema["$defs"] is JsonObject defs && defs.Count > 0)
         {
             sb.AppendLine();
             sb.AppendLine("### Common Types Schema:");
-            sb.AppendLine(JsonSerializer.Serialize(CommonTypesSchema, compact));
+            sb.AppendLine(CommonTypesSchema.ToJsonString(compact));
         }
 
         sb.AppendLine();
         sb.AppendLine("### Catalog Schema:");
-        sb.AppendLine(JsonSerializer.Serialize(CatalogSchema, compact));
+        sb.AppendLine(CatalogSchema.ToJsonString(compact));
         sb.AppendLine();
         sb.Append(A2uiConstants.A2uiSchemaBlockEnd);
         return sb.ToString();
@@ -3211,7 +3211,7 @@ public sealed class A2uiCatalog
             if (args["required"] is JsonArray argsReq && argsReq.Count > 0 &&
                 !required.Any(n => n is JsonValue v && v.TryGetValue<string>(out var s) && s == "args"))
             {
-                required.Add("args");
+                required.Add((JsonNode)"args");
             }
         }
     }

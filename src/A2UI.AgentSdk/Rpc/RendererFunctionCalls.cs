@@ -566,8 +566,9 @@ public sealed class RendererFunctionCalls : IDisposable
             var version = response["version"] is JsonValue vv && vv.TryGetValue<string>(out var vs) ? vs : null;
             if (version != A2uiConstants.Version10)
             {
+                var formattedVersion = version is null ? "null" : JsonValue.Create(version)!.ToJsonString();
                 throw new A2uiValidationError(
-                    $"rendererFunctionResponse requires protocol version '1.0', got {JsonSerializer.Serialize(version)}.");
+                    $"rendererFunctionResponse requires protocol version '1.0', got {formattedVersion}.");
             }
 
             if (response.Any(kv => kv.Key is not ("version" or "rendererFunctionResponse")) ||

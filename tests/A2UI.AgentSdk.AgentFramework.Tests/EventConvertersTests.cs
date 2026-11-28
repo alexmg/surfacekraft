@@ -3,7 +3,7 @@ using A2UI.AgentSdk.A2A;
 using A2UI.AgentSdk.AgentFramework;
 using A2UI.AgentSdk.Core;
 
-namespace A2UI.AgentSdk.Tests;
+namespace A2UI.AgentSdk.AgentFramework.Tests;
 
 public sealed class EventConvertersTests
 {

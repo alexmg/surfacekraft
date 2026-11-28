@@ -8,7 +8,7 @@ namespace A2UI.Hosting.AGUI;
 
 /// <summary>
 /// Builds AG-UI <see cref="ActivitySnapshotEvent"/>, <see cref="ActivityDeltaEvent"/>, and
-/// <see cref="AGUI.Abstractions.CustomEvent"/> frames wrapped as <see cref="AgentResponseUpdate"/>
+/// <see cref="global::AGUI.Abstractions.CustomEvent"/> frames wrapped as <see cref="AgentResponseUpdate"/>
 /// for pass-through by <c>MapAGUIServer</c>.
 /// </summary>
 public static class A2uiSurfaceEmitter
@@ -74,7 +74,7 @@ public static class A2uiSurfaceEmitter
         }
 
         content["catalogId"] = catalogId;
-        content[effective.ResolveOperationsPropertyName()] = new JsonArray(createOp);
+        content[effective.ResolveOperationsPropertyName()] = new JsonArray((JsonNode)createOp);
         content["status"] = "streaming";
 
         if (effective.IncludeRejectedArray)
@@ -101,14 +101,12 @@ public static class A2uiSurfaceEmitter
 
         var effective = envelope ?? A2uiSurfaceEnvelopeOptions.Default;
 
-        var patch = new JsonArray
-        {
-            new JsonObject { ["op"] = "replace", ["path"] = "/status", ["value"] = "streaming" },
-        };
+        var patch = new JsonArray(
+            (JsonNode)new JsonObject { ["op"] = "replace", ["path"] = "/status", ["value"] = "streaming" });
 
         if (effective.IncludeRejectedArray)
         {
-            patch.Add(new JsonObject { ["op"] = "replace", ["path"] = "/rejected", ["value"] = new JsonArray() });
+            patch.Add((JsonNode)new JsonObject { ["op"] = "replace", ["path"] = "/rejected", ["value"] = new JsonArray() });
         }
 
         return ActivityDelta(surfaceId, patch, effective);
@@ -134,15 +132,13 @@ public static class A2uiSurfaceEmitter
             },
         };
 
-        var patch = new JsonArray
-        {
-            new JsonObject
+        var patch = new JsonArray(
+            (JsonNode)new JsonObject
             {
                 ["op"] = "add",
                 ["path"] = effective.FormatOperationsAppendPath(),
                 ["value"] = operation,
-            },
-        };
+            });
 
         return ActivityDelta(surfaceId, patch, effective);
     }
@@ -169,15 +165,13 @@ public static class A2uiSurfaceEmitter
             },
         };
 
-        var patch = new JsonArray
-        {
-            new JsonObject
+        var patch = new JsonArray(
+            (JsonNode)new JsonObject
             {
                 ["op"] = "add",
                 ["path"] = effective.FormatOperationsAppendPath(),
                 ["value"] = operation,
-            },
-        };
+            });
 
         return ActivityDelta(surfaceId, patch, effective);
     }
@@ -190,10 +184,8 @@ public static class A2uiSurfaceEmitter
 
         var effective = envelope ?? A2uiSurfaceEnvelopeOptions.Default;
 
-        var patch = new JsonArray
-        {
-            new JsonObject { ["op"] = "replace", ["path"] = "/status", ["value"] = "ready" },
-        };
+        var patch = new JsonArray(
+            (JsonNode)new JsonObject { ["op"] = "replace", ["path"] = "/status", ["value"] = "ready" });
 
         return ActivityDelta(surfaceId, patch, effective);
     }

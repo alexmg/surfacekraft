@@ -105,7 +105,7 @@ public class MacroNode
 
 /// <summary>
 /// Sentinel representing an external component already on the surface (slot boundary).
-/// Flattening emits only its string <see cref="Id"/> and never redefines or namespaces it.
+/// Flattening emits only its string <see cref="MacroNode.Id"/> and never redefines or namespaces it.
 /// </summary>
 public sealed class MacroComponentRef : MacroNode
 {

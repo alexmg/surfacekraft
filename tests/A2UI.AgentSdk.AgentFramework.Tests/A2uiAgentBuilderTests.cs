@@ -5,7 +5,7 @@ using A2UI.AgentSdk.Core;
 using A2UI.AgentSdk.Schema;
 using BundledBasicCatalog = A2UI.AgentSdk.BasicCatalog.BasicCatalog;
 
-namespace A2UI.AgentSdk.Tests;
+namespace A2UI.AgentSdk.AgentFramework.Tests;
 
 public sealed class A2uiAgentBuilderTests
 {

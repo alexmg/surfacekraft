@@ -679,7 +679,7 @@ public sealed partial class A2uiChatClient : DelegatingChatClient
             var ids = new JsonArray();
             foreach (var catalog in group)
             {
-                ids.Add(catalog.CatalogId);
+                ids.Add((JsonNode)catalog.CatalogId);
             }
 
             caps[group.Key] = new JsonObject

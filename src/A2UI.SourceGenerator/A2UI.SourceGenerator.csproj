@@ -1,15 +1,21 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
+    <TargetFrameworks />
     <TargetFramework>netstandard2.0</TargetFramework>
     <LangVersion>latest</LangVersion>
     <RootNamespace>A2UI.SourceGenerator</RootNamespace>
     <AssemblyName>A2UI.SourceGenerator</AssemblyName>
+    <Description>Incremental Roslyn C# Source Generator that compiles A2UI catalog JSON schemas into strongly-typed component builders, models, enums, and functions at build time.</Description>
+    <PackageTags>$(PackageTags);Roslyn;SourceGenerator;Analyzer;CodeGen</PackageTags>
     <IsRoslynComponent>true</IsRoslynComponent>
     <EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
     <IncludeBuildOutput>false</IncludeBuildOutput>
     <DevelopmentDependency>true</DevelopmentDependency>
     <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
-    <NoWarn>$(NoWarn);RS2008</NoWarn>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <IsTrimmable>false</IsTrimmable>
+    <IsAotCompatible>false</IsAotCompatible>
+    <NoWarn>$(NoWarn);RS2008;NU5128</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
@@ -18,7 +24,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <None Include="$(OutputPath)\$(AssemblyName).dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
-    <None Include="buildTransitive\A2UI.SourceGenerator.props" Pack="true" PackagePath="buildTransitive\" />
+    <None Include="$(OutputPath)/$(AssemblyName).dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
+    <None Include="buildTransitive/A2UI.SourceGenerator.props" Pack="true" PackagePath="buildTransitive/" />
   </ItemGroup>
 </Project>

@@ -2,6 +2,8 @@
   <PropertyGroup>
     <RootNamespace>A2UI.Hosting.AGUI</RootNamespace>
     <AssemblyName>A2UI.Hosting.AGUI</AssemblyName>
+    <Description>ASP.NET Core AG-UI hosting integration for A2UI.NET: progressive ACTIVITY_SNAPSHOT / ACTIVITY_DELTA surface streaming, Blueprint pending-child frames, and Express decompilation endpoints.</Description>
+    <PackageTags>$(PackageTags);AG-UI;AGUI;AspNetCore;Hosting</PackageTags>
   </PropertyGroup>
 
   <ItemGroup>

@@ -1,6 +1,40 @@
 # A2UI.NET
 
-Blah
+.NET SDK, `Microsoft.Extensions.AI` middleware, ASP.NET Core AG-UI / CopilotKit hosting, and Roslyn source generator for **A2UI** (Agent-to-User Interface) across protocol versions `v0.8`, `v0.9`, `v0.9.1`, and `v1.0`.
+
+## Packages
+
+Runtime libraries multi-target `net8.0`, `net9.0`, and `net10.0` with trimming/Native AOT annotations, XML documentation, deterministic builds, and embedded SourceLink symbols; the Roslyn source generator targets `netstandard2.0`.
+
+| Package | Targets | Description |
+|---|---|---|
+| [`A2UI.AgentSdk`](src/A2UI.AgentSdk) | `net8.0;net9.0;net10.0` | Core SDK (catalogs, Express & DirectJson formats, streaming parsers, validation, fluent builders, macros, skills, v1.0 RPC, OpenTelemetry diagnostics) with minimal dependencies |
+| [`A2UI.AgentSdk.A2A`](src/A2UI.AgentSdk.A2A) | `net8.0;net9.0;net10.0` | Agent-to-Agent (A2A) extension advertisement, version negotiation, and `A2uiDataPart` helpers |
+| [`A2UI.AgentSdk.AgentFramework`](src/A2UI.AgentSdk.AgentFramework) | `net8.0;net9.0;net10.0` | `A2uiAgentBuilder`, `SendA2uiToClientToolset`, `A2uiSubagentMap`, and event/part converters |
+| [`A2UI.Extensions.AI`](src/A2UI.Extensions.AI) | `net8.0;net9.0;net10.0` | `Microsoft.Extensions.AI` (`IChatClient`) delegating middleware (`UseA2ui`) with validation retries and Express → DirectJson fallback |
+| [`A2UI.Hosting.AGUI`](src/A2UI.Hosting.AGUI) | `net8.0;net9.0;net10.0` | ASP.NET Core AG-UI progressive surface streaming (`A2uiAguiAgent`, `A2uiSurfaceEmitter`, `MapA2uiExpressEndpoint`) |
+| [`A2UI.Hosting.CopilotKit`](src/A2UI.Hosting.CopilotKit) | `net8.0;net9.0;net10.0` | CopilotKit Runtime v2 companion endpoints (`MapCopilotKitRuntimeEndpoints`) and `generative-ui-surface` envelope helpers |
+| [`A2UI.SourceGenerator`](src/A2UI.SourceGenerator) | `netstandard2.0` (Analyzer) | Incremental Roslyn source generator emitting strongly-typed C# catalog builders and models at compile time |
+
+### Consuming from GitHub Packages
+
+Packages are published exclusively to the private GitHub Packages NuGet feed for this repository (`https://nuget.pkg.github.com/alexmg/index.json`). Authenticate with a GitHub token that has `read:packages` scope:
+
+```powershell
+dotnet nuget add source "https://nuget.pkg.github.com/alexmg/index.json" `
+  --name github-alexmg `
+  --username <GITHUB_USERNAME> `
+  --password <GITHUB_PAT>
+```
+
+### Build, Test & Pack Locally
+
+```powershell
+dotnet build a2ui-agent-dotnet.slnx -c Release
+dotnet test a2ui-agent-dotnet.slnx -c Release --no-build
+dotnet pack a2ui-agent-dotnet.slnx -c Release --no-build -o ./artifacts/packages
+./scripts/Verify-NuGetPackages.ps1 -PackagesDirectory ./artifacts/packages
+```
 
 ## Checkout A2UI submodule
 

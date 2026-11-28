@@ -1,9 +1,11 @@
 using System.Collections.Concurrent;
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using A2UI.AgentSdk.Exceptions;
 
 namespace A2UI.AgentSdk.Builder;
 
+[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicMethods)]
 internal interface IOpenEnum
 {
     string Value { get; }
@@ -122,6 +124,7 @@ internal static class OpenEnumRegistry<TEnum> where TEnum : struct, Enum
     private static readonly Dictionary<string, TEnum> WireToEnum;
     public static readonly IReadOnlyList<string> AllWireNames;
 
+    [UnconditionalSuppressMessage("Trimming", "IL2090", Justification = "Enum static fields are always preserved by ILLink/NativeAOT when TEnum is instantiated.")]
     static OpenEnumRegistry()
     {
         EnumToWire = new Dictionary<TEnum, string>();
@@ -165,6 +168,7 @@ internal static class OpenEnumParser
     public static bool IsOpenEnumType(Type type) =>
         type.IsGenericType && type.GetGenericTypeDefinition() == typeof(OpenEnum<>);
 
+    [UnconditionalSuppressMessage("Trimming", "IL2070", Justification = "OpenEnum<TEnum> implements IOpenEnum, which carries DynamicallyAccessedMembers(PublicMethods) preserving Parse.")]
     public static object Parse(Type openEnumType, string value, bool allowUnknown)
     {
         var parser = Parsers.GetOrAdd(openEnumType, static t =>

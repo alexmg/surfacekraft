@@ -91,7 +91,7 @@ public static class AguiActivityMessageMiddleware
                 roleVal.TryGetValue<string>(out var role) &&
                 string.Equals(role, "activity", StringComparison.OrdinalIgnoreCase))
             {
-                stashed.Add(new JsonObject
+                stashed.Add((JsonNode)new JsonObject
                 {
                     ["messageIndex"] = i,
                     ["message"] = msgObj.DeepClone(),

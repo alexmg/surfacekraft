@@ -8,6 +8,28 @@ namespace A2UI.AgentSdk.Tests;
 
 public sealed class SchemaManagerTests
 {
+    [Theory]
+    [InlineData("0.8", "server_to_client.json")]
+    [InlineData("0.8", "standard_catalog_definition.json")]
+    [InlineData("0.9", "server_to_client.json")]
+    [InlineData("0.9", "common_types.json")]
+    [InlineData("0.9", "catalog.json")]
+    [InlineData("0.9.1", "server_to_client.json")]
+    [InlineData("0.9.1", "common_types.json")]
+    [InlineData("0.9.1", "catalog.json")]
+    [InlineData("1.0", "agent_to_renderer.json")]
+    [InlineData("1.0", "common_types.json")]
+    [InlineData("1.0", "catalog.json")]
+    public void BundledResources_MatchExpectedManifestLogicalNames(string version, string filename)
+    {
+        var expectedLogicalName = $"A2UI.AgentSdk.assets.{version}.{filename}";
+        var manifestNames = typeof(SchemaResourceLoader).Assembly.GetManifestResourceNames();
+        Assert.Contains(expectedLogicalName, manifestNames);
+
+        var loaded = SchemaResourceLoader.LoadFromBundledResource(version, filename);
+        Assert.NotEmpty(loaded);
+    }
+
     [Fact]
     public void BasicCatalog_LoadsBundledCatalog()
     {

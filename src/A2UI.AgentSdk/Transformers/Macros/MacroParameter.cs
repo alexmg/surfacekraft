@@ -429,7 +429,7 @@ internal static class MacroCoercion
                             throw new A2uiValidationError(
                                 $"Parameter '{parameter.Name}' of macro '{macroName}' expects CheckRule objects.");
                         }
-                        result.Add(CoerceCheckRule(obj, parameter.Name, macroName));
+                        result.Add((JsonNode)CoerceCheckRule(obj, parameter.Name, macroName));
                     }
                     return result;
                 }

@@ -1043,8 +1043,8 @@ public sealed class CodeAnalyzerPlaygroundTests
             NullLoggerFactory.Instance);
 
         var scan = service.ScanSolutionManifest(slnxPath);
-        scan.ProjectCount.Should().Be(14);
-        scan.ProjectNames.Should().Contain(["A2UI.AgentSdk", "A2UI.Hosting.AGUI", "A2UI.Playground"]);
+        scan.ProjectCount.Should().Be(18);
+        scan.ProjectNames.Should().Contain(["A2UI.AgentSdk", "A2UI.AgentSdk.A2A", "A2UI.AgentSdk.AgentFramework", "A2UI.Hosting.AGUI", "A2UI.Playground"]);
 
         // Ensure read-only analysis tools are allowed while mutating, lifecycle, and batch tools are excluded.
         GliderMcpService.ReadOnlyLlmToolAllowlist.Should().Contain([

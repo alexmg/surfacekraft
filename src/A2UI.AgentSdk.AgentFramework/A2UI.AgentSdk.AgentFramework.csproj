@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>A2UI.AgentSdk.AgentFramework</RootNamespace>
+    <AssemblyName>A2UI.AgentSdk.AgentFramework</AssemblyName>
+    <Description>Agent orchestration helpers for A2UI.NET: fluent system prompt builder, toolset wrapper, sub-agent surface ownership routing, and event/part converters.</Description>
+    <PackageTags>$(PackageTags);AgentFramework;Agents;Orchestration</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\A2UI.AgentSdk\A2UI.AgentSdk.csproj" />
+    <ProjectReference Include="..\A2UI.AgentSdk.A2A\A2UI.AgentSdk.A2A.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="$(AssemblyName).Tests" />
+  </ItemGroup>
+</Project>

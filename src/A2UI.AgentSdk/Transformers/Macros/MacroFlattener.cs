@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
@@ -371,6 +372,9 @@ public static class MacroFlattener
             case JsonNode jsonNode:
                 return jsonNode.DeepClone();
 
+            case JsonElement jsonElement:
+                return JsonNode.Parse(jsonElement.GetRawText());
+
             case string s:
                 return JsonValue.Create(s);
 
@@ -391,6 +395,39 @@ public static class MacroFlattener
 
             case decimal dec:
                 return JsonValue.Create(dec);
+
+            case short sh:
+                return JsonValue.Create(sh);
+
+            case ushort ush:
+                return JsonValue.Create(ush);
+
+            case uint ui:
+                return JsonValue.Create(ui);
+
+            case ulong ul:
+                return JsonValue.Create(ul);
+
+            case byte by:
+                return JsonValue.Create(by);
+
+            case sbyte sby:
+                return JsonValue.Create(sby);
+
+            case Guid guid:
+                return JsonValue.Create(guid);
+
+            case DateTimeOffset dto:
+                return JsonValue.Create(dto);
+
+            case DateTime dt:
+                return JsonValue.Create(dt);
+
+            case Uri uri:
+                return JsonValue.Create(uri.OriginalString);
+
+            case Enum enumVal:
+                return JsonValue.Create(enumVal.ToString());
 
             case IDictionary<string, object?> typedDict:
             {
@@ -434,7 +471,12 @@ public static class MacroFlattener
             }
 
             default:
-                return JsonSerializer.SerializeToNode(value);
+                return SerializeArbitraryObjectFallback(value);
         }
     }
+
+    [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "All MacroNode AST nodes, JsonNodes, primitives, dictionaries, and sequences are serialized without reflection above; this fallback is only reached if a caller supplies an untyped user POCO.")]
+    [UnconditionalSuppressMessage("AOT", "IL3050", Justification = "All MacroNode AST nodes, JsonNodes, primitives, dictionaries, and sequences are serialized without dynamic code above; this fallback is only reached if a caller supplies an untyped user POCO.")]
+    private static JsonNode? SerializeArbitraryObjectFallback(object value) =>
+        JsonSerializer.SerializeToNode(value);
 }

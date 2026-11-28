@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using A2UI.Hosting.AGUI;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -38,27 +39,36 @@ public static class CopilotKitRuntimeEndpointExtensions
 
         var prefix = options.RoutePrefix.TrimEnd('/');
 
-        endpoints.MapGet($"{prefix}/info", () => Results.Json(new
+        endpoints.MapGet($"{prefix}/info", (RequestDelegate)(ctx =>
         {
-            version = options.Version,
-            agents = new Dictionary<string, object>
+            var payload = new JsonObject
             {
-                [options.AgentId] = new
+                ["version"] = options.Version,
+                ["agents"] = new JsonObject
                 {
-                    name = options.AgentId,
-                    description = options.AgentDescription,
-                    className = options.AgentClassName,
+                    [options.AgentId] = new JsonObject
+                    {
+                        ["name"] = options.AgentId,
+                        ["description"] = options.AgentDescription,
+                        ["className"] = options.AgentClassName,
+                    },
                 },
-            },
-            audioFileTranscriptionEnabled = options.AudioFileTranscriptionEnabled,
+                ["audioFileTranscriptionEnabled"] = options.AudioFileTranscriptionEnabled,
+            };
+
+            return WriteJsonAsync(ctx.Response, StatusCodes.Status200OK, payload, ctx.RequestAborted);
         }));
 
-        endpoints.MapPost($"{prefix}/agent/{{agentId}}/connect", async (string agentId, HttpContext ctx) =>
+        endpoints.MapPost($"{prefix}/agent/{{agentId}}/connect", (RequestDelegate)(async ctx =>
         {
+            var agentId = ctx.Request.RouteValues["agentId"]?.ToString() ?? string.Empty;
             if (!string.Equals(agentId, options.AgentId, StringComparison.Ordinal))
             {
-                ctx.Response.StatusCode = StatusCodes.Status404NotFound;
-                await ctx.Response.WriteAsJsonAsync(new { error = $"Agent '{agentId}' not found." }, ctx.RequestAborted);
+                await WriteJsonAsync(
+                    ctx.Response,
+                    StatusCodes.Status404NotFound,
+                    new JsonObject { ["error"] = $"Agent '{agentId}' not found." },
+                    ctx.RequestAborted);
                 return;
             }
 
@@ -66,22 +76,27 @@ public static class CopilotKitRuntimeEndpointExtensions
             ctx.Response.Headers.CacheControl = "no-cache";
             ctx.Response.Headers.Connection = "keep-alive";
             await ctx.Response.Body.FlushAsync(ctx.RequestAborted);
-        });
+        }));
 
-        endpoints.MapPost($"{prefix}/agent/{{agentId}}/stop/{{threadId}}", async (
-            string agentId,
-            string threadId,
-            HttpRequest request) =>
+        endpoints.MapPost($"{prefix}/agent/{{agentId}}/stop/{{threadId}}", (RequestDelegate)(async ctx =>
         {
+            var agentId = ctx.Request.RouteValues["agentId"]?.ToString() ?? string.Empty;
+            var threadId = ctx.Request.RouteValues["threadId"]?.ToString() ?? string.Empty;
+
             if (!string.Equals(agentId, options.AgentId, StringComparison.Ordinal))
             {
-                return Results.NotFound(new { error = $"Agent '{agentId}' not found." });
+                await WriteJsonAsync(
+                    ctx.Response,
+                    StatusCodes.Status404NotFound,
+                    new JsonObject { ["error"] = $"Agent '{agentId}' not found." },
+                    ctx.RequestAborted);
+                return;
             }
 
             string? runId = null;
-            using (var reader = new StreamReader(request.Body))
+            using (var reader = new StreamReader(ctx.Request.Body))
             {
-                var raw = (await reader.ReadToEndAsync(request.HttpContext.RequestAborted)).Trim();
+                var raw = (await reader.ReadToEndAsync(ctx.RequestAborted)).Trim();
                 if (raw.Length > 0)
                 {
                     try
@@ -89,20 +104,35 @@ public static class CopilotKitRuntimeEndpointExtensions
                         using var doc = JsonDocument.Parse(raw);
                         if (doc.RootElement.ValueKind != JsonValueKind.Object)
                         {
-                            return Results.BadRequest(new { error = "Invalid stop request" });
+                            await WriteJsonAsync(
+                                ctx.Response,
+                                StatusCodes.Status400BadRequest,
+                                new JsonObject { ["error"] = "Invalid stop request" },
+                                ctx.RequestAborted);
+                            return;
                         }
 
                         foreach (var prop in doc.RootElement.EnumerateObject())
                         {
                             if (!string.Equals(prop.Name, "runId", StringComparison.Ordinal))
                             {
-                                return Results.BadRequest(new { error = "Invalid stop request" });
+                                await WriteJsonAsync(
+                                    ctx.Response,
+                                    StatusCodes.Status400BadRequest,
+                                    new JsonObject { ["error"] = "Invalid stop request" },
+                                    ctx.RequestAborted);
+                                return;
                             }
 
                             if (prop.Value.ValueKind != JsonValueKind.String ||
                                 string.IsNullOrWhiteSpace(prop.Value.GetString()))
                             {
-                                return Results.BadRequest(new { error = "Invalid runId" });
+                                await WriteJsonAsync(
+                                    ctx.Response,
+                                    StatusCodes.Status400BadRequest,
+                                    new JsonObject { ["error"] = "Invalid runId" },
+                                    ctx.RequestAborted);
+                                return;
                             }
 
                             runId = prop.Value.GetString();
@@ -110,30 +140,55 @@ public static class CopilotKitRuntimeEndpointExtensions
                     }
                     catch (JsonException)
                     {
-                        return Results.BadRequest(new { error = "Invalid stop request" });
+                        await WriteJsonAsync(
+                            ctx.Response,
+                            StatusCodes.Status400BadRequest,
+                            new JsonObject { ["error"] = "Invalid stop request" },
+                            ctx.RequestAborted);
+                        return;
                     }
                 }
             }
 
-            var registry = request.HttpContext.RequestServices.GetRequiredService<ActiveRunRegistry>();
+            var registry = ctx.RequestServices.GetRequiredService<ActiveRunRegistry>();
             var stopped = registry.TryStop(threadId, runId);
             if (!stopped)
             {
-                return Results.Json(new { stopped = false });
+                await WriteJsonAsync(
+                    ctx.Response,
+                    StatusCodes.Status200OK,
+                    new JsonObject { ["stopped"] = false },
+                    ctx.RequestAborted);
+                return;
             }
 
-            return Results.Json(new
-            {
-                stopped = true,
-                interrupt = new
+            await WriteJsonAsync(
+                ctx.Response,
+                StatusCodes.Status200OK,
+                new JsonObject
                 {
-                    type = "RUN_ERROR",
-                    message = "Run stopped by user",
-                    code = "STOPPED",
+                    ["stopped"] = true,
+                    ["interrupt"] = new JsonObject
+                    {
+                        ["type"] = "RUN_ERROR",
+                        ["message"] = "Run stopped by user",
+                        ["code"] = "STOPPED",
+                    },
                 },
-            });
-        });
+                ctx.RequestAborted);
+        }));
 
         return endpoints;
+    }
+
+    private static Task WriteJsonAsync(
+        HttpResponse response,
+        int statusCode,
+        JsonObject payload,
+        CancellationToken cancellationToken)
+    {
+        response.StatusCode = statusCode;
+        response.ContentType = "application/json; charset=utf-8";
+        return response.WriteAsync(payload.ToJsonString(), cancellationToken);
     }
 }

@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
@@ -303,8 +304,7 @@ internal static class BuilderSerializer
                 throw new A2uiValidationError($"Expected JSON object for '{propertyName}'.");
             }
 
-            var dictType = typeof(Dictionary<,>).MakeGenericType(typeof(string), dictValueType);
-            var dict = (System.Collections.IDictionary)Activator.CreateInstance(dictType, StringComparer.Ordinal)!;
+            var dict = CreateStringDictionary(dictValueType);
             foreach (var (k, v) in dictObj)
             {
                 dict[k] = ConvertJsonNode(v, dictValueType, options, enclosingModelType, $"{propertyName}.{k}");
@@ -321,8 +321,7 @@ internal static class BuilderSerializer
                 throw new A2uiValidationError($"Expected JSON array for '{propertyName}'.");
             }
 
-            var listType = typeof(List<>).MakeGenericType(elemType);
-            var list = (System.Collections.IList)Activator.CreateInstance(listType)!;
+            var list = CreateTypedList(elemType);
             for (var i = 0; i < arr.Count; i++)
             {
                 list.Add(ConvertJsonNode(arr[i], elemType, options, enclosingModelType, $"{propertyName}[{i}]"));
@@ -330,9 +329,7 @@ internal static class BuilderSerializer
 
             if (effectiveType.IsArray)
             {
-                var typedArr = Array.CreateInstance(elemType, list.Count);
-                list.CopyTo(typedArr, 0);
-                return typedArr;
+                return ConvertListToArray(elemType, list);
             }
 
             return list;
@@ -340,6 +337,57 @@ internal static class BuilderSerializer
 
         throw new A2uiValidationError(
             $"Unsupported target type '{effectiveType.Name}' for property '{propertyName}'.");
+    }
+
+    [UnconditionalSuppressMessage("AOT", "IL3050", Justification = "Common A2UI dictionary value types use static generic instantiations; MakeGenericType fallback is only for custom catalog property value types whose Dictionary<string, TValue> instantiation is already referenced on the declaring BuilderBaseModel property.")]
+    private static System.Collections.IDictionary CreateStringDictionary(Type dictValueType)
+    {
+        if (dictValueType == typeof(object)) return new Dictionary<string, object?>(StringComparer.Ordinal);
+        if (dictValueType == typeof(JsonNode)) return new Dictionary<string, JsonNode?>(StringComparer.Ordinal);
+        if (dictValueType == typeof(string)) return new Dictionary<string, string>(StringComparer.Ordinal);
+        if (dictValueType == typeof(V09.DynamicValue)) return new Dictionary<string, V09.DynamicValue>(StringComparer.Ordinal);
+        if (dictValueType == typeof(V10.DynamicValue)) return new Dictionary<string, V10.DynamicValue>(StringComparer.Ordinal);
+
+        var dictType = typeof(Dictionary<,>).MakeGenericType(typeof(string), dictValueType);
+        return (System.Collections.IDictionary)Activator.CreateInstance(dictType, StringComparer.Ordinal)!;
+    }
+
+    [UnconditionalSuppressMessage("AOT", "IL3050", Justification = "Common A2UI list element types use static generic instantiations; MakeGenericType fallback is only for custom catalog element types whose generic collection is already referenced on the declaring BuilderBaseModel property.")]
+    private static System.Collections.IList CreateTypedList(Type elemType)
+    {
+        if (elemType == typeof(string)) return new List<string>();
+        if (elemType == typeof(int)) return new List<int>();
+        if (elemType == typeof(long)) return new List<long>();
+        if (elemType == typeof(double)) return new List<double>();
+        if (elemType == typeof(bool)) return new List<bool>();
+        if (elemType == typeof(object)) return new List<object?>();
+        if (elemType == typeof(JsonNode)) return new List<JsonNode?>();
+        if (elemType == typeof(JsonObject)) return new List<JsonObject>();
+        if (elemType == typeof(ComponentBuilderNode)) return new List<ComponentBuilderNode>();
+        if (elemType == typeof(V09.CheckRule)) return new List<V09.CheckRule>();
+        if (elemType == typeof(V10.CheckRule)) return new List<V10.CheckRule>();
+        if (elemType == typeof(V09.TabItem)) return new List<V09.TabItem>();
+        if (elemType == typeof(V10.TabItem)) return new List<V10.TabItem>();
+        if (elemType == typeof(V09.ChoicePickerOption)) return new List<V09.ChoicePickerOption>();
+        if (elemType == typeof(V10.ChoicePickerOption)) return new List<V10.ChoicePickerOption>();
+
+        var listType = typeof(List<>).MakeGenericType(elemType);
+        return (System.Collections.IList)Activator.CreateInstance(listType)!;
+    }
+
+    [UnconditionalSuppressMessage("AOT", "IL3050", Justification = "Common array types use static allocations; Array.CreateInstance fallback is only used when the target property type effectiveType is already T[].")]
+    private static Array ConvertListToArray(Type elemType, System.Collections.IList list)
+    {
+        if (elemType == typeof(string))
+        {
+            var res = new string[list.Count];
+            list.CopyTo(res, 0);
+            return res;
+        }
+
+        var typedArr = Array.CreateInstance(elemType, list.Count);
+        list.CopyTo(typedArr, 0);
+        return typedArr;
     }
 
     internal static ComponentBuilderNode DeserializeComponentNode(
@@ -398,6 +446,7 @@ internal static class BuilderSerializer
         throw new A2uiValidationError($"Unknown component type '{compName}' on '{propertyName}'.");
     }
 
+    [UnconditionalSuppressMessage("Trimming", "IL2070", Justification = "valueType implements IBuilderValue, which carries DynamicallyAccessedMembers(PublicMethods | NonPublicMethods) preserving static FromJson.")]
     private static object ParseBuilderValue(Type valueType, JsonNode? node, BuilderValidationOptions options)
     {
         var parser = ValueParsers.GetOrAdd(valueType, static t =>
@@ -431,6 +480,8 @@ internal static class BuilderSerializer
         return parser(node, options);
     }
 
+    [UnconditionalSuppressMessage("Trimming", "IL2067", Justification = "modelType derives from BuilderBaseModel, which carries DynamicallyAccessedMembers(PublicConstructors | NonPublicConstructors | PublicProperties).")]
+    [UnconditionalSuppressMessage("Trimming", "IL2070", Justification = "modelType derives from BuilderBaseModel, which carries DynamicallyAccessedMembers(PublicConstructors | NonPublicConstructors | PublicProperties).")]
     private static BuilderBaseModel CreateInstance(Type modelType)
     {
         var ctor = modelType.GetConstructor(
@@ -502,6 +553,7 @@ internal static class BuilderSerializer
     private static ModelTypeInfo GetTypeInfo(Type type) =>
         TypeCache.GetOrAdd(type, BuildTypeInfo);
 
+    [UnconditionalSuppressMessage("Trimming", "IL2075", Justification = "Every type in the BuilderBaseModel hierarchy has PublicProperties preserved via DynamicallyAccessedMembers on BuilderBaseModel.")]
     private static ModelTypeInfo BuildTypeInfo(Type type)
     {
         // Collect hierarchy from base to derived so base properties appear in deterministic order.

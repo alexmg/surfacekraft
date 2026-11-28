@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
@@ -7,6 +8,7 @@ namespace A2UI.AgentSdk.Builder;
 /// Internal interface implemented by strongly-typed builder union wrappers
 /// (e.g., <c>DynamicString</c>, <c>ChildList</c>, <c>IconNameValue</c>).
 /// </summary>
+[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicMethods | DynamicallyAccessedMemberTypes.NonPublicMethods)]
 internal interface IBuilderValue
 {
     JsonNode? ToJsonNode(FlattenContext? context);
@@ -17,6 +19,10 @@ internal interface IBuilderValue
 /// Base class for all A2UI fluent builder models, item models, and components
 /// (matches upstream <c>a2ui.builder.core.base_model.BuilderBaseModel</c>).
 /// </summary>
+[DynamicallyAccessedMembers(
+    DynamicallyAccessedMemberTypes.PublicConstructors |
+    DynamicallyAccessedMemberTypes.NonPublicConstructors |
+    DynamicallyAccessedMemberTypes.PublicProperties)]
 public abstract class BuilderBaseModel
 {
     /// <summary>
@@ -45,7 +51,9 @@ public abstract class BuilderBaseModel
     /// Rejects unknown extra properties and missing required properties; open-enum handling is controlled by
     /// <paramref name="options"/>.
     /// </summary>
-    public static T FromJson<T>(JsonObject json, BuilderValidationOptions? options = null)
+    public static T FromJson<T>(
+        JsonObject json,
+        BuilderValidationOptions? options = null)
         where T : BuilderBaseModel =>
         (T)BuilderSerializer.DeserializeModel(typeof(T), json, options ?? BuilderValidationOptions.Strict);
 }
@@ -56,6 +64,7 @@ public abstract class BuilderBaseModel
 /// Subclasses return their active value from <see cref="GetInnerValue"/> and automatically participate
 /// in builder serialization, flattening, and child-slot scanning.
 /// </summary>
+[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicMethods | DynamicallyAccessedMemberTypes.NonPublicMethods)]
 public abstract class BuilderUnionValue : IBuilderValue
 {
     /// <summary>Returns the active underlying value wrapped by this union.</summary>

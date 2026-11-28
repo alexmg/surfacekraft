@@ -261,7 +261,7 @@ public static class SurfaceMessageCoalescer
             if (su["components"] is JsonArray rawComps)
             {
                 foreach (var c in rawComps.OfType<JsonObject>())
-                    comps.Add(NormalizeV08Component(c));
+                    comps.Add((JsonNode)NormalizeV08Component(c));
             }
             return new JsonObject
             {

@@ -2,6 +2,8 @@
   <PropertyGroup>
     <RootNamespace>A2UI.Extensions.AI</RootNamespace>
     <AssemblyName>A2UI.Extensions.AI</AssemblyName>
+    <Description>Microsoft.Extensions.AI (IChatClient) delegating middleware for A2UI prompt injection, streaming compilation, validation retries, and Express-to-DirectJson fallback.</Description>
+    <PackageTags>$(PackageTags);Microsoft.Extensions.AI;IChatClient;Middleware</PackageTags>
   </PropertyGroup>
 
   <ItemGroup>

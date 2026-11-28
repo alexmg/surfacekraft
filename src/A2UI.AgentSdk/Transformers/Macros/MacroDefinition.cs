@@ -307,7 +307,7 @@ public sealed class MacroDefinition
         if (includeComponentConst)
         {
             props["component"] = new JsonObject { ["const"] = Name };
-            required.Add("component");
+            required.Add((JsonNode)"component");
         }
 
         foreach (var param in Parameters)
@@ -315,7 +315,7 @@ public sealed class MacroDefinition
             props[param.Name] = param.ToJsonSchema(refPrefix, effectiveV10);
             if (param.Required)
             {
-                required.Add(param.Name);
+                required.Add((JsonNode)param.Name);
             }
         }
 

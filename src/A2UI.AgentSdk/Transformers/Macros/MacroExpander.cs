@@ -323,7 +323,7 @@ public sealed class MacroExpander
                 var oneOf = new JsonArray();
                 foreach (var r in anyCompRefs)
                 {
-                    oneOf.Add(r);
+                    oneOf.Add((JsonNode)r);
                 }
 
                 var updatedAnyComp = new JsonObject { ["oneOf"] = oneOf };
@@ -377,7 +377,7 @@ public sealed class MacroExpander
             components[macro.Name] = macro.ToJsonSchema(
                 includeComponentConst: isV10,
                 useV10: isV10);
-            anyCompRefs.Add(new JsonObject { ["$ref"] = $"#/{A2uiConstants.CatalogComponentsKey}/{macro.Name}" });
+            anyCompRefs.Add((JsonNode)new JsonObject { ["$ref"] = $"#/{A2uiConstants.CatalogComponentsKey}/{macro.Name}" });
         }
 
         JsonObject defs;

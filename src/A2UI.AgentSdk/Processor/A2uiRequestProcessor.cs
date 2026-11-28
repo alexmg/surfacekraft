@@ -256,8 +256,13 @@ public sealed class A2uiRequestProcessor
 
     private static string CatalogsKey(IReadOnlyList<A2uiCatalog> catalogs)
     {
-        var entries = catalogs.Select(c => new[] { c.CatalogId, ToReleaseLine(c.Version) });
-        return JsonSerializer.Serialize(entries);
+        var arr = new JsonArray();
+        foreach (var c in catalogs)
+        {
+            arr.Add((JsonNode)new JsonArray((JsonNode)c.CatalogId, (JsonNode)ToReleaseLine(c.Version)));
+        }
+
+        return arr.ToJsonString();
     }
 
     private static string ToReleaseLine(A2uiVersion version) =>
