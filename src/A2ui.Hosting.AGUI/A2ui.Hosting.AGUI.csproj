@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>A2ui.Hosting.AGUI</RootNamespace>
+    <AssemblyName>A2ui.Hosting.AGUI</AssemblyName>
+    <Description>ASP.NET Core AG-UI hosting integration for A2UI.NET: progressive ACTIVITY_SNAPSHOT / ACTIVITY_DELTA surface streaming, Blueprint pending-child frames, and Express decompilation endpoints.</Description>
+    <PackageTags>$(PackageTags);AG-UI;AGUI;AspNetCore;Hosting</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\A2ui.AgentSdk\A2ui.AgentSdk.csproj" />
+    <ProjectReference Include="..\A2ui.Extensions.AI\A2ui.Extensions.AI.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Agents.AI.Hosting.AGUI.AspNetCore" Version="1.28.0-preview.261106.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="$(AssemblyName).Tests" />
+  </ItemGroup>
+</Project>

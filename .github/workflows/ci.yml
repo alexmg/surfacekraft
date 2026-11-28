@@ -35,25 +35,22 @@ jobs:
         shell: pwsh
         run: ./scripts/Update-A2uiSubmodule.ps1 -SkipRemoteUpdate
 
-      - name: Setup .NET SDKs (8.0, 9.0, 10.0)
+      - name: Setup .NET 10 SDK
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: |
-            8.0.x
-            9.0.x
-            10.0.x
+          dotnet-version: 10.0.x
 
       - name: Restore dependencies
-        run: dotnet restore a2ui-agent-dotnet.slnx
+        run: dotnet restore A2ui.slnx
 
-      - name: Build solution (Release, all TFMs)
-        run: dotnet build a2ui-agent-dotnet.slnx -c Release --no-restore -p:VerifyGliderTool=false -p:ContinuousIntegrationBuild=true
+      - name: Build solution (Release)
+        run: dotnet build A2ui.slnx -c Release --no-restore -p:VerifyGliderTool=false -p:ContinuousIntegrationBuild=true
 
       - name: Run unit and conformance test suites
-        run: dotnet test a2ui-agent-dotnet.slnx -c Release --no-build --verbosity normal
+        run: dotnet test A2ui.slnx -c Release --no-build --verbosity normal
 
       - name: Pack NuGet packages
-        run: dotnet pack a2ui-agent-dotnet.slnx -c Release --no-build -o ./artifacts/packages -p:ContinuousIntegrationBuild=true
+        run: dotnet pack A2ui.slnx -c Release --no-build -o ./artifacts/packages -p:ContinuousIntegrationBuild=true
 
       - name: Verify NuGet packages and run consumer smoke test
         shell: pwsh

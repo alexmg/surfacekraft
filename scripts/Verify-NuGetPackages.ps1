@@ -22,16 +22,16 @@ if (-not (Test-Path $resolvedPackagesDir)) {
 }
 
 $expectedPackages = [ordered]@{
-    "A2UI.AgentSdk"                = @{ Kind = "Runtime" }
-    "A2UI.AgentSdk.A2A"            = @{ Kind = "Runtime" }
-    "A2UI.AgentSdk.AgentFramework" = @{ Kind = "Runtime" }
-    "A2UI.Extensions.AI"           = @{ Kind = "Runtime" }
-    "A2UI.Hosting.AGUI"            = @{ Kind = "Runtime" }
-    "A2UI.Hosting.CopilotKit"      = @{ Kind = "Runtime" }
-    "A2UI.SourceGenerator"         = @{ Kind = "Analyzer" }
+    "A2ui.AgentSdk"                = @{ Kind = "Runtime" }
+    "A2ui.AgentSdk.A2A"            = @{ Kind = "Runtime" }
+    "A2ui.AgentSdk.AgentFramework" = @{ Kind = "Runtime" }
+    "A2ui.Extensions.AI"           = @{ Kind = "Runtime" }
+    "A2ui.Hosting.AGUI"            = @{ Kind = "Runtime" }
+    "A2ui.Hosting.CopilotKit"      = @{ Kind = "Runtime" }
+    "A2ui.SourceGenerator"         = @{ Kind = "Analyzer" }
 }
 
-$expectedTfms = @("net8.0", "net9.0", "net10.0")
+$expectedTfms = @("net10.0")
 $sourceLinkGuid = [Guid]"CC110556-A091-4D38-9FEC-25AB9A351A6A"
 
 function Assert-DllDeterministicAndSourceLinked {
@@ -127,6 +127,7 @@ foreach ($file in $nupkgFiles) {
 
         $id = $nuspec.SelectSingleNode("/nu:package/nu:metadata/nu:id", $ns)?.InnerText
         $version = $nuspec.SelectSingleNode("/nu:package/nu:metadata/nu:version", $ns)?.InnerText
+        $copyright = $nuspec.SelectSingleNode("/nu:package/nu:metadata/nu:copyright", $ns)?.InnerText
         $licenseNode = $nuspec.SelectSingleNode("/nu:package/nu:metadata/nu:license", $ns)
         $readme = $nuspec.SelectSingleNode("/nu:package/nu:metadata/nu:readme", $ns)?.InnerText
         $icon = $nuspec.SelectSingleNode("/nu:package/nu:metadata/nu:icon", $ns)?.InnerText
@@ -147,6 +148,9 @@ foreach ($file in $nupkgFiles) {
 
         if (-not [string]::IsNullOrWhiteSpace($ExpectedVersion) -and $version -ne $ExpectedVersion) {
             throw "[$id] Expected version '$ExpectedVersion', got '$version'."
+        }
+        if ($copyright -ne "Copyright (c) A2UI.NET") {
+            throw "[$id] Expected <copyright>Copyright (c) A2UI.NET</copyright>, got '$copyright'."
         }
         if ($null -eq $licenseNode -or $licenseNode.GetAttribute("type") -ne "expression" -or $licenseNode.InnerText -ne "Apache-2.0") {
             throw "[$id] Expected SPDX license expression 'Apache-2.0'."
@@ -240,13 +244,13 @@ foreach ($expectedId in $expectedPackages.Keys) {
 }
 
 if (-not $SkipSmokeTest) {
-    $pkgVersion = $discoveredById["A2UI.AgentSdk"].Version
+    $pkgVersion = $discoveredById["A2ui.AgentSdk"].Version
     $smokeDir = Join-Path ([System.IO.Path]::GetTempPath()) ("a2ui-nupkg-smoke-" + [Guid]::NewGuid().ToString("N"))
     $smokeCacheDir = Join-Path $smokeDir "packages-cache"
     New-Item -ItemType Directory -Force -Path $smokeDir, $smokeCacheDir | Out-Null
 
     try {
-        Write-Host "Running multi-targeted NuGet consumer smoke test in $smokeDir (version $pkgVersion)..."
+        Write-Host "Running net10.0 NuGet consumer smoke test in $smokeDir (version $pkgVersion)..."
 
         $nugetConfig = @"
 <?xml version="1.0" encoding="utf-8"?>
@@ -281,20 +285,20 @@ if (-not $SkipSmokeTest) {
         $smokeCsproj = @"
 <Project Sdk="Microsoft.NET.Sdk.Web">
   <PropertyGroup>
-    <TargetFrameworks>net8.0;net9.0;net10.0</TargetFrameworks>
+    <TargetFramework>net10.0</TargetFramework>
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <IsPackable>false</IsPackable>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="A2UI.AgentSdk" Version="$pkgVersion" />
-    <PackageReference Include="A2UI.AgentSdk.A2A" Version="$pkgVersion" />
-    <PackageReference Include="A2UI.AgentSdk.AgentFramework" Version="$pkgVersion" />
-    <PackageReference Include="A2UI.Extensions.AI" Version="$pkgVersion" />
-    <PackageReference Include="A2UI.Hosting.AGUI" Version="$pkgVersion" />
-    <PackageReference Include="A2UI.Hosting.CopilotKit" Version="$pkgVersion" />
-    <PackageReference Include="A2UI.SourceGenerator" Version="$pkgVersion" PrivateAssets="all" />
+    <PackageReference Include="A2ui.AgentSdk" Version="$pkgVersion" />
+    <PackageReference Include="A2ui.AgentSdk.A2A" Version="$pkgVersion" />
+    <PackageReference Include="A2ui.AgentSdk.AgentFramework" Version="$pkgVersion" />
+    <PackageReference Include="A2ui.Extensions.AI" Version="$pkgVersion" />
+    <PackageReference Include="A2ui.Hosting.AGUI" Version="$pkgVersion" />
+    <PackageReference Include="A2ui.Hosting.CopilotKit" Version="$pkgVersion" />
+    <PackageReference Include="A2ui.SourceGenerator" Version="$pkgVersion" PrivateAssets="all" />
   </ItemGroup>
   <ItemGroup>
     <AdditionalFiles Include="smoke-catalog.json"
@@ -309,15 +313,15 @@ if (-not $SkipSmokeTest) {
 
         $smokeProgram = @'
 using System.Text.Json.Nodes;
-using A2UI.AgentSdk.A2A;
-using A2UI.AgentSdk.AgentFramework;
-using A2UI.AgentSdk.BasicCatalog;
-using A2UI.AgentSdk.Core;
-using A2UI.AgentSdk.Processor;
-using A2UI.AgentSdk.Schema;
-using A2UI.Extensions.AI;
-using A2UI.Hosting.AGUI;
-using A2UI.Hosting.CopilotKit;
+using A2ui.AgentSdk.A2A;
+using A2ui.AgentSdk.AgentFramework;
+using A2ui.AgentSdk.BasicCatalog;
+using A2ui.AgentSdk.Core;
+using A2ui.AgentSdk.Processor;
+using A2ui.AgentSdk.Schema;
+using A2ui.Extensions.AI;
+using A2ui.Hosting.AGUI;
+using A2ui.Hosting.CopilotKit;
 using SmokeConsumer;
 
 var catalogConfig = BasicCatalog.GetConfig(A2uiVersion.V10);
@@ -358,10 +362,10 @@ Console.WriteLine("NuGet smoke test passed.");
 
         & dotnet build (Join-Path $smokeDir "SmokeConsumer.csproj") -c Release --packages $smokeCacheDir --configfile (Join-Path $smokeDir "nuget.config") --nologo
         if ($LASTEXITCODE -ne 0) {
-            throw "SmokeConsumer multi-TFM build failed."
+            throw "SmokeConsumer build failed."
         }
 
-        & dotnet run --project (Join-Path $smokeDir "SmokeConsumer.csproj") -c Release -f net10.0 --no-build
+        & dotnet run --project (Join-Path $smokeDir "SmokeConsumer.csproj") -c Release --no-build
         if ($LASTEXITCODE -ne 0) {
             throw "SmokeConsumer execution failed."
         }

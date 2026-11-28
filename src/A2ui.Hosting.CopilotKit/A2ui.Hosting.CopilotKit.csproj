@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>A2ui.Hosting.CopilotKit</RootNamespace>
+    <AssemblyName>A2ui.Hosting.CopilotKit</AssemblyName>
+    <Description>CopilotKit runtime endpoint routing and generative-ui-surface envelope helpers for A2ui.Hosting.AGUI on ASP.NET Core.</Description>
+    <PackageTags>$(PackageTags);CopilotKit;AG-UI;AGUI;AspNetCore;Hosting</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\A2ui.Hosting.AGUI\A2ui.Hosting.AGUI.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="$(AssemblyName).Tests" />
+  </ItemGroup>
+</Project>
