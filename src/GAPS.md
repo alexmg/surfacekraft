@@ -14,7 +14,7 @@ The guide specifies two `IInferenceStrategy` implementations. Only `A2uiSchemaMa
 
 - ~~Implement `A2uiTemplateManager` — a prompt generator that works from predefined UI templates or static structures, rather than dynamically loading catalogs.~~
 
-`A2uiTemplateManager` is now implemented in `src/A2UI.AgentSdk/Schema/A2uiTemplateManager.cs`. It accepts a list of named `UiTemplate` records (each with `Name`, `Instructions`, and optional `Examples`), selects the active template using the same `supportedCatalogIds` matching logic as `A2uiSchemaManager`, and injects the pre-written instructions and examples into the system prompt via the `includeSchema` / `includeExamples` flags. Tests are in `tests/A2UI.AgentSdk.Tests/TemplateManagerTests.cs`.
+`A2uiTemplateManager` is now implemented in `src/A2ui.AgentSdk/Schema/A2uiTemplateManager.cs`. It accepts a list of named `UiTemplate` records (each with `Name`, `Instructions`, and optional `Examples`), selects the active template using the same `supportedCatalogIds` matching logic as `A2uiSchemaManager`, and injects the pre-written instructions and examples into the system prompt via the `includeSchema` / `includeExamples` flags. Tests are in `tests/A2ui.AgentSdk.Tests/TemplateManagerTests.cs`.
 
 ---
 
@@ -26,7 +26,7 @@ The guide explicitly requires the ability to parse LLM output **as it streams**,
 - ~~Handle edge cases: split tags across chunk boundaries, multiple blocks per response, interleaved conversational text.~~
 - ~~The conformance suite `agent_sdks/conformance/suites/streaming_parser.yaml` must pass once implemented.~~
 
-`A2uiStreamParser` is now implemented in `src/A2UI.AgentSdk/Parser/`. The abstract base class handles character-level JSON parsing with brace-depth tracking, topology analysis, placeholder injection, and partial component sniffing. Concrete implementations `A2uiStreamParserV08` and `A2uiStreamParserV09` handle v0.8 and v0.9 protocol specifics. A supporting utility `ComponentTopologyHelpers` provides topology analysis. All 35 test cases in `agent_sdks/conformance/suites/streaming_parser.yaml` pass via the conformance harness `tests/A2UI.AgentSdk.Tests/Conformance/StreamingParserConformanceTests.cs`. The `A2uiValidator` was also enhanced with catalog-schema required-field validation and v0.9 message body required-field validation.
+`A2uiStreamParser` is now implemented in `src/A2ui.AgentSdk/Parser/`. The abstract base class handles character-level JSON parsing with brace-depth tracking, topology analysis, placeholder injection, and partial component sniffing. Concrete implementations `A2uiStreamParserV08` and `A2uiStreamParserV09` handle v0.8 and v0.9 protocol specifics. A supporting utility `ComponentTopologyHelpers` provides topology analysis. All 35 test cases in `agent_sdks/conformance/suites/streaming_parser.yaml` pass via the conformance harness `tests/A2ui.AgentSdk.Tests/Conformance/StreamingParserConformanceTests.cs`. The `A2uiValidator` was also enhanced with catalog-schema required-field validation and v0.9 message body required-field validation.
 
 ---
 
@@ -37,26 +37,26 @@ Both required Part Converters are now implemented:
 - ~~**Tool-to-Part**: Intercepts a `SendA2uiToClientToolset` success response (which contains validated JSON) and wraps it into an `A2uiDataPart`.~~
 - ~~**Text-to-Part**: Takes streamed LLM text, runs it through the parser (or streaming parser), and emits `A2uiDataPart` objects.~~
 
-Part converters are now implemented in `src/A2UI.AgentSdk/AgentFramework/PartConverters.cs`:
+Part converters are now implemented in `src/A2ui.AgentSdk.AgentFramework/PartConverters.cs`:
 
 - `ToolToPartConverter.ConvertFromToolResult(...)` maps successful `SendA2uiToClientToolset` outputs (`validated_a2ui_json`) into `A2uiDataPart` transport payloads.
 - `TextToPartConverter.ConvertText(...)` converts tagged batch LLM output into `A2uiDataPart` payloads using `Parser.ParseResponseToParts`.
 - `TextToPartConverter.ProcessChunk(...)` supports streaming conversion by running chunks through `A2uiStreamParser` and emitting A2UI transport parts as payloads become available.
 
-Coverage is in `tests/A2UI.AgentSdk.Tests/PartConvertersTests.cs`.
+Coverage is in `tests/A2ui.AgentSdk.AgentFramework.Tests/PartConvertersTests.cs`.
 
 ---
 
 ### ~~4. Event Converters (Guide §9)~~ ✅ Completed
 
-Event converters are now implemented in `src/A2UI.AgentSdk/AgentFramework/EventConverters.cs`.
+Event converters are now implemented in `src/A2ui.AgentSdk.AgentFramework/EventConverters.cs`.
 
 - `EventToPartConverter<TEvent>` intercepts framework events and applies existing part converters without requiring changes to core agent logic.
 - `TextEventExtractor<TEvent>` and `ToolResultEventExtractor<TEvent>` let each host framework map its native event type into the converter.
 - `ConvertEvent(...)` handles tool-result and tagged-text extraction per event.
 - `ConvertAsync(...)` wraps an `IAsyncEnumerable<TEvent>` stream and returns `EventConversionResult<TEvent>` entries with converted A2UI parts.
 
-Coverage is in `tests/A2UI.AgentSdk.Tests/EventConvertersTests.cs`.
+Coverage is in `tests/A2ui.AgentSdk.AgentFramework.Tests/EventConvertersTests.cs`.
 
 ---
 

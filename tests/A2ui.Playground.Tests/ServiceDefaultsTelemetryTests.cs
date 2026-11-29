@@ -1,0 +1,183 @@
+using System.Diagnostics;
+using System.Net;
+using System.Runtime.CompilerServices;
+using System.Text;
+using System.Text.Json.Nodes;
+using A2ui.AgentSdk.Diagnostics;
+using A2ui.Playground;
+using FluentAssertions;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.AI;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
+using OpenTelemetry.Metrics;
+using OpenTelemetry.Trace;
+
+namespace A2ui.Playground.Tests;
+
+public sealed class ServiceDefaultsTelemetryTests
+{
+    private const string PlaygroundCatalogId = CatalogService.PlaygroundCatalogId;
+
+    private sealed class StubStreamingChatClient(string reply) : IChatClient
+    {
+        public Task<ChatResponse> GetResponseAsync(
+            IEnumerable<ChatMessage> messages,
+            ChatOptions? options = null,
+            CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
+
+        public async IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(
+            IEnumerable<ChatMessage> messages,
+            ChatOptions? options = null,
+            [EnumeratorCancellation] CancellationToken cancellationToken = default)
+        {
+            yield return new ChatResponseUpdate(ChatRole.Assistant, reply);
+            await Task.Yield();
+        }
+
+        public object? GetService(Type serviceType, object? serviceKey = null) => null;
+
+        public void Dispose()
+        {
+        }
+    }
+
+    private sealed class TelemetryPlaygroundFactory(
+        List<Activity> exportedActivities,
+        List<Metric> exportedMetrics,
+        string reply) : WebApplicationFactory<A2uiPlaygroundAgent>
+    {
+        protected override void ConfigureWebHost(IWebHostBuilder builder)
+        {
+            builder.UseEnvironment("Development");
+            builder.UseSetting("OPENAI_ENDPOINT", "https://example.invalid/v1");
+            builder.UseSetting("OPENAI_MODEL", "gpt-test-model");
+            builder.UseSetting("OPENAI_API_KEY", "test-key");
+            builder.UseSetting("PLAYGROUND_FRONTEND_URL", "http://127.0.0.1:3199");
+            builder.UseSetting("CODE_ANALYZER_ENABLED", "false");
+
+            builder.ConfigureServices(services =>
+            {
+                services.RemoveAll<IChatClient>();
+                services.AddSingleton<IChatClient>(sp =>
+                    new StubStreamingChatClient(reply)
+                        .AsBuilder()
+                        .UseOpenTelemetry(loggerFactory: sp.GetService<ILoggerFactory>())
+                        .Build(sp));
+
+                services.ConfigureOpenTelemetryTracerProvider(tracing =>
+                    tracing.AddInMemoryExporter(exportedActivities));
+                services.ConfigureOpenTelemetryMeterProvider(metrics =>
+                    metrics.AddInMemoryExporter(exportedMetrics));
+            });
+        }
+    }
+
+    [Fact]
+    public async Task HealthAndAliveEndpoints_InDevelopment_ReturnHealthyBeforeYarpCatchAll()
+    {
+        var activities = new List<Activity>();
+        var metrics = new List<Metric>();
+        using var factory = new TelemetryPlaygroundFactory(activities, metrics, "");
+        using var client = factory.CreateClient();
+
+        var health = await client.GetAsync("/health");
+        health.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await health.Content.ReadAsStringAsync()).Should().Be("Healthy");
+
+        var alive = await client.GetAsync("/alive");
+        alive.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await alive.Content.ReadAsStringAsync()).Should().Be("Healthy");
+    }
+
+    [Fact]
+    public async Task ServiceDefaults_SubscribesToA2uiAndExtensionsAiTracingAndMetrics()
+    {
+        var exportedActivities = new List<Activity>();
+        var exportedMetrics = new List<Metric>();
+        const string reply = """
+            <a2ui>
+            root = Column([hdr], gap="md")
+            hdr = Heading("Aspire Telemetry Works")
+            </a2ui>
+            """;
+
+        using var factory = new TelemetryPlaygroundFactory(exportedActivities, exportedMetrics, reply);
+        using var client = factory.CreateClient();
+
+        var runInput = new JsonObject
+        {
+            ["threadId"] = "thread-otel-1",
+            ["runId"] = "run-otel-1",
+            ["messages"] = new JsonArray
+            {
+                new JsonObject { ["id"] = "m1", ["role"] = "user", ["content"] = "Say hello" },
+            },
+            ["forwardedProps"] = new JsonObject { ["format"] = "express" },
+        };
+
+        var runResp = await client.PostAsync(
+            "/api/agui/agent/default/run",
+            new StringContent(runInput.ToJsonString(), Encoding.UTF8, "application/json"));
+        runResp.StatusCode.Should().Be(HttpStatusCode.OK);
+        _ = await runResp.Content.ReadAsStringAsync();
+
+        var expressPayload = new JsonObject
+        {
+            ["ops"] = new JsonArray
+            {
+                new JsonObject
+                {
+                    ["version"] = "1.0",
+                    ["createSurface"] = new JsonObject
+                    {
+                        ["surfaceId"] = "otel-surface",
+                        ["catalogId"] = PlaygroundCatalogId,
+                        ["components"] = new JsonArray
+                        {
+                            new JsonObject { ["id"] = "root", ["component"] = "Column", ["children"] = new JsonArray("hdr") },
+                            new JsonObject { ["id"] = "hdr", ["component"] = "Heading", ["text"] = "Hi" },
+                        },
+                    },
+                },
+            },
+        };
+        var expressResp = await client.PostAsync(
+            "/api/express",
+            new StringContent(expressPayload.ToJsonString(), Encoding.UTF8, "application/json"));
+        expressResp.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        // Flush OpenTelemetry providers so InMemory exporters capture all recorded spans and metrics.
+        factory.Services.GetRequiredService<TracerProvider>().ForceFlush();
+        factory.Services.GetRequiredService<MeterProvider>().ForceFlush();
+
+        var a2uiActivityNames = exportedActivities
+            .Where(a => a.Source.Name == A2uiDiagnostics.ActivitySourceName)
+            .Select(a => a.OperationName)
+            .ToList();
+
+        a2uiActivityNames.Should().Contain("a2ui.catalog.load");
+        a2uiActivityNames.Should().Contain("a2ui.processor.create");
+        a2uiActivityNames.Should().Contain("a2ui.chat");
+        a2uiActivityNames.Should().Contain("a2ui.stream");
+        a2uiActivityNames.Should().Contain("a2ui.macro.expand");
+        a2uiActivityNames.Should().Contain("a2ui.decompile");
+
+        exportedActivities.Should().Contain(a => a.Source.Name == "Experimental.Microsoft.Extensions.AI");
+
+        var a2uiMetricNames = exportedMetrics
+            .Where(m => m.MeterName == A2uiDiagnostics.MeterName)
+            .Select(m => m.Name)
+            .ToList();
+
+        a2uiMetricNames.Should().Contain("a2ui.chat.duration");
+        a2uiMetricNames.Should().Contain("a2ui.chat.requests");
+        a2uiMetricNames.Should().Contain("a2ui.stream.duration");
+        a2uiMetricNames.Should().Contain("a2ui.stream.messages");
+        a2uiMetricNames.Should().Contain("a2ui.decompile.duration");
+        a2uiMetricNames.Should().Contain("a2ui.decompile.requests");
+    }
+}
