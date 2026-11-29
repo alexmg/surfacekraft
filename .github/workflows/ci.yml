@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  build-and-test:
+    name: Build, Conformance & Package Verification (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Initialize sparse A2UI submodule
+        shell: pwsh
+        run: ./scripts/Update-A2uiSubmodule.ps1 -SkipRemoteUpdate
+
+      - name: Setup .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore dependencies
+        run: dotnet restore A2ui.slnx
+
+      - name: Build solution (Release)
+        run: dotnet build A2ui.slnx -c Release --no-restore -p:VerifyGliderTool=false -p:ContinuousIntegrationBuild=true
+
+      - name: Run unit and conformance test suites
+        run: dotnet test A2ui.slnx -c Release --no-build --verbosity normal
+
+      - name: Pack NuGet packages
+        run: dotnet pack A2ui.slnx -c Release --no-build -o ./artifacts/packages -p:ContinuousIntegrationBuild=true
+
+      - name: Verify NuGet packages and run consumer smoke test
+        shell: pwsh
+        run: ./scripts/Verify-NuGetPackages.ps1 -PackagesDirectory ./artifacts/packages
+
+      - name: Upload NuGet package artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: nuget-packages-${{ matrix.os }}
+          path: artifacts/packages/*.nupkg
+          if-no-files-found: error

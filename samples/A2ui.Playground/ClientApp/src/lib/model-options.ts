@@ -1,0 +1,51 @@
+/**
+ * Models and formats offered by the playground. Models are discovered from the
+ * .NET backend via `GET /api/models` rather than hardcoded on the client.
+ */
+export type ModelId = string;
+export type Format = "express" | "json";
+
+/** Friendly display names for recorded /watch replays that predate live backend discovery. */
+const LEGACY_MODEL_LABELS: Record<string, string> = {
+  gemini: "Gemini Flash",
+  gemma: "Gemma 4",
+  gpt: "GPT",
+};
+
+export const FORMAT_OPTIONS: Array<{
+  id: Format;
+  label: string;
+  hint: string;
+}> = [
+  {
+    id: "express",
+    label: "Express",
+    hint: "A2UI Express: one line per component, compiled by A2ui.AgentSdk on .NET",
+  },
+  {
+    id: "json",
+    label: "JSON",
+    hint: "A2UI JSON: direct A2UI 1.0 operations emitted in <a2ui-json>",
+  },
+];
+
+/** One model as the picker shows it, returned by `GET /api/models`. */
+export type ModelChoice = {
+  id: ModelId;
+  label: string;
+  note: string;
+  available: boolean;
+  reason?: string | null;
+};
+
+export const modelLabel = (
+  id: string | null | undefined,
+  models?: ReadonlyArray<Pick<ModelChoice, "id" | "label">>,
+) => {
+  if (!id) return "";
+  return (
+    models?.find((m) => m.id === id)?.label ??
+    LEGACY_MODEL_LABELS[id] ??
+    id
+  );
+};

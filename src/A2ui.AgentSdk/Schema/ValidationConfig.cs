@@ -1,0 +1,74 @@
+namespace A2ui.AgentSdk.Schema;
+
+/// <summary>
+/// Immutable configuration for A2UI payload and component validation.
+/// </summary>
+public sealed class ValidationConfig
+{
+    public string RootId { get; }
+    public bool AllowOrphanComponents { get; }
+    public bool AllowDanglingReferences { get; }
+    public bool AllowMissingRoot { get; }
+    public bool AllowUnknownElements { get; }
+    public IReadOnlyList<string>? AllowedMessages { get; }
+    public int? MaxDepth { get; }
+
+    /// <summary>
+    /// Whether to enforce strict integrity (all components must be valid, all refs resolved).
+    /// </summary>
+    public bool StrictIntegrity { get; }
+
+    /// <summary>
+    /// Whether to validate component topology (reachable from root, no orphans).
+    /// </summary>
+    public bool ValidateTopology { get; }
+
+    /// <summary>
+    /// Whether to validate recursion depth and path constraints.
+    /// </summary>
+    public bool ValidateRecursionAndPaths { get; }
+
+    public static ValidationConfig Strict { get; } = new(
+        rootId: "root",
+        allowOrphanComponents: false,
+        allowDanglingReferences: false,
+        allowMissingRoot: false,
+        allowUnknownElements: false,
+        strictIntegrity: true,
+        validateTopology: true,
+        validateRecursionAndPaths: true);
+
+    public static ValidationConfig Relaxed { get; } = new(
+        rootId: "root",
+        allowOrphanComponents: true,
+        allowDanglingReferences: true,
+        allowMissingRoot: true,
+        allowUnknownElements: true,
+        strictIntegrity: false,
+        validateTopology: true,
+        validateRecursionAndPaths: true);
+
+    public ValidationConfig(
+        string rootId = "root",
+        bool allowOrphanComponents = false,
+        bool allowDanglingReferences = false,
+        bool allowMissingRoot = false,
+        bool allowUnknownElements = false,
+        IReadOnlyList<string>? allowedMessages = null,
+        int? maxDepth = null,
+        bool? strictIntegrity = null,
+        bool validateTopology = true,
+        bool validateRecursionAndPaths = true)
+    {
+        RootId = string.IsNullOrEmpty(rootId) ? "root" : rootId;
+        AllowOrphanComponents = allowOrphanComponents;
+        AllowDanglingReferences = allowDanglingReferences;
+        AllowMissingRoot = allowMissingRoot;
+        AllowUnknownElements = allowUnknownElements;
+        AllowedMessages = allowedMessages;
+        MaxDepth = maxDepth;
+        StrictIntegrity = strictIntegrity ?? (!allowOrphanComponents && !allowDanglingReferences && !allowMissingRoot);
+        ValidateTopology = validateTopology;
+        ValidateRecursionAndPaths = validateRecursionAndPaths;
+    }
+}

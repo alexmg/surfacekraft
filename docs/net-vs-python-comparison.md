@@ -1,7 +1,7 @@
 # .NET SDK vs Python SDK Architecture Comparison
 
 **Date**: Generated during alignment review session
-**Scope**: `src/A2UI.AgentSdk/` vs `a2ui-project/a2ui` (Python SDK at `a2ui_agent/src/a2ui/`)
+**Scope**: `src/A2ui.AgentSdk/` vs `a2ui-project/a2ui` (Python SDK at `a2ui_agent/src/a2ui/`)
 **Principle**: Alignment opportunities must not violate .NET conventions
 
 ---
@@ -130,7 +130,7 @@ throw new InvalidOperationException("Failed to parse JSON...", ex);
 
 **Suggested .NET pattern** (standard .NET exception hierarchy):
 ```csharp
-namespace A2UI.AgentSdk.Exceptions;
+namespace A2ui.AgentSdk.Exceptions;
 
 public class A2uiError : Exception { protected A2uiError(string m) : base(m) {} }
 public class A2uiParseError : A2uiError { public int? Line { get; } /* ... */ }

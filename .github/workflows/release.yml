@@ -1,0 +1,136 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'NuGet package version to pack and publish to GitHub Packages (e.g. 0.1.0-preview.1)'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  packages: write
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  release:
+    name: Build, Verify & Publish to GitHub Packages
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Initialize sparse A2UI submodule
+        shell: pwsh
+        run: ./scripts/Update-A2uiSubmodule.ps1 -SkipRemoteUpdate
+
+      - name: Setup .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Resolve package version
+        id: version
+        shell: pwsh
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          $raw = if (-not [string]::IsNullOrWhiteSpace($env:INPUT_VERSION)) {
+              $env:INPUT_VERSION.Trim()
+          } else {
+              $env:REF_NAME.Trim()
+          }
+
+          $version = $raw -replace '^[vV]', ''
+          if ($version -notmatch '^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$') {
+              throw "Invalid SemVer version '$version' (from '$raw')."
+          }
+
+          $isPrerelease = if ($version.Contains('-')) { 'true' } else { 'false' }
+          "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "is_prerelease=$isPrerelease" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          Write-Host "Resolved release version: $version (prerelease=$isPrerelease)"
+
+      - name: Restore dependencies
+        run: dotnet restore A2ui.slnx
+
+      - name: Build solution
+        run: >-
+          dotnet build A2ui.slnx
+          -c Release
+          --no-restore
+          -p:VerifyGliderTool=false
+          -p:Version=${{ steps.version.outputs.version }}
+          -p:ContinuousIntegrationBuild=true
+
+      - name: Run unit and conformance test suites
+        run: dotnet test A2ui.slnx -c Release --no-build --verbosity normal
+
+      - name: Pack NuGet packages
+        run: >-
+          dotnet pack A2ui.slnx
+          -c Release
+          --no-build
+          -o ./artifacts/packages
+          -p:Version=${{ steps.version.outputs.version }}
+          -p:ContinuousIntegrationBuild=true
+
+      - name: Verify NuGet packages and run consumer smoke test
+        shell: pwsh
+        run: >-
+          ./scripts/Verify-NuGetPackages.ps1
+          -PackagesDirectory ./artifacts/packages
+          -ExpectedVersion "${{ steps.version.outputs.version }}"
+
+      - name: Publish packages to repository GitHub Packages feed
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # Publish strictly to the private/repository-scoped GitHub Packages feed (never NuGet.org).
+          $feedUrl = "https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json"
+          dotnet nuget add source $feedUrl `
+            --name github `
+            --username "${{ github.actor }}" `
+            --password "$env:GITHUB_TOKEN" `
+            --store-password-in-clear-text
+
+          dotnet nuget push "./artifacts/packages/*.nupkg" `
+            --source github `
+            --api-key "$env:GITHUB_TOKEN" `
+            --skip-duplicate
+
+      - name: Upload release package artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: nuget-packages-${{ steps.version.outputs.version }}
+          path: artifacts/packages/*.nupkg
+          if-no-files-found: error
+
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG_NAME: ${{ github.ref_name }}
+          IS_PRERELEASE: ${{ steps.version.outputs.is_prerelease }}
+        run: |
+          $releaseArgs = @("release", "create", $env:TAG_NAME, "--generate-notes", "--verify-tag")
+          if ($env:IS_PRERELEASE -eq "true") {
+              $releaseArgs += "--prerelease"
+          }
+          $nupkgs = Get-ChildItem -Path "./artifacts/packages" -Filter "*.nupkg" | Select-Object -ExpandProperty FullName
+          & gh @releaseArgs @nupkgs
+          if ($LASTEXITCODE -ne 0) {
+              throw "gh release create failed."
+          }
