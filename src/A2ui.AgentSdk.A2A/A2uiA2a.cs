@@ -3,9 +3,6 @@ using A2ui.AgentSdk.Core;
 
 namespace A2ui.AgentSdk.A2A;
 
-public sealed record A2uiDataPart(JsonNode Data, IReadOnlyDictionary<string, object> Metadata);
-public sealed record A2uiAgentExtension(string Uri, string Description, IReadOnlyDictionary<string, object>? Params = null);
-
 public static class A2uiA2a
 {
     public const string A2uiExtensionBaseUri = "https://a2ui.org/a2a-extension/a2ui";

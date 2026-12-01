@@ -2,7 +2,6 @@ using System.Text.Json.Nodes;
 using A2ui.AgentSdk.Core;
 using A2ui.AgentSdk.Schema;
 using YamlDotNet.Serialization;
-using YamlDotNet.Serialization.NamingConventions;
 
 namespace A2ui.AgentSdk.Tests.Conformance;
 

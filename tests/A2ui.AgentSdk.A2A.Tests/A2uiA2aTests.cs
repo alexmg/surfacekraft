@@ -1,5 +1,4 @@
 using System.Text.Json.Nodes;
-using A2ui.AgentSdk.A2A;
 using A2ui.AgentSdk.Core;
 
 namespace A2ui.AgentSdk.A2A.Tests;
