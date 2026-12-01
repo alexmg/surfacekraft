@@ -1,6 +1,14 @@
 <Solution>
   <Folder Name="/docs/">
-    <File Path="docs/net-vs-python-comparison.md" />
+    <File Path="docs/README.md" />
+    <File Path="docs/getting-started.md" />
+    <File Path="docs/concepts-and-formats.md" />
+    <File Path="docs/catalogs-and-validation.md" />
+    <File Path="docs/builders-and-source-generator.md" />
+    <File Path="docs/extensions-ai.md" />
+    <File Path="docs/hosting-agui-and-copilotkit.md" />
+    <File Path="docs/agents-a2a-and-rpc.md" />
+    <File Path="docs/observability.md" />
   </Folder>
   <Folder Name="/samples/">
     <File Path="samples/Directory.Build.props" />

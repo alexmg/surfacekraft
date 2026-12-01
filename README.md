@@ -108,6 +108,7 @@ var options = new A2uiAguiAgentOptions
 
 ## Resources
 
+- [A2UI.NET Documentation (`docs/`)](docs/README.md)
 - [A2UI Website](https://a2ui.org/)
 - [A2UI Git Repository](https://github.com/a2ui-project/a2ui)
 - [Agent SDK Development Guide](https://github.com/a2ui-project/a2ui/blob/main/agent_sdks/agent_sdk_guide.md)
