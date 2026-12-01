@@ -1,5 +1,4 @@
 using System.Text.Json.Nodes;
-using A2ui.AgentSdk.Exceptions;
 
 namespace A2ui.AgentSdk.Builder;
 
@@ -28,24 +27,4 @@ public abstract class ComponentBuilderNode : BuilderBaseModel
     /// </summary>
     public List<JsonObject> Flatten(string? prefix = null) =>
         ComponentTreeFlattener.Flatten(this, rootId: prefix);
-}
-
-/// <summary>
-/// References an existing surface component by <see cref="ComponentBuilderNode.Id"/> without
-/// emitting or namespacing it during flattening
-/// (matches upstream <c>a2ui.builder.core.base_node.ComponentRef</c>).
-/// </summary>
-public sealed class ComponentRef : ComponentBuilderNode
-{
-    public ComponentRef(string id)
-    {
-        if (string.IsNullOrWhiteSpace(id))
-        {
-            throw new A2uiValidationError("ComponentRef requires a non-empty 'id'.");
-        }
-
-        Id = id;
-    }
-
-    public override string Component => string.Empty;
 }

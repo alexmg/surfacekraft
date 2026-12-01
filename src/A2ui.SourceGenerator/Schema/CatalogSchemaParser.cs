@@ -1,4 +1,3 @@
-using System.Collections.Immutable;
 using A2ui.SourceGenerator.Emission;
 using A2ui.SourceGenerator.Model;
 using A2ui.SourceGenerator.Parsing;

@@ -5,20 +5,6 @@ using System.Text.RegularExpressions;
 
 namespace A2ui.AgentSdk.InferenceFormats.DirectJson;
 
-internal sealed class DirectJsonReadState
-{
-    public Dictionary<int, (JsonNode Value, int End)> Closed { get; } = new();
-    public Dictionary<int, (List<JsonNode?> Items, int Resume)> Open { get; } = new();
-    public (List<(JsonNode? Message, bool Closed)> Messages, int Resume)? Messages { get; set; }
-}
-
-internal sealed class PartialReadCache
-{
-    public DirectJsonReadState Plain { get; } = new();
-    public DirectJsonReadState Straight { get; } = new();
-    public bool Complete { get; set; }
-}
-
 /// <summary>
 /// Tolerant complete and partial recursive-descent JSON reader for LLM Direct JSON output.
 /// Ports the Python reference <c>json_reader.py</c> semantics: trailing commas, curly quotes fallback,

@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using A2ui.AgentSdk.CatalogTransformers;
 using A2ui.AgentSdk.Core;
 using A2ui.AgentSdk.Diagnostics;

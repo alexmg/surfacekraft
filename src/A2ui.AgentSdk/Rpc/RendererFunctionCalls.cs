@@ -6,10 +6,6 @@ using A2ui.AgentSdk.Schema;
 
 namespace A2ui.AgentSdk.Rpc;
 
-public delegate Task OutboundMessageAsyncSender(
-    JsonObject message,
-    CancellationToken cancellationToken = default);
-
 public sealed class RendererFunctionCalls : IDisposable
 {
     private const int DefaultMaxPending = 100;

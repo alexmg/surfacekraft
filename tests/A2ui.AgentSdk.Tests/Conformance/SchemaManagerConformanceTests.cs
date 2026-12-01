@@ -1,6 +1,5 @@
-using System.Text.RegularExpressions;
 using System.Text.Json.Nodes;
-using A2ui.AgentSdk.BasicCatalog;
+using System.Text.RegularExpressions;
 using A2ui.AgentSdk.Core;
 using A2ui.AgentSdk.Schema;
 

@@ -1,8 +1,6 @@
 using System.Text.Json.Nodes;
 using A2ui.AgentSdk.AgentFramework;
-using A2ui.AgentSdk.Core;
 using A2ui.AgentSdk.Parser;
-using A2ui.AgentSdk.Schema;
 
 namespace A2ui.AgentSdk.Tests.Conformance;
 
