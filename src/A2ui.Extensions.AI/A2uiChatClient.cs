@@ -10,7 +10,6 @@ using A2ui.AgentSdk.InferenceFormats.DirectJson;
 using A2ui.AgentSdk.InferenceFormats.Express;
 using A2ui.AgentSdk.Parser;
 using A2ui.AgentSdk.Processor;
-using A2ui.AgentSdk.Utils;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;

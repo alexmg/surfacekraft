@@ -27,23 +27,3 @@ public abstract class InferenceFormat
     /// </summary>
     public abstract string Decompile(IEnumerable<JsonObject> messages);
 }
-
-/// <summary>
-/// Factory that creates an <see cref="InferenceFormat"/> bound to a list of <see cref="A2uiCatalog"/>s.
-/// </summary>
-public abstract class InferenceFormatFactory
-{
-    public abstract InferenceFormat CreateFormat(
-        IReadOnlyList<A2uiCatalog> catalogs,
-        IReadOnlyList<IReadOnlyList<JsonObject>>? examples = null);
-
-    public virtual InferenceFormat Create(
-        IReadOnlyList<A2uiCatalog> catalogs,
-        AgentCallableFunctions? agentConnectedFunctions = null) =>
-        CreateFormat(catalogs);
-
-    public virtual InferenceFormat Create(
-        IReadOnlyList<A2uiCatalog> catalogs,
-        IReadOnlyList<IReadOnlyList<JsonObject>>? examples) =>
-        CreateFormat(catalogs, examples);
-}

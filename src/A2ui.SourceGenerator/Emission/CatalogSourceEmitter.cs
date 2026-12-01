@@ -3,8 +3,6 @@ using A2ui.SourceGenerator.Model;
 
 namespace A2ui.SourceGenerator.Emission;
 
-internal sealed record EmittedSourceFile(string HintName, string Content);
-
 internal static class CatalogSourceEmitter
 {
     private const string BuilderNs = "global::A2ui.AgentSdk.Builder";

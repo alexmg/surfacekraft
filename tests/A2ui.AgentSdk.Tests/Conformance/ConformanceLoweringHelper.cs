@@ -2,11 +2,9 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using A2ui.AgentSdk.CatalogTransformers;
-using A2ui.AgentSdk.Core;
 using A2ui.AgentSdk.Exceptions;
 using A2ui.AgentSdk.Parser;
 using A2ui.AgentSdk.Schema;
-using A2ui.AgentSdk.Utils;
 
 namespace A2ui.AgentSdk.Tests.Conformance;
 

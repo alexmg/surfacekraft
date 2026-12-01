@@ -1,6 +1,4 @@
 using System.Text.Json.Nodes;
-using A2ui.AgentSdk.AgentFramework;
-using A2ui.AgentSdk.BasicCatalog;
 using A2ui.AgentSdk.Core;
 using A2ui.AgentSdk.Schema;
 

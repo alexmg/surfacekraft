@@ -1,0 +1,32 @@
+namespace A2ui.SourceGenerator.Model;
+
+internal enum PropertyTypeKind
+{
+    String = 0,
+    Boolean = 1,
+    Int64 = 2,
+    Double = 3,
+    JsonNode = 4,
+    JsonObject = 5,
+    JsonArray = 6,
+    DynamicString = 7,
+    DynamicNumber = 8,
+    DynamicBoolean = 9,
+    DynamicStringList = 10,
+    DynamicValue = 11,
+    DataBinding = 12,
+    FunctionCall = 13,
+    Action = 14,
+    AccessibilityAttributes = 15,
+    CheckRule = 16,
+    Child = 17,
+    ChildList = 18,
+    OpenEnum = 19,
+    DynamicEnum = 20,
+    NestedObject = 21,
+    DynamicObject = 22,
+    Union = 23,
+    List = 24,
+    DynamicList = 25,
+    Dictionary = 26,
+}

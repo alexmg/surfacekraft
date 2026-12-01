@@ -162,9 +162,78 @@ csharp_space_between_method_declaration_parameter_list_parentheses = false
 csharp_space_between_parentheses = false
 csharp_space_between_square_brackets = false
 
+# IDE0130: Prefer namespaces matching folder structure unless suppressed below for flat consumer APIs
+dotnet_style_namespace_match_folder = true:suggestion
+
 # xUnit1051: recommends TestContext.Current.CancellationToken (v3 pattern) which
 # is not yet adopted; suppress until a full v3 migration is performed.
 dotnet_diagnostic.xUnit1051.severity = none
+
+# Subfolders grouped for single-class-per-file organization while preserving flat consumer namespaces (IDE0130)
+[src/A2ui.AgentSdk/Builder/{Attributes,OpenEnums,Serialization,Tree}/*.cs]
+dotnet_style_namespace_match_folder = false:none
+dotnet_diagnostic.IDE0130.severity = none
+resharper_check_namespace_highlighting = none
+
+[src/A2ui.AgentSdk/Builder/V09/{Components,Enums,Functions,Messages,Models}/*.cs]
+dotnet_style_namespace_match_folder = false:none
+dotnet_diagnostic.IDE0130.severity = none
+resharper_check_namespace_highlighting = none
+
+[src/A2ui.AgentSdk/Builder/V10/{Components,Enums,Functions,Messages,Models}/*.cs]
+dotnet_style_namespace_match_folder = false:none
+dotnet_diagnostic.IDE0130.severity = none
+resharper_check_namespace_highlighting = none
+
+[src/A2ui.AgentSdk/InferenceFormats/Express/{Ast,Errors,Streaming}/*.cs]
+dotnet_style_namespace_match_folder = false:none
+dotnet_diagnostic.IDE0130.severity = none
+resharper_check_namespace_highlighting = none
+
+[src/A2ui.AgentSdk/Parser/{Lexing,Parts,Streaming}/*.cs]
+dotnet_style_namespace_match_folder = false:none
+dotnet_diagnostic.IDE0130.severity = none
+resharper_check_namespace_highlighting = none
+
+[src/A2ui.AgentSdk/Schema/{Providers,Validation}/*.cs]
+dotnet_style_namespace_match_folder = false:none
+dotnet_diagnostic.IDE0130.severity = none
+resharper_check_namespace_highlighting = none
+
+[src/A2ui.AgentSdk/Transformers/Macros/{Nodes,Parameters,Protocol}/*.cs]
+dotnet_style_namespace_match_folder = false:none
+dotnet_diagnostic.IDE0130.severity = none
+resharper_check_namespace_highlighting = none
+
+[src/A2ui.AgentSdk/Utils/State/*.cs]
+dotnet_style_namespace_match_folder = false:none
+dotnet_diagnostic.IDE0130.severity = none
+resharper_check_namespace_highlighting = none
+
+[src/A2ui.AgentSdk.AgentFramework/{Converters,Subagents}/*.cs]
+dotnet_style_namespace_match_folder = false:none
+dotnet_diagnostic.IDE0130.severity = none
+resharper_check_namespace_highlighting = none
+
+[src/A2ui.Extensions.AI/{Content,Diagnostics,Options}/*.cs]
+dotnet_style_namespace_match_folder = false:none
+dotnet_diagnostic.IDE0130.severity = none
+resharper_check_namespace_highlighting = none
+
+[src/A2ui.Hosting.AGUI/{Express,Runs,Surfaces}/*.cs]
+dotnet_style_namespace_match_folder = false:none
+dotnet_diagnostic.IDE0130.severity = none
+resharper_check_namespace_highlighting = none
+
+[src/A2ui.SourceGenerator/Polyfills/*.cs]
+dotnet_style_namespace_match_folder = false:none
+dotnet_diagnostic.IDE0130.severity = none
+resharper_check_namespace_highlighting = none
+
+[tests/A2ui.AgentSdk.Tests/{Builder,Diagnostics,Exceptions,Parser,Schema}/*.cs]
+dotnet_style_namespace_match_folder = false:none
+dotnet_diagnostic.IDE0130.severity = none
+resharper_check_namespace_highlighting = none
 
 [src/libraries/System.Net.Http/src/System/Net/Http/{SocketsHttpHandler/Http3RequestStream.cs,BrowserHttpHandler/BrowserHttpHandler.cs}]
 # disable CA2025, the analyzer throws a NullReferenceException when processing this file: https://github.com/dotnet/roslyn-analyzers/issues/7652

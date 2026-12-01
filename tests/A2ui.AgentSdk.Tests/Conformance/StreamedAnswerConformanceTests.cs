@@ -3,7 +3,6 @@ using A2ui.AgentSdk.InferenceFormats;
 using A2ui.AgentSdk.InferenceFormats.DirectJson;
 using A2ui.AgentSdk.InferenceFormats.Express;
 using A2ui.AgentSdk.Processor;
-using A2ui.AgentSdk.Schema;
 using A2ui.AgentSdk.Utils;
 
 namespace A2ui.AgentSdk.Tests.Conformance;

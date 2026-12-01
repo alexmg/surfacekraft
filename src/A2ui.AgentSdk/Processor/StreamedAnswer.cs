@@ -1,43 +1,9 @@
-// Copyright (c) A2UI.NET
-//
-// Licensed under the Apache License, Version 2.0 (the "License");
-// you may not use this file except in compliance with the License.
-// You may obtain a copy of the License at
-//
-//      https://www.apache.org/licenses/LICENSE-2.0
-//
-// Unless required by applicable law or agreed to in writing, software
-// distributed under the License is distributed on an "AS IS" BASIS,
-// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-// See the License for the specific language governing permissions and
-// limitations under the License.
-
 using System.Text.Json.Nodes;
 using A2ui.AgentSdk.Exceptions;
 using A2ui.AgentSdk.Parser;
 using A2ui.AgentSdk.Utils;
 
 namespace A2ui.AgentSdk.Processor;
-
-/// <summary>
-/// Base record for a part of a <see cref="StreamedAnswer"/>: text, a surface, or an error.
-/// </summary>
-public abstract record AnswerPart;
-
-/// <summary>
-/// Text the model wrote between, before, or after surfaces.
-/// </summary>
-public sealed record AnswerTextPart(string Text) : AnswerPart;
-
-/// <summary>
-/// A surface the streamed answer created, in the order the model wrote it.
-/// </summary>
-public sealed record AnswerSurfacePart(SurfaceState Surface) : AnswerPart;
-
-/// <summary>
-/// A non-fatal A2UI error emitted when a block in the streamed answer was rejected.
-/// </summary>
-public sealed record AnswerErrorPart(A2uiError Error) : AnswerPart;
 
 /// <summary>
 /// Reads one streamed model response for an app that is both the agent and the renderer,

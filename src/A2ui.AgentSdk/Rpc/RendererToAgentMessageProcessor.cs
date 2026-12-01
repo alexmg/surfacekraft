@@ -1,18 +1,9 @@
-using System.Text.Json;
 using System.Text.Json.Nodes;
 using A2ui.AgentSdk.Core;
 using A2ui.AgentSdk.Exceptions;
 using A2ui.AgentSdk.Schema;
 
 namespace A2ui.AgentSdk.Rpc;
-
-public sealed record ProcessResult(
-    bool Handled,
-    IReadOnlyList<JsonObject> Replies);
-
-public delegate Task<bool> RendererMessageAsyncHandler(
-    JsonObject payload,
-    CancellationToken cancellationToken = default);
 
 public sealed class RendererToAgentMessageProcessor
 {

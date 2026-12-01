@@ -1,0 +1,78 @@
+using System.Text.Encodings.Web;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using A2ui.AgentSdk.Core;
+using A2ui.AgentSdk.Exceptions;
+using A2ui.AgentSdk.InferenceFormats.Shared;
+using A2ui.AgentSdk.Parser;
+using A2ui.AgentSdk.Schema;
+using A2ui.AgentSdk.Utils;
+
+namespace A2ui.AgentSdk.InferenceFormats.DirectJson;
+
+public sealed class DirectJsonDecompiler
+{
+    private static readonly JsonSerializerOptions IndentedOptions = new()
+    {
+        WriteIndented = true,
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+    };
+
+    private readonly IReadOnlyList<A2uiCatalog>? _catalogs;
+
+    public DirectJsonDecompiler(IEnumerable<A2uiCatalog>? catalogs = null)
+    {
+        if (catalogs is not null)
+        {
+            _catalogs = CatalogHelpers.CheckCatalogs(catalogs);
+        }
+    }
+
+    public string Decompile(IEnumerable<JsonObject> messages, bool includeTags = false)
+    {
+        var dicts = MessageHelpers.ToMessageDicts(messages);
+        if (dicts.Count == 0)
+        {
+            return "[]";
+        }
+
+        _ = MessageHelpers.ToMessageModels(dicts);
+        if (_catalogs is not null)
+        {
+            CheckProtocolVersions(dicts, CatalogHelpers.CatalogsProtocolVersion(_catalogs));
+            RendererState.ValidatePayload(dicts, _catalogs);
+        }
+
+        var arr = new JsonArray();
+        foreach (var d in dicts)
+        {
+            arr.Add(d.DeepClone());
+        }
+
+        var jsonText = arr.ToJsonString(IndentedOptions).Replace("\r\n", "\n");
+        return includeTags
+            ? $"{DirectJsonBlocks.OpenTag}\n{jsonText}\n{DirectJsonBlocks.CloseTag}"
+            : jsonText;
+    }
+
+    public string WrapDecompiledBlocks(IEnumerable<string> blocks) =>
+        $"{DirectJsonBlocks.OpenTag}\n{string.Join("\n", blocks)}\n{DirectJsonBlocks.CloseTag}";
+
+    private static void CheckProtocolVersions(IReadOnlyList<JsonObject> dicts, string expectedVersion)
+    {
+        var expectedVer = A2uiVersionExtensions.ToProtocolVersion(expectedVersion);
+        for (var idx = 0; idx < dicts.Count; idx++)
+        {
+            var msg = dicts[idx];
+            var msgVersion = msg["version"]?.GetValue<string>() ?? "v0.8";
+            if (!A2uiVersionExtensions.TryToProtocolVersion(msgVersion, out var actualVer) || !IsProtocolVersionCompatible(actualVer, expectedVer))
+            {
+                throw new A2uiValidationError(
+                    $"Message at index {idx} has protocol version '{msgVersion}', which does not match catalog protocol version '{expectedVersion}'.");
+            }
+        }
+    }
+
+    private static bool IsProtocolVersionCompatible(A2uiVersion actual, A2uiVersion expected) =>
+        actual == expected || (expected == A2uiVersion.V091 && actual == A2uiVersion.V09);
+}
