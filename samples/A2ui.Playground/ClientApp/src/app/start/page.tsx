@@ -50,15 +50,15 @@ const NEXT: Array<{
   },
 ];
 
-const linkCard = `group flex h-full gap-4 rounded-xl border border-border bg-card p-5 transition-[border-color,box-shadow] hover:border-foreground/20 hover:shadow-[0_2px_8px_oklch(var(--ink)/6%)] dark:bg-white/[0.025] dark:hover:shadow-none ${focusRing}`;
+const linkCard = `group flex h-full gap-4 rounded-[10px] border border-border bg-card p-5 transition-[border-color,box-shadow] hover:border-[#4338ca] dark:hover:border-[#6366f1] ${focusRing}`;
 
 export default function StartPage() {
   return (
-    <div className="pg-root min-h-[100dvh] dark:bg-black">
+    <div className="pg-root min-h-[100dvh] dark:bg-[#0b0e14]">
       <SiteHeader active="start" />
       <main className="mx-auto w-full max-w-[760px] px-4 pb-24 pt-16 sm:px-6 sm:pt-24">
         <header className="text-center">
-          <h1 className="wb-rise text-[32px] font-semibold leading-[1.1] tracking-[-0.025em] text-balance">
+          <h1 className="wb-rise font-display text-[34px] font-bold leading-[1.08] tracking-[-0.025em] text-balance">
             Add A2UI to your app
           </h1>
           <p
@@ -79,7 +79,7 @@ export default function StartPage() {
         <section aria-labelledby="next" className="mt-24">
           <h2
             id="next"
-            className="text-center text-[24px] font-semibold tracking-[-0.025em]"
+            className="font-display text-center text-[24px] font-bold tracking-[-0.02em]"
           >
             Go further
           </h2>
@@ -89,7 +89,7 @@ export default function StartPage() {
                 <>
                   <span
                     aria-hidden
-                    className="grid size-10 flex-none place-items-center rounded-lg bg-black/[0.045] text-foreground/80 transition-colors group-hover:bg-foreground group-hover:text-background dark:bg-white/[0.06]"
+                    className="grid size-10 flex-none place-items-center rounded-[6px] bg-secondary text-foreground/80 transition-colors group-hover:bg-primary group-hover:text-primary-foreground"
                   >
                     <Icon className="size-[18px]" strokeWidth={1.75} />
                   </span>

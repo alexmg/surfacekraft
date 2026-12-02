@@ -347,7 +347,7 @@ const TurnView = memo(function TurnView({
           {running ? (
             <span
               aria-hidden
-              className="wb-pulse size-1.5 flex-none rounded-full bg-[var(--wb-violet)]"
+              className="wb-pulse size-1.5 flex-none rounded-full bg-[var(--wb-blue)]"
             />
           ) : null}
           {running ? "Changing the UI above." : "Changed the UI above."}
@@ -395,7 +395,7 @@ function Bubble({ text }: { text: string }) {
   return (
     <div className="flex justify-end">
       <p
-        className="max-w-[min(80%,560px)] whitespace-pre-wrap break-words rounded-[14px] border border-[var(--pg-line)] bg-[var(--pg-panel)] px-4 py-2.5 text-[14.5px] leading-[1.5] text-foreground max-[899px]:max-w-[88%]"
+        className="max-w-[min(80%,560px)] whitespace-pre-wrap break-words rounded-[10px] border border-[var(--pg-line)] bg-[var(--pg-panel)] px-4 py-2.5 text-[14.5px] leading-[1.5] text-foreground max-[899px]:max-w-[88%]"
         data-wb-bubble
       >
         {text}
@@ -405,7 +405,7 @@ function Bubble({ text }: { text: string }) {
 }
 
 /**
- * A surface of the conversation, on its dot-grid floor, with the chip that shows its lines. With no
+ * A surface of the conversation, on its architectural-grid floor, with the chip that shows its lines. With no
  * `surfaceKey` (a run that has not drawn yet) it is the floor with one generation frame and the run's status.
  */
 function SurfaceBlock({
@@ -465,7 +465,7 @@ function SurfaceBlock({
       <div
         ref={floor}
         className={cn(
-          "wb-floor relative rounded-[14px] border p-5 transition-colors max-[899px]:p-3.5",
+          "wb-floor relative rounded-[10px] border p-5 transition-colors max-[899px]:p-3.5",
           sel ? "border-[var(--pg-line-strong)]" : "border-[var(--pg-line)]",
         )}
         data-link-floor={sel ? "" : undefined}
@@ -532,7 +532,7 @@ function SurfaceMeta({
           }
           onClick={onOpen}
           className={cn(
-            "inline-flex h-7 flex-none items-center gap-1.5 rounded-full border px-2.5 font-mono text-[12px] transition-colors",
+            "inline-flex h-7 flex-none items-center gap-1.5 rounded-[6px] border px-2.5 font-mono text-[12px] transition-colors",
             selected
               ? "border-[var(--pg-line-strong)] bg-[var(--pg-raised)] text-foreground"
               : "border-[var(--pg-line)] text-[var(--pg-dim)] hover:border-[var(--pg-line-strong)] hover:text-foreground",
@@ -555,7 +555,7 @@ function SurfaceMeta({
           {status === "running" ? (
             <span
               aria-hidden
-              className="wb-pulse size-1.5 flex-none rounded-full bg-[var(--wb-violet)]"
+              className="wb-pulse size-1.5 flex-none rounded-full bg-[var(--wb-blue)]"
             />
           ) : null}
           {/* The run's latest step while it runs ("Writing A2UI Express"), said quietly, also to a screen reader. */}
@@ -780,7 +780,7 @@ function Waiting() {
   return (
     <div
       aria-hidden
-      className="wb-wait gen-field min-h-[132px] rounded-[12px]"
+      className="wb-wait gen-field min-h-[132px] rounded-[8px]"
       data-waiting
     >
       <DotOutline r={11} />
@@ -798,7 +798,7 @@ function RunNotice({ run, latest }: { run: RunRecord; latest: boolean }) {
       role={stopped ? "status" : "alert"}
       data-run-notice={run.status}
       className={cn(
-        "flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[14px] px-4 py-3 text-[14px]",
+        "flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[10px] px-4 py-3 text-[14px]",
         stopped
           ? "border border-[var(--pg-line)] bg-[var(--pg-panel)] text-[var(--pg-dim)]"
           : "border border-[var(--wb-red-line)] bg-[var(--wb-red-wash)] text-foreground",
@@ -810,7 +810,7 @@ function RunNotice({ run, latest }: { run: RunRecord; latest: boolean }) {
           type="button"
           onClick={() => void send(run.prompt, { mode: run.mode as Mode })}
           className={cn(
-            "flex-none rounded-md border border-[var(--pg-line-strong)] bg-[var(--pg-panel)] px-2.5 py-1 text-[13px] font-medium text-foreground transition-colors hover:bg-[var(--pg-raised)]",
+            "flex-none rounded-[6px] border border-[var(--pg-line-strong)] bg-[var(--pg-panel)] px-2.5 py-1 text-[13px] font-medium text-foreground transition-colors hover:bg-[var(--pg-raised)]",
             focusRing,
           )}
         >

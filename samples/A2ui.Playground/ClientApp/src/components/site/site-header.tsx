@@ -42,7 +42,7 @@ const NAV: Item[] = [
 const BAR = "site-header sticky top-0 z-40 w-full border-b border-border";
 /** A 36px icon button or link in the header and the menu sheet. */
 const SQUARE =
-  "flex size-9 flex-none items-center justify-center rounded-md border border-border bg-secondary/50 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground";
+  "flex size-9 flex-none items-center justify-center rounded-[6px] border border-border bg-secondary/50 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground";
 
 /**
  * Global site navbar: 64px, sticky, hairline bottom border. Below 960px (the width the links need) the links
@@ -58,14 +58,22 @@ export function SiteHeader({ active }: { active?: Active }) {
         <Link
           href="/"
           aria-label="A2UI.NET Playground, home"
-          className="flex min-w-0 flex-none items-center gap-2.5 text-foreground"
+          className={cn(
+            "flex min-w-0 flex-none items-center gap-2.5 rounded-[6px] text-foreground",
+            focusRing,
+          )}
         >
-          <A2UIMark className="size-[26px] flex-none" data-site-mark />
+          <span
+            data-site-mark
+            className="flex size-8 flex-none items-center justify-center rounded-[6px] border border-[#c7d2fe] bg-[#eef2ff] text-[#4338ca] dark:border-[#6366f1]/35 dark:bg-[#6366f1]/15 dark:text-[#38bdf8]"
+          >
+            <A2UIMark className="size-[19px] flex-none" />
+          </span>
           <span className="flex min-w-0 flex-col gap-0.5 whitespace-nowrap">
-            <span className="text-[16px] font-semibold leading-none tracking-tight">
+            <span className="font-display text-[16px] font-bold leading-none tracking-[-0.015em]">
               A2UI.NET Playground
             </span>
-            <span className="text-[11.5px] leading-none text-muted-foreground">
+            <span className="font-mono text-[11px] leading-none text-muted-foreground">
               Microsoft Agent Framework &amp; AG-UI
             </span>
           </span>
@@ -83,7 +91,7 @@ export function SiteHeader({ active }: { active?: Active }) {
               key={n.id}
               item={n}
               active={active}
-              className="whitespace-nowrap rounded-md px-3 py-1.5 text-[15px] font-medium"
+              className="whitespace-nowrap rounded-[6px] px-3 py-1.5 text-[14.5px] font-medium"
             />
           ))}
         </nav>
@@ -116,7 +124,10 @@ function NavLink({
       aria-current={on ? "page" : undefined}
       className={cn(
         "transition-colors",
-        on ? "text-foreground" : "text-muted-foreground hover:text-foreground",
+        focusRing,
+        on
+          ? "bg-secondary text-foreground"
+          : "text-muted-foreground hover:bg-secondary/50 hover:text-foreground",
         className,
       )}
     >
@@ -165,10 +176,11 @@ function MenuSheet({ active }: { active?: Active }) {
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
   const row =
-    "group flex h-11 items-center gap-3 rounded-[10px] px-3 text-[15px] font-medium transition-colors";
-  const rowOn = "bg-black/[0.05] text-foreground dark:bg-white/[0.07]";
+    "group flex h-10 items-center gap-3 rounded-[6px] border px-3 text-[14.5px] font-medium transition-colors";
+  const rowOn =
+    "border-[#4338ca] bg-[#eef2ff]/70 text-foreground dark:border-[#6366f1] dark:bg-[#121722]";
   const rowOff =
-    "text-muted-foreground hover:bg-black/[0.03] hover:text-foreground dark:hover:bg-white/[0.04]";
+    "border-transparent text-muted-foreground hover:bg-secondary/60 hover:text-foreground";
   const iconCls = "size-[18px] flex-none transition-colors";
   const iconOff = "text-muted-foreground/70 group-hover:text-foreground";
   // On the Components pages the catalog list starts open, so every component is one tap away. Elsewhere it starts
@@ -195,11 +207,13 @@ function MenuSheet({ active }: { active?: Active }) {
         <Menu className="size-[18px]" />
       </DialogPrimitive.Trigger>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px] data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0 motion-reduce:animate-none" />
-        <DialogPrimitive.Content className="fixed inset-y-0 right-0 z-50 flex w-[min(340px,100%)] flex-col border-l border-border bg-background shadow-[-24px_0_60px_-30px_oklch(0_0_0/35%)] outline-none dark:bg-[oklch(0.145_0.004_285)] data-open:animate-in data-open:slide-in-from-right data-open:duration-300 data-closed:animate-out data-closed:slide-out-to-right data-closed:duration-200 motion-reduce:animate-none">
-          <div className="flex h-16 flex-none items-center justify-between border-b border-border pl-5 pr-4">
-            <DialogPrimitive.Title className="flex items-center gap-2.5 text-[15px] font-semibold tracking-tight">
-              <A2UIMark className="size-[22px] flex-none" />
+        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/50 backdrop-blur-[2px] data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0 motion-reduce:animate-none" />
+        <DialogPrimitive.Content className="fixed inset-y-0 right-0 z-50 flex w-[min(340px,100%)] flex-col border-l border-border bg-[#f8fafc] shadow-[-24px_0_60px_-30px_rgba(0,0,0,0.45)] outline-none dark:bg-[#0b0e14] data-open:animate-in data-open:slide-in-from-right data-open:duration-300 data-closed:animate-out data-closed:slide-out-to-right data-closed:duration-200 motion-reduce:animate-none">
+          <div className="flex h-16 flex-none items-center justify-between border-b border-border bg-[#ffffff] pl-5 pr-4 dark:bg-[#080b10]">
+            <DialogPrimitive.Title className="flex items-center gap-2.5 font-display text-[15px] font-bold tracking-[-0.015em]">
+              <span className="flex size-7 flex-none items-center justify-center rounded-[6px] border border-[#c7d2fe] bg-[#eef2ff] text-[#4338ca] dark:border-[#6366f1]/35 dark:bg-[#6366f1]/15 dark:text-[#38bdf8]">
+                <A2UIMark className="size-[17px] flex-none" />
+              </span>
               A2UI.NET Playground
             </DialogPrimitive.Title>
             <DialogPrimitive.Close
@@ -285,9 +299,9 @@ function MenuSheet({ active }: { active?: Active }) {
                   </CatalogLink>
                   {catalog.map((g) => (
                     <div key={g.label} className="mt-5 first:mt-4">
-                      <div className="mb-1 flex h-7 items-center justify-between rounded-[6px] bg-black/[0.035] px-2 text-[11.5px] font-semibold uppercase tracking-[0.06em] text-foreground/75 dark:bg-white/[0.05]">
+                      <div className="mb-1 flex h-7 items-center justify-between rounded-[4px] bg-secondary px-2 font-mono text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-foreground">
                         <span>{g.label}</span>
-                        <span className="font-mono text-[11px] tabular-nums text-muted-foreground/60">
+                        <span className="font-mono text-[11px] tabular-nums opacity-75">
                           {g.items.length}
                         </span>
                       </div>
@@ -351,10 +365,10 @@ function CatalogLink({
       onClick={onPick}
       aria-current={on ? "page" : undefined}
       className={cn(
-        "flex h-9 items-center rounded-[8px] px-2 text-[14px] font-medium transition-colors",
+        "flex h-9 items-center rounded-[6px] border px-2 text-[14px] font-medium transition-colors",
         on
-          ? "bg-black/[0.05] text-foreground dark:bg-white/[0.07]"
-          : "text-foreground/65 hover:bg-black/[0.03] hover:text-foreground dark:hover:bg-white/[0.04]",
+          ? "border-[#4338ca] bg-[#ffffff] text-foreground dark:border-[#6366f1] dark:bg-[#121722]"
+          : "border-transparent text-muted-foreground hover:bg-secondary/60 hover:text-foreground",
         focusRing,
       )}
     >

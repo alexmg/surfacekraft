@@ -20,7 +20,7 @@ export const metadata = {
 
 function C({ children }: { children: React.ReactNode }) {
   return (
-    <code className="rounded-[5px] bg-black/[0.07] dark:bg-white/[0.07] px-1.5 py-0.5 font-mono text-[0.86em] text-foreground">
+    <code className="rounded-[4px] bg-secondary px-1.5 py-0.5 font-mono text-[0.86em] text-foreground">
       {children}
     </code>
   );
@@ -66,8 +66,7 @@ function expressLine(
 export default function MacrosPage() {
   return (
     <div className="max-w-[1100px]">
-      <p className="font-mono text-[13px] text-muted-foreground">A2UI 1.0</p>
-      <h1 className="mt-2 text-[36px] font-semibold tracking-[-0.02em]">
+      <h1 className="font-display text-[36px] font-bold tracking-[-0.02em]">
         Macros
       </h1>
       <p className="mt-4 max-w-[70ch] text-[15.5px] leading-relaxed text-muted-foreground">
@@ -104,10 +103,10 @@ export default function MacrosPage() {
               className="scroll-mt-24"
             >
               <div className="flex flex-wrap items-baseline justify-between gap-3">
-                <h2 className="text-[22px] font-semibold tracking-tight">
+                <h2 className="font-display text-[22px] font-semibold tracking-tight">
                   {m.name}
                 </h2>
-                <span className="font-mono text-[13px] text-muted-foreground">
+                <span className="font-mono text-[13px] tabular-nums text-muted-foreground">
                   1 call, {line.length} characters in Express, {expanded.length}{" "}
                   standard components on the wire
                 </span>
@@ -123,7 +122,7 @@ export default function MacrosPage() {
                     lang="py"
                     className="[&_pre]:whitespace-pre-wrap [&_pre]:break-words"
                   />
-                  <div className="rounded-xl border border-border bg-card shadow-[0_1px_2px_oklch(var(--ink)/5%)] px-4 py-3 dark:bg-white/[0.02] dark:shadow-none">
+                  <div className="rounded-[10px] border border-border bg-card px-4 py-3">
                     <p className="text-[13px] text-muted-foreground">
                       Expands into
                     </p>
@@ -154,10 +153,10 @@ export default function MacrosPage() {
         className="mt-20 border-t border-border pt-12"
       >
         <div className="flex flex-wrap items-baseline justify-between gap-3">
-          <h2 className="text-[26px] font-semibold tracking-[-0.02em]">
+          <h2 className="font-display text-[26px] font-bold tracking-[-0.02em]">
             Code Analyzer Macros
           </h2>
-          <span className="font-mono text-[12.5px] text-muted-foreground">
+          <span className="font-mono text-[12.5px] tabular-nums text-muted-foreground">
             {CODE_ANALYZER_MACROS.length} macros · code-analyzer/v1
           </span>
         </div>
@@ -192,10 +191,10 @@ export default function MacrosPage() {
                 className="scroll-mt-24"
               >
                 <div className="flex flex-wrap items-baseline justify-between gap-3">
-                  <h3 className="text-[22px] font-semibold tracking-tight">
+                  <h3 className="font-display text-[22px] font-semibold tracking-tight">
                     {m.name}
                   </h3>
-                  <span className="font-mono text-[13px] text-muted-foreground">
+                  <span className="font-mono text-[13px] tabular-nums text-muted-foreground">
                     1 call, {line.length} characters in Express,{" "}
                     {expanded.length} standard components on the wire
                   </span>
@@ -211,7 +210,7 @@ export default function MacrosPage() {
                       lang="py"
                       className="[&_pre]:whitespace-pre-wrap [&_pre]:break-words"
                     />
-                    <div className="rounded-xl border border-border bg-card shadow-[0_1px_2px_oklch(var(--ink)/5%)] px-4 py-3 dark:bg-white/[0.02] dark:shadow-none">
+                    <div className="rounded-[10px] border border-border bg-card px-4 py-3">
                       <p className="text-[13px] text-muted-foreground">
                         Expands into
                       </p>
@@ -244,7 +243,7 @@ export default function MacrosPage() {
 
       <section className="mt-20 grid gap-8 border-t border-border pt-12 lg:grid-cols-[minmax(0,4fr)_minmax(0,7fr)]">
         <div>
-          <h2 className="text-[20px] font-semibold tracking-tight">
+          <h2 className="font-display text-[20px] font-semibold tracking-tight">
             Write a macro
           </h2>
           <p className="mt-3 text-[14.5px] leading-relaxed text-muted-foreground">

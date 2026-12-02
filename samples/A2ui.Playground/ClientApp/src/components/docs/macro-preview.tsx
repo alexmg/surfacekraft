@@ -19,7 +19,7 @@ export function MacroPreview({
 }) {
   const [view, setView] = useState<"render" | "json">("render");
   return (
-    <div className="min-w-0 overflow-hidden rounded-xl border border-border bg-[oklch(0.975_0.003_285)] dark:bg-[#0b0b0d]">
+    <div className="min-w-0 overflow-hidden rounded-[10px] border border-border bg-[#f1f5f9] dark:bg-[#080b10]">
       <div className="flex h-10 items-center justify-between border-b border-border pl-4 pr-1.5">
         <span className="font-mono text-[12.5px] text-muted-foreground">
           expanded on the server
@@ -38,9 +38,9 @@ export function MacroPreview({
               data-macro-view={v}
               onClick={() => setView(v)}
               className={cn(
-                "rounded-md px-2.5 py-1 text-[12.5px] font-medium transition-colors",
+                "rounded-[4px] px-2.5 py-1 text-[12.5px] font-medium transition-colors",
                 view === v
-                  ? "bg-black/[0.08] dark:bg-white/[0.08] text-foreground"
+                  ? "bg-card text-foreground shadow-[0_1px_2px_rgba(15,23,42,0.06)] dark:bg-[#171e2c] dark:shadow-none"
                   : "text-muted-foreground hover:text-foreground",
               )}
             >
@@ -50,7 +50,7 @@ export function MacroPreview({
         </div>
       </div>
       {view === "render" ? (
-        <div className="p-6">
+        <div className="docs-stage p-6">
           <StaticSurface ops={ops} catalogId={catalogId} />
         </div>
       ) : (

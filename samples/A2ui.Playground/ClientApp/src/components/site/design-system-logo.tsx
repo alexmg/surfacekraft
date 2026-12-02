@@ -19,7 +19,9 @@ export function DesignSystemLogo({
   switch (id) {
     case "a2ui":
       return (
-        <A2UIMark className={cn(cls, "!text-violet-500 !opacity-100")} />
+        <A2UIMark
+          className={cn(cls, "!text-[#0369a1] dark:!text-[#38bdf8] !opacity-100")}
+        />
       );
     case "shadcn":
       return (

@@ -195,7 +195,7 @@ export const WritesPane = forwardRef<HTMLButtonElement, WritesPaneProps>(
               onClick={onBack}
               data-code-back
               className={cn(
-                "inline-flex h-8 flex-none items-center gap-1.5 rounded-md px-2 text-[13.5px] font-medium text-[var(--pg-dim)] transition-colors hover:text-foreground min-[900px]:hidden",
+                "inline-flex h-8 flex-none items-center gap-1.5 rounded-[6px] px-2 text-[13.5px] font-medium text-[var(--pg-dim)] transition-colors hover:text-foreground min-[900px]:hidden",
                 focusRing,
               )}
             >
@@ -208,14 +208,14 @@ export const WritesPane = forwardRef<HTMLButtonElement, WritesPaneProps>(
             />
             <h2
               id="wb-writes"
-              className="truncate text-[14px] font-semibold text-foreground"
+              className="truncate font-display text-[14.5px] font-semibold tracking-[-0.01em] text-foreground"
             >
               {title}
             </h2>
           </div>
           <div className="flex min-w-0 flex-none items-center gap-1">
             <span
-              className="min-w-0 flex-none truncate font-mono text-[12px] text-[var(--pg-dim)]"
+              className="min-w-0 flex-none truncate font-mono text-[12px] text-[var(--pg-dim)] tabular-nums"
               data-lines-label
             >
               <span className={cn(count > 0 && "max-[1279px]:hidden")}>
@@ -231,7 +231,7 @@ export const WritesPane = forwardRef<HTMLButtonElement, WritesPaneProps>(
                 aria-label="Done editing"
                 data-hand-done
                 className={cn(
-                  "ml-1 inline-flex h-8 flex-none items-center rounded-md border border-[var(--pg-line)] px-3 text-[13px] font-medium text-foreground transition-colors hover:border-[var(--pg-line-strong)] hover:bg-[oklch(var(--ink)/4%)]",
+                  "ml-1 inline-flex h-8 flex-none items-center rounded-[6px] border border-[var(--pg-line)] px-3 text-[13px] font-medium text-foreground transition-colors hover:border-[var(--pg-line-strong)] hover:bg-[var(--pg-raised)]",
                   focusRing,
                 )}
               >
@@ -246,7 +246,7 @@ export const WritesPane = forwardRef<HTMLButtonElement, WritesPaneProps>(
                 title="Inspect catalog & prompt"
                 data-open-catalog
                 className={cn(
-                  "inline-flex size-8 flex-none items-center justify-center rounded-md text-[var(--pg-dim)] transition-colors hover:bg-[oklch(var(--ink)/5%)] hover:text-foreground",
+                  "inline-flex size-8 flex-none items-center justify-center rounded-[6px] text-[var(--pg-dim)] transition-colors hover:bg-[var(--pg-raised)] hover:text-foreground",
                   focusRing,
                 )}
               >
@@ -264,7 +264,7 @@ export const WritesPane = forwardRef<HTMLButtonElement, WritesPaneProps>(
               title="Collapse panel"
               data-wb-collapse
               className={cn(
-                "hidden size-8 flex-none items-center justify-center rounded-md text-[var(--pg-dim)] transition-colors hover:bg-[oklch(var(--ink)/5%)] hover:text-foreground min-[900px]:inline-flex",
+                "hidden size-8 flex-none items-center justify-center rounded-[6px] text-[var(--pg-dim)] transition-colors hover:bg-[var(--pg-raised)] hover:text-foreground min-[900px]:inline-flex",
                 focusRing,
               )}
             >
@@ -459,113 +459,113 @@ function LinesView({
               </span>
             )}
           </div>
-          <div
-            role="radiogroup"
-            aria-label="Macro view"
-            className="flex flex-none items-center rounded-full border border-[var(--pg-line)] bg-[var(--pg-panel)] p-0.5"
-          >
-            {(
-              [
-                ["authored", "Authored"],
-                ["expanded", "Expanded"],
-              ] as const
-            ).map(([id, label]) => (
-              <button
-                key={id}
-                type="button"
-                role="radio"
-                aria-checked={lineView === id}
-                onClick={() => onLineView(id)}
-                data-macro-view={id}
-                className={cn(
-                  "rounded-full px-2.5 py-0.5 font-mono text-[11px] font-medium transition-colors",
-                  lineView === id
-                    ? "bg-[var(--pg-raised)] text-foreground"
-                    : "text-muted-foreground hover:text-foreground",
-                  focusRing,
-                )}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        </div>
-      ) : null}
-      {shown.note ? (
-        <p
-          className="flex-none border-b border-[var(--pg-line)] px-5 py-2.5 text-[12.5px] leading-snug text-[var(--pg-dim)] max-[899px]:px-4"
-          data-lines-note
-        >
-          {shown.note}
-        </p>
-      ) : null}
       <div
-        ref={scroller}
-        onScroll={(e) => {
-          const el = e.currentTarget;
-          stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 48;
-        }}
-        className="wb-scroll relative min-h-0 flex-1 overflow-y-auto py-3"
+        role="radiogroup"
+        aria-label="Macro view"
+        className="flex flex-none items-center rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-panel)] p-0.5"
       >
-        {lines.length ? (
-          <ol
-            aria-label="Lines the model wrote"
-            className="wb-lines font-mono text-[13px] leading-[1.75]"
-          >
-            {lines.map((l) =>
-              l.kind === "divider" ? (
-                <li key={l.key} className="wb-divider">
-                  <span>{l.text}</span>
-                </li>
-              ) : (
-                <Line
-                  key={l.key}
-                  line={l}
-                  active={!!l.id && l.id === active}
-                  pinned={!!l.id && l.id === link.pinned}
-                  tabbable={l.key === tabbable}
-                  onKeyDown={move}
-                  onFocusKey={setFocusKey}
-                />
-              ),
+        {(
+          [
+            ["authored", "Authored"],
+            ["expanded", "Expanded"],
+          ] as const
+        ).map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            role="radio"
+            aria-checked={lineView === id}
+            onClick={() => onLineView(id)}
+            data-macro-view={id}
+            className={cn(
+              "rounded-[4px] px-2.5 py-0.5 font-mono text-[11px] font-medium transition-colors",
+              lineView === id
+                ? "bg-[var(--pg-raised)] text-foreground"
+                : "text-muted-foreground hover:text-foreground",
+              focusRing,
             )}
-            {shown.writing ? (
-              <li aria-hidden className="wb-line wb-line-plain">
-                <span className="wb-ln">{count + 1}</span>
-                <span className="wb-code">
-                  <span className="wb-caret" />
-                </span>
-              </li>
-            ) : null}
-          </ol>
-        ) : shown.status ? (
-          <div className="px-5 max-[899px]:px-4" role="status">
-            <p className="flex items-center gap-2.5 font-mono text-[13px] text-[var(--pg-dim)]">
-              {shown.writing ? <span className="wb-caret" aria-hidden /> : null}
-              <span>{shown.status}</span>
-            </p>
-          </div>
-        ) : (
-          <p className="px-5 text-[13.5px] leading-relaxed text-[var(--pg-dim)] max-[899px]:px-4">
-            The model&apos;s lines show here as it writes them, one per
-            component.
-          </p>
-        )}
+          >
+            {label}
+          </button>
+        ))}
       </div>
-      {count ? (
-        <div
-          className="flex flex-none flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-[var(--pg-line)] px-5 py-3 font-mono text-[12.5px] text-[var(--pg-dim)] max-[899px]:px-4"
-          data-lines-footer
-        >
-          <span>{`${kChars(shown.chars)} characters${shown.writing ? " so far" : ""}`}</span>
-          {shown.compare ? (
-            <span>
-              {shown.compare.label}: {kChars(shown.compare.chars)}
+    </div>
+  ) : null}
+  {shown.note ? (
+    <p
+      className="flex-none border-b border-[var(--pg-line)] px-5 py-2.5 text-[12.5px] leading-snug text-[var(--pg-dim)] max-[899px]:px-4"
+      data-lines-note
+    >
+      {shown.note}
+    </p>
+  ) : null}
+  <div
+    ref={scroller}
+    onScroll={(e) => {
+      const el = e.currentTarget;
+      stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 48;
+    }}
+    className="wb-scroll relative min-h-0 flex-1 overflow-y-auto bg-[var(--pg-surface)] py-3"
+  >
+    {lines.length ? (
+      <ol
+        aria-label="Lines the model wrote"
+        className="wb-lines font-mono text-[13px] leading-[1.75]"
+      >
+        {lines.map((l) =>
+          l.kind === "divider" ? (
+            <li key={l.key} className="wb-divider">
+              <span>{l.text}</span>
+            </li>
+          ) : (
+            <Line
+              key={l.key}
+              line={l}
+              active={!!l.id && l.id === active}
+              pinned={!!l.id && l.id === link.pinned}
+              tabbable={l.key === tabbable}
+              onKeyDown={move}
+              onFocusKey={setFocusKey}
+            />
+          ),
+        )}
+        {shown.writing ? (
+          <li aria-hidden className="wb-line wb-line-plain">
+            <span className="wb-ln">{count + 1}</span>
+            <span className="wb-code">
+              <span className="wb-caret" />
             </span>
-          ) : null}
-        </div>
+          </li>
+        ) : null}
+      </ol>
+    ) : shown.status ? (
+      <div className="px-5 max-[899px]:px-4" role="status">
+        <p className="flex items-center gap-2.5 font-mono text-[13px] text-[var(--pg-dim)]">
+          {shown.writing ? <span className="wb-caret" aria-hidden /> : null}
+          <span>{shown.status}</span>
+        </p>
+      </div>
+    ) : (
+      <p className="px-5 text-[13.5px] leading-relaxed text-[var(--pg-dim)] max-[899px]:px-4">
+        The model&apos;s lines show here as it writes them, one per
+        component.
+      </p>
+    )}
+  </div>
+  {count ? (
+    <div
+      className="flex flex-none flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-[var(--pg-line)] px-5 py-3 font-mono text-[12.5px] text-[var(--pg-dim)] tabular-nums max-[899px]:px-4"
+      data-lines-footer
+    >
+      <span>{`${kChars(shown.chars)} characters${shown.writing ? " so far" : ""}`}</span>
+      {shown.compare ? (
+        <span>
+          {shown.compare.label}: {kChars(shown.compare.chars)}
+        </span>
       ) : null}
     </div>
+  ) : null}
+</div>
   );
 }
 

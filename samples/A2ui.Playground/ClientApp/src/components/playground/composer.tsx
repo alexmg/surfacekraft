@@ -158,14 +158,14 @@ function useTwoRows(ref: React.RefObject<HTMLElement | null>, on: boolean) {
 }
 
 const menu =
-  "z-50 min-w-[16rem] max-w-[calc(100vw-2rem)] rounded-xl border outline-none border-[var(--pg-line)] bg-popover p-1 text-popover-foreground shadow-[0_12px_32px_-12px_var(--pg-shadow)] data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[side=top]:slide-in-from-bottom-1 data-[side=right]:slide-in-from-left-1";
+  "z-50 min-w-[16rem] max-w-[calc(100vw-2rem)] rounded-[10px] border outline-none border-[var(--pg-line-strong)] bg-popover p-1 text-popover-foreground shadow-[0_12px_32px_-12px_var(--pg-shadow)] data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[side=top]:slide-in-from-bottom-1 data-[side=right]:slide-in-from-left-1";
 const menuItem =
-  "flex cursor-default items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13.5px] leading-snug outline-none select-none data-[highlighted]:bg-[oklch(var(--ink)/5%)] data-[state=open]:bg-[oklch(var(--ink)/5%)] data-[disabled]:pointer-events-none data-[disabled]:opacity-50 [&>svg]:size-4 [&>svg]:flex-none [&>svg]:text-[var(--pg-dim)]";
+  "flex cursor-default items-center gap-2.5 rounded-[6px] px-2.5 py-2 text-[13.5px] leading-snug outline-none select-none data-[highlighted]:bg-[var(--pg-raised)] data-[state=open]:bg-[var(--pg-raised)] data-[disabled]:pointer-events-none data-[disabled]:opacity-50 [&>svg]:size-4 [&>svg]:flex-none [&>svg]:text-[var(--pg-dim)]";
 
 const rule = "mx-1 my-1 h-px bg-[var(--pg-line)]";
 /** A ghost button on the prompt box's second row that opens a menu (Design, the model): its logo brightens when hovered or open. */
 const pickerTriggerBase =
-  "group/pick h-8 items-center gap-1.5 rounded-[8px] px-2 text-[13px] font-medium text-[var(--pg-dim)] transition-[background-color,color] hover:bg-[oklch(var(--ink)/5%)] hover:text-foreground data-[state=open]:bg-[oklch(var(--ink)/6%)] data-[state=open]:text-foreground dark:hover:bg-white/[0.06] dark:data-[state=open]:bg-white/[0.08] [&_.pick-logo]:opacity-80 [&_.pick-logo]:saturate-[.7] [&_.pick-logo]:transition-[filter,opacity] hover:[&_.pick-logo]:opacity-100 hover:[&_.pick-logo]:saturate-100 data-[state=open]:[&_.pick-logo]:opacity-100 data-[state=open]:[&_.pick-logo]:saturate-100";
+  "group/pick h-8 items-center gap-1.5 rounded-[6px] px-2 text-[13px] font-medium text-[var(--pg-dim)] transition-[background-color,color] hover:bg-[var(--pg-raised)] hover:text-foreground data-[state=open]:bg-[var(--pg-raised)] data-[state=open]:text-foreground [&_.pick-logo]:opacity-80 [&_.pick-logo]:saturate-[.7] [&_.pick-logo]:transition-[filter,opacity] hover:[&_.pick-logo]:opacity-100 hover:[&_.pick-logo]:saturate-100 data-[state=open]:[&_.pick-logo]:opacity-100 data-[state=open]:[&_.pick-logo]:saturate-100";
 const pickerTrigger = cn(pickerTriggerBase, "inline-flex flex-none");
 
 /** The lists the menus open. */
@@ -619,13 +619,13 @@ export function Composer({
                     data-suggestion={s.prompt}
                     onClick={() => go(s.prompt)}
                     className={cn(
-                      "group flex h-full w-full items-center gap-3 rounded-[16px] border border-[var(--pg-line-strong)] bg-[var(--pg-panel)] px-3 py-2.5 text-left text-[13.5px] leading-snug text-foreground/80 shadow-[0_10px_30px_-16px_var(--pg-shadow)] transition-[border-color,color,box-shadow] hover:border-[oklch(var(--ink)/22%)] hover:text-foreground dark:hover:border-[oklch(1_0_0/20%)]",
+                      "group flex h-full w-full items-center gap-3 rounded-[10px] border border-[var(--pg-line-strong)] bg-[var(--pg-panel)] px-3 py-2.5 text-left text-[13.5px] leading-snug text-foreground/85 shadow-[0_10px_30px_-16px_var(--pg-shadow)] transition-[border-color,color,box-shadow] hover:border-[var(--wb-violet-line)] hover:text-foreground",
                       focusRing,
                     )}
                   >
                     <span
                       aria-hidden
-                      className="grid size-8 flex-none place-items-center rounded-[8px] bg-[oklch(var(--ink)/5%)] text-foreground/70 transition-colors group-hover:bg-foreground group-hover:text-background dark:bg-white/[0.06] dark:group-hover:bg-white/[0.12] dark:group-hover:text-foreground"
+                      className="grid size-8 flex-none place-items-center rounded-[6px] bg-[var(--pg-raised)] text-foreground/75 transition-colors group-hover:bg-primary group-hover:text-primary-foreground"
                     >
                       <s.Icon className="size-4" strokeWidth={1.75} />
                     </span>
@@ -643,7 +643,7 @@ export function Composer({
                     aria-expanded={showAllStarters}
                     onClick={() => setShowAllStarters((prev) => !prev)}
                     className={cn(
-                      "inline-flex items-center gap-1.5 rounded-full border border-[var(--pg-line)] bg-[var(--pg-panel)] px-3 py-1 text-[12px] font-medium text-[var(--pg-dim)] transition-colors hover:border-[var(--pg-line-strong)] hover:text-foreground",
+                      "inline-flex items-center gap-1.5 rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-panel)] px-3 py-1 text-[12px] font-medium text-[var(--pg-dim)] transition-colors hover:border-[var(--pg-line-strong)] hover:text-foreground",
                       focusRing,
                     )}
                   >
@@ -666,7 +666,7 @@ export function Composer({
                       <div key={group.category}>
                         <h3 className="mb-1.5 flex items-center justify-between px-1 text-[12px] font-medium text-[var(--pg-dim)]">
                           <span>{group.category}</span>
-                          <span className="font-mono text-[11px] text-[var(--pg-faint)]">
+                          <span className="font-mono text-[11px] tabular-nums text-[var(--pg-faint)]">
                             {group.items.length}
                           </span>
                         </h3>
@@ -678,13 +678,13 @@ export function Composer({
                                 data-suggestion={item.prompt}
                                 onClick={() => go(item.prompt)}
                                 className={cn(
-                                  "group flex h-full w-full items-start gap-3 rounded-[14px] border border-[var(--pg-line)] bg-[var(--pg-panel)] px-3 py-2.5 text-left text-[13px] leading-snug text-foreground/85 transition-[border-color,color,box-shadow] hover:border-[var(--pg-line-strong)] hover:text-foreground",
+                                  "group flex h-full w-full items-start gap-3 rounded-[10px] border border-[var(--pg-line)] bg-[var(--pg-panel)] px-3 py-2.5 text-left text-[13px] leading-snug text-foreground/85 transition-[border-color,color,box-shadow] hover:border-[var(--wb-violet-line)] hover:text-foreground",
                                   focusRing,
                                 )}
                               >
                                 <span
                                   aria-hidden
-                                  className="mt-0.5 grid size-7 flex-none place-items-center rounded-[7px] bg-[oklch(var(--ink)/5%)] text-foreground/70 transition-colors group-hover:bg-foreground group-hover:text-background dark:bg-white/[0.06] dark:group-hover:bg-white/[0.12] dark:group-hover:text-foreground"
+                                  className="mt-0.5 grid size-7 flex-none place-items-center rounded-[6px] bg-[var(--pg-raised)] text-foreground/75 transition-colors group-hover:bg-primary group-hover:text-primary-foreground"
                                 >
                                   <item.Icon
                                     className="size-3.5"
@@ -729,7 +729,7 @@ export function Composer({
                     data-suggestion={s.prompt}
                     onClick={() => go(s.prompt)}
                     className={cn(
-                      "flex max-w-full items-center gap-2 rounded-[9px] border border-[var(--pg-line)] px-3 py-1.5 text-[13px] leading-snug text-[var(--pg-dim)] transition-colors hover:border-[var(--pg-line-strong)] hover:bg-[oklch(var(--ink)/3%)] dark:hover:bg-white/[0.025] hover:text-foreground max-[899px]:rounded-full",
+                      "flex max-w-full items-center gap-2 rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-panel)] px-3 py-1.5 text-[13px] leading-snug text-[var(--pg-dim)] transition-colors hover:border-[var(--pg-line-strong)] hover:bg-[var(--pg-raised)] hover:text-foreground",
                       focusRing,
                     )}
                   >
@@ -758,7 +758,7 @@ export function Composer({
                 setQueued(null);
               }}
               className={cn(
-                "ml-auto flex-none rounded-md border border-[var(--pg-line)] px-2 py-0.5 text-[12px] transition-colors hover:text-foreground",
+                "ml-auto flex-none rounded-[6px] border border-[var(--pg-line)] px-2 py-0.5 text-[12px] transition-colors hover:border-[var(--pg-line-strong)] hover:text-foreground",
                 focusRing,
               )}
             >
@@ -776,7 +776,7 @@ export function Composer({
             if (e.target === e.currentTarget) box.current?.focus();
           }}
           className={cn(
-            "wb-prompt @container flex flex-col gap-1 rounded-[16px] border border-[var(--pg-line-strong)] bg-[var(--pg-panel)] p-2 shadow-[0_10px_30px_-12px_var(--pg-shadow)] transition-[border-color,box-shadow] hover:border-[oklch(var(--ink)/22%)] dark:hover:border-[oklch(1_0_0/20%)] has-[textarea:focus-visible]:border-[oklch(var(--ink)/28%)] has-[textarea:focus-visible]:shadow-[0_0_0_4px_oklch(var(--ink)/5%),0_10px_30px_-12px_var(--pg-shadow)] dark:has-[textarea:focus-visible]:border-white/25 dark:has-[textarea:focus-visible]:shadow-[0_0_0_4px_oklch(1_0_0/5%),0_10px_30px_-12px_var(--pg-shadow)]",
+            "wb-prompt @container flex flex-col gap-1 rounded-[10px] border border-[var(--pg-line-strong)] bg-[var(--pg-panel)] p-2 shadow-[0_10px_30px_-12px_var(--pg-shadow)] transition-[border-color,box-shadow] hover:border-[var(--wb-violet-line)] has-[textarea:focus-visible]:border-[var(--wb-violet-ring)] has-[textarea:focus-visible]:shadow-[0_0_0_3px_var(--wb-blue-wash),0_10px_30px_-12px_var(--pg-shadow)]",
             landing && "wb-rise",
           )}
         >
@@ -800,7 +800,7 @@ export function Composer({
                   ? "Ask for a UI, like a ramen map"
                   : "Ask for a UI, like a map of ramen spots in Osaka"
             }
-            className="block max-h-[220px] min-h-[52px] w-full min-w-0 resize-none bg-transparent px-2.5 pb-1 pt-1.5 text-[15.5px] leading-[1.5] text-foreground outline-none [field-sizing:content] placeholder:text-[13px] placeholder:text-foreground/35 max-[899px]:text-[16px] max-[899px]:leading-[1.4]"
+            className="block max-h-[220px] min-h-[52px] w-full min-w-0 resize-none bg-transparent px-2.5 pb-1 pt-1.5 text-[15.5px] leading-[1.5] text-foreground outline-none [field-sizing:content] placeholder:text-[13px] placeholder:text-[var(--pg-faint)] max-[899px]:text-[16px] max-[899px]:leading-[1.4]"
           />
           <p id={noteId} className="sr-only">
             Enter builds it. Shift and Enter adds a line. While a run is going,
@@ -826,7 +826,7 @@ export function Composer({
                   <DesignSystemLogo id={designSystem.id} className="size-3.5" />
                 </span>
                 <span>Design</span>
-                <span className="hidden text-[var(--pg-dim)]/70 @[480px]:inline">
+                <span className="hidden text-[var(--pg-faint)] @[480px]:inline">
                   · {designSystemLabel(designSystem.id)}
                 </span>
                 <ChevronDown className="size-3.5 opacity-60" aria-hidden />
@@ -1028,7 +1028,7 @@ export function Composer({
                   aria-label="Stop"
                   title="Stop"
                   className={cn(
-                    "ml-0.5 inline-flex size-8 flex-none items-center justify-center rounded-[8px] bg-[oklch(var(--ink)/7%)] text-foreground dark:bg-white/[0.1] transition-colors hover:bg-[oklch(0.925_0.005_285)] dark:hover:bg-[oklch(0.25_0.006_285)]",
+                    "ml-0.5 inline-flex size-8 flex-none items-center justify-center rounded-[6px] bg-[var(--pg-raised)] text-foreground transition-colors hover:bg-[var(--pg-line-strong)]",
                     focusRing,
                   )}
                 >
@@ -1041,10 +1041,10 @@ export function Composer({
                   aria-label="Build it"
                   title="Build it"
                   className={cn(
-                    "ml-0.5 inline-flex size-8 flex-none items-center justify-center rounded-[8px] transition-[background-color,color,transform] active:scale-95",
+                    "ml-0.5 inline-flex size-8 flex-none items-center justify-center rounded-[6px] transition-[background-color,color,transform] active:scale-95",
                     text.trim()
-                      ? "bg-foreground text-background hover:opacity-90"
-                      : "text-foreground/30",
+                      ? "bg-primary text-primary-foreground hover:opacity-90"
+                      : "text-[var(--pg-faint)]",
                     focusRing,
                   )}
                 >

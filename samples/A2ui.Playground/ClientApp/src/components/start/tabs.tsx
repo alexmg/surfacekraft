@@ -30,7 +30,7 @@ export function Tabs<T extends string>({
       role="tablist"
       aria-label={label}
       className={cn(
-        "inline-flex items-center gap-0.5 rounded-[10px] bg-black/[0.045] p-[3px] dark:bg-white/[0.06]",
+        "inline-flex items-center gap-0.5 rounded-[6px] border border-border bg-[#f1f5f9] p-[3px] dark:bg-[#080b10]",
         className,
       )}
       onKeyDown={(e) => {
@@ -57,12 +57,12 @@ export function Tabs<T extends string>({
             tabIndex={on ? 0 : -1}
             onClick={() => onChange(o.id)}
             className={cn(
-              "inline-flex flex-none items-center gap-2 whitespace-nowrap rounded-[8px] font-medium transition-colors",
+              "inline-flex flex-none items-center gap-2 whitespace-nowrap rounded-[4px] font-medium transition-colors",
               size === "lg"
                 ? "h-9 px-4 text-[14px]"
                 : "h-7 px-2.5 text-[12.5px]",
               on
-                ? "bg-card text-foreground shadow-[0_1px_2px_oklch(var(--ink)/10%)] dark:bg-white/[0.1] dark:shadow-none"
+                ? "bg-card text-foreground shadow-[0_1px_2px_rgba(15,23,42,0.08)] dark:bg-[#171e2c] dark:shadow-none"
                 : "text-muted-foreground hover:text-foreground",
               focusRing,
             )}

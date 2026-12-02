@@ -47,7 +47,7 @@ export function DocsSidebar({ standard }: { standard: string[] }) {
           <div key={g.label} className="mt-6">
             <div className="mb-1 flex items-center justify-between px-2 text-[12.5px] font-medium text-muted-foreground">
               <span>{g.label}</span>
-              <span className="font-mono text-[11px] tabular-nums text-muted-foreground/60">
+              <span className="font-mono text-[11px] tabular-nums text-[#526074] dark:text-[#7e8da3]">
                 {g.items.length}
               </span>
             </div>
@@ -81,10 +81,10 @@ function SideLink({
       href={href}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "flex h-[30px] items-center rounded-md px-2 font-medium transition-colors",
+        "flex h-[30px] items-center rounded-[6px] border px-2 font-medium transition-colors",
         active
-          ? "bg-accent text-foreground"
-          : "text-foreground/70 hover:bg-accent/50 hover:text-foreground",
+          ? "border-[#4338ca] bg-[#ffffff] text-foreground dark:border-[#6366f1] dark:bg-[#121722]"
+          : "border-transparent text-foreground/75 hover:bg-secondary/70 hover:text-foreground",
       )}
     >
       {children}

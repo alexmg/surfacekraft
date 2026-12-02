@@ -14,40 +14,42 @@
 }
 
 .site-header {
-  background: var(--background);
+  background: #ffffff;
 }
 .dark .site-header {
-  background: #000;
+  background: #080b10;
 }
 
-/* Framed preview stage with a dotted floor. */
+/* Framed preview stage with a 26px architectural grid. */
 .docs-stage {
-  --docs-floor: oklch(0.975 0.003 285);
+  --docs-floor: #f1f5f9;
   background-color: var(--docs-floor);
-  background-image: radial-gradient(
-    oklch(var(--ink) / 9%) 1px,
-    transparent 1px
-  );
-  background-size: 16px 16px;
+  background-image:
+    linear-gradient(to right, rgba(15, 23, 42, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(15, 23, 42, 0.08) 1px, transparent 1px);
+  background-size: 26px 26px;
 }
 .dark .docs-stage {
-  --docs-floor: oklch(0.15 0.004 285);
-  background-image: radial-gradient(oklch(1 0 0 / 6%) 1px, transparent 1px);
+  --docs-floor: #1d2432;
+  background-image:
+    linear-gradient(to right, rgba(148, 163, 184, 0.14) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.14) 1px, transparent 1px);
 }
 
 /* Tile preview: clipped to the tile's fixed height with a soft fade. */
 .docs-tile-preview {
-  --docs-floor: oklch(0.975 0.003 285);
+  --docs-floor: #f1f5f9;
   background-color: var(--docs-floor);
-  background-image: radial-gradient(
-    oklch(var(--ink) / 8%) 1px,
-    transparent 1px
-  );
-  background-size: 14px 14px;
+  background-image:
+    linear-gradient(to right, rgba(15, 23, 42, 0.07) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(15, 23, 42, 0.07) 1px, transparent 1px);
+  background-size: 26px 26px;
 }
 .dark .docs-tile-preview {
-  --docs-floor: oklch(0.15 0.004 285);
-  background-image: radial-gradient(oklch(1 0 0 / 5%) 1px, transparent 1px);
+  --docs-floor: #1d2432;
+  background-image:
+    linear-gradient(to right, rgba(148, 163, 184, 0.11) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.11) 1px, transparent 1px);
 }
 .docs-tile-fade {
   background: linear-gradient(to bottom, transparent, var(--docs-floor));
@@ -63,40 +65,40 @@
 
 /* Code panes (sugar-high). */
 .docs-code {
-  --sh-class: oklch(0.55 0.14 65);
-  --sh-identifier: oklch(0.3 0.02 285);
-  --sh-sign: oklch(0.5 0.02 285);
-  --sh-property: oklch(0.48 0.12 235);
-  --sh-entity: oklch(0.5 0.12 165);
-  --sh-jsxliterals: oklch(0.48 0.11 145);
-  --sh-string: oklch(0.48 0.11 145);
-  --sh-keyword: oklch(0.5 0.17 320);
-  --sh-comment: oklch(0.56 0.012 285);
-  font-family: var(--font-mono), ui-monospace, monospace;
+  --sh-class: #b45309;
+  --sh-identifier: #0f172a;
+  --sh-sign: #64748b;
+  --sh-property: #0369a1;
+  --sh-entity: #047857;
+  --sh-jsxliterals: #4338ca;
+  --sh-string: #047857;
+  --sh-keyword: #4338ca;
+  --sh-comment: #64748b;
+  font-family: var(--font-mono), ui-monospace, SFMono-Regular, Consolas, monospace;
   font-size: 12.5px;
   line-height: 1.65;
   white-space: pre;
   tab-size: 2;
 }
 .dark .docs-code {
-  --sh-class: oklch(0.82 0.12 75);
-  --sh-identifier: oklch(0.9 0.02 285);
-  --sh-sign: oklch(0.62 0.02 285);
-  --sh-property: oklch(0.78 0.1 225);
-  --sh-entity: oklch(0.78 0.12 165);
-  --sh-jsxliterals: oklch(0.82 0.06 140);
-  --sh-string: oklch(0.82 0.06 140);
-  --sh-keyword: oklch(0.75 0.13 320);
-  --sh-comment: oklch(0.52 0.012 285);
+  --sh-class: #fbbf24;
+  --sh-identifier: #e2e8f0;
+  --sh-sign: #64748b;
+  --sh-property: #38bdf8;
+  --sh-entity: #34d399;
+  --sh-jsxliterals: #818cf8;
+  --sh-string: #34d399;
+  --sh-keyword: #c084fc;
+  --sh-comment: #7e8da3;
 }
 
 /* Thin scrollbars for sidebars and code panes. */
 .docs-scroll {
   scrollbar-width: thin;
-  scrollbar-color: oklch(var(--ink) / 14%) transparent;
+  scrollbar-color: #94a3b8 #f1f5f9;
 }
 .dark .docs-scroll {
-  scrollbar-color: oklch(1 0 0 / 10%) transparent;
+  scrollbar-color: #334155 #080b10;
 }
 
 /* Tiles are static illustrations: skip the build-in motion (dozens at once is noise). */

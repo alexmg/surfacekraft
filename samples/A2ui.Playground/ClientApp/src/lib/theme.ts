@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * Light or dark. The site is light unless the visitor picked dark with the header's toggle, or the page was
- * opened with `?theme=dark`. Dark is the `dark` class on <html>, which is also
+ * Dark or light. The site defaults to Obsidian dark unless the visitor picked light with the header's
+ * toggle, or the page was opened with `?theme=light`. Dark is the `dark` class on <html>, which is also
  * what switches the standard components to their theme's `dark` values.
  */
 import { useSyncExternalStore } from "react";
@@ -23,7 +23,7 @@ const subscribe = (fn: () => void) => {
 };
 
 export const useTheme = (): Theme =>
-  useSyncExternalStore(subscribe, read, () => "light");
+  useSyncExternalStore(subscribe, read, () => "dark");
 
 /** The toggle's pick, remembered for the next visit. A `?theme=` override is never stored. */
 export function setTheme(theme: Theme) {

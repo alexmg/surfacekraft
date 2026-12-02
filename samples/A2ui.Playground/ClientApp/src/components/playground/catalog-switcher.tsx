@@ -83,7 +83,7 @@ export function CatalogSwitcher({
       data-wb-catalog-switcher
       onKeyDown={onKeyDown}
       className={cn(
-        "inline-flex max-w-full flex-none items-center rounded-full border border-[var(--pg-line-strong)] bg-[var(--pg-surface)]",
+        "inline-flex max-w-full flex-none items-center rounded-[6px] border border-[var(--pg-line-strong)] bg-[var(--pg-surface)]",
         size === "landing"
           ? "gap-1 p-1 shadow-[0_6px_20px_-14px_var(--pg-shadow)]"
           : "gap-0.5 p-0.5",
@@ -104,12 +104,12 @@ export function CatalogSwitcher({
             title={c.hint}
             onClick={() => switchCatalog(c.id)}
             className={cn(
-              "inline-flex items-center gap-1.5 rounded-full border font-medium whitespace-nowrap transition-[background-color,color,border-color,box-shadow]",
+              "inline-flex items-center gap-1.5 rounded-[4px] border font-medium whitespace-nowrap transition-[background-color,color,border-color,box-shadow]",
               size === "landing"
                 ? "h-8 px-3.5 text-[13px] max-[420px]:px-3 max-[420px]:text-[12.5px]"
                 : "h-7 px-2.5 text-[12px]",
               selected
-                ? "border-[var(--pg-line)] bg-[var(--pg-panel)] text-foreground shadow-[0_1px_3px_-1px_var(--pg-shadow)] dark:bg-[var(--pg-raised)]"
+                ? "border-[var(--pg-line)] bg-[var(--pg-panel)] text-foreground shadow-[0_1px_3px_-1px_var(--pg-shadow)] dark:border-[var(--pg-line-strong)] dark:bg-[var(--pg-raised)]"
                 : "border-transparent text-[var(--pg-dim)] hover:text-foreground",
               focusRing,
             )}

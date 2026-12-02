@@ -282,7 +282,7 @@ export function JsonTab({
           hidden={jsonOnly}
           role="radiogroup"
           aria-label="Show the surface as"
-          className="flex flex-none items-center rounded-full border border-[var(--pg-line)] bg-[var(--pg-panel)] p-0.5"
+          className="flex flex-none items-center rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-panel)] p-0.5"
         >
           {VIEWS.map(([id, label]) => (
             <button
@@ -293,7 +293,7 @@ export function JsonTab({
               onClick={() => setView(id)}
               data-json-view={id}
               className={cn(
-                "rounded-full px-2.5 py-0.5 font-mono text-[11.5px] font-medium transition-colors",
+                "rounded-[4px] px-2.5 py-0.5 font-mono text-[11.5px] font-medium transition-colors",
                 view === id
                   ? "bg-[var(--pg-raised)] text-foreground"
                   : "text-muted-foreground hover:text-foreground",
@@ -310,7 +310,7 @@ export function JsonTab({
           {note}
         </span>
       </div>
-      <div className="min-h-0 flex-1 overflow-auto p-5">
+      <div className="wb-scroll min-h-0 flex-1 overflow-auto bg-[var(--pg-surface)] p-5">
         {view === "json" ? (
           <JsonView value={sent.ops} />
         ) : express ? (

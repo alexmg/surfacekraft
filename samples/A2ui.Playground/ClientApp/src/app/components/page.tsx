@@ -55,14 +55,14 @@ export default function ComponentsOverview() {
   return (
     <div className="max-w-[1080px]">
       <header className="max-w-[680px]">
-        <h1 className="text-[30px] font-semibold leading-tight tracking-[-0.02em]">
+        <h1 className="font-display text-[32px] font-bold leading-tight tracking-[-0.02em]">
           Components
         </h1>
         <p className="mt-3 text-[15.5px] leading-relaxed text-muted-foreground">
           The playground uses all{" "}
           <a
             href="#standard"
-            className="text-foreground underline underline-offset-4"
+            className="text-foreground underline decoration-[#cbd5e1] underline-offset-4 hover:decoration-[#0369a1] dark:decoration-[#334155] dark:hover:decoration-[#38bdf8]"
           >
             {STANDARD_NAMES.length} A2UI v1.0 standard components
           </a>
@@ -70,14 +70,14 @@ export default function ComponentsOverview() {
           across {CATEGORY_ORDER.length} categories,{" "}
           <a
             href="#code-analyzer"
-            className="text-foreground underline underline-offset-4"
+            className="text-foreground underline decoration-[#cbd5e1] underline-offset-4 hover:decoration-[#0369a1] dark:decoration-[#334155] dark:hover:decoration-[#38bdf8]"
           >
             {CODE_ANALYZER_NAMES.length} Code Analyzer components
           </a>
           , and{" "}
           <Link
             href="/components/macros"
-            className="text-foreground underline underline-offset-4"
+            className="text-foreground underline decoration-[#cbd5e1] underline-offset-4 hover:decoration-[#0369a1] dark:decoration-[#334155] dark:hover:decoration-[#38bdf8]"
           >
             {MACROS.length + CODE_ANALYZER_MACROS.length} macros
           </Link>{" "}
@@ -95,10 +95,10 @@ export default function ComponentsOverview() {
             className="mt-14 scroll-mt-20"
           >
             <div className="mb-4 flex items-baseline gap-3">
-              <h2 className="text-[19px] font-semibold tracking-[-0.01em]">
+              <h2 className="font-display text-[20px] font-semibold tracking-[-0.015em]">
                 {cat}
               </h2>
-              <span className="font-mono text-[12px] tabular-nums text-muted-foreground/70">
+              <span className="font-mono text-[12px] tabular-nums text-[#526074] dark:text-[#7e8da3]">
                 {tiles.length}
               </span>
               <p className="ml-auto hidden text-[13px] text-muted-foreground sm:block">
@@ -115,7 +115,7 @@ export default function ComponentsOverview() {
                 <div
                   key={name}
                   className={cn(
-                    "docs-tile group relative flex min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-card transition-colors hover:border-[oklch(var(--ink)/16%)]",
+                    "docs-tile group relative flex min-w-0 flex-col overflow-hidden rounded-[10px] border border-border bg-card transition-colors hover:border-[#4338ca] dark:hover:border-[#6366f1]",
                     SPAN[size],
                   )}
                 >
@@ -130,7 +130,7 @@ export default function ComponentsOverview() {
                   <div className="flex h-[58px] flex-none flex-col justify-center border-t border-border px-4">
                     <Link
                       href={`/components/${name}`}
-                      className="docs-tile-name text-[13.5px] font-medium text-foreground/90 outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:after:ring-2 focus-visible:after:ring-ring"
+                      className="docs-tile-name text-[13.5px] font-medium text-foreground/90 outline-none after:absolute after:inset-0 after:rounded-[10px] focus-visible:after:ring-2 focus-visible:after:ring-ring"
                     >
                       {name}
                     </Link>
@@ -147,10 +147,10 @@ export default function ComponentsOverview() {
 
       <section id="code-analyzer" className="mt-14 scroll-mt-20">
         <div className="mb-4 flex items-baseline gap-3">
-          <h2 className="text-[19px] font-semibold tracking-[-0.01em]">
+          <h2 className="font-display text-[20px] font-semibold tracking-[-0.015em]">
             Code Analyzer
           </h2>
-          <span className="font-mono text-[12px] tabular-nums text-muted-foreground/70">
+          <span className="font-mono text-[12px] tabular-nums text-[#526074] dark:text-[#7e8da3]">
             {CODE_ANALYZER_TILES.length}
           </span>
           <p className="ml-auto hidden text-[13px] text-muted-foreground sm:block">
@@ -171,7 +171,7 @@ export default function ComponentsOverview() {
             <div
               key={name}
               className={cn(
-                "docs-tile group relative flex min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-card transition-colors hover:border-[oklch(var(--ink)/16%)]",
+                "docs-tile group relative flex min-w-0 flex-col overflow-hidden rounded-[10px] border border-border bg-card transition-colors hover:border-[#4338ca] dark:hover:border-[#6366f1]",
                 SPAN[size],
               )}
             >
@@ -187,7 +187,7 @@ export default function ComponentsOverview() {
               <div className="flex h-[58px] flex-none flex-col justify-center border-t border-border px-4">
                 <Link
                   href={`/components/${name}`}
-                  className="docs-tile-name text-[13.5px] font-medium text-foreground/90 outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:after:ring-2 focus-visible:after:ring-ring"
+                  className="docs-tile-name text-[13.5px] font-medium text-foreground/90 outline-none after:absolute after:inset-0 after:rounded-[10px] focus-visible:after:ring-2 focus-visible:after:ring-ring"
                 >
                   {name}
                 </Link>
@@ -202,10 +202,10 @@ export default function ComponentsOverview() {
 
       <section id="standard" className="mt-14 scroll-mt-20">
         <div className="mb-4 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <h2 className="text-[19px] font-semibold tracking-[-0.01em]">
+          <h2 className="font-display text-[20px] font-semibold tracking-[-0.015em]">
             Standard components
           </h2>
-          <span className="font-mono text-[12px] tabular-nums text-muted-foreground/70">
+          <span className="font-mono text-[12px] tabular-nums text-[#526074] dark:text-[#7e8da3]">
             {STANDARD_NAMES.length}
           </span>
           <p className="text-[13px] text-muted-foreground sm:ml-auto">
@@ -230,7 +230,7 @@ export default function ComponentsOverview() {
             <li key={name} className="min-w-0">
               <Link
                 href={`/components/${name}`}
-                className="docs-tile block h-full rounded-xl border border-border bg-card px-4 py-3 outline-none transition-colors hover:border-[oklch(var(--ink)/16%)] focus-visible:ring-2 focus-visible:ring-ring"
+                className="docs-tile block h-full rounded-[10px] border border-border bg-card px-4 py-3 outline-none transition-colors hover:border-[#4338ca] focus-visible:ring-2 focus-visible:ring-ring dark:hover:border-[#6366f1]"
               >
                 <span className="docs-tile-name block text-[13.5px] font-medium text-foreground/90">
                   {name}
