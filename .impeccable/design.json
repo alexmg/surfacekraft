@@ -1,0 +1,519 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-02T02:02:09Z",
+  "title": "Design System: A2UI.NET Public Site",
+  "extensions": {
+    "colorMeta": {
+      "slate-navy": {
+        "role": "neutral",
+        "displayName": "Deep Slate Navy",
+        "canonical": "#071827",
+        "tonalRamp": [
+          "#030c13",
+          "#05121e",
+          "#071827",
+          "#0b2135",
+          "#102c44",
+          "#1e3d58",
+          "#2b4f6e",
+          "#41617c"
+        ]
+      },
+      "slate-plate": {
+        "role": "neutral",
+        "displayName": "Slate Plate",
+        "canonical": "#0b2135",
+        "tonalRamp": [
+          "#05121e",
+          "#071827",
+          "#0b2135",
+          "#102c44",
+          "#132c44",
+          "#1c3a54",
+          "#1e3d58",
+          "#2b4f6e"
+        ]
+      },
+      "slate-elevated": {
+        "role": "neutral",
+        "displayName": "Slate Elevated",
+        "canonical": "#102c44",
+        "tonalRamp": [
+          "#071827",
+          "#0b2135",
+          "#102c44",
+          "#132c44",
+          "#1c3a54",
+          "#1e3d58",
+          "#2b4f6e",
+          "#41617c"
+        ]
+      },
+      "slate-well": {
+        "role": "neutral",
+        "displayName": "Slate Well",
+        "canonical": "#05121e",
+        "tonalRamp": [
+          "#020a11",
+          "#030c13",
+          "#05121e",
+          "#071827",
+          "#0b2135",
+          "#102c44",
+          "#1e3d58",
+          "#2b4f6e"
+        ]
+      },
+      "slate-rule": {
+        "role": "neutral",
+        "displayName": "Slate Rule",
+        "canonical": "#1e3d58",
+        "tonalRamp": [
+          "#0b2135",
+          "#102c44",
+          "#1c3a54",
+          "#1e3d58",
+          "#2b4f6e",
+          "#41617c",
+          "#697f92",
+          "#95aec2"
+        ]
+      },
+      "slate-frame": {
+        "role": "neutral",
+        "displayName": "Slate Frame",
+        "canonical": "#2b4f6e",
+        "tonalRamp": [
+          "#102c44",
+          "#1c3a54",
+          "#1e3d58",
+          "#2b4f6e",
+          "#41617c",
+          "#697f92",
+          "#95aec2",
+          "#b9ccdc"
+        ]
+      },
+      "calibration-ivory": {
+        "role": "neutral",
+        "displayName": "Calibration Ivory",
+        "canonical": "#f3f0e6",
+        "tonalRamp": [
+          "#a89f89",
+          "#cbc3af",
+          "#cfc8b6",
+          "#e4dfd0",
+          "#e7e2d3",
+          "#f3f0e6",
+          "#faf8f2",
+          "#ffffff"
+        ]
+      },
+      "ivory-paper": {
+        "role": "neutral",
+        "displayName": "Ivory Paper",
+        "canonical": "#faf8f2",
+        "tonalRamp": [
+          "#cbc3af",
+          "#e4dfd0",
+          "#e7e2d3",
+          "#ede8da",
+          "#f3f0e6",
+          "#faf8f2",
+          "#fdfcf9",
+          "#ffffff"
+        ]
+      },
+      "ivory-well": {
+        "role": "neutral",
+        "displayName": "Ivory Well",
+        "canonical": "#e7e2d3",
+        "tonalRamp": [
+          "#a89f89",
+          "#cbc3af",
+          "#cfc8b6",
+          "#e4dfd0",
+          "#e7e2d3",
+          "#ede8da",
+          "#f3f0e6",
+          "#faf8f2"
+        ]
+      },
+      "ivory-rule": {
+        "role": "neutral",
+        "displayName": "Ivory Rule",
+        "canonical": "#cbc3af",
+        "tonalRamp": [
+          "#697f92",
+          "#a89f89",
+          "#b8b09b",
+          "#cbc3af",
+          "#cfc8b6",
+          "#e4dfd0",
+          "#e7e2d3",
+          "#f3f0e6"
+        ]
+      },
+      "signal-teal": {
+        "role": "primary",
+        "displayName": "Signal Teal",
+        "canonical": "#19bda5",
+        "tonalRamp": [
+          "#044339",
+          "#055c4f",
+          "#0a3435",
+          "#0f8f7e",
+          "#19bda5",
+          "#4fe0cb",
+          "#7ef0de",
+          "#d6ede7"
+        ]
+      },
+      "signal-teal-high": {
+        "role": "primary",
+        "displayName": "Signal Teal High",
+        "canonical": "#7ef0de",
+        "tonalRamp": [
+          "#0f8f7e",
+          "#19bda5",
+          "#4fe0cb",
+          "#6df5e1",
+          "#7ef0de",
+          "#a8f5ea",
+          "#d6ede7",
+          "#effcf9"
+        ]
+      },
+      "signal-teal-ink": {
+        "role": "primary",
+        "displayName": "Signal Teal Ink",
+        "canonical": "#055c4f",
+        "tonalRamp": [
+          "#022a24",
+          "#033a32",
+          "#044339",
+          "#055c4f",
+          "#0a7a69",
+          "#19bda5",
+          "#7ef0de",
+          "#d6ede7"
+        ]
+      },
+      "pulse-vermilion": {
+        "role": "secondary",
+        "displayName": "Pulse Vermilion",
+        "canonical": "#e84e2a",
+        "tonalRamp": [
+          "#5c1706",
+          "#7d2009",
+          "#a32a0e",
+          "#c93d1c",
+          "#e84e2a",
+          "#f27a5c",
+          "#ff9d87",
+          "#ffd4c8"
+        ]
+      },
+      "vermilion-glow": {
+        "role": "secondary",
+        "displayName": "Vermilion Glow",
+        "canonical": "#ff9d87",
+        "tonalRamp": [
+          "#a32a0e",
+          "#c93d1c",
+          "#e84e2a",
+          "#f27a5c",
+          "#ff9d87",
+          "#ffb8a7",
+          "#ffd4c8",
+          "#fff0ec"
+        ]
+      },
+      "vermilion-ink": {
+        "role": "secondary",
+        "displayName": "Vermilion Ink",
+        "canonical": "#a32a0e",
+        "tonalRamp": [
+          "#3d1004",
+          "#5c1706",
+          "#7d2009",
+          "#a32a0e",
+          "#c93d1c",
+          "#e84e2a",
+          "#ff9d87",
+          "#ffd4c8"
+        ]
+      },
+      "muted-on-dark": {
+        "role": "neutral",
+        "displayName": "Muted on Dark",
+        "canonical": "#a6bdd0",
+        "tonalRamp": [
+          "#41617c",
+          "#697f92",
+          "#95aec2",
+          "#a6bdd0",
+          "#b9ccdc",
+          "#d6e4ef",
+          "#e4e1d6",
+          "#f3f0e6"
+        ]
+      },
+      "muted-on-light": {
+        "role": "neutral",
+        "displayName": "Muted on Light",
+        "canonical": "#30475a",
+        "tonalRamp": [
+          "#071827",
+          "#132a3e",
+          "#294156",
+          "#30475a",
+          "#3e586e",
+          "#697f92",
+          "#a6bdd0",
+          "#cfc8b6"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Plate Display",
+        "purpose": "Landing hero headline only (Barlow Semi Condensed 700, uppercase, ~90px desktop)."
+      },
+      "headline": {
+        "displayName": "Plate Headline",
+        "purpose": "Uppercase section titles on each plate; docs h1."
+      },
+      "title": {
+        "displayName": "Plate Title",
+        "purpose": "Package role lines, station names, brand wordmark."
+      },
+      "body": {
+        "displayName": "Reading Sans",
+        "purpose": "Section descriptions and package prose in Source Sans 3."
+      },
+      "docs-body": {
+        "displayName": "Docs Reading",
+        "purpose": "Starlight reading column, 46rem wide."
+      },
+      "label": {
+        "displayName": "Telemetry Label",
+        "purpose": "Buttons, tabs, chips, plate meta rows, table heads in Chivo Mono with tabular numerals."
+      },
+      "telemetry": {
+        "displayName": "Station Telemetry",
+        "purpose": "Code panes, commands, payload lines, package targets."
+      }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "name": "ease-snap",
+        "value": "cubic-bezier(0.2, 0.9, 0.25, 1)",
+        "purpose": "Easing for all color, border, and 1px-lift transitions."
+      },
+      {
+        "name": "duration-control",
+        "value": "140ms",
+        "purpose": "Buttons, links, rows, chips."
+      },
+      {
+        "name": "duration-station",
+        "value": "150ms",
+        "purpose": "Station button border and fill change."
+      },
+      {
+        "name": "duration-skin",
+        "value": "180ms",
+        "purpose": "Surface card re-skin (color, border, radius)."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "0.01ms",
+        "purpose": "All animation and transition durations collapse under prefers-reduced-motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "plate-narrow",
+        "value": "36rem"
+      },
+      {
+        "name": "station-rail",
+        "value": "42rem"
+      },
+      {
+        "name": "padding-step",
+        "value": "48rem"
+      },
+      {
+        "name": "inspection-deck",
+        "value": "54rem"
+      },
+      {
+        "name": "package-ledger",
+        "value": "60rem"
+      },
+      {
+        "name": "closing-grid",
+        "value": "64rem"
+      },
+      {
+        "name": "hero-split",
+        "value": "66rem"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Ivory CTA on navy plates; shifts to Signal Teal on hover.",
+      "html": "<a class=\"ds-btn-primary\" href=\"#\">Get started <span aria-hidden=\"true\">→</span></a>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; gap: 0.6rem; padding: 0.85rem 1.4rem; background: #f3f0e6; color: #071827; font-family: 'Chivo Mono Variable', ui-monospace, monospace; font-size: 0.86rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; text-decoration: none; border: 2px solid #f3f0e6; border-radius: 2px; transition: background-color 140ms cubic-bezier(0.2,0.9,0.25,1), border-color 140ms cubic-bezier(0.2,0.9,0.25,1), transform 140ms cubic-bezier(0.2,0.9,0.25,1); } .ds-btn-primary:hover { background: #19bda5; border-color: #19bda5; color: #071827; transform: translateY(-1px); } .ds-btn-primary:focus-visible { outline: 2px solid #19bda5; outline-offset: 2px; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Plate-colored companion action with hairline border.",
+      "html": "<a class=\"ds-btn-secondary\" href=\"#\">Explore 9 guides</a>",
+      "css": ".ds-btn-secondary { display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.85rem 1.15rem; background: #0b2135; color: #f3f0e6; font-family: 'Chivo Mono Variable', ui-monospace, monospace; font-size: 0.82rem; font-weight: 600; letter-spacing: 0.03em; text-transform: uppercase; text-decoration: none; border: 1px solid #1e3d58; border-radius: 2px; transition: border-color 140ms cubic-bezier(0.2,0.9,0.25,1), background-color 140ms cubic-bezier(0.2,0.9,0.25,1); } .ds-btn-secondary:hover { border-color: #19bda5; background: #102c44; } .ds-btn-secondary:focus-visible { outline: 2px solid #19bda5; outline-offset: 2px; }"
+    },
+    {
+      "name": "Station Button",
+      "kind": "custom",
+      "refersTo": "station-button",
+      "description": "One of three route stations; the selected one carries the vermilion inspected-node border.",
+      "html": "<div class=\"ds-station-rail\"><button class=\"ds-station\" aria-selected=\"false\"><span class=\"ds-station-code\">STN 01</span><span class=\"ds-station-name\">.NET Agent</span></button><button class=\"ds-station\" aria-selected=\"true\"><span class=\"ds-station-code\">STN 02</span><span class=\"ds-station-name\">A2UI Operations</span></button></div>",
+      "css": ".ds-station-rail { display: flex; gap: 0.35rem; } .ds-station { appearance: none; text-align: left; background: #05121e; color: #f3f0e6; border: 1px solid #1e3d58; border-radius: 2px; padding: 0.6rem 0.75rem; cursor: pointer; transition: border-color 150ms cubic-bezier(0.2,0.9,0.25,1), background-color 150ms cubic-bezier(0.2,0.9,0.25,1); } .ds-station:hover { border-color: #19bda5; } .ds-station[aria-selected='true'] { background: #132c44; border: 2px solid #e84e2a; padding: calc(0.6rem - 1px) calc(0.75rem - 1px); } .ds-station:focus-visible { outline: 2px solid #19bda5; outline-offset: 2px; } .ds-station-code { display: inline-flex; align-items: center; gap: 0.34rem; font-family: 'Chivo Mono Variable', ui-monospace, monospace; font-size: 0.75rem; color: #a6bdd0; } .ds-station-code::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: #1e3d58; } .ds-station[aria-selected='true'] .ds-station-code { color: #ff9d87; font-weight: 600; } .ds-station[aria-selected='true'] .ds-station-code::before { background: #e84e2a; } .ds-station-name { display: block; margin-top: 0.14rem; font-family: 'Barlow Semi Condensed', ui-sans-serif, sans-serif; font-weight: 700; font-size: 1.04rem; line-height: 1.15; }"
+    },
+    {
+      "name": "Skin Switcher Button",
+      "kind": "chip",
+      "refersTo": "skin-button",
+      "description": "Mono toggle that redraws the single demo surface in one of four design systems.",
+      "html": "<div class=\"ds-skins\"><button class=\"ds-skin\" aria-pressed=\"true\">A2UI</button><button class=\"ds-skin\" aria-pressed=\"false\">shadcn/ui</button><button class=\"ds-skin\" aria-pressed=\"false\">Material 3</button></div>",
+      "css": ".ds-skins { display: flex; gap: 0.32rem; } .ds-skin { appearance: none; padding: 0.32rem 0.56rem; background: #0b2135; color: #a6bdd0; border: 1px solid #1e3d58; border-radius: 2px; font-family: 'Chivo Mono Variable', ui-monospace, monospace; font-size: 0.75rem; cursor: pointer; transition: border-color 140ms cubic-bezier(0.2,0.9,0.25,1), color 140ms cubic-bezier(0.2,0.9,0.25,1), background-color 140ms cubic-bezier(0.2,0.9,0.25,1); } .ds-skin:hover { color: #f3f0e6; } .ds-skin[aria-pressed='true'] { color: #f3f0e6; background: #102c44; border-color: #19bda5; } .ds-skin:focus-visible { outline: 2px solid #19bda5; outline-offset: 2px; }"
+    },
+    {
+      "name": "Route Plate with Registration Marks",
+      "kind": "card",
+      "refersTo": "route-plate",
+      "description": "Framed navy plate with a mono header and four corner registration marks.",
+      "html": "<div class=\"ds-plate\"><span class=\"ds-reg ds-reg-tl\"></span><span class=\"ds-reg ds-reg-tr\"></span><span class=\"ds-reg ds-reg-bl\"></span><span class=\"ds-reg ds-reg-br\"></span><div class=\"ds-plate-head\"><span class=\"ds-plate-id\">LIVE PROTOCOL PATH // SURFACE: release-readiness</span><span class=\"ds-pill\">BACKEND WIRE SHA: e4a91c</span></div></div>",
+      "css": ".ds-plate { position: relative; background: #0b2135; border: 1px solid #2b4f6e; border-radius: 4px; padding: 1.15rem 1.25rem; color: #f3f0e6; } .ds-plate-head { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; font-family: 'Chivo Mono Variable', ui-monospace, monospace; font-size: 0.82rem; color: #a6bdd0; } .ds-plate-id { color: #f3f0e6; font-weight: 600; } .ds-pill { padding: 0.22rem 0.55rem; background: #05121e; border: 1px solid #1e3d58; border-radius: 2px; font-size: 0.75rem; color: #19bda5; } .ds-reg { position: absolute; width: 9px; height: 9px; pointer-events: none; } .ds-reg-tl { top: -1px; left: -1px; border-top: 2px solid #f3f0e6; border-left: 2px solid #f3f0e6; } .ds-reg-tr { top: -1px; right: -1px; border-top: 2px solid #f3f0e6; border-right: 2px solid #f3f0e6; } .ds-reg-bl { bottom: -1px; left: -1px; border-bottom: 2px solid #f3f0e6; border-left: 2px solid #f3f0e6; } .ds-reg-br { bottom: -1px; right: -1px; border-bottom: 2px solid #f3f0e6; border-right: 2px solid #f3f0e6; }"
+    },
+    {
+      "name": "Branch Chip",
+      "kind": "chip",
+      "refersTo": "branch-chip",
+      "description": "Filter chip on the ivory band; pressed inverts to navy.",
+      "html": "<div class=\"ds-chips\"><button class=\"ds-chip\" aria-pressed=\"true\">All 7 Packages</button><button class=\"ds-chip\" aria-pressed=\"false\">Core SDK &amp; Roslyn Codegen</button></div>",
+      "css": ".ds-chips { display: flex; gap: 0.45rem; } .ds-chip { appearance: none; padding: 0.45rem 0.85rem; background: #faf8f2; color: #071827; border: 1px solid #cbc3af; border-radius: 2px; font-family: 'Chivo Mono Variable', ui-monospace, monospace; font-size: 0.78rem; font-weight: 600; cursor: pointer; } .ds-chip:hover { border-color: #055c4f; } .ds-chip[aria-pressed='true'] { background: #071827; color: #f3f0e6; border-color: #071827; } .ds-chip:focus-visible { outline: 2px solid #055c4f; outline-offset: 2px; }"
+    },
+    {
+      "name": "Package Ledger Row",
+      "kind": "custom",
+      "refersTo": "package-row",
+      "description": "Ruled row with package identity, role prose, and a copy-command well.",
+      "html": "<div class=\"ds-row\"><div><div class=\"ds-pkg-code\">PKG 01</div><div class=\"ds-pkg-name\">A2ui.AgentSdk</div><div class=\"ds-pkg-target\">net10.0 · AOT</div></div><div><p class=\"ds-pkg-role\">Core Protocol, Parser, Validation &amp; Builders</p><p class=\"ds-pkg-when\">Parse or stream Express DSL and DirectJson, validate catalog topologies.</p></div><button class=\"ds-copy\"><span>dotnet add package A2ui.AgentSdk</span><b>COPY</b></button></div>",
+      "css": ".ds-row { display: grid; grid-template-columns: 12rem minmax(0,1fr) 20rem; align-items: center; gap: 1.5rem; padding: 1.2rem 1.15rem; background: rgba(250,248,242,0.88); border-bottom: 1px solid #cbc3af; color: #071827; transition: background-color 140ms cubic-bezier(0.2,0.9,0.25,1); } .ds-row:hover { background: #ffffff; } .ds-pkg-code { font-family: 'Chivo Mono Variable', ui-monospace, monospace; font-size: 0.75rem; font-weight: 600; color: #055c4f; } .ds-pkg-name { font-family: 'Chivo Mono Variable', ui-monospace, monospace; font-size: 0.98rem; font-weight: 700; } .ds-pkg-target { font-family: 'Chivo Mono Variable', ui-monospace, monospace; font-size: 0.82rem; color: #30475a; } .ds-pkg-role { margin: 0; font-family: 'Barlow Semi Condensed', ui-sans-serif, sans-serif; font-weight: 700; font-size: 1.15rem; } .ds-pkg-when { margin: 0.25rem 0 0; font-size: 0.96rem; line-height: 1.52; color: #30475a; } .ds-copy { display: flex; justify-content: space-between; gap: 0.5rem; width: 100%; padding: 0.5rem 0.7rem; background: #e7e2d3; color: #071827; border: 1px solid #cbc3af; border-radius: 2px; font-family: 'Chivo Mono Variable', ui-monospace, monospace; font-size: 0.76rem; cursor: pointer; text-align: left; } .ds-copy:hover { border-color: #055c4f; } .ds-copy b { color: #055c4f; } .ds-copy:focus-visible { outline: 2px solid #055c4f; outline-offset: 2px; }"
+    },
+    {
+      "name": "Version Table",
+      "kind": "custom",
+      "refersTo": "version-table-head",
+      "description": "Navy specification table with mono uppercase heads and a teal recommendation tag.",
+      "html": "<table class=\"ds-table\"><thead><tr><th>Version</th><th>SDK enum</th></tr></thead><tbody><tr><td><span class=\"ds-ver\">v1.0</span><br><span class=\"ds-rec\">Recommended</span></td><td>A2uiVersion.V10</td></tr></tbody></table>",
+      "css": ".ds-table { width: 100%; border-collapse: collapse; font-size: 0.92rem; border: 1px solid #1e3d58; background: #0b2135; color: #f3f0e6; } .ds-table th { text-align: left; padding: 0.72rem 0.9rem; background: #102c44; border-bottom: 1px solid #1e3d58; font-family: 'Chivo Mono Variable', ui-monospace, monospace; font-size: 0.76rem; letter-spacing: 0.03em; text-transform: uppercase; color: #a6bdd0; } .ds-table td { padding: 0.8rem 0.9rem; vertical-align: top; line-height: 1.5; } .ds-ver { font-family: 'Chivo Mono Variable', ui-monospace, monospace; font-weight: 700; } .ds-rec { display: inline-block; margin-top: 0.25rem; padding: 0.14rem 0.45rem; font-family: 'Chivo Mono Variable', ui-monospace, monospace; font-size: 0.75rem; background: rgba(25,189,165,0.16); color: #19bda5; border: 1px solid rgba(25,189,165,0.45); border-radius: 2px; }"
+    },
+    {
+      "name": "Docs Sidebar Link",
+      "kind": "nav",
+      "refersTo": "docs-sidebar-current",
+      "description": "Starlight sidebar item; current page gets a full teal frame rather than a side tab.",
+      "html": "<nav class=\"ds-side\"><a href=\"#\">Getting Started</a><a href=\"#\" aria-current=\"page\">Extensions.AI Guide</a></nav>",
+      "css": ".ds-side { display: flex; flex-direction: column; gap: 0.2rem; width: 14rem; } .ds-side a { font-family: 'Source Sans 3 Variable', ui-sans-serif, sans-serif; font-size: 0.92rem; line-height: 1.36; padding: 0.42rem 0.65rem; color: #a6bdd0; text-decoration: none; border: 1px solid transparent; border-radius: 4px; } .ds-side a:hover { color: #f3f0e6; } .ds-side a[aria-current='page'] { background: #0b2135; color: #f3f0e6; font-weight: 600; border-color: #19bda5; } .ds-side a:focus-visible { outline: 2px solid #19bda5; outline-offset: 2px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Signal Atlas",
+    "overview": "The site is a telecommunications calibration sheet and fault-isolation route atlas: a protocol route you can put a probe on. Deep Slate Navy plates and warm Calibration Ivory paper are ruled by 48px horizontal test lines, framed in 1px hairlines, and pinned at the corners with registration marks. Everything that speaks as an instrument (station codes, versions, package IDs, commands, table heads) speaks in monospace telemetry; everything that names a plate speaks in tight, uppercase, condensed display type; everything that explains reads in a plain humanist sans. Signal Teal traces what is live and what is interactive; Pulse Vermilion marks the one station currently under inspection.\n\nThe mood is exact, dry, and instrumented, with density close to a technical drawing: small type, tight leading in headlines, generous ruled whitespace between bands. The page rhythm is navy plate, ivory plate, navy plate; the transition between plates is a 2px solid rule in the opposite plate color. Voice is mechanism-forward: the surface shows the wire, the operations, and the commands rather than describing benefits. The product name is always written \"A2UI.NET\".\n\nThe system refuses the centered SaaS hero over a static screenshot and the card grid. The first viewport is an asymmetric plate (pitch left, interactive route right), and the live route is the proof.",
+    "keyCharacteristics": [
+      "Ruled field: a 48px horizontal ruling on every landing band, in the plate's own ink at 7–10% strength.",
+      "Hairline frames and 2px registration corners instead of shadows or fills for structure.",
+      "Three typographic voices with fixed jobs: condensed display, humanist reading sans, tabular mono telemetry.",
+      "One live accent per state: teal for trace and interaction, vermilion for the single inspected station.",
+      "Docs inherit the same tokens in dark (Deep Slate Calibration) and light (Calibration Ivory Paper) themes."
+    ],
+    "rules": [
+      {
+        "name": "The Single Inspected Station Rule",
+        "body": "Pulse Vermilion marks exactly one thing per view: the station currently under inspection. It is never a button fill, a link color, or decoration.",
+        "section": "colors"
+      },
+      {
+        "name": "The Trace-or-Nothing Rule",
+        "body": "Signal Teal appears only where something is live, selected, focused, or copyable. If a teal element has no state or action behind it, remove it.",
+        "section": "colors"
+      },
+      {
+        "name": "The Two Teals Rule",
+        "body": "Bright teal (#19bda5) lives on navy; teal ink (#055c4f) lives on ivory. Crossing them fails contrast.",
+        "section": "colors"
+      },
+      {
+        "name": "The Plate Rhythm Rule",
+        "body": "Landing bands alternate navy / ivory / navy, each closed by a 2px rule in the next plate's color. Do not introduce a fourth ground or gradient blends between bands.",
+        "section": "colors"
+      },
+      {
+        "name": "The Three Voices Rule",
+        "body": "Display type names a plate, mono measures it, sans explains it. Never set prose in mono or labels in the display face (the one exception is the station name inside a station button, set in display type as a plate-sized title).",
+        "section": "typography"
+      },
+      {
+        "name": "The Tabular Telemetry Rule",
+        "body": "Any number a reader might compare (versions, station numbers, package codes, counts) is mono with tabular numerals.",
+        "section": "typography"
+      },
+      {
+        "name": "The 48px Ruling Rule",
+        "body": "Every landing band carries the 48px horizontal ruling (1px line every 48px) in the band's own ink: Muted-on-Dark at 8–10% on navy, Slate Navy at 7% on ivory. The ruling is background texture only, never a border or divider.",
+        "section": "layout"
+      },
+      {
+        "name": "The Flat Plate Rule",
+        "body": "Structure comes from hairlines, tonal steps, and corner marks. A shadow, glow, or blur on a site surface is a defect.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Registration Corner Rule",
+        "body": "The primary framed plates (route plate, package ledger, version matrix, quickstart plate) carry 9px, 2px-stroke L-shaped corner marks, positioned at the frame's edge (-1px): Calibration Ivory on navy, Slate Navy on ivory. They mark plates, not buttons or cards.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do keep the 48px ruling, hairline frames, and corner registration marks on every landing plate.",
+      "Do keep the hero headline condensed, uppercase, ~90px at desktop, 0.88 line height, in Calibration Ivory on Deep Slate Navy.",
+      "Do make the live three-station route and the skin switcher drive a single flat surface; interaction is the proof, not a screenshot.",
+      "Do hold the navy / ivory / navy plate rhythm, closing each band with a 2px rule.",
+      "Do use mono with tabular numerals for every code, version, and package ID.",
+      "Do use Signal Teal Ink on ivory and Signal Teal on navy; use Pulse Vermilion only for the one inspected station.",
+      "Do let focus rings be 2px teal with 2px offset, and honor `prefers-reduced-motion` (transitions collapse to ~0).",
+      "Do keep transitions short (140–180ms) on `cubic-bezier(0.2, 0.9, 0.25, 1)`, limited to color, border, and a 1px lift."
+    ],
+    "donts": [
+      "Don't center a hero over a static product screenshot or a grid of feature cards.",
+      "Don't add eyebrows, kickers, cards, or gradients to plate headers; a plate opens with its ruled coordinate strip and its title, nothing in between.",
+      "Don't use shadows, glows, blur, or glass on site surfaces.",
+      "Don't use glyph icons; the brand mark is inline SVG.",
+      "Don't set body prose in mono or in the display face, and don't swap in a different display face.",
+      "Don't use vermilion or bright teal as a decorative fill, or bright teal as text on ivory.",
+      "Don't round plate or control corners beyond 4px; the demo skins' radii belong to the skins only.",
+      "Don't restyle the Playground's Glass Workbench into this system, or the reverse."
+    ]
+  }
+}

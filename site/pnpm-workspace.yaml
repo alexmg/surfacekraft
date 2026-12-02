@@ -1,0 +1,6 @@
+# Treat the public landing & documentation site as its own pnpm root with its own lockfile.
+packages:
+  - "."
+allowBuilds:
+  esbuild: true
+  sharp: true

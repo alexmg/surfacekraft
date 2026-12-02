@@ -1,0 +1,90 @@
+---
+import Default from '@astrojs/starlight/components/Footer.astro';
+---
+
+<Default><slot /></Default>
+
+<div class="sa-sl-colophon">
+  <span>A2UI.NET // APACHE-2.0 LICENSE</span>
+  <span>PROTOCOL V0.8 · V0.9 · V0.9.1 · V1.0</span>
+  <span>.NET 10 · NATIVE AOT COMPATIBLE</span>
+</div>
+
+<script>
+  async function renderSignalDiagrams() {
+    const stages = Array.from(
+      document.querySelectorAll<HTMLElement>('.sa-mermaid-stage[data-mermaid-source]')
+    );
+    if (stages.length === 0) return;
+
+    const { default: mermaid } = await import('mermaid');
+    const isDark = document.documentElement.dataset.theme !== 'light';
+
+    mermaid.initialize({
+      startOnLoad: false,
+      securityLevel: 'strict',
+      theme: 'base',
+      fontFamily: "'Chivo Mono Variable', 'Chivo Mono', ui-monospace, monospace",
+      themeVariables: isDark
+        ? {
+            background: '#0b2135',
+            primaryColor: '#102c44',
+            primaryTextColor: '#f3f0e6',
+            primaryBorderColor: '#19bda5',
+            lineColor: '#19bda5',
+            secondaryColor: '#071827',
+            tertiaryColor: '#102c44',
+            actorBkg: '#102c44',
+            actorBorder: '#19bda5',
+            actorTextColor: '#f3f0e6',
+            signalColor: '#f3f0e6',
+            signalTextColor: '#f3f0e6',
+            noteBkgColor: '#163550',
+            noteTextColor: '#f3f0e6',
+            noteBorderColor: '#e84e2a',
+          }
+        : {
+            background: '#faf8f2',
+            primaryColor: '#f3f0e6',
+            primaryTextColor: '#071827',
+            primaryBorderColor: '#087566',
+            lineColor: '#087566',
+            secondaryColor: '#e8e3d5',
+            tertiaryColor: '#faf8f2',
+            actorBkg: '#f3f0e6',
+            actorBorder: '#087566',
+            actorTextColor: '#071827',
+            signalColor: '#071827',
+            signalTextColor: '#071827',
+            noteBkgColor: '#f3f0e6',
+            noteTextColor: '#071827',
+            noteBorderColor: '#bf3617',
+          },
+    });
+
+    for (let index = 0; index < stages.length; index += 1) {
+      const stage = stages[index];
+      const source = stage.getAttribute('data-mermaid-source');
+      if (!source) continue;
+      try {
+        const renderId = `sa-mermaid-${index}-${Date.now()}`;
+        const { svg } = await mermaid.render(renderId, source);
+        stage.innerHTML = svg;
+      } catch {
+        // Keep the semantic <pre> fallback intact if parsing ever fails
+      }
+    }
+  }
+
+  renderSignalDiagrams();
+
+  const observer = new MutationObserver((mutations) => {
+    for (const m of mutations) {
+      if (m.attributeName === 'data-theme') {
+        renderSignalDiagrams();
+        break;
+      }
+    }
+  });
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+</script>
