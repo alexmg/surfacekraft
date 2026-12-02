@@ -2,7 +2,7 @@
 
 Standalone [Astro](https://astro.build/) + [Starlight](https://starlight.astro.build/) static site serving the **A2UI.NET** public landing page (`/`) and documentation (`/docs/*`).
 
-All nine documentation guides are loaded directly from [`../docs/*.md`](../docs/README.md) at build time—preserving `docs/` as the single Markdown source of truth while adding Pagefind static search, Expressive Code syntax highlighting, Signal Atlas schematic Mermaid diagrams, and light/dark theme parity.
+All nine documentation guides are loaded directly from [`../docs/*.md`](../docs/README.md) at build time—preserving `docs/` as the single Markdown source of truth while adding Pagefind static search, Expressive Code syntax highlighting, framed Mermaid diagrams, and light/dark theme parity.
 
 ## Commands
 
