@@ -1,5 +1,5 @@
 using System.Text.Json;
-using A2ui.Hosting.AGUI;
+using A2ui.Hosting.AgUi;
 using AGUI.Abstractions;
 
 namespace A2ui.Hosting.CopilotKit;

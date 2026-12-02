@@ -529,18 +529,11 @@ public sealed class PayloadValidator
 
         if (Catalog.Version == A2uiVersion.V10)
         {
-            defs["FunctionCall"] = new JsonObject
-            {
-                ["type"] = "object",
-                ["properties"] = new JsonObject
-                {
-                    ["@call"] = new JsonObject { ["type"] = "string" },
-                    ["args"] = new JsonObject { ["type"] = "object" },
-                    ["catalogId"] = new JsonObject { ["type"] = "string" },
-                },
-                ["required"] = new JsonArray("@call"),
-                ["additionalProperties"] = false,
-            };
+            defs["FunctionCall"] = BuildV10FunctionCallEnvelopeSchema();
+        }
+        else if (Catalog.Version is A2uiVersion.V09 or A2uiVersion.V091)
+        {
+            defs["FunctionCall"] = BuildV09FunctionCallEnvelopeSchema();
         }
 
         if (compSchema["$defs"] is JsonObject localCompDefs)
@@ -990,18 +983,11 @@ public sealed class PayloadValidator
 
         if (Catalog.Version == A2uiVersion.V10)
         {
-            defs["FunctionCall"] = new JsonObject
-            {
-                ["type"] = "object",
-                ["properties"] = new JsonObject
-                {
-                    ["@call"] = new JsonObject { ["type"] = "string" },
-                    ["args"] = new JsonObject { ["type"] = "object" },
-                    ["catalogId"] = new JsonObject { ["type"] = "string" },
-                },
-                ["required"] = new JsonArray("@call"),
-                ["additionalProperties"] = false,
-            };
+            defs["FunctionCall"] = BuildV10FunctionCallEnvelopeSchema();
+        }
+        else if (Catalog.Version is A2uiVersion.V09 or A2uiVersion.V091)
+        {
+            defs["FunctionCall"] = BuildV09FunctionCallEnvelopeSchema();
         }
 
         var paramSchema = ExtractRawParamSchema(fnSchema, defs);
@@ -1285,6 +1271,38 @@ public sealed class PayloadValidator
 
         return false;
     }
+
+    private static JsonObject BuildV10FunctionCallEnvelopeSchema() =>
+        new()
+        {
+            ["type"] = "object",
+            ["properties"] = new JsonObject
+            {
+                ["@call"] = new JsonObject { ["type"] = "string" },
+                ["args"] = new JsonObject { ["type"] = "object" },
+                ["catalogId"] = new JsonObject { ["type"] = "string" },
+            },
+            ["required"] = new JsonArray("@call"),
+            ["additionalProperties"] = false,
+        };
+
+    private static JsonObject BuildV09FunctionCallEnvelopeSchema() =>
+        new()
+        {
+            ["type"] = "object",
+            ["properties"] = new JsonObject
+            {
+                ["call"] = new JsonObject { ["type"] = "string" },
+                ["args"] = new JsonObject { ["type"] = "object" },
+                ["returnType"] = new JsonObject
+                {
+                    ["type"] = "string",
+                    ["enum"] = new JsonArray("string", "number", "boolean", "array", "object", "any", "void"),
+                },
+            },
+            ["required"] = new JsonArray("call"),
+            ["additionalProperties"] = false,
+        };
 
     private static A2uiValidationError NonObjectArgsError(string name)
     {

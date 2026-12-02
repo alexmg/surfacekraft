@@ -9,9 +9,9 @@ With A2UI.NET, your .NET agents and applications can turn LLM responses—or det
 ## What Can You Build with A2UI.NET?
 
 - **Generative UI Chat & Agent Apps:** Wrap any `Microsoft.Extensions.AI` `IChatClient` (OpenAI, Azure OpenAI, Anthropic, Ollama, etc.) with `.UseA2ui(...)` to automatically inject catalog instructions, stream UI components as tokens arrive, repair or retry invalid model outputs, and fall back seamlessly from **Express DSL** to **DirectJson**.
-- **Real-Time Progressive Web Surfaces:** Host agents in ASP.NET Core with **AG-UI** (`A2ui.Hosting.AGUI`) or **CopilotKit Runtime v2** (`A2ui.Hosting.CopilotKit`) to stream live `ACTIVITY_SNAPSHOT` and `ACTIVITY_DELTA` JSON Patch updates, render pending-child skeleton frames, and edit existing UI surfaces in place across conversation turns.
+- **Real-Time Progressive Web Surfaces:** Host agents in ASP.NET Core with **AG-UI** (`A2ui.Hosting.AgUi`) or **CopilotKit Runtime v2** (`A2ui.Hosting.CopilotKit`) to stream live `ACTIVITY_SNAPSHOT` and `ACTIVITY_DELTA` JSON Patch updates, render pending-child skeleton frames, and edit existing UI surfaces in place across conversation turns.
 - **Strongly-Typed C# UI Surfaces:** Construct A2UI `v0.9` and `v1.0` interfaces directly in C# using built-in fluent builders—or compile your own custom catalog JSON schemas into zero-reflection, Native AOT-compatible C# builders at build time with `A2ui.SourceGenerator`.
-- **Multi-Agent & A2A Systems:** Negotiate A2UI capabilities over Agent-to-Agent (**A2A**) transports (`A2ui.AgentSdk.A2A`), isolate surface ownership across sub-agents (`A2uiSubagentMap`), export portable `SKILL.md` bundles (`SkillGenerator`), and handle bidirectional v1.0 RPC function calls between the renderer and your .NET backend.
+- **Multi-Agent & A2A Systems:** Negotiate A2UI capabilities over Agent-to-Agent (**A2A**) transports (`A2ui.AgentSdk.A2a`), isolate surface ownership across sub-agents (`A2uiSubagentMap`), export portable `SKILL.md` bundles (`SkillGenerator`), and handle bidirectional v1.0 RPC function calls between the renderer and your .NET backend.
 
 ---
 
@@ -22,10 +22,10 @@ All runtime libraries target `net10.0` with trimming and Native AOT compatibilit
 ```mermaid
 flowchart TD
     SG["A2ui.SourceGenerator (Compile-time C# catalog codegen)"] -.->|Generates builders targeting| SDK["A2ui.AgentSdk (Catalogs, Express & DirectJson, Streaming, Builders, Macros, RPC)"]
-    SDK --> A2A["A2ui.AgentSdk.A2A (A2A negotiation & A2uiDataPart)"]
+    SDK --> A2A["A2ui.AgentSdk.A2a (A2A negotiation & A2uiDataPart)"]
     A2A --> AF["A2ui.AgentSdk.AgentFramework (AgentBuilder, Toolset, SubagentMap)"]
     SDK --> MEAI["A2ui.Extensions.AI (IChatClient UseA2ui middleware & retries)"]
-    MEAI --> AGUI["A2ui.Hosting.AGUI (ASP.NET Core AG-UI progressive surface host)"]
+    MEAI --> AGUI["A2ui.Hosting.AgUi (ASP.NET Core AG-UI progressive surface host)"]
     AGUI --> CK["A2ui.Hosting.CopilotKit (CopilotKit Runtime v2 endpoints & envelope)"]
 ```
 
@@ -35,10 +35,10 @@ flowchart TD
 |---|---|---|
 | Parse/stream A2UI responses, validate payloads, expand macros, or build UI trees with minimal dependencies | `A2ui.AgentSdk` | [Getting Started](./getting-started.md), [Catalogs, Validation & Macros](./catalogs-and-validation.md) |
 | Add generative UI to an existing `Microsoft.Extensions.AI` (`IChatClient`) pipeline with automatic retries and format fallback | `A2ui.Extensions.AI` | [Microsoft.Extensions.AI Middleware](./extensions-ai.md) |
-| Stream progressive A2UI surfaces from ASP.NET Core to an AG-UI web frontend (`@ag-ui/client`, `@ag-ui/a2ui-renderer`, custom Next.js/React apps) | `A2ui.Hosting.AGUI` | [ASP.NET Core Hosting: AG-UI & CopilotKit](./hosting-agui-and-copilotkit.md) |
+| Stream progressive A2UI surfaces from ASP.NET Core to an AG-UI web frontend (`@ag-ui/client`, `@ag-ui/a2ui-renderer`, custom Next.js/React apps) | `A2ui.Hosting.AgUi` | [ASP.NET Core Hosting: AG-UI & CopilotKit](./hosting-agui-and-copilotkit.md) |
 | Connect an ASP.NET Core backend to a CopilotKit v2 frontend (`<CopilotKit>`, `generative-ui-surface`) | `A2ui.Hosting.CopilotKit` | [ASP.NET Core Hosting: AG-UI & CopilotKit](./hosting-agui-and-copilotkit.md#copilotkit-integration-a2uihostingcopilotkit) |
 | Generate strongly-typed C# component builders and enums from your own `catalog.json` at compile time | `A2ui.SourceGenerator` + `A2ui.AgentSdk` | [Fluent C# Builders & Source Generator](./builders-and-source-generator.md) |
-| Coordinate sub-agent surface ownership, expose A2UI as a tool call (`send_a2ui_json_to_client`), or negotiate A2UI over A2A | `A2ui.AgentSdk.AgentFramework`, `A2ui.AgentSdk.A2A` | [Agents, A2A, Skills & RPC](./agents-a2a-and-rpc.md) |
+| Coordinate sub-agent surface ownership, expose A2UI as a tool call (`send_a2ui_json_to_client`), or negotiate A2UI over A2A | `A2ui.AgentSdk.AgentFramework`, `A2ui.AgentSdk.A2a` | [Agents, A2A, Skills & RPC](./agents-a2a-and-rpc.md) |
 
 ---
 

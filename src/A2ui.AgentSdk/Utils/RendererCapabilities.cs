@@ -47,18 +47,37 @@ public static class RendererCapabilities
             throw new A2uiCatalogError($"The '{metadataKey}' metadata value must be a JSON object.");
         }
 
-        var key = CatalogResolver.GetCapabilitiesKey(protocolVersion);
-        raw.TryGetPropertyValue(key, out var entryNode);
-        if (entryNode is null && key == CatalogResolver.V08Key && CatalogResolver.IsBareEntry(raw))
+        var keys = CatalogResolver.GetCapabilitiesKeys(protocolVersion);
+        var present = new List<(string Key, JsonNode Node)>();
+        foreach (var key in keys)
         {
-            entryNode = raw;
+            if (raw.TryGetPropertyValue(key, out var entryNode) && entryNode is not null)
+            {
+                present.Add((key, entryNode));
+            }
         }
 
-        if (entryNode is null)
+        if (present.Count == 0 && ReferenceEquals(keys, CatalogResolver.V08Keys) && CatalogResolver.IsBareEntry(raw))
+        {
+            present.Add((keys[0], raw));
+        }
+
+        if (present.Count == 0)
         {
             return null;
         }
 
+        var result = new JsonObject();
+        foreach (var (key, entryNode) in present)
+        {
+            result[key] = ValidateEntry(key, entryNode, metadataKey);
+        }
+
+        return result;
+    }
+
+    private static JsonObject ValidateEntry(string key, JsonNode entryNode, string metadataKey)
+    {
         if (entryNode is not JsonObject entry)
         {
             throw new A2uiCatalogError(
@@ -79,6 +98,7 @@ public static class RendererCapabilities
                 throwCatalogErrorOnAllErrors: true,
                 metadataKey: metadataKey);
 
+            var entryVersion = A2uiVersionExtensions.ToProtocolVersion(key);
             if (entry["inlineCatalogs"] is JsonArray inlineArr)
             {
                 foreach (var item in inlineArr)
@@ -103,14 +123,18 @@ public static class RendererCapabilities
                                 $"Unsupported inline catalog protocolVersion '{rawDocVersion}' in '{key}' renderer capabilities under '{metadataKey}'.");
                         }
 
-                        if (CatalogResolver.GetCapabilitiesKey(docVersion) != key)
+                        if (!CatalogResolver.GetCapabilitiesKeys(docVersion).Contains(key, StringComparer.Ordinal))
                         {
                             throw new A2uiCatalogError(
                                 $"Inline catalog protocolVersion '{rawDocVersion}' is incompatible with '{key}' renderer capabilities under '{metadataKey}'.");
                         }
                     }
 
-                    A2uiCatalog.FromJson(doc, protocolVersion: protocolVersion.CanonicalValue());
+                    var parsed = A2uiCatalog.FromJson(doc, protocolVersion: entryVersion.CanonicalValue());
+                    CatalogResolver.ValidateInlineCatalogLocalRefs(
+                        doc,
+                        parsed.CatalogId,
+                        A2uiVersionExtensions.ToProtocolVersion(parsed.ProtocolVersion));
                 }
             }
         }
@@ -125,9 +149,6 @@ public static class RendererCapabilities
                 innerException: ex);
         }
 
-        return new JsonObject
-        {
-            [key] = entry.DeepClone(),
-        };
+        return (JsonObject)entry.DeepClone();
     }
 }

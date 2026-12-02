@@ -4,7 +4,7 @@ Next.js frontend for the **A2UI.NET Playground** (`samples/A2ui.Playground/Clien
 
 ## What it shows
 
-- **A2UI 1.0 on .NET + pure AG-UI.** Every operation is `{ "version": "1.0", ... }`, streamed from `A2ui.Playground` (`Microsoft.Agents.AI.Hosting.AGUI` + `A2ui.Hosting.AGUI`) as `a2ui-surface` activities over `@ag-ui/client` and rendered in the browser by the first-party A2UI engine (`src/lib/a2ui-engine/`) and standard catalog (`src/a2ui/standard/`).
+- **A2UI 1.0 on .NET + pure AG-UI.** Every operation is `{ "version": "1.0", ... }`, streamed from `A2ui.Playground` (`Microsoft.Agents.AI.Hosting.AGUI` + `A2ui.Hosting.AgUi`) as `a2ui-surface` activities over `@ag-ui/client` and rendered in the browser by the first-party A2UI engine (`src/lib/a2ui-engine/`) and standard catalog (`src/a2ui/standard/`).
 - **A2UI Express by default.** The .NET backend (`A2ui.Extensions.AI` + `A2ui.AgentSdk`) compiles Express lines incrementally as the model streams tokens, retrying and falling back to DirectJson if needed.
 - **Any OpenAI-compatible model.** `/api/models` discovers the configured .NET `IChatClient` model (`OPENAI_ENDPOINT`, `OPENAI_MODEL`, `OPENAI_API_KEY`).
 - **A real catalog.** 121 components (69 standard A2UI v1.0 components + 52 custom components backed by shadcn/ui, TanStack Charts, and MapLibre) exported to `src/a2ui/export/{catalog,inference-catalog}.json`, plus macros (`FlightCard`, `ProductCard`, and `WeatherReport` for docs previews).

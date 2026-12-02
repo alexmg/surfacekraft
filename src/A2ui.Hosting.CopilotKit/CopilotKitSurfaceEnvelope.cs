@@ -1,4 +1,4 @@
-using A2ui.Hosting.AGUI;
+using A2ui.Hosting.AgUi;
 
 namespace A2ui.Hosting.CopilotKit;
 

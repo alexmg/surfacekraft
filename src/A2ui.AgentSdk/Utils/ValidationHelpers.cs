@@ -12,7 +12,6 @@ public static class ValidationHelpers
 {
     public const string DefaultRootId = "root";
     public const int MaxGlobalDepth = 50;
-    public const int MaxFuncCallDepth = 5;
 
     public static readonly Regex RelaxedPathPattern =
         new("^(?:(?:/(?:[^~/]|~[01])*)*|(?:[^~/]|~[01])+(?:/(?:[^~/]|~[01])*)*)$", RegexOptions.Compiled);
@@ -58,9 +57,14 @@ public static class ValidationHelpers
         }
     }
 
-    public static void ValidateRecursionAndPaths(JsonNode? data)
+    public static void ValidateRecursionAndPaths(JsonNode? data, int startDepth = 0)
     {
-        static void Traverse(JsonNode? item, int globalDepth, int funcDepth)
+        if (startDepth < 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(startDepth), "startDepth must be >= 0");
+        }
+
+        static void Traverse(JsonNode? item, int globalDepth)
         {
             if (globalDepth > MaxGlobalDepth)
             {
@@ -71,7 +75,7 @@ public static class ValidationHelpers
             {
                 foreach (var x in arr)
                 {
-                    Traverse(x, globalDepth + 1, funcDepth);
+                    Traverse(x, globalDepth + 1);
                 }
 
                 return;
@@ -94,41 +98,14 @@ public static class ValidationHelpers
                     }
                 }
 
-                var isFuncV08 = obj["functionCall"] is JsonObject;
-                var isFuncV09 = (obj.ContainsKey("call") || obj.ContainsKey("@call")) && obj.ContainsKey("args");
-
-                if (isFuncV08)
+                foreach (var kv in obj)
                 {
-                    if (funcDepth >= MaxFuncCallDepth)
-                    {
-                        throw new A2uiRecursionError($"Recursion limit exceeded: functionCall depth > {MaxFuncCallDepth}");
-                    }
-
-                    Traverse(obj["functionCall"], globalDepth + 1, funcDepth + 1);
-                }
-                else if (isFuncV09)
-                {
-                    if (funcDepth >= MaxFuncCallDepth)
-                    {
-                        throw new A2uiRecursionError($"Recursion limit exceeded: functionCall depth > {MaxFuncCallDepth}");
-                    }
-
-                    foreach (var kv in obj)
-                    {
-                        Traverse(kv.Value, globalDepth + 1, kv.Key == "args" ? funcDepth + 1 : funcDepth);
-                    }
-                }
-                else
-                {
-                    foreach (var kv in obj)
-                    {
-                        Traverse(kv.Value, globalDepth + 1, funcDepth);
-                    }
+                    Traverse(kv.Value, globalDepth + 1);
                 }
             }
         }
 
-        Traverse(data, 0, 0);
+        Traverse(data, startDepth);
     }
 
     public static HashSet<string> AnalyzeTopology(

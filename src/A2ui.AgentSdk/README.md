@@ -35,9 +35,9 @@ string systemInstructions = processor.PromptSnippet;
 
 ## Related Packages
 
-- `A2ui.AgentSdk.A2A` — Agent-to-Agent (A2A) extension negotiation and `A2uiDataPart` helpers.
+- `A2ui.AgentSdk.A2a` — Agent-to-Agent (A2A) extension negotiation and `A2uiDataPart` helpers.
 - `A2ui.AgentSdk.AgentFramework` — Prompt builder, toolset wrapper, sub-agent surface ownership routing, and event/part converters.
 - `A2ui.Extensions.AI` — `Microsoft.Extensions.AI` (`IChatClient`) delegating middleware (`UseA2ui`).
-- `A2ui.Hosting.AGUI` — ASP.NET Core AG-UI progressive surface streaming host.
+- `A2ui.Hosting.AgUi` — ASP.NET Core AG-UI progressive surface streaming host.
 - `A2ui.Hosting.CopilotKit` — CopilotKit runtime endpoints and envelope conventions.
 - `A2ui.SourceGenerator` — Roslyn incremental source generator for strongly-typed custom catalogs.

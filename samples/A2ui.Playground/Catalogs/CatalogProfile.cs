@@ -1,7 +1,7 @@
 using System.Text.Json.Nodes;
 using A2ui.AgentSdk.Schema;
 using A2ui.AgentSdk.Transformers.Macros;
-using A2ui.Hosting.AGUI;
+using A2ui.Hosting.AgUi;
 
 namespace A2ui.Playground.Catalogs;
 
