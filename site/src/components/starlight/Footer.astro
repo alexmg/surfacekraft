@@ -4,16 +4,16 @@ import Default from '@astrojs/starlight/components/Footer.astro';
 
 <Default><slot /></Default>
 
-<div class="sa-sl-colophon">
+<div class="dr-sl-colophon">
   <span>A2UI.NET // APACHE-2.0 LICENSE</span>
   <span>PROTOCOL V0.8 · V0.9 · V0.9.1 · V1.0</span>
   <span>.NET 10 · NATIVE AOT COMPATIBLE</span>
 </div>
 
 <script>
-  async function renderSignalDiagrams() {
+  async function renderDarkroomDiagrams() {
     const stages = Array.from(
-      document.querySelectorAll<HTMLElement>('.sa-mermaid-stage[data-mermaid-source]')
+      document.querySelectorAll<HTMLElement>('.dr-mermaid-stage[data-mermaid-source]')
     );
     if (stages.length === 0) return;
 
@@ -27,38 +27,38 @@ import Default from '@astrojs/starlight/components/Footer.astro';
       fontFamily: "'Chivo Mono Variable', 'Chivo Mono', ui-monospace, monospace",
       themeVariables: isDark
         ? {
-            background: '#0b2135',
-            primaryColor: '#102c44',
-            primaryTextColor: '#f3f0e6',
-            primaryBorderColor: '#19bda5',
-            lineColor: '#19bda5',
-            secondaryColor: '#071827',
-            tertiaryColor: '#102c44',
-            actorBkg: '#102c44',
-            actorBorder: '#19bda5',
-            actorTextColor: '#f3f0e6',
-            signalColor: '#f3f0e6',
-            signalTextColor: '#f3f0e6',
-            noteBkgColor: '#163550',
-            noteTextColor: '#f3f0e6',
-            noteBorderColor: '#e84e2a',
+            background: '#25180d',
+            primaryColor: '#322112',
+            primaryTextColor: '#f6f1e6',
+            primaryBorderColor: '#ffb000',
+            lineColor: '#e2a352',
+            secondaryColor: '#160f08',
+            tertiaryColor: '#322112',
+            actorBkg: '#322112',
+            actorBorder: '#ffb000',
+            actorTextColor: '#f6f1e6',
+            signalColor: '#f6f1e6',
+            signalTextColor: '#f6f1e6',
+            noteBkgColor: '#3a2307',
+            noteTextColor: '#f6f1e6',
+            noteBorderColor: '#ffb000',
           }
         : {
-            background: '#faf8f2',
-            primaryColor: '#f3f0e6',
-            primaryTextColor: '#071827',
-            primaryBorderColor: '#087566',
-            lineColor: '#087566',
-            secondaryColor: '#e8e3d5',
-            tertiaryColor: '#faf8f2',
-            actorBkg: '#f3f0e6',
-            actorBorder: '#087566',
-            actorTextColor: '#071827',
-            signalColor: '#071827',
-            signalTextColor: '#071827',
-            noteBkgColor: '#f3f0e6',
-            noteTextColor: '#071827',
-            noteBorderColor: '#bf3617',
+            background: '#fbf8f1',
+            primaryColor: '#f6f1e6',
+            primaryTextColor: '#160f08',
+            primaryBorderColor: '#8a4b00',
+            lineColor: '#8a4b00',
+            secondaryColor: '#eae1cf',
+            tertiaryColor: '#fbf8f1',
+            actorBkg: '#f6f1e6',
+            actorBorder: '#8a4b00',
+            actorTextColor: '#160f08',
+            signalColor: '#160f08',
+            signalTextColor: '#160f08',
+            noteBkgColor: '#f2dfb8',
+            noteTextColor: '#160f08',
+            noteBorderColor: '#8a4b00',
           },
     });
 
@@ -67,7 +67,7 @@ import Default from '@astrojs/starlight/components/Footer.astro';
       const source = stage.getAttribute('data-mermaid-source');
       if (!source) continue;
       try {
-        const renderId = `sa-mermaid-${index}-${Date.now()}`;
+        const renderId = `dr-mermaid-${index}-${Date.now()}`;
         const { svg } = await mermaid.render(renderId, source);
         stage.innerHTML = svg;
       } catch {
@@ -76,12 +76,12 @@ import Default from '@astrojs/starlight/components/Footer.astro';
     }
   }
 
-  renderSignalDiagrams();
+  renderDarkroomDiagrams();
 
   const observer = new MutationObserver((mutations) => {
     for (const m of mutations) {
       if (m.attributeName === 'data-theme') {
-        renderSignalDiagrams();
+        renderDarkroomDiagrams();
         break;
       }
     }

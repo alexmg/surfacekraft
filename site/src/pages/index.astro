@@ -1,33 +1,31 @@
 ---
-import '@fontsource/barlow-semi-condensed/500.css';
-import '@fontsource/barlow-semi-condensed/600.css';
-import '@fontsource/barlow-semi-condensed/700.css';
 import '@fontsource-variable/source-sans-3';
 import '@fontsource-variable/chivo-mono';
-import '../styles/signal-atlas.css';
+import '../styles/darkroom.css';
 import '../styles/landing.css';
 
 import BrandMarks from '../components/BrandMarks.astro';
 import { withBase } from '../lib/paths';
 import {
-  PROTOCOL_STATIONS,
-  AGENT_CSHARP_SNIPPET,
-  OPERATIONS_EXPRESS_SNIPPET,
-  OPERATIONS_JSON_SNIPPET,
-  FAULT_TRACE_SNIPPET,
+  DEVELOPMENT_STAGES,
+  AGENT_LINES,
+  EXPRESS_LINES,
+  JSON_LINES,
+  FAULT_LINES,
   PACKAGE_STATIONS,
   PROTOCOL_VERSIONS,
   QUICKSTART_TABS,
-} from '../data/protocol-atlas';
+} from '../data/development-sequence';
 
 const docsOverviewHref = withBase('/docs/');
 const getStartedHref = withBase('/docs/getting-started/');
 const playgroundGuideHref = withBase('/docs/getting-started/#try-the-interactive-playground');
 const faviconHref = withBase('/favicon.svg');
+const initialStage = DEVELOPMENT_STAGES[3];
 ---
 
 <!doctype html>
-<html lang="en" class="sa-landing-html" data-theme="dark">
+<html lang="en" class="dr-landing-html" data-theme="dark">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -38,26 +36,27 @@ const faviconHref = withBase('/favicon.svg');
     />
     <link rel="icon" type="image/svg+xml" href={faviconHref} />
   </head>
-  <body class="sa-landing-body">
-    <a href="#main-content" class="sa-skip-link">Skip to content</a>
+  <body class="dr-landing-body">
+    <a href="#main-content" class="dr-skip-link">Skip to content</a>
 
-    <header class="sa-masthead">
-      <div class="sa-masthead-inner">
-        <a href={withBase('/')} class="sa-brand-lockup" aria-label="A2UI.NET Home">
-          <span class="sa-brand-icon">
+    <header class="dr-masthead">
+      <div class="dr-masthead-inner">
+        <a href={withBase('/')} class="dr-brand-lockup" aria-label="A2UI.NET Home">
+          <span class="dr-brand-icon">
             <BrandMarks kind="a2ui" size={24} />
           </span>
-          <span class="sa-brand-title">A2UI.NET</span>
-          <span class="sa-brand-coord">SIGNAL ATLAS · V1.0</span>
+          <span class="dr-brand-title">A2UI.NET</span>
+          <span class="dr-brand-badge">.NET 10 · V0.8–V1.0</span>
         </a>
 
-        <nav class="sa-nav" aria-label="Primary">
-          <a href={docsOverviewHref} class="sa-nav-link">Docs</a>
-          <a href="#packages" class="sa-nav-link sa-nav-hide-sm">Packages</a>
-          <a href={playgroundGuideHref} class="sa-nav-link sa-nav-hide-sm">Playground</a>
+        <nav class="dr-nav" aria-label="Primary">
+          <a href={docsOverviewHref} class="dr-nav-link">Docs</a>
+          <a href="#packages" class="dr-nav-link dr-nav-hide-sm">Packages</a>
+          <a href="#quickstart" class="dr-nav-link dr-nav-hide-sm">Quickstart</a>
+          <a href={playgroundGuideHref} class="dr-nav-link dr-nav-hide-sm">Playground</a>
           <a
             href="https://github.com/alexmg/a2ui-dotnet"
-            class="sa-nav-link"
+            class="dr-nav-link"
             target="_blank"
             rel="noopener noreferrer"
           >
@@ -68,166 +67,184 @@ const faviconHref = withBase('/favicon.svg');
     </header>
 
     <main id="main-content">
-      <!-- PLATE 001: First Viewport — Live Protocol Route -->
-      <section class="sa-hero-band" aria-labelledby="hero-heading">
-        <div class="sa-container">
-          <div class="sa-plate-meta-row">
-            <span><strong>PLATE 001</strong> // PROTOCOL ROUTE CALIBRATION</span>
-            <span>APACHE-2.0 · .NET 10 · NATIVE AOT</span>
-          </div>
-
-          <div class="sa-hero-grid">
-            <div class="sa-hero-pitch">
-              <div>
-                <h1 id="hero-heading" class="sa-hero-h1">
-                  Make the agent-to-UI route visible.
+      <!-- BAND 1: Safelight Developing Bay -->
+      <section class="dr-hero-band" aria-labelledby="hero-heading">
+        <div class="dr-container">
+          <div class="dr-hero-grid">
+            <div class="dr-hero-pitch">
+              <div class="dr-pitch-copy">
+                <h1 id="hero-heading" class="dr-hero-h1">
+                  Watch a surface develop.
                 </h1>
-                <p class="sa-hero-lead">
-                  Stream validated A2UI surfaces from .NET 10 <code>IChatClient</code>, ASP.NET Core
-                  <code>AG-UI</code>, and <code>CopilotKit</code>—decoupling C# agents from frontend
-                  component libraries.
+                <p class="dr-hero-lead">
+                  Your .NET 10 agent streams typed A2UI operations over <code>IChatClient</code>,
+                  <code>AG-UI</code>, or <code>CopilotKit</code>. Your frontend develops those
+                  operations into native components—never raw HTML, never locked to one UI kit.
                 </p>
               </div>
 
-              <div class="sa-cta-cluster">
-                <a id="hero-get-started" href={getStartedHref} class="sa-btn-primary">
-                  Get started <span aria-hidden="true">→</span>
+              <div class="dr-cta-cluster">
+                <a id="hero-get-started" href={getStartedHref} class="dr-btn-primary">
+                  Get started
+                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                    <path
+                      d="M3 8h10M9 4l4 4-4 4"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="square"
+                    />
+                  </svg>
                 </a>
-                <a href={docsOverviewHref} class="sa-btn-secondary">
+                <a href={docsOverviewHref} class="dr-btn-secondary">
                   Explore 9 guides
                 </a>
               </div>
 
-              <div class="sa-spec-strip" aria-label="SDK capabilities summary">
-                <div class="sa-spec-cell">
-                  <span class="sa-spec-key">Wire Versions</span>
-                  <span class="sa-spec-val">v0.8 · v0.9 · v0.9.1 · v1.0</span>
+              <div class="dr-spec-strip" aria-label="SDK capabilities summary">
+                <div class="dr-spec-cell">
+                  <span class="dr-spec-key">Wire Versions</span>
+                  <span class="dr-spec-val">v0.8 – v1.0</span>
                 </div>
-                <div class="sa-spec-cell">
-                  <span class="sa-spec-key">Inference</span>
-                  <span class="sa-spec-val">Express DSL + DirectJson</span>
+                <div class="dr-spec-cell">
+                  <span class="dr-spec-key">Streaming</span>
+                  <span class="dr-spec-val">Express + JSON</span>
                 </div>
-                <div class="sa-spec-cell">
-                  <span class="sa-spec-key">Codegen</span>
-                  <span class="sa-spec-val">Roslyn C# Builders</span>
+                <div class="dr-spec-cell">
+                  <span class="dr-spec-key">Codegen</span>
+                  <span class="dr-spec-val">Roslyn Builders</span>
                 </div>
               </div>
             </div>
 
-            <!-- Interactive 3-Station Protocol Route -->
+            <!-- Interactive Amber Development Sequence -->
             <div
-              id="protocol-route-plate"
-              class="sa-route-plate"
+              id="developing-bay"
+              class="dr-bay"
+              data-active-stage={initialStage.id}
               role="region"
-              aria-label="Interactive A2UI protocol route inspector"
+              aria-label="Interactive A2UI surface development sequence"
             >
-              <span class="sa-reg sa-reg--tl" aria-hidden="true"></span>
-              <span class="sa-reg sa-reg--tr" aria-hidden="true"></span>
-              <span class="sa-reg sa-reg--bl" aria-hidden="true"></span>
-              <span class="sa-reg sa-reg--br" aria-hidden="true"></span>
+              <div class="dr-timer-bar">
+                <div class="dr-timer-unit">
+                  <div class="dr-timer-readout">
+                    <span class="dr-timer-digits" id="dr-timer-digits">{initialStage.timer}</span>
+                    <span class="dr-timer-verb" id="dr-timer-verb">{initialStage.verb}</span>
+                  </div>
+                  <button
+                    type="button"
+                    class="dr-replay-btn"
+                    id="dr-replay-btn"
+                    aria-label="Replay development sequence from stage 1 to 4"
+                  >
+                    <svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true">
+                      <path d="M2.5 1.8v8.4L10 6 2.5 1.8Z" />
+                    </svg>
+                    <span id="dr-replay-label">Replay</span>
+                  </button>
+                </div>
 
-              <div class="sa-plate-header">
-                <span class="sa-plate-header-id">LIVE PROTOCOL PATH // SURFACE: release-readiness</span>
-                <span class="sa-hash-pill" id="sa-payload-proof">
-                  BACKEND WIRE SHA: e4a91c · 0 BYTES CHANGED
-                </span>
-              </div>
-
-              <div class="sa-station-rail" role="tablist" aria-label="Protocol route stations">
-                {PROTOCOL_STATIONS.map((station, idx) => (
-                  <>
+                <div class="dr-test-strip" role="tablist" aria-label="Surface development stages">
+                  {DEVELOPMENT_STAGES.map((stage) => (
                     <button
                       type="button"
                       role="tab"
-                      class="sa-station-btn"
-                      id={`tab-${station.id}`}
-                      aria-controls="sa-station-wire-panel"
-                      aria-selected={station.id === 'operations' ? 'true' : 'false'}
-                      tabindex={station.id === 'operations' ? 0 : -1}
-                      data-station={station.id}
-                      data-summary={station.summary}
+                      class="dr-stage-btn"
+                      id={`stage-tab-${stage.id}`}
+                      aria-controls="dr-ops-panel"
+                      aria-selected={stage.id === initialStage.id ? 'true' : 'false'}
+                      tabindex={stage.id === initialStage.id ? 0 : -1}
+                      data-stage={stage.id}
+                      data-timer={stage.timer}
+                      data-verb={stage.verb}
+                      data-summary={stage.summary}
+                      data-preferred-wire={stage.preferredWire}
                     >
-                      <span class="sa-station-code">{station.code}</span>
-                      <span class="sa-station-name">{station.label}</span>
-                      <span class="sa-station-sub">{station.sublabel}</span>
+                      <span class="dr-stage-head">
+                        <span class="dr-stage-step">{stage.step}</span>
+                        <span class="dr-stage-swatch" aria-hidden="true"></span>
+                      </span>
+                      <span class="dr-stage-name">{stage.label}</span>
                     </button>
-                    {idx < PROTOCOL_STATIONS.length - 1 && (
-                      <span class="sa-rail-connector" aria-hidden="true" />
-                    )}
-                  </>
-                ))}
+                  ))}
+                </div>
               </div>
 
-              <div class="sa-inspection-deck">
+              <div class="dr-bench">
+                <!-- Left Pane: Highlighted Agent / Wire Operations -->
                 <div
-                  id="sa-station-wire-panel"
-                  class="sa-wire-pane"
+                  id="dr-ops-panel"
+                  class="dr-ops-pane"
                   role="tabpanel"
-                  aria-labelledby="tab-operations"
+                  aria-labelledby={`stage-tab-${initialStage.id}`}
                 >
-                  <div class="sa-wire-toolbar" id="sa-wire-toolbar">
-                    <div class="sa-wire-tabs" id="sa-wire-format-tabs">
-                      <button
-                        type="button"
-                        class="sa-mini-tab is-active"
-                        data-wire-view="express"
-                      >
-                        Express DSL
+                  <div class="dr-ops-toolbar">
+                    <div class="dr-ops-tabs" role="group" aria-label="Operation format">
+                      <button type="button" class="dr-mini-tab is-active" data-wire-view="express">
+                        Express
                       </button>
-                      <button type="button" class="sa-mini-tab" data-wire-view="json">
+                      <button type="button" class="dr-mini-tab" data-wire-view="json">
                         v1.0 JSON
                       </button>
-                      <button type="button" class="sa-mini-tab" data-wire-view="fault">
-                        Retry & Fallback
+                      <button type="button" class="dr-mini-tab" data-wire-view="agent">
+                        C# Agent
+                      </button>
+                      <button type="button" class="dr-mini-tab" data-wire-view="fault">
+                        Retry
                       </button>
                     </div>
+                    <span class="dr-ops-proof" id="dr-ops-proof">0 BYTES CHANGED</span>
                   </div>
 
-                  <pre class="sa-wire-code" id="sa-wire-code-view"><code>{OPERATIONS_EXPRESS_SNIPPET}</code></pre>
-                  <p class="sa-station-caption" id="sa-station-summary">
-                    {PROTOCOL_STATIONS[1].summary}
+                  <pre class="dr-ops-code" id="dr-ops-code">{EXPRESS_LINES.map((line) => (
+                    <span class="dr-code-line" data-line-stage={line.stage}>{line.text || ' '}</span>
+                  ))}</pre>
+
+                  <p class="dr-ops-caption" id="dr-stage-summary">
+                    {initialStage.summary}
                   </p>
                 </div>
 
-                <!-- Renderer-Independent Output Stage (Single Flat Calibration Plane) -->
-                <div class="sa-surface-stage">
-                  <div class="sa-surface-stage-head">
-                    <div class="sa-ds-switcher" role="group" aria-label="Switch frontend design system">
-                      <button type="button" class="sa-ds-btn" data-ds-pick="a2ui" aria-pressed="true">
+                <!-- Right Pane: Ceramic Enamel Developing Tray -->
+                <div class="dr-tray-col">
+                  <div class="dr-tray-bezel">
+                    <div class="dr-tray-meta">
+                      <span>TRAY: release-readiness</span>
+                      <span class="dr-tray-status" id="dr-tray-status">FIXED · A2UI</span>
+                    </div>
+
+                    <div class="dr-print-card" id="dr-print-surface" data-ds="a2ui">
+                      <div class="dr-print-head">
+                        <p class="dr-print-title">A2ui.Extensions.AI</p>
+                        <span class="dr-print-badge">READY</span>
+                      </div>
+                      <p class="dr-print-sub">net10.0 · Native AOT</p>
+                      <hr class="dr-print-divider" />
+                      <p class="dr-print-body">Validated (v0.8 – v1.0)</p>
+                      <button type="button" class="dr-print-cta" id="dr-print-action-btn">
+                        Approve rollout
+                      </button>
+                    </div>
+
+                    <div class="dr-tray-log" id="dr-tray-log" aria-live="polite">
+                      Sample synthetic surface — switch skins below or click Approve rollout.
+                    </div>
+                  </div>
+
+                  <div class="dr-ds-bar">
+                    <div class="dr-ds-switcher" role="group" aria-label="Switch frontend design system">
+                      <button type="button" class="dr-ds-btn" data-ds-pick="a2ui" aria-pressed="true">
                         <BrandMarks kind="a2ui" size={14} /> A2UI
                       </button>
-                      <button type="button" class="sa-ds-btn" data-ds-pick="shadcn" aria-pressed="false">
+                      <button type="button" class="dr-ds-btn" data-ds-pick="shadcn" aria-pressed="false">
                         <BrandMarks kind="shadcn" size={13} /> shadcn/ui
                       </button>
-                      <button type="button" class="sa-ds-btn" data-ds-pick="material" aria-pressed="false">
+                      <button type="button" class="dr-ds-btn" data-ds-pick="material" aria-pressed="false">
                         <BrandMarks kind="material" size={14} /> Material 3
                       </button>
-                      <button type="button" class="sa-ds-btn" data-ds-pick="byoc" aria-pressed="false">
+                      <button type="button" class="dr-ds-btn" data-ds-pick="byoc" aria-pressed="false">
                         <BrandMarks kind="byoc" size={13} /> BYOC
                       </button>
                     </div>
-
-                    <div class="sa-demo-sample-tag">
-                      <span>SAMPLE PAYLOAD (SYNTHETIC DEMO)</span>
-                      <span id="sa-active-ds-label">SKIN: A2UI STANDARD</span>
-                    </div>
-                  </div>
-
-                  <div class="sa-demo-card" id="sa-demo-surface-card" data-ds="a2ui">
-                    <div class="sa-demo-head">
-                      <p class="sa-demo-title">A2ui.Extensions.AI</p>
-                      <span class="sa-demo-badge">READY</span>
-                    </div>
-                    <p class="sa-demo-sub">net10.0 · Native AOT</p>
-                    <hr class="sa-demo-divider" />
-                    <p class="sa-demo-body">Validated (v0.8 – v1.0)</p>
-                    <button type="button" class="sa-demo-cta" id="sa-demo-action-btn">
-                      Approve rollout
-                    </button>
-                  </div>
-
-                  <div class="sa-demo-event-log" id="sa-demo-event-log" aria-live="polite">
-                    Action channel idle — click “Approve rollout” to emit v1.0 client event.
                   </div>
                 </div>
               </div>
@@ -236,70 +253,60 @@ const faviconHref = withBase('/favicon.svg');
         </div>
       </section>
 
-      <!-- PLATE 002: Calibration Ivory Package Route Schematic -->
-      <section id="packages" class="sa-ivory-band" aria-labelledby="packages-heading">
-        <div class="sa-container">
-          <div class="sa-plate-meta-row sa-plate-meta-row--ivory">
-            <span><strong>PLATE 002</strong> // MODULAR NUGET ARCHITECTURE</span>
-            <span>7 PACKAGES · NET10.0 + ROSLYN</span>
-          </div>
-
-          <div class="sa-section-header">
-            <h2 id="packages-heading" class="sa-section-h2">
-              Install only the station your host needs.
+      <!-- BAND 2: Enamel Fiber Paper — 7 Modular NuGet Packages -->
+      <section id="packages" class="dr-paper-band" aria-labelledby="packages-heading">
+        <div class="dr-container">
+          <div class="dr-section-header">
+            <h2 id="packages-heading" class="dr-section-h2">
+              Install only the packages your app needs.
             </h2>
-            <p class="sa-section-desc">
+            <p class="dr-section-desc">
               Every runtime library targets <code>net10.0</code> with trimming and Native AOT
-              compatibility annotations; <code>A2ui.SourceGenerator</code> runs at compile time as an
-              incremental <code>netstandard2.0</code> Roslyn analyzer.
+              annotations; <code>A2ui.SourceGenerator</code> runs at compile time as an incremental{' '}
+              <code>netstandard2.0</code> Roslyn analyzer.
             </p>
           </div>
 
-          <div class="sa-branch-bar" role="group" aria-label="Filter packages by architectural branch">
-            <button type="button" class="sa-branch-chip" data-branch-filter="all" aria-pressed="true">
+          <div class="dr-branch-bar" role="group" aria-label="Filter packages by category">
+            <button type="button" class="dr-branch-chip" data-branch-filter="all" aria-pressed="true">
               All 7 Packages
             </button>
-            <button type="button" class="sa-branch-chip" data-branch-filter="core" aria-pressed="false">
-              Core SDK & Roslyn Codegen
+            <button type="button" class="dr-branch-chip" data-branch-filter="core" aria-pressed="false">
+              Core SDK & Codegen
             </button>
-            <button type="button" class="sa-branch-chip" data-branch-filter="ai-web" aria-pressed="false">
+            <button type="button" class="dr-branch-chip" data-branch-filter="ai-web" aria-pressed="false">
               Extensions.AI, AG-UI & CopilotKit
             </button>
-            <button type="button" class="sa-branch-chip" data-branch-filter="agents" aria-pressed="false">
+            <button type="button" class="dr-branch-chip" data-branch-filter="agents" aria-pressed="false">
               Agent Framework & A2A
             </button>
           </div>
 
-          <div class="sa-pkg-ledger">
-            <span class="sa-reg sa-reg--ink sa-reg--tl" aria-hidden="true"></span>
-            <span class="sa-reg sa-reg--ink sa-reg--tr" aria-hidden="true"></span>
-            <span class="sa-reg sa-reg--ink sa-reg--bl" aria-hidden="true"></span>
-            <span class="sa-reg sa-reg--ink sa-reg--br" aria-hidden="true"></span>
-
+          <div class="dr-pkg-ledger">
             {PACKAGE_STATIONS.map((pkg) => (
-              <article class="sa-pkg-row" data-branch={pkg.branch}>
-                <div class="sa-pkg-id-col">
-                  <span class="sa-pkg-code">{pkg.code}</span>
-                  <span class="sa-pkg-name">{pkg.name}</span>
-                  <span class="sa-pkg-target">{pkg.target}</span>
+              <article class="dr-pkg-row" data-branch={pkg.branch}>
+                <div class="dr-pkg-id-col">
+                  <span class="dr-pkg-code">PKG {pkg.code}</span>
+                  <span class="dr-pkg-name">{pkg.name}</span>
+                  <span class="dr-pkg-target">{pkg.target}</span>
                 </div>
 
-                <div class="sa-pkg-desc-col">
-                  <h3 class="sa-pkg-role">{pkg.role}</h3>
-                  <p class="sa-pkg-when">{pkg.whenToUse}</p>
+                <div class="dr-pkg-desc-col">
+                  <h3 class="dr-pkg-role">{pkg.role}</h3>
+                  <p class="dr-pkg-when">{pkg.whenToUse}</p>
                 </div>
 
-                <div class="sa-pkg-action-col">
+                <div class="dr-pkg-action-col">
                   <button
                     type="button"
-                    class="sa-copy-cmd"
+                    class="dr-copy-cmd"
                     data-copy-text={pkg.install}
                     aria-label={`Copy ${pkg.install}`}
                   >
                     <code>{pkg.install}</code>
-                    <span class="sa-copy-tag">COPY</span>
+                    <span class="dr-copy-tag">COPY</span>
                   </button>
-                  <a href={withBase(pkg.guideHref)} class="sa-pkg-guide-link">
+                  <a href={withBase(pkg.guideHref)} class="dr-pkg-guide-link">
                     Read {pkg.guideLabel} →
                   </a>
                 </div>
@@ -309,32 +316,22 @@ const faviconHref = withBase('/favicon.svg');
         </div>
       </section>
 
-      <!-- PLATE 003: Unified Protocol Matrix & 5-Minute Quickstart Handoff -->
-      <section class="sa-closing-band" aria-labelledby="quickstart-heading">
-        <div class="sa-container">
-          <div class="sa-plate-meta-row">
-            <span><strong>PLATE 003</strong> // PROTOCOL MATRIX & 5-MINUTE HANDOFF</span>
-            <span>V0.8 – V1.0 · SSE + JSON PATCH</span>
-          </div>
-
-          <div class="sa-section-header">
-            <h2 id="quickstart-heading" class="sa-section-h2">
-              One .NET SDK across every A2UI wire version.
+      <!-- BAND 3: Protocol Versions & 5-Minute Quickstart -->
+      <section id="quickstart" class="dr-closing-band" aria-labelledby="quickstart-heading">
+        <div class="dr-container">
+          <div class="dr-section-header">
+            <h2 id="quickstart-heading" class="dr-section-h2">
+              One SDK across every A2UI wire version.
             </h2>
-            <p class="sa-section-desc">
+            <p class="dr-section-desc">
               Negotiate capabilities per client request, stream progressive surfaces over SSE, or
               launch the local Next.js + .NET Aspire Playground workbench.
             </p>
           </div>
 
-          <div class="sa-closing-grid">
-            <div class="sa-version-table-wrap">
-              <span class="sa-reg sa-reg--tl" aria-hidden="true"></span>
-              <span class="sa-reg sa-reg--tr" aria-hidden="true"></span>
-              <span class="sa-reg sa-reg--bl" aria-hidden="true"></span>
-              <span class="sa-reg sa-reg--br" aria-hidden="true"></span>
-
-              <table class="sa-version-table">
+          <div class="dr-closing-grid">
+            <div class="dr-version-table-wrap">
+              <table class="dr-version-table">
                 <thead>
                   <tr>
                     <th>Version</th>
@@ -346,8 +343,8 @@ const faviconHref = withBase('/favicon.svg');
                   {PROTOCOL_VERSIONS.map((v) => (
                     <tr>
                       <td>
-                        <div class="sa-ver-num">{v.version}</div>
-                        <span class="sa-ver-rec">{v.badge}</span>
+                        <div class="dr-ver-num">{v.version}</div>
+                        <span class="dr-ver-rec">{v.badge}</span>
                       </td>
                       <td>
                         <code>{v.enumValue}</code>
@@ -359,21 +356,16 @@ const faviconHref = withBase('/favicon.svg');
               </table>
             </div>
 
-            <div class="sa-qs-plate">
-              <span class="sa-reg sa-reg--tl" aria-hidden="true"></span>
-              <span class="sa-reg sa-reg--tr" aria-hidden="true"></span>
-              <span class="sa-reg sa-reg--bl" aria-hidden="true"></span>
-              <span class="sa-reg sa-reg--br" aria-hidden="true"></span>
-
-              <div class="sa-qs-tabs">
-                <div class="sa-qs-tab-list" role="tablist" aria-label="Quickstart steps">
+            <div class="dr-qs-plate">
+              <div class="dr-qs-tabs">
+                <div class="dr-qs-tab-list" role="tablist" aria-label="Quickstart steps">
                   {QUICKSTART_TABS.map((tab, i) => (
                     <button
                       type="button"
                       role="tab"
-                      class="sa-qs-tab"
+                      class="dr-qs-tab"
                       id={`qs-tab-${tab.id}`}
-                      aria-controls="sa-qs-panel"
+                      aria-controls="dr-qs-panel"
                       aria-selected={i === 0 ? 'true' : 'false'}
                       tabindex={i === 0 ? 0 : -1}
                       data-qs-tab={tab.id}
@@ -382,33 +374,41 @@ const faviconHref = withBase('/favicon.svg');
                     </button>
                   ))}
                 </div>
-                <button type="button" class="sa-qs-copy-btn" id="sa-qs-copy">
+                <button type="button" class="dr-qs-copy-btn" id="dr-qs-copy">
                   COPY SNIPPET
                 </button>
               </div>
 
               <pre
-                id="sa-qs-panel"
-                class="sa-qs-pre"
+                id="dr-qs-panel"
+                class="dr-qs-pre"
                 role="tabpanel"
                 aria-labelledby={`qs-tab-${QUICKSTART_TABS[0].id}`}
-              ><code id="sa-qs-code">{QUICKSTART_TABS[0].code}</code></pre>
+              ><code id="dr-qs-code">{QUICKSTART_TABS[0].code}</code></pre>
 
-              <div class="sa-qs-note">
+              <div class="dr-qs-note">
                 <span>
                   Open-source Apache-2.0. Staging NuGet feed & local pack setup are covered step by
                   step in Getting Started.
                 </span>
-                <a href={getStartedHref} class="sa-btn-primary">
-                  Get started <span aria-hidden="true">→</span>
+                <a href={getStartedHref} class="dr-btn-primary">
+                  Get started
+                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                    <path
+                      d="M3 8h10M9 4l4 4-4 4"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="square"
+                    />
+                  </svg>
                 </a>
               </div>
             </div>
           </div>
 
-          <footer class="sa-footer">
+          <footer class="dr-footer">
             <span>A2UI.NET // AGENT-TO-USER INTERFACE SDK FOR .NET 10</span>
-            <div class="sa-footer-links">
+            <div class="dr-footer-links">
               <a href={docsOverviewHref}>Documentation</a>
               <a href={getStartedHref}>Getting Started</a>
               <a href={playgroundGuideHref}>Playground Setup</a>
@@ -428,15 +428,14 @@ const faviconHref = withBase('/favicon.svg');
     <script
       is:inline
       define:vars={{
-        AGENT_CSHARP_SNIPPET,
-        OPERATIONS_EXPRESS_SNIPPET,
-        OPERATIONS_JSON_SNIPPET,
-        FAULT_TRACE_SNIPPET,
+        AGENT_LINES,
+        EXPRESS_LINES,
+        JSON_LINES,
+        FAULT_LINES,
         QUICKSTART_TABS,
       }}
     >
       (function () {
-        // Shared roving tabindex behavior for both role="tablist" strips
         function wireRovingTabs(buttons, activate) {
           buttons.forEach(function (btn, index) {
             btn.addEventListener('keydown', function (event) {
@@ -459,129 +458,246 @@ const faviconHref = withBase('/favicon.svg');
           });
         }
 
-        // 1. Interactive 3-Station Protocol Route
-        var stationBtns = Array.from(document.querySelectorAll('[data-station]'));
-        var wireToolbar = document.getElementById('sa-wire-toolbar');
+        var bay = document.getElementById('developing-bay');
+        var stageBtns = Array.from(document.querySelectorAll('[data-stage]'));
         var wireBtns = Array.from(document.querySelectorAll('[data-wire-view]'));
-        var wireCodeEl = document.getElementById('sa-wire-code-view');
-        var stationSummaryEl = document.getElementById('sa-station-summary');
-        var wirePanel = document.getElementById('sa-station-wire-panel');
-        var activeWireView = 'express';
+        var opsCodeEl = document.getElementById('dr-ops-code');
+        var opsPanel = document.getElementById('dr-ops-panel');
+        var opsProofEl = document.getElementById('dr-ops-proof');
+        var summaryEl = document.getElementById('dr-stage-summary');
+        var timerDigitsEl = document.getElementById('dr-timer-digits');
+        var timerVerbEl = document.getElementById('dr-timer-verb');
+        var trayStatusEl = document.getElementById('dr-tray-status');
+        var trayLogEl = document.getElementById('dr-tray-log');
+        var printCard = document.getElementById('dr-print-surface');
+        var printCta = document.getElementById('dr-print-action-btn');
+        var replayBtn = document.getElementById('dr-replay-btn');
+        var replayLabel = document.getElementById('dr-replay-label');
 
-        function setWireCode(text) {
-          if (!wireCodeEl) return;
-          wireCodeEl.textContent = text;
-        }
+        var stageOrder = ['expose', 'data', 'components', 'fixed'];
+        var activeStage = 'fixed';
+        var activeWire = 'express';
+        var activeSkin = 'a2ui';
+        var replayTimer = null;
 
-        function updateWireView(view) {
-          activeWireView = view;
-          wireBtns.forEach(function (b) {
-            b.classList.toggle('is-active', b.getAttribute('data-wire-view') === view);
-          });
-          if (view === 'json') {
-            setWireCode(OPERATIONS_JSON_SNIPPET);
-          } else if (view === 'fault') {
-            setWireCode(FAULT_TRACE_SNIPPET);
-          } else {
-            setWireCode(OPERATIONS_EXPRESS_SNIPPET);
+        var dsLabels = {
+          a2ui: 'A2UI STANDARD',
+          shadcn: 'SHADCN/UI',
+          material: 'MATERIAL 3',
+          byoc: 'CUSTOM BYOC',
+        };
+
+        var wireLinesMap = {
+          express: EXPRESS_LINES,
+          json: JSON_LINES,
+          agent: AGENT_LINES,
+          fault: FAULT_LINES,
+        };
+
+        function stopReplay() {
+          if (replayTimer) {
+            clearInterval(replayTimer);
+            replayTimer = null;
+          }
+          if (replayLabel) {
+            replayLabel.textContent = 'Replay';
           }
         }
 
-        function selectStation(btn) {
-          var stationId = btn.getAttribute('data-station');
-          var summary = btn.getAttribute('data-summary') || '';
-          stationBtns.forEach(function (b) {
+        function renderOpsLines() {
+          if (!opsCodeEl) return;
+          var lines = wireLinesMap[activeWire] || EXPRESS_LINES;
+          var activeRank = stageOrder.indexOf(activeStage);
+
+          opsCodeEl.innerHTML = '';
+          lines.forEach(function (entry) {
+            var span = document.createElement('span');
+            span.className = 'dr-code-line';
+            span.textContent = entry.text || ' ';
+
+            if (activeStage !== 'fixed') {
+              if (entry.stage === activeStage) {
+                span.classList.add('is-active');
+              } else if (entry.stage !== 'all') {
+                var lineRank = stageOrder.indexOf(entry.stage);
+                if (lineRank > activeRank) {
+                  span.classList.add('is-pending');
+                }
+              }
+            }
+            opsCodeEl.appendChild(span);
+          });
+        }
+
+        function updateTrayStatus() {
+          if (!trayStatusEl) return;
+          var skinName = dsLabels[activeSkin] || 'A2UI';
+          if (activeStage === 'expose') {
+            trayStatusEl.textContent = 'LATENT WIREFRAME · AWAITING STREAM';
+          } else if (activeStage === 'data') {
+            trayStatusEl.textContent = 'DEVELOPING DATA · $/build/* BOUND';
+          } else if (activeStage === 'components') {
+            trayStatusEl.textContent = 'DEVELOPING UI · ' + skinName;
+          } else {
+            trayStatusEl.textContent = 'FIXED · ' + skinName;
+          }
+        }
+
+        function setWireView(view) {
+          activeWire = view;
+          wireBtns.forEach(function (b) {
+            b.classList.toggle('is-active', b.getAttribute('data-wire-view') === view);
+          });
+          renderOpsLines();
+        }
+
+        function selectStage(btn, fromUser) {
+          if (fromUser) stopReplay();
+          var stageId = btn.getAttribute('data-stage') || 'fixed';
+          activeStage = stageId;
+
+          if (bay) {
+            bay.setAttribute('data-active-stage', stageId);
+          }
+
+          stageBtns.forEach(function (b) {
             var isSelected = b === btn;
             b.setAttribute('aria-selected', isSelected ? 'true' : 'false');
             b.setAttribute('tabindex', isSelected ? '0' : '-1');
           });
-          if (wirePanel && btn.id) {
-            wirePanel.setAttribute('aria-labelledby', btn.id);
+
+          if (opsPanel && btn.id) {
+            opsPanel.setAttribute('aria-labelledby', btn.id);
           }
-          if (stationSummaryEl) {
-            stationSummaryEl.textContent = summary;
+          if (timerDigitsEl) {
+            timerDigitsEl.textContent = btn.getAttribute('data-timer') || '00:04';
           }
-          if (stationId === 'agent') {
-            if (wireToolbar) wireToolbar.style.display = 'none';
-            setWireCode(AGENT_CSHARP_SNIPPET);
+          if (timerVerbEl) {
+            timerVerbEl.textContent = btn.getAttribute('data-verb') || 'FIXED';
+          }
+          if (summaryEl) {
+            summaryEl.textContent = btn.getAttribute('data-summary') || '';
+          }
+
+          if (stageId === 'expose') {
+            setWireView('agent');
+          } else if (activeWire === 'agent') {
+            setWireView('express');
           } else {
-            if (wireToolbar) wireToolbar.style.display = '';
-            if (stationId === 'surface') {
-              updateWireView('json');
-            } else {
-              updateWireView(activeWireView);
-            }
+            renderOpsLines();
           }
+
+          if (printCta) {
+            printCta.disabled = stageId === 'expose' || stageId === 'data';
+          }
+
+          updateTrayStatus();
         }
 
-        stationBtns.forEach(function (btn) {
+        stageBtns.forEach(function (btn) {
           btn.addEventListener('click', function () {
-            selectStation(btn);
+            selectStage(btn, true);
           });
         });
-        wireRovingTabs(stationBtns, selectStation);
+        wireRovingTabs(stageBtns, function (btn) {
+          selectStage(btn, true);
+        });
 
         wireBtns.forEach(function (btn) {
           btn.addEventListener('click', function () {
+            stopReplay();
             var view = btn.getAttribute('data-wire-view') || 'express';
-            // Selecting a wire format returns the route to STN 02 and refreshes its label/summary
-            var operationsBtn = stationBtns.filter(function (b) {
-              return b.getAttribute('data-station') === 'operations';
-            })[0];
-            if (operationsBtn) {
-              selectStation(operationsBtn);
+            if (view === 'agent' && activeStage !== 'expose') {
+              var exposeBtn = document.querySelector('[data-stage="expose"]');
+              if (exposeBtn) selectStage(exposeBtn, true);
+              return;
             }
-            updateWireView(view);
+            if (view !== 'agent' && activeStage === 'expose') {
+              var fixedBtn = document.querySelector('[data-stage="fixed"]');
+              if (fixedBtn) selectStage(fixedBtn, true);
+            }
+            setWireView(view);
           });
         });
 
-        // 3. Design System Skin Switcher (Proving Renderer Independence)
-        var dsBtns = Array.from(document.querySelectorAll('[data-ds-pick]'));
-        var demoCard = document.getElementById('sa-demo-surface-card');
-        var dsLabel = document.getElementById('sa-active-ds-label');
-        var proofEl = document.getElementById('sa-payload-proof');
-        var dsNames = {
-          a2ui: 'SKIN: A2UI STANDARD',
-          shadcn: 'SKIN: SHADCN/UI',
-          material: 'SKIN: MATERIAL 3',
-          byoc: 'SKIN: CUSTOM BYOC',
-        };
+        if (replayBtn) {
+          replayBtn.addEventListener('click', function () {
+            if (replayTimer) {
+              stopReplay();
+              return;
+            }
 
+            var reducedMotion =
+              window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            if (reducedMotion) {
+              var fixedBtn = document.querySelector('[data-stage="fixed"]');
+              if (fixedBtn) selectStage(fixedBtn, true);
+              return;
+            }
+
+            var stepIndex = 0;
+            if (replayLabel) replayLabel.textContent = 'Stop';
+            selectStage(stageBtns[stepIndex], false);
+
+            replayTimer = setInterval(function () {
+              stepIndex += 1;
+              if (stepIndex >= stageBtns.length) {
+                stopReplay();
+                return;
+              }
+              selectStage(stageBtns[stepIndex], false);
+            }, 1150);
+          });
+        }
+
+        // Design system skin switcher
+        var dsBtns = Array.from(document.querySelectorAll('[data-ds-pick]'));
         dsBtns.forEach(function (btn) {
           btn.addEventListener('click', function () {
+            stopReplay();
             var skin = btn.getAttribute('data-ds-pick') || 'a2ui';
+            activeSkin = skin;
+
             dsBtns.forEach(function (b) {
               b.setAttribute('aria-pressed', b === btn ? 'true' : 'false');
             });
-            if (demoCard) {
-              demoCard.setAttribute('data-ds', skin);
+
+            if (printCard) {
+              printCard.setAttribute('data-ds', skin);
             }
-            if (dsLabel) {
-              dsLabel.textContent = dsNames[skin] || 'SKIN: A2UI';
+
+            if (activeStage === 'expose' || activeStage === 'data') {
+              var fixedBtn = document.querySelector('[data-stage="fixed"]');
+              if (fixedBtn) selectStage(fixedBtn, true);
+            } else {
+              updateTrayStatus();
             }
-            if (proofEl) {
-              proofEl.textContent = 'BACKEND WIRE SHA: e4a91c · 0 BYTES CHANGED (' + skin.toUpperCase() + ')';
+
+            if (opsProofEl) {
+              opsProofEl.textContent = '0 BYTES CHANGED · ' + (dsLabels[skin] || skin.toUpperCase());
+            }
+            if (trayLogEl) {
+              trayLogEl.textContent =
+                'Redrawn as ' + (dsLabels[skin] || skin) + ' using the exact same backend operations.';
             }
           });
         });
 
-        // Demo Action Event Emitter
-        var demoActionBtn = document.getElementById('sa-demo-action-btn');
-        var eventLog = document.getElementById('sa-demo-event-log');
+        // Client action inside tray
         var clickCount = 0;
-        if (demoActionBtn && eventLog) {
-          demoActionBtn.addEventListener('click', function () {
+        if (printCta && trayLogEl) {
+          printCta.addEventListener('click', function () {
             clickCount += 1;
-            eventLog.textContent =
+            trayLogEl.textContent =
               '→ Emitted v1.0 action { "event": { "name": "approve_rollout", "seq": ' +
               clickCount +
               ' } }';
           });
         }
 
-        // 4. Package Branch Filter
+        // Package branch filter
         var branchChips = Array.from(document.querySelectorAll('[data-branch-filter]'));
-        var pkgRows = Array.from(document.querySelectorAll('.sa-pkg-row'));
+        var pkgRows = Array.from(document.querySelectorAll('.dr-pkg-row'));
         branchChips.forEach(function (chip) {
           chip.addEventListener('click', function () {
             var branch = chip.getAttribute('data-branch-filter') || 'all';
@@ -599,8 +715,7 @@ const faviconHref = withBase('/favicon.svg');
           });
         });
 
-        // 5. Copy Package Commands
-        function flashCopy(el, labelEl, restoreText) {
+        function flashCopy(labelEl, restoreText) {
           if (!labelEl) return;
           labelEl.textContent = 'COPIED';
           setTimeout(function () {
@@ -611,22 +726,22 @@ const faviconHref = withBase('/favicon.svg');
         Array.from(document.querySelectorAll('[data-copy-text]')).forEach(function (btn) {
           btn.addEventListener('click', function () {
             var text = btn.getAttribute('data-copy-text') || '';
-            var tag = btn.querySelector('.sa-copy-tag');
+            var tag = btn.querySelector('.dr-copy-tag');
             if (navigator.clipboard && text) {
               navigator.clipboard.writeText(text).catch(function () {});
             }
-            flashCopy(btn, tag, 'COPY');
+            flashCopy(tag, 'COPY');
           });
         });
 
-        // 6. Quickstart Tabs & Copy
+        // Quickstart tabs & copy
         var qsMap = {};
         QUICKSTART_TABS.forEach(function (t) {
           qsMap[t.id] = t.code;
         });
         var activeQs = QUICKSTART_TABS[0].id;
-        var qsCodeEl = document.getElementById('sa-qs-code');
-        var qsPanel = document.getElementById('sa-qs-panel');
+        var qsCodeEl = document.getElementById('dr-qs-code');
+        var qsPanel = document.getElementById('dr-qs-panel');
         var qsTabs = Array.from(document.querySelectorAll('[data-qs-tab]'));
 
         function selectQsTab(tab) {
@@ -635,7 +750,7 @@ const faviconHref = withBase('/favicon.svg');
           qsTabs.forEach(function (t) {
             var isSelected = t === tab;
             t.setAttribute('aria-selected', isSelected ? 'true' : 'false');
-            t.setAttribute('tabindex', isSelected ? '0' : '-1');
+            t.setAttribute('tabindex', isSelected ? '0' : -1);
           });
           if (qsCodeEl && qsMap[id]) {
             qsCodeEl.textContent = qsMap[id];
@@ -652,14 +767,14 @@ const faviconHref = withBase('/favicon.svg');
         });
         wireRovingTabs(qsTabs, selectQsTab);
 
-        var qsCopyBtn = document.getElementById('sa-qs-copy');
+        var qsCopyBtn = document.getElementById('dr-qs-copy');
         if (qsCopyBtn) {
           qsCopyBtn.addEventListener('click', function () {
             var code = qsMap[activeQs] || '';
             if (navigator.clipboard && code) {
               navigator.clipboard.writeText(code).catch(function () {});
             }
-            flashCopy(qsCopyBtn, qsCopyBtn, 'COPY SNIPPET');
+            flashCopy(qsCopyBtn, 'COPY SNIPPET');
           });
         }
       })();

@@ -1,367 +1,399 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-02T02:02:09Z",
+  "generatedAt": "2026-12-03T06:12:00Z",
   "title": "Design System: A2UI.NET Public Site",
   "extensions": {
     "colorMeta": {
-      "slate-navy": {
-        "role": "neutral",
-        "displayName": "Deep Slate Navy",
-        "canonical": "#071827",
+      "safelight-amber": {
+        "role": "primary",
+        "displayName": "Safelight Amber",
+        "canonical": "#ffb000",
         "tonalRamp": [
-          "#030c13",
-          "#05121e",
-          "#071827",
-          "#0b2135",
-          "#102c44",
-          "#1e3d58",
-          "#2b4f6e",
-          "#41617c"
+          "#3a2307",
+          "#663600",
+          "#8a4b00",
+          "#d68925",
+          "#ffb000",
+          "#ffc43d",
+          "#ffd166",
+          "#ffedc2"
         ]
       },
-      "slate-plate": {
-        "role": "neutral",
-        "displayName": "Slate Plate",
-        "canonical": "#0b2135",
+      "safelight-amber-bright": {
+        "role": "primary",
+        "displayName": "Safelight Amber Bright",
+        "canonical": "#ffc43d",
         "tonalRamp": [
-          "#05121e",
-          "#071827",
-          "#0b2135",
-          "#102c44",
-          "#132c44",
-          "#1c3a54",
-          "#1e3d58",
-          "#2b4f6e"
+          "#4d3006",
+          "#7a4b09",
+          "#a86a10",
+          "#d68925",
+          "#ffb000",
+          "#ffc43d",
+          "#ffd980",
+          "#fff1cc"
         ]
       },
-      "slate-elevated": {
-        "role": "neutral",
-        "displayName": "Slate Elevated",
-        "canonical": "#102c44",
+      "safelight-amber-high": {
+        "role": "primary",
+        "displayName": "Safelight Amber High",
+        "canonical": "#ffd166",
         "tonalRamp": [
-          "#071827",
-          "#0b2135",
-          "#102c44",
-          "#132c44",
-          "#1c3a54",
-          "#1e3d58",
-          "#2b4f6e",
-          "#41617c"
+          "#663600",
+          "#8a4b00",
+          "#b87614",
+          "#ffb000",
+          "#ffc43d",
+          "#ffd166",
+          "#ffe4a3",
+          "#fff6db"
         ]
       },
-      "slate-well": {
-        "role": "neutral",
-        "displayName": "Slate Well",
-        "canonical": "#05121e",
+      "safelight-amber-tint": {
+        "role": "primary",
+        "displayName": "Safelight Amber Tint",
+        "canonical": "#e2a352",
         "tonalRamp": [
-          "#020a11",
-          "#030c13",
-          "#05121e",
-          "#071827",
-          "#0b2135",
-          "#102c44",
-          "#1e3d58",
-          "#2b4f6e"
+          "#4a321b",
+          "#6b4924",
+          "#9a6c34",
+          "#c0873f",
+          "#e2a352",
+          "#eab97a",
+          "#f2cfa2",
+          "#fbf0df"
         ]
       },
-      "slate-rule": {
-        "role": "neutral",
-        "displayName": "Slate Rule",
-        "canonical": "#1e3d58",
+      "safelight-amber-wash": {
+        "role": "primary",
+        "displayName": "Safelight Amber Wash",
+        "canonical": "#d68925",
         "tonalRamp": [
-          "#0b2135",
-          "#102c44",
-          "#1c3a54",
-          "#1e3d58",
-          "#2b4f6e",
-          "#41617c",
-          "#697f92",
-          "#95aec2"
+          "#3a2307",
+          "#663600",
+          "#8a4b00",
+          "#b26f18",
+          "#d68925",
+          "#e6a54f",
+          "#f2c685",
+          "#fbe8cc"
         ]
       },
-      "slate-frame": {
-        "role": "neutral",
-        "displayName": "Slate Frame",
-        "canonical": "#2b4f6e",
+      "amber-ink": {
+        "role": "primary",
+        "displayName": "Amber Ink",
+        "canonical": "#8a4b00",
         "tonalRamp": [
-          "#102c44",
-          "#1c3a54",
-          "#1e3d58",
-          "#2b4f6e",
-          "#41617c",
-          "#697f92",
-          "#95aec2",
-          "#b9ccdc"
+          "#2d1800",
+          "#4a2800",
+          "#663600",
+          "#8a4b00",
+          "#b36500",
+          "#d68925",
+          "#ffb000",
+          "#f2dfb8"
         ]
       },
-      "calibration-ivory": {
-        "role": "neutral",
-        "displayName": "Calibration Ivory",
-        "canonical": "#f3f0e6",
+      "amber-ink-deep": {
+        "role": "primary",
+        "displayName": "Amber Ink Deep",
+        "canonical": "#663600",
         "tonalRamp": [
-          "#a89f89",
-          "#cbc3af",
-          "#cfc8b6",
-          "#e4dfd0",
-          "#e7e2d3",
-          "#f3f0e6",
-          "#faf8f2",
+          "#221100",
+          "#3d2000",
+          "#522b00",
+          "#663600",
+          "#8a4b00",
+          "#b26f18",
+          "#e2a352",
+          "#f2dfb8"
+        ]
+      },
+      "room-deep": {
+        "role": "neutral",
+        "displayName": "Room Deep",
+        "canonical": "#160f08",
+        "tonalRamp": [
+          "#080503",
+          "#0e0a06",
+          "#160f08",
+          "#25180d",
+          "#322112",
+          "#4a321b",
+          "#6a4724",
+          "#946a40"
+        ]
+      },
+      "room-brown": {
+        "role": "neutral",
+        "displayName": "Room Brown",
+        "canonical": "#25180d",
+        "tonalRamp": [
+          "#0e0a06",
+          "#160f08",
+          "#1d130a",
+          "#25180d",
+          "#322112",
+          "#4a321b",
+          "#6a4724",
+          "#8c633b"
+        ]
+      },
+      "room-elevated": {
+        "role": "neutral",
+        "displayName": "Room Elevated",
+        "canonical": "#322112",
+        "tonalRamp": [
+          "#160f08",
+          "#1d130a",
+          "#25180d",
+          "#322112",
+          "#4a321b",
+          "#6a4724",
+          "#8c633b",
+          "#b89068"
+        ]
+      },
+      "room-well": {
+        "role": "neutral",
+        "displayName": "Room Well",
+        "canonical": "#0e0a06",
+        "tonalRamp": [
+          "#050302",
+          "#0a0704",
+          "#0e0a06",
+          "#160f08",
+          "#25180d",
+          "#322112",
+          "#4a321b",
+          "#6a4724"
+        ]
+      },
+      "room-rule": {
+        "role": "neutral",
+        "displayName": "Room Rule",
+        "canonical": "#4a321b",
+        "tonalRamp": [
+          "#160f08",
+          "#25180d",
+          "#322112",
+          "#4a321b",
+          "#6a4724",
+          "#8c633b",
+          "#b58d64",
+          "#dbc6a4"
+        ]
+      },
+      "room-frame": {
+        "role": "neutral",
+        "displayName": "Room Frame",
+        "canonical": "#6a4724",
+        "tonalRamp": [
+          "#25180d",
+          "#322112",
+          "#4a321b",
+          "#6a4724",
+          "#8c633b",
+          "#ab8257",
+          "#cbb08f",
+          "#eae1cf"
+        ]
+      },
+      "enamel-paper": {
+        "role": "neutral",
+        "displayName": "Enamel Paper",
+        "canonical": "#f6f1e6",
+        "tonalRamp": [
+          "#8a7459",
+          "#b5a389",
+          "#d3c5ad",
+          "#eae1cf",
+          "#efe7d4",
+          "#f6f1e6",
+          "#fbf8f1",
           "#ffffff"
         ]
       },
-      "ivory-paper": {
+      "paper-bright": {
         "role": "neutral",
-        "displayName": "Ivory Paper",
-        "canonical": "#faf8f2",
+        "displayName": "Paper Bright",
+        "canonical": "#fbf8f1",
         "tonalRamp": [
-          "#cbc3af",
-          "#e4dfd0",
-          "#e7e2d3",
-          "#ede8da",
-          "#f3f0e6",
-          "#faf8f2",
-          "#fdfcf9",
+          "#a9987c",
+          "#d3c5ad",
+          "#e4d8c3",
+          "#eae1cf",
+          "#f6f1e6",
+          "#fbf8f1",
+          "#fdfbf7",
           "#ffffff"
         ]
       },
-      "ivory-well": {
+      "paper-well": {
         "role": "neutral",
-        "displayName": "Ivory Well",
-        "canonical": "#e7e2d3",
+        "displayName": "Paper Well",
+        "canonical": "#eae1cf",
         "tonalRamp": [
-          "#a89f89",
-          "#cbc3af",
-          "#cfc8b6",
-          "#e4dfd0",
-          "#e7e2d3",
-          "#ede8da",
-          "#f3f0e6",
-          "#faf8f2"
+          "#725537",
+          "#a9987c",
+          "#c4b397",
+          "#d3c5ad",
+          "#eae1cf",
+          "#f1eadc",
+          "#f6f1e6",
+          "#fbf8f1"
         ]
       },
-      "ivory-rule": {
+      "paper-rule": {
         "role": "neutral",
-        "displayName": "Ivory Rule",
-        "canonical": "#cbc3af",
+        "displayName": "Paper Rule",
+        "canonical": "#d3c5ad",
         "tonalRamp": [
-          "#697f92",
-          "#a89f89",
-          "#b8b09b",
-          "#cbc3af",
-          "#cfc8b6",
-          "#e4dfd0",
-          "#e7e2d3",
-          "#f3f0e6"
-        ]
-      },
-      "signal-teal": {
-        "role": "primary",
-        "displayName": "Signal Teal",
-        "canonical": "#19bda5",
-        "tonalRamp": [
-          "#044339",
-          "#055c4f",
-          "#0a3435",
-          "#0f8f7e",
-          "#19bda5",
-          "#4fe0cb",
-          "#7ef0de",
-          "#d6ede7"
-        ]
-      },
-      "signal-teal-high": {
-        "role": "primary",
-        "displayName": "Signal Teal High",
-        "canonical": "#7ef0de",
-        "tonalRamp": [
-          "#0f8f7e",
-          "#19bda5",
-          "#4fe0cb",
-          "#6df5e1",
-          "#7ef0de",
-          "#a8f5ea",
-          "#d6ede7",
-          "#effcf9"
-        ]
-      },
-      "signal-teal-ink": {
-        "role": "primary",
-        "displayName": "Signal Teal Ink",
-        "canonical": "#055c4f",
-        "tonalRamp": [
-          "#022a24",
-          "#033a32",
-          "#044339",
-          "#055c4f",
-          "#0a7a69",
-          "#19bda5",
-          "#7ef0de",
-          "#d6ede7"
-        ]
-      },
-      "pulse-vermilion": {
-        "role": "secondary",
-        "displayName": "Pulse Vermilion",
-        "canonical": "#e84e2a",
-        "tonalRamp": [
-          "#5c1706",
-          "#7d2009",
-          "#a32a0e",
-          "#c93d1c",
-          "#e84e2a",
-          "#f27a5c",
-          "#ff9d87",
-          "#ffd4c8"
-        ]
-      },
-      "vermilion-glow": {
-        "role": "secondary",
-        "displayName": "Vermilion Glow",
-        "canonical": "#ff9d87",
-        "tonalRamp": [
-          "#a32a0e",
-          "#c93d1c",
-          "#e84e2a",
-          "#f27a5c",
-          "#ff9d87",
-          "#ffb8a7",
-          "#ffd4c8",
-          "#fff0ec"
-        ]
-      },
-      "vermilion-ink": {
-        "role": "secondary",
-        "displayName": "Vermilion Ink",
-        "canonical": "#a32a0e",
-        "tonalRamp": [
-          "#3d1004",
-          "#5c1706",
-          "#7d2009",
-          "#a32a0e",
-          "#c93d1c",
-          "#e84e2a",
-          "#ff9d87",
-          "#ffd4c8"
+          "#56422d",
+          "#8a7459",
+          "#a9987c",
+          "#c4b397",
+          "#d3c5ad",
+          "#eae1cf",
+          "#f6f1e6",
+          "#fbf8f1"
         ]
       },
       "muted-on-dark": {
         "role": "neutral",
         "displayName": "Muted on Dark",
-        "canonical": "#a6bdd0",
+        "canonical": "#dbc6a4",
         "tonalRamp": [
-          "#41617c",
-          "#697f92",
-          "#95aec2",
-          "#a6bdd0",
-          "#b9ccdc",
-          "#d6e4ef",
-          "#e4e1d6",
-          "#f3f0e6"
+          "#4a321b",
+          "#6a4724",
+          "#8f6b47",
+          "#b69870",
+          "#dbc6a4",
+          "#e8d8bd",
+          "#f6f1e6",
+          "#fbf8f1"
         ]
       },
       "muted-on-light": {
         "role": "neutral",
         "displayName": "Muted on Light",
-        "canonical": "#30475a",
+        "canonical": "#56422d",
         "tonalRamp": [
-          "#071827",
-          "#132a3e",
-          "#294156",
-          "#30475a",
-          "#3e586e",
-          "#697f92",
-          "#a6bdd0",
-          "#cfc8b6"
+          "#160f08",
+          "#281c10",
+          "#42301e",
+          "#56422d",
+          "#765d43",
+          "#9c8266",
+          "#c7b59c",
+          "#eae1cf"
         ]
       }
     },
     "typographyMeta": {
       "display": {
-        "displayName": "Plate Display",
-        "purpose": "Landing hero headline only (Barlow Semi Condensed 700, uppercase, ~90px desktop)."
+        "displayName": "Grease-Pencil Display",
+        "purpose": "Landing hero h1 only (Permanent Marker 400, max-width 11.5ch)."
       },
       "headline": {
-        "displayName": "Plate Headline",
-        "purpose": "Uppercase section titles on each plate; docs h1."
+        "displayName": "Condensed Band Header",
+        "purpose": "Uppercase Oswald 700 section titles on landing bands and Starlight docs h1."
       },
       "title": {
-        "displayName": "Plate Title",
-        "purpose": "Package role lines, station names, brand wordmark."
+        "displayName": "Condensed Structural Title",
+        "purpose": "Package role headings, site wordmark, and exposure stage titles in Oswald."
+      },
+      "timer": {
+        "displayName": "Digital Darkroom Timer",
+        "purpose": "Chakra Petch 700 tabular numerals for timer readout, PKG codes, and version numbers."
       },
       "body": {
         "displayName": "Reading Sans",
-        "purpose": "Section descriptions and package prose in Source Sans 3."
+        "purpose": "Hero lead, section descriptions, and package prose in Source Sans 3."
       },
       "docs-body": {
-        "displayName": "Docs Reading",
-        "purpose": "Starlight reading column, 46rem wide."
+        "displayName": "Docs Reading Column",
+        "purpose": "Starlight markdown reading column at 1.04rem / 1.68 inside 46rem content width."
       },
       "label": {
-        "displayName": "Telemetry Label",
-        "purpose": "Buttons, tabs, chips, plate meta rows, table heads in Chivo Mono with tabular numerals."
+        "displayName": "Instrument Mono Label",
+        "purpose": "Buttons, nav links, tabs, filter chips, table heads, and badges in Chivo Mono."
       },
-      "telemetry": {
-        "displayName": "Station Telemetry",
-        "purpose": "Code panes, commands, payload lines, package targets."
+      "code": {
+        "displayName": "Wire Telemetry Code",
+        "purpose": "Operations stream lines, quickstart code panes, and dotnet add commands."
       }
     },
-    "shadows": [],
+    "shadows": [
+      {
+        "name": "bay-enclosure",
+        "value": "0 18px 40px rgba(0, 0, 0, 0.45)",
+        "purpose": "Grounds the primary darkroom developing bay hardware against the hero wall."
+      },
+      {
+        "name": "enamel-tray",
+        "value": "0 12px 26px rgba(0, 0, 0, 0.5)",
+        "purpose": "Seats the ceramic enamel developing tray bezel inside the bench."
+      },
+      {
+        "name": "print-card",
+        "value": "0 6px 18px rgba(22, 15, 8, 0.28), 0 1px 4px rgba(22, 15, 8, 0.18)",
+        "purpose": "Floats the developing UI surface print inside the enamel tray."
+      },
+      {
+        "name": "components-stage-rim",
+        "value": "inset 0 0 0 1px rgba(255, 176, 0, 0.22)",
+        "purpose": "Subtle safelight rim check during Stage 03 (Bath 2) component lock-in."
+      }
+    ],
     "motion": [
       {
-        "name": "ease-snap",
-        "value": "cubic-bezier(0.2, 0.9, 0.25, 1)",
-        "purpose": "Easing for all color, border, and 1px-lift transitions."
+        "name": "ease-out",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Default deceleration curve for controls, stage switches, and print transitions."
       },
       {
         "name": "duration-control",
         "value": "140ms",
-        "purpose": "Buttons, links, rows, chips."
+        "purpose": "Buttons, nav links, replay button, skin buttons, branch chips, and ledger rows."
       },
       {
-        "name": "duration-station",
+        "name": "duration-stage",
         "value": "150ms",
-        "purpose": "Station button border and fill change."
+        "purpose": "Exposure stage tab border, fill, and color state shifts."
       },
       {
-        "name": "duration-skin",
-        "value": "180ms",
-        "purpose": "Surface card re-skin (color, border, radius)."
+        "name": "duration-ops-line",
+        "value": "200ms",
+        "purpose": "Active highlight and pending opacity transitions across streamed operation lines."
+      },
+      {
+        "name": "duration-print-morph",
+        "value": "240ms / 320ms",
+        "purpose": "Developing card surface, border, radius, and typography transitions across stages and skins."
+      },
+      {
+        "name": "replay-interval",
+        "value": "1150ms",
+        "purpose": "Step cadence during automated 01-to-04 sequence replay."
       },
       {
         "name": "reduced-motion",
         "value": "0.01ms",
-        "purpose": "All animation and transition durations collapse under prefers-reduced-motion."
+        "purpose": "Collapses all animations/transitions and jumps Replay directly to Fixed under prefers-reduced-motion."
       }
     ],
     "breakpoints": [
-      {
-        "name": "plate-narrow",
-        "value": "36rem"
-      },
-      {
-        "name": "station-rail",
-        "value": "42rem"
-      },
-      {
-        "name": "padding-step",
-        "value": "48rem"
-      },
-      {
-        "name": "inspection-deck",
-        "value": "54rem"
-      },
-      {
-        "name": "package-ledger",
-        "value": "60rem"
-      },
-      {
-        "name": "closing-grid",
-        "value": "64rem"
-      },
-      {
-        "name": "hero-split",
-        "value": "66rem"
-      }
+      { "name": "strip-wide", "value": "36rem" },
+      { "name": "version-stack", "value": "42rem" },
+      { "name": "nav-links", "value": "44rem" },
+      { "name": "padding-step", "value": "48rem" },
+      { "name": "docs-controls", "value": "50rem" },
+      { "name": "timer-row", "value": "52rem" },
+      { "name": "bench-split", "value": "54rem" },
+      { "name": "ledger-cols", "value": "60rem" },
+      { "name": "closing-grid", "value": "64rem" },
+      { "name": "hero-split", "value": "66rem" }
     ]
   },
   "components": [
@@ -369,151 +401,148 @@
       "name": "Primary Button",
       "kind": "button",
       "refersTo": "button-primary",
-      "description": "Ivory CTA on navy plates; shifts to Signal Teal on hover.",
-      "html": "<a class=\"ds-btn-primary\" href=\"#\">Get started <span aria-hidden=\"true\">→</span></a>",
-      "css": ".ds-btn-primary { display: inline-flex; align-items: center; gap: 0.6rem; padding: 0.85rem 1.4rem; background: #f3f0e6; color: #071827; font-family: 'Chivo Mono Variable', ui-monospace, monospace; font-size: 0.86rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; text-decoration: none; border: 2px solid #f3f0e6; border-radius: 2px; transition: background-color 140ms cubic-bezier(0.2,0.9,0.25,1), border-color 140ms cubic-bezier(0.2,0.9,0.25,1), transform 140ms cubic-bezier(0.2,0.9,0.25,1); } .ds-btn-primary:hover { background: #19bda5; border-color: #19bda5; color: #071827; transform: translateY(-1px); } .ds-btn-primary:focus-visible { outline: 2px solid #19bda5; outline-offset: 2px; }"
+      "description": "Safelight Amber primary CTA with 2px amber border and subtle 1px lift on hover.",
+      "html": "<a class=\"ds-btn-primary\" href=\"#\">Get started <svg width=\"16\" height=\"16\" viewBox=\"0 0 16 16\" fill=\"none\" aria-hidden=\"true\"><path d=\"M3 8h10M9 4l4 4-4 4\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"square\"/></svg></a>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; gap: 0.55rem; padding: 0.78rem 1.3rem; background: #ffb000; color: #160f08; font-family: 'Chivo Mono Variable', 'Chivo Mono', ui-monospace, monospace; font-size: 0.84rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; text-decoration: none; border: 2px solid #ffb000; border-radius: 4px; transition: background-color 140ms cubic-bezier(0.16,1,0.3,1), border-color 140ms cubic-bezier(0.16,1,0.3,1), transform 140ms cubic-bezier(0.16,1,0.3,1); } .ds-btn-primary:hover { background: #ffc43d; border-color: #ffc43d; transform: translateY(-1px); } .ds-btn-primary:focus-visible { outline: 2px solid #ffb000; outline-offset: 2px; }"
     },
     {
       "name": "Secondary Button",
       "kind": "button",
       "refersTo": "button-secondary",
-      "description": "Plate-colored companion action with hairline border.",
+      "description": "Darkroom brown companion button framed in Room Frame; illuminates border to amber on hover.",
       "html": "<a class=\"ds-btn-secondary\" href=\"#\">Explore 9 guides</a>",
-      "css": ".ds-btn-secondary { display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.85rem 1.15rem; background: #0b2135; color: #f3f0e6; font-family: 'Chivo Mono Variable', ui-monospace, monospace; font-size: 0.82rem; font-weight: 600; letter-spacing: 0.03em; text-transform: uppercase; text-decoration: none; border: 1px solid #1e3d58; border-radius: 2px; transition: border-color 140ms cubic-bezier(0.2,0.9,0.25,1), background-color 140ms cubic-bezier(0.2,0.9,0.25,1); } .ds-btn-secondary:hover { border-color: #19bda5; background: #102c44; } .ds-btn-secondary:focus-visible { outline: 2px solid #19bda5; outline-offset: 2px; }"
+      "css": ".ds-btn-secondary { display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.78rem 1.1rem; background: #25180d; color: #f6f1e6; font-family: 'Chivo Mono Variable', 'Chivo Mono', ui-monospace, monospace; font-size: 0.82rem; font-weight: 600; letter-spacing: 0.03em; text-transform: uppercase; text-decoration: none; border: 1px solid #6a4724; border-radius: 4px; transition: border-color 140ms cubic-bezier(0.16,1,0.3,1), background-color 140ms cubic-bezier(0.16,1,0.3,1); } .ds-btn-secondary:hover { border-color: #ffb000; background: #322112; } .ds-btn-secondary:focus-visible { outline: 2px solid #ffb000; outline-offset: 2px; }"
     },
     {
-      "name": "Station Button",
+      "name": "Exposure Timer & Stage Tab",
       "kind": "custom",
-      "refersTo": "station-button",
-      "description": "One of three route stations; the selected one carries the vermilion inspected-node border.",
-      "html": "<div class=\"ds-station-rail\"><button class=\"ds-station\" aria-selected=\"false\"><span class=\"ds-station-code\">STN 01</span><span class=\"ds-station-name\">.NET Agent</span></button><button class=\"ds-station\" aria-selected=\"true\"><span class=\"ds-station-code\">STN 02</span><span class=\"ds-station-name\">A2UI Operations</span></button></div>",
-      "css": ".ds-station-rail { display: flex; gap: 0.35rem; } .ds-station { appearance: none; text-align: left; background: #05121e; color: #f3f0e6; border: 1px solid #1e3d58; border-radius: 2px; padding: 0.6rem 0.75rem; cursor: pointer; transition: border-color 150ms cubic-bezier(0.2,0.9,0.25,1), background-color 150ms cubic-bezier(0.2,0.9,0.25,1); } .ds-station:hover { border-color: #19bda5; } .ds-station[aria-selected='true'] { background: #132c44; border: 2px solid #e84e2a; padding: calc(0.6rem - 1px) calc(0.75rem - 1px); } .ds-station:focus-visible { outline: 2px solid #19bda5; outline-offset: 2px; } .ds-station-code { display: inline-flex; align-items: center; gap: 0.34rem; font-family: 'Chivo Mono Variable', ui-monospace, monospace; font-size: 0.75rem; color: #a6bdd0; } .ds-station-code::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: #1e3d58; } .ds-station[aria-selected='true'] .ds-station-code { color: #ff9d87; font-weight: 600; } .ds-station[aria-selected='true'] .ds-station-code::before { background: #e84e2a; } .ds-station-name { display: block; margin-top: 0.14rem; font-family: 'Barlow Semi Condensed', ui-sans-serif, sans-serif; font-weight: 700; font-size: 1.04rem; line-height: 1.15; }"
+      "refersTo": "stage-tab",
+      "description": "Digital Chakra Petch timer readout paired with 4-stage exposure test-strip buttons and chemical tone swatches.",
+      "html": "<div class=\"ds-timer-bar\"><div class=\"ds-timer-unit\"><span class=\"ds-timer-digits\">00:04</span><span class=\"ds-timer-verb\">FIXED</span><button type=\"button\" class=\"ds-replay\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 12 12\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M2.5 1.8v8.4L10 6 2.5 1.8Z\"/></svg>Replay</button></div><div class=\"ds-strip\"><button type=\"button\" class=\"ds-stage\" aria-selected=\"false\"><span class=\"ds-stage-head\"><span class=\"ds-stage-step\">03</span><span class=\"ds-swatch\" style=\"background:#d69d46\"></span></span><span class=\"ds-stage-name\">Components</span></button><button type=\"button\" class=\"ds-stage\" aria-selected=\"true\"><span class=\"ds-stage-head\"><span class=\"ds-stage-step\">04</span><span class=\"ds-swatch\" style=\"background:#f6f1e6\"></span></span><span class=\"ds-stage-name\">Rendered UI</span></button></div></div>",
+      "css": ".ds-timer-bar { display: flex; flex-wrap: wrap; gap: 0.65rem; align-items: stretch; background: #25180d; padding: 0.75rem; border: 1px solid #6a4724; border-radius: 6px; } .ds-timer-unit { display: flex; align-items: center; gap: 0.65rem; background: #0e0a06; border: 1px solid #4a321b; border-radius: 4px; padding: 0.45rem 0.7rem; } .ds-timer-digits { font-family: 'Chakra Petch', ui-monospace, monospace; font-size: 1.45rem; font-weight: 700; line-height: 1; letter-spacing: 0.05em; color: #ffb000; font-variant-numeric: tabular-nums; } .ds-timer-verb { font-family: 'Chivo Mono Variable', ui-monospace, monospace; font-size: 0.74rem; font-weight: 700; letter-spacing: 0.04em; color: #f6f1e6; } .ds-replay { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.34rem 0.62rem; background: #25180d; color: #ffb000; border: 1px solid #d68925; border-radius: 2px; font-family: 'Chivo Mono Variable', ui-monospace, monospace; font-size: 0.74rem; font-weight: 700; text-transform: uppercase; cursor: pointer; transition: background-color 140ms cubic-bezier(0.16,1,0.3,1), color 140ms cubic-bezier(0.16,1,0.3,1); } .ds-replay:hover { background: #ffb000; color: #160f08; } .ds-strip { display: flex; gap: 0.35rem; flex: 1; } .ds-stage { flex: 1; text-align: left; background: #0e0a06; color: #dbc6a4; border: 1px solid #4a321b; border-radius: 2px; padding: 0.44rem 0.55rem; cursor: pointer; transition: border-color 150ms cubic-bezier(0.16,1,0.3,1), background-color 150ms cubic-bezier(0.16,1,0.3,1), color 150ms cubic-bezier(0.16,1,0.3,1); } .ds-stage:hover { border-color: #e2a352; color: #f6f1e6; } .ds-stage[aria-selected='true'] { background: #322112; border: 2px solid #ffb000; padding: calc(0.44rem - 1px) calc(0.55rem - 1px); color: #f6f1e6; } .ds-stage-head { display: flex; align-items: center; justify-content: space-between; font-family: 'Chivo Mono Variable', ui-monospace, monospace; font-size: 0.72rem; } .ds-stage-step { color: #e2a352; font-weight: 700; } .ds-stage[aria-selected='true'] .ds-stage-step { color: #ffb000; } .ds-swatch { width: 14px; height: 6px; border-radius: 1px; border: 1px solid rgba(246,241,230,0.25); } .ds-stage-name { display: block; margin-top: 0.14rem; font-family: 'Oswald', ui-sans-serif, sans-serif; font-weight: 600; font-size: 0.94rem; line-height: 1.15; letter-spacing: 0.02em; text-transform: uppercase; } .ds-replay:focus-visible, .ds-stage:focus-visible { outline: 2px solid #ffb000; outline-offset: 2px; }"
     },
     {
-      "name": "Skin Switcher Button",
+      "name": "Operations Wire Pane",
+      "kind": "custom",
+      "refersTo": "developing-bay",
+      "description": "Recessed Room Well stream viewer with mini-tabs, proof tag, highlighted lines, and bottom caption.",
+      "html": "<div class=\"ds-ops\"><div class=\"ds-ops-bar\"><div class=\"ds-ops-tabs\"><button type=\"button\" class=\"ds-mini is-active\">Express</button><button type=\"button\" class=\"ds-mini\">v1.0 JSON</button><button type=\"button\" class=\"ds-mini\">C# Agent</button></div><span class=\"ds-proof\">0 BYTES CHANGED</span></div><pre class=\"ds-code\"><span class=\"ds-line\">surface(\"release-readiness\")</span><span class=\"ds-line is-active\">$/build/package = \"A2ui.Extensions.AI\"</span><span class=\"ds-line is-pending\">root = Card(Column([...]))</span></pre><p class=\"ds-caption\">Surface fixed. Switch skins without changing a byte of .NET code.</p></div>",
+      "css": ".ds-ops { background: #0e0a06; border: 1px solid #4a321b; border-radius: 4px; overflow: hidden; color: #f6f1e6; } .ds-ops-bar { display: flex; align-items: center; justify-content: space-between; gap: 0.4rem; padding: 0.4rem 0.55rem; background: #1a1109; border-bottom: 1px solid #4a321b; } .ds-ops-tabs { display: flex; gap: 0.14rem; } .ds-mini { background: transparent; color: #dbc6a4; border: 1px solid transparent; border-radius: 2px; padding: 0.2rem 0.36rem; font-family: 'Chivo Mono Variable', ui-monospace, monospace; font-size: 0.69rem; cursor: pointer; } .ds-mini:hover { color: #f6f1e6; } .ds-mini.is-active { background: #322112; color: #f6f1e6; border-color: #ffb000; } .ds-mini:focus-visible { outline: 2px solid #ffb000; outline-offset: 2px; } .ds-proof { font-family: 'Chivo Mono Variable', ui-monospace, monospace; font-size: 0.64rem; color: #ffb000; font-variant-numeric: tabular-nums; } .ds-code { margin: 0; padding: 0.48rem 0; font-family: 'Chivo Mono Variable', ui-monospace, monospace; font-size: 0.72rem; line-height: 1.45; } .ds-line { display: block; padding: 0 0.75rem; } .ds-line.is-active { background: rgba(255,176,0,0.14); color: #fff8ea; } .ds-line.is-pending { opacity: 0.36; } .ds-caption { margin: 0; padding: 0.55rem 0.75rem; border-top: 1px solid #4a321b; background: #160f08; font-family: 'Source Sans 3 Variable', sans-serif; font-size: 0.85rem; color: #dbc6a4; }"
+    },
+    {
+      "name": "Design System Switcher",
       "kind": "chip",
       "refersTo": "skin-button",
-      "description": "Mono toggle that redraws the single demo surface in one of four design systems.",
-      "html": "<div class=\"ds-skins\"><button class=\"ds-skin\" aria-pressed=\"true\">A2UI</button><button class=\"ds-skin\" aria-pressed=\"false\">shadcn/ui</button><button class=\"ds-skin\" aria-pressed=\"false\">Material 3</button></div>",
-      "css": ".ds-skins { display: flex; gap: 0.32rem; } .ds-skin { appearance: none; padding: 0.32rem 0.56rem; background: #0b2135; color: #a6bdd0; border: 1px solid #1e3d58; border-radius: 2px; font-family: 'Chivo Mono Variable', ui-monospace, monospace; font-size: 0.75rem; cursor: pointer; transition: border-color 140ms cubic-bezier(0.2,0.9,0.25,1), color 140ms cubic-bezier(0.2,0.9,0.25,1), background-color 140ms cubic-bezier(0.2,0.9,0.25,1); } .ds-skin:hover { color: #f3f0e6; } .ds-skin[aria-pressed='true'] { color: #f3f0e6; background: #102c44; border-color: #19bda5; } .ds-skin:focus-visible { outline: 2px solid #19bda5; outline-offset: 2px; }"
+      "description": "Four inline-SVG renderer skin buttons under the enamel tray.",
+      "html": "<div class=\"ds-skins\"><button type=\"button\" class=\"ds-skin\" aria-pressed=\"true\"><svg width=\"14\" height=\"14\" viewBox=\"10 9 52 52\" fill=\"none\" aria-hidden=\"true\"><path d=\"M27 41C22.85 41 19.3 39.55 16.35 36.65C13.45 33.7 12 30.15 12 26C12 21.85 13.45 18.325 16.35 15.425C19.3 12.475 22.85 11 27 11H45C49.15 11 52.675 12.475 55.575 15.425C58.525 18.325 60 21.85 60 26C60 30.15 58.525 33.7 55.575 36.65C52.675 39.55 49.15 41 45 41H27Z\" fill=\"currentColor\"/></svg> A2UI</button><button type=\"button\" class=\"ds-skin\" aria-pressed=\"false\"><svg width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M22.219 11.784 11.784 22.219c-.407.407-.407 1.068 0 1.476.407.407 1.068.407 1.476 0L23.695 13.26c.407-.408.407-1.069 0-1.476-.408-.407-1.069-.407-1.476 0ZM20.132.305.305 20.132c-.407.407-.407 1.068 0 1.476.408.407 1.069.407 1.476 0L21.608 1.781c.407-.407.407-1.068 0-1.476-.408-.407-1.069-.407-1.476 0Z\"/></svg> shadcn/ui</button><button type=\"button\" class=\"ds-skin\" aria-pressed=\"false\"><svg width=\"13\" height=\"13\" viewBox=\"0 0 20 20\" fill=\"none\" aria-hidden=\"true\"><rect x=\"2\" y=\"2\" width=\"7\" height=\"7\" stroke=\"currentColor\" stroke-width=\"1.75\"/><rect x=\"11\" y=\"2\" width=\"7\" height=\"7\" stroke=\"currentColor\" stroke-width=\"1.75\"/><rect x=\"2\" y=\"11\" width=\"7\" height=\"7\" stroke=\"currentColor\" stroke-width=\"1.75\"/><path d=\"M14.5 11v7M11 14.5h7\" stroke=\"currentColor\" stroke-width=\"1.75\"/></svg> BYOC</button></div>",
+      "css": ".ds-skins { display: flex; gap: 0.25rem; } .ds-skin { display: inline-flex; align-items: center; justify-content: center; gap: 0.3rem; flex: 1 1 auto; padding: 0.34rem 0.46rem; background: #0e0a06; color: #dbc6a4; border: 1px solid #4a321b; border-radius: 2px; font-family: 'Chivo Mono Variable', ui-monospace, monospace; font-size: 0.72rem; cursor: pointer; transition: border-color 140ms cubic-bezier(0.16,1,0.3,1), color 140ms cubic-bezier(0.16,1,0.3,1), background-color 140ms cubic-bezier(0.16,1,0.3,1); } .ds-skin:hover { color: #f6f1e6; border-color: #e2a352; } .ds-skin[aria-pressed='true'] { color: #f6f1e6; background: #322112; border-color: #ffb000; } .ds-skin:focus-visible { outline: 2px solid #ffb000; outline-offset: 2px; }"
     },
     {
-      "name": "Route Plate with Registration Marks",
-      "kind": "card",
-      "refersTo": "route-plate",
-      "description": "Framed navy plate with a mono header and four corner registration marks.",
-      "html": "<div class=\"ds-plate\"><span class=\"ds-reg ds-reg-tl\"></span><span class=\"ds-reg ds-reg-tr\"></span><span class=\"ds-reg ds-reg-bl\"></span><span class=\"ds-reg ds-reg-br\"></span><div class=\"ds-plate-head\"><span class=\"ds-plate-id\">LIVE PROTOCOL PATH // SURFACE: release-readiness</span><span class=\"ds-pill\">BACKEND WIRE SHA: e4a91c</span></div></div>",
-      "css": ".ds-plate { position: relative; background: #0b2135; border: 1px solid #2b4f6e; border-radius: 4px; padding: 1.15rem 1.25rem; color: #f3f0e6; } .ds-plate-head { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; font-family: 'Chivo Mono Variable', ui-monospace, monospace; font-size: 0.82rem; color: #a6bdd0; } .ds-plate-id { color: #f3f0e6; font-weight: 600; } .ds-pill { padding: 0.22rem 0.55rem; background: #05121e; border: 1px solid #1e3d58; border-radius: 2px; font-size: 0.75rem; color: #19bda5; } .ds-reg { position: absolute; width: 9px; height: 9px; pointer-events: none; } .ds-reg-tl { top: -1px; left: -1px; border-top: 2px solid #f3f0e6; border-left: 2px solid #f3f0e6; } .ds-reg-tr { top: -1px; right: -1px; border-top: 2px solid #f3f0e6; border-right: 2px solid #f3f0e6; } .ds-reg-bl { bottom: -1px; left: -1px; border-bottom: 2px solid #f3f0e6; border-left: 2px solid #f3f0e6; } .ds-reg-br { bottom: -1px; right: -1px; border-bottom: 2px solid #f3f0e6; border-right: 2px solid #f3f0e6; }"
-    },
-    {
-      "name": "Branch Chip",
+      "name": "Branch Filter Chip",
       "kind": "chip",
       "refersTo": "branch-chip",
-      "description": "Filter chip on the ivory band; pressed inverts to navy.",
-      "html": "<div class=\"ds-chips\"><button class=\"ds-chip\" aria-pressed=\"true\">All 7 Packages</button><button class=\"ds-chip\" aria-pressed=\"false\">Core SDK &amp; Roslyn Codegen</button></div>",
-      "css": ".ds-chips { display: flex; gap: 0.45rem; } .ds-chip { appearance: none; padding: 0.45rem 0.85rem; background: #faf8f2; color: #071827; border: 1px solid #cbc3af; border-radius: 2px; font-family: 'Chivo Mono Variable', ui-monospace, monospace; font-size: 0.78rem; font-weight: 600; cursor: pointer; } .ds-chip:hover { border-color: #055c4f; } .ds-chip[aria-pressed='true'] { background: #071827; color: #f3f0e6; border-color: #071827; } .ds-chip:focus-visible { outline: 2px solid #055c4f; outline-offset: 2px; }"
+      "description": "Paper filter chip that inverts to Room Brown with Safelight Amber text when active.",
+      "html": "<div class=\"ds-chips\"><button type=\"button\" class=\"ds-chip\" aria-pressed=\"true\">All 7 Packages</button><button type=\"button\" class=\"ds-chip\" aria-pressed=\"false\">Core SDK &amp; Codegen</button></div>",
+      "css": ".ds-chips { display: flex; flex-wrap: wrap; gap: 0.45rem; } .ds-chip { padding: 0.45rem 0.88rem; background: #fbf8f1; color: #160f08; border: 1px solid #d3c5ad; border-radius: 2px; font-family: 'Chivo Mono Variable', ui-monospace, monospace; font-size: 0.78rem; font-weight: 600; cursor: pointer; transition: background-color 140ms cubic-bezier(0.16,1,0.3,1), border-color 140ms cubic-bezier(0.16,1,0.3,1); } .ds-chip:hover { border-color: #8a4b00; } .ds-chip[aria-pressed='true'] { background: #25180d; color: #ffb000; border-color: #25180d; } .ds-chip:focus-visible { outline: 2px solid #8a4b00; outline-offset: 2px; }"
     },
     {
       "name": "Package Ledger Row",
       "kind": "custom",
       "refersTo": "package-row",
-      "description": "Ruled row with package identity, role prose, and a copy-command well.",
-      "html": "<div class=\"ds-row\"><div><div class=\"ds-pkg-code\">PKG 01</div><div class=\"ds-pkg-name\">A2ui.AgentSdk</div><div class=\"ds-pkg-target\">net10.0 · AOT</div></div><div><p class=\"ds-pkg-role\">Core Protocol, Parser, Validation &amp; Builders</p><p class=\"ds-pkg-when\">Parse or stream Express DSL and DirectJson, validate catalog topologies.</p></div><button class=\"ds-copy\"><span>dotnet add package A2ui.AgentSdk</span><b>COPY</b></button></div>",
-      "css": ".ds-row { display: grid; grid-template-columns: 12rem minmax(0,1fr) 20rem; align-items: center; gap: 1.5rem; padding: 1.2rem 1.15rem; background: rgba(250,248,242,0.88); border-bottom: 1px solid #cbc3af; color: #071827; transition: background-color 140ms cubic-bezier(0.2,0.9,0.25,1); } .ds-row:hover { background: #ffffff; } .ds-pkg-code { font-family: 'Chivo Mono Variable', ui-monospace, monospace; font-size: 0.75rem; font-weight: 600; color: #055c4f; } .ds-pkg-name { font-family: 'Chivo Mono Variable', ui-monospace, monospace; font-size: 0.98rem; font-weight: 700; } .ds-pkg-target { font-family: 'Chivo Mono Variable', ui-monospace, monospace; font-size: 0.82rem; color: #30475a; } .ds-pkg-role { margin: 0; font-family: 'Barlow Semi Condensed', ui-sans-serif, sans-serif; font-weight: 700; font-size: 1.15rem; } .ds-pkg-when { margin: 0.25rem 0 0; font-size: 0.96rem; line-height: 1.52; color: #30475a; } .ds-copy { display: flex; justify-content: space-between; gap: 0.5rem; width: 100%; padding: 0.5rem 0.7rem; background: #e7e2d3; color: #071827; border: 1px solid #cbc3af; border-radius: 2px; font-family: 'Chivo Mono Variable', ui-monospace, monospace; font-size: 0.76rem; cursor: pointer; text-align: left; } .ds-copy:hover { border-color: #055c4f; } .ds-copy b { color: #055c4f; } .ds-copy:focus-visible { outline: 2px solid #055c4f; outline-offset: 2px; }"
+      "description": "Three-column Enamel Fiber Paper ledger row with Chakra Petch code, Oswald role, and copy-command well.",
+      "html": "<div class=\"ds-row\"><div class=\"ds-id\"><span class=\"ds-code\">PKG 01</span><span class=\"ds-name\">A2ui.AgentSdk</span><span class=\"ds-target\">net10.0 · AOT</span></div><div><div class=\"ds-role\">Core Protocol, Parser, Validation &amp; Builders</div><div class=\"ds-when\">Parse or stream Express DSL and DirectJson, validate catalog topologies.</div></div><button type=\"button\" class=\"ds-copy\"><code>dotnet add package A2ui.AgentSdk</code><span>COPY</span></button></div>",
+      "css": ".ds-row { display: grid; grid-template-columns: 12rem minmax(0,1fr) 20rem; align-items: center; gap: 1.5rem; padding: 1.2rem 1.15rem; background: rgba(251,248,241,0.72); border-bottom: 1px solid #d3c5ad; color: #160f08; transition: background-color 140ms cubic-bezier(0.16,1,0.3,1); } .ds-row:hover { background: #ffffff; } .ds-id { display: flex; flex-direction: column; gap: 0.22rem; } .ds-code { font-family: 'Chakra Petch', ui-monospace, monospace; font-size: 0.78rem; font-weight: 700; color: #8a4b00; font-variant-numeric: tabular-nums; } .ds-name { font-family: 'Chivo Mono Variable', ui-monospace, monospace; font-size: 0.96rem; font-weight: 700; } .ds-target { font-family: 'Chivo Mono Variable', ui-monospace, monospace; font-size: 0.8rem; color: #56422d; } .ds-role { font-family: 'Oswald', ui-sans-serif, sans-serif; font-weight: 700; font-size: 1.18rem; letter-spacing: 0.01em; } .ds-when { margin-top: 0.28rem; font-family: 'Source Sans 3 Variable', sans-serif; font-size: 0.96rem; line-height: 1.52; color: #56422d; } .ds-copy { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.52rem 0.72rem; background: #eae1cf; color: #160f08; border: 1px solid #d3c5ad; border-radius: 2px; font-family: 'Chivo Mono Variable', ui-monospace, monospace; font-size: 0.76rem; cursor: pointer; text-align: left; } .ds-copy:hover { border-color: #8a4b00; } .ds-copy span { font-weight: 700; color: #8a4b00; } .ds-copy:focus-visible { outline: 2px solid #8a4b00; outline-offset: 2px; }"
     },
     {
-      "name": "Version Table",
+      "name": "Protocol Version Table",
       "kind": "custom",
       "refersTo": "version-table-head",
-      "description": "Navy specification table with mono uppercase heads and a teal recommendation tag.",
-      "html": "<table class=\"ds-table\"><thead><tr><th>Version</th><th>SDK enum</th></tr></thead><tbody><tr><td><span class=\"ds-ver\">v1.0</span><br><span class=\"ds-rec\">Recommended</span></td><td>A2uiVersion.V10</td></tr></tbody></table>",
-      "css": ".ds-table { width: 100%; border-collapse: collapse; font-size: 0.92rem; border: 1px solid #1e3d58; background: #0b2135; color: #f3f0e6; } .ds-table th { text-align: left; padding: 0.72rem 0.9rem; background: #102c44; border-bottom: 1px solid #1e3d58; font-family: 'Chivo Mono Variable', ui-monospace, monospace; font-size: 0.76rem; letter-spacing: 0.03em; text-transform: uppercase; color: #a6bdd0; } .ds-table td { padding: 0.8rem 0.9rem; vertical-align: top; line-height: 1.5; } .ds-ver { font-family: 'Chivo Mono Variable', ui-monospace, monospace; font-weight: 700; } .ds-rec { display: inline-block; margin-top: 0.25rem; padding: 0.14rem 0.45rem; font-family: 'Chivo Mono Variable', ui-monospace, monospace; font-size: 0.75rem; background: rgba(25,189,165,0.16); color: #19bda5; border: 1px solid rgba(25,189,165,0.45); border-radius: 2px; }"
+      "description": "Room Brown specification table with Room Elevated amber-tint headers and Chakra Petch version tags.",
+      "html": "<table class=\"ds-table\"><thead><tr><th>Version</th><th>SDK Enum</th><th>Key Wire Capabilities</th></tr></thead><tbody><tr><td><div class=\"ds-ver\">v1.0</div><span class=\"ds-badge\">Recommended</span></td><td><code>A2uiVersion.V10</code></td><td>createSurface, updateComponents, updateDataModel, deleteSurface.</td></tr></tbody></table>",
+      "css": ".ds-table { width: 100%; border-collapse: collapse; font-family: 'Source Sans 3 Variable', sans-serif; font-size: 0.92rem; border: 1px solid #4a321b; background: #25180d; color: #f6f1e6; } .ds-table th { text-align: left; padding: 0.72rem 0.9rem; background: #322112; border-bottom: 1px solid #4a321b; font-family: 'Chivo Mono Variable', ui-monospace, monospace; font-size: 0.76rem; letter-spacing: 0.03em; text-transform: uppercase; color: #e2a352; } .ds-table td { padding: 0.8rem 0.9rem; vertical-align: top; line-height: 1.5; font-variant-numeric: tabular-nums; } .ds-table td code { font-family: 'Chivo Mono Variable', ui-monospace, monospace; font-size: 0.84em; } .ds-ver { font-family: 'Chakra Petch', ui-monospace, monospace; font-weight: 700; font-size: 1rem; } .ds-badge { display: inline-block; margin-top: 0.25rem; padding: 0.14rem 0.45rem; font-family: 'Chivo Mono Variable', ui-monospace, monospace; font-size: 0.74rem; background: #3a2307; color: #ffb000; border: 1px solid #d68925; border-radius: 2px; }"
     },
     {
       "name": "Docs Sidebar Link",
       "kind": "nav",
       "refersTo": "docs-sidebar-current",
-      "description": "Starlight sidebar item; current page gets a full teal frame rather than a side tab.",
-      "html": "<nav class=\"ds-side\"><a href=\"#\">Getting Started</a><a href=\"#\" aria-current=\"page\">Extensions.AI Guide</a></nav>",
-      "css": ".ds-side { display: flex; flex-direction: column; gap: 0.2rem; width: 14rem; } .ds-side a { font-family: 'Source Sans 3 Variable', ui-sans-serif, sans-serif; font-size: 0.92rem; line-height: 1.36; padding: 0.42rem 0.65rem; color: #a6bdd0; text-decoration: none; border: 1px solid transparent; border-radius: 4px; } .ds-side a:hover { color: #f3f0e6; } .ds-side a[aria-current='page'] { background: #0b2135; color: #f3f0e6; font-weight: 600; border-color: #19bda5; } .ds-side a:focus-visible { outline: 2px solid #19bda5; outline-offset: 2px; }"
+      "description": "Starlight documentation navigation link; current page uses a full 1px Safelight Amber frame.",
+      "html": "<nav class=\"ds-side\"><a href=\"#\">00 · Overview &amp; Packages</a><a href=\"#\" aria-current=\"page\">01 · Getting Started</a></nav>",
+      "css": ".ds-side { display: flex; flex-direction: column; gap: 0.15rem; width: 15rem; background: #140d07; padding: 0.65rem; } .ds-side a { font-family: 'Source Sans 3 Variable', sans-serif; font-size: 0.92rem; line-height: 1.36; padding: 0.42rem 0.65rem; color: #dbc6a4; text-decoration: none; border: 1px solid transparent; border-radius: 4px; } .ds-side a:hover { color: #f6f1e6; } .ds-side a[aria-current='page'] { background: #25180d; color: #f6f1e6; font-weight: 600; border-color: #ffb000; } .ds-side a:focus-visible { outline: 2px solid #ffb000; outline-offset: 2px; }"
     }
   ],
   "narrative": {
-    "northStar": "The Signal Atlas",
-    "overview": "The site is a telecommunications calibration sheet and fault-isolation route atlas: a protocol route you can put a probe on. Deep Slate Navy plates and warm Calibration Ivory paper are ruled by 48px horizontal test lines, framed in 1px hairlines, and pinned at the corners with registration marks. Everything that speaks as an instrument (station codes, versions, package IDs, commands, table heads) speaks in monospace telemetry; everything that names a plate speaks in tight, uppercase, condensed display type; everything that explains reads in a plain humanist sans. Signal Teal traces what is live and what is interactive; Pulse Vermilion marks the one station currently under inspection.\n\nThe mood is exact, dry, and instrumented, with density close to a technical drawing: small type, tight leading in headlines, generous ruled whitespace between bands. The page rhythm is navy plate, ivory plate, navy plate; the transition between plates is a 2px solid rule in the opposite plate color. Voice is mechanism-forward: the surface shows the wire, the operations, and the commands rather than describing benefits. The product name is always written \"A2UI.NET\".\n\nThe system refuses the centered SaaS hero over a static screenshot and the card grid. The first viewport is an asymmetric plate (pitch left, interactive route right), and the live route is the proof.",
+    "northStar": "Surface in Development",
+    "overview": "The site is a photographic printing darkroom under warm amber safelight, paired with a daylight inspection table of enamel fiber paper. On deep room brown grounds washed by radial amber light, visitors step a live `.NET 10` `UseA2ui` stream through four timed chemical stages—from latent grease-pencil blueprint to fixed print—watching Express/JSON wire operations resolve inside a physical ceramic developing tray and switch cleanly across four frontend design systems without changing a byte of backend code.\n\nThe mood is tactile, workshop-mechanical, and direct: grease-pencil Permanent Marker headlines mark the hero only, condensed uppercase Oswald titles name bands and package roles, Chakra Petch digits count exposure seconds and ledger numbers, Source Sans 3 carries calm technical prose, and Chivo Mono renders every command, wire payload, and control label. Copy stays mechanism-forward and always refers to the ecosystem as **A2UI.NET** (see `PRODUCT.md`).\n\nThe system rejects centered SaaS heroes over static screenshots, decorative eyebrow kickers above section headings, and multi-column feature card grids. The first viewport is an asymmetric darkroom bay (pitch left, interactive developing bay right), and the live four-stage developing tray is the proof.",
     "keyCharacteristics": [
-      "Ruled field: a 48px horizontal ruling on every landing band, in the plate's own ink at 7–10% strength.",
-      "Hairline frames and 2px registration corners instead of shadows or fills for structure.",
-      "Three typographic voices with fixed jobs: condensed display, humanist reading sans, tabular mono telemetry.",
-      "One live accent per state: teal for trace and interaction, vermilion for the single inspected station.",
-      "Docs inherit the same tokens in dark (Deep Slate Calibration) and light (Calibration Ivory Paper) themes."
+      "Darkroom-to-paper rhythm: Safelight Bay (`room-deep`) → Enamel Fiber Paper ledger (`enamel-paper` with fiber grain texture and 48px ruling) → Darkroom Bench (`room-deep`), separated by crisp 2px horizontal borders.",
+      "Physical tray materiality: the developing bay houses a textured ceramic enamel tray (`enamel-tray.jpg`) where the sample print transitions visually across Expose, Bath 1, Bath 2, and Fixed states.",
+      "Five typographic voices with strict jobs: grease-pencil display (`Permanent Marker`), condensed structural heads (`Oswald`), digital timer digits (`Chakra Petch`), reading prose (`Source Sans 3`), and wire/control telemetry (`Chivo Mono`).",
+      "Single-hue amber lighting: warm safelight amber (`#ffb000`) drives darkroom focus, active stages, and primary CTAs, shifting to high-contrast amber ink (`#8a4b00`) on light fiber paper.",
+      "Docs theme parity: Starlight documentation shares the exact token set across Dark (\"Safelight Bay\") and Light (\"Enamel Fiber Paper\") modes with uniform 1px full-bordered callouts."
     ],
     "rules": [
       {
-        "name": "The Single Inspected Station Rule",
-        "body": "Pulse Vermilion marks exactly one thing per view: the station currently under inspection. It is never a button fill, a link color, or decoration.",
+        "name": "The Safelight Restraint Rule",
+        "body": "Safelight Amber (`#ffb000`) marks live actions, active selections, timer readouts, and focus rings—never large section backgrounds or decorative strips.",
         "section": "colors"
       },
       {
-        "name": "The Trace-or-Nothing Rule",
-        "body": "Signal Teal appears only where something is live, selected, focused, or copyable. If a teal element has no state or action behind it, remove it.",
+        "name": "The Two Ambers Rule",
+        "body": "Bright Safelight Amber (`#ffb000`) and Amber Tint (`#e2a352`) live on darkroom brown; Amber Ink (`#8a4b00`) and Amber Ink Deep (`#663600`) live on enamel fiber paper. Never set bright amber text on light paper.",
         "section": "colors"
       },
       {
-        "name": "The Two Teals Rule",
-        "body": "Bright teal (#19bda5) lives on navy; teal ink (#055c4f) lives on ivory. Crossing them fails contrast.",
+        "name": "The Three-Band Ground Rule",
+        "body": "The landing page alternates `room-deep` → `enamel-paper` → `room-deep`, separated by solid 2px borders (`safelight-amber-wash` after the hero bay, `room-brown` after the paper ledger). Do not introduce unruled extra grounds.",
         "section": "colors"
       },
       {
-        "name": "The Plate Rhythm Rule",
-        "body": "Landing bands alternate navy / ivory / navy, each closed by a 2px rule in the next plate's color. Do not introduce a fourth ground or gradient blends between bands.",
-        "section": "colors"
-      },
-      {
-        "name": "The Three Voices Rule",
-        "body": "Display type names a plate, mono measures it, sans explains it. Never set prose in mono or labels in the display face (the one exception is the station name inside a station button, set in display type as a plate-sized title).",
+        "name": "The Five-Voice Darkroom Rule",
+        "body": "Permanent Marker appears strictly once on the landing hero `h1`; Oswald frames sections and titles; Chakra Petch marks timer/index numerals; Source Sans 3 carries prose; Chivo Mono runs every control and code line.",
         "section": "typography"
       },
       {
-        "name": "The Tabular Telemetry Rule",
-        "body": "Any number a reader might compare (versions, station numbers, package codes, counts) is mono with tabular numerals.",
+        "name": "The Tabular Instrument Rule",
+        "body": "Every timer readout, package code, target runtime, version badge, and docs table cell enforces `font-variant-numeric: tabular-nums` so columns and digits stay locked during live stage transitions.",
         "section": "typography"
       },
       {
-        "name": "The 48px Ruling Rule",
-        "body": "Every landing band carries the 48px horizontal ruling (1px line every 48px) in the band's own ink: Muted-on-Dark at 8–10% on navy, Slate Navy at 7% on ivory. The ruling is background texture only, never a border or divider.",
+        "name": "The 48px Fiber Ruling Rule",
+        "body": "The Enamel Fiber Paper band layers a `48px` horizontal ruling (`rgba(75, 46, 7, 0.045)` at `47px–48px`) over the `420px × 420px` tiled fiber-paper grain texture (`fiber-paper-grain.jpg`) as ambient ground texture, never as a layout grid constraint.",
         "section": "layout"
       },
       {
-        "name": "The Flat Plate Rule",
-        "body": "Structure comes from hairlines, tonal steps, and corner marks. A shadow, glow, or blur on a site surface is a defect.",
+        "name": "The Single-Scroll Proof Rule",
+        "body": "Keep the primary pitch, CTA, spec strip, and full interactive developing bay visible within the `1440×900` desktop first viewport without pushing the tray below the fold.",
+        "section": "layout"
+      },
+      {
+        "name": "The Grounded Hardware Rule",
+        "body": "Only the developing bay hardware and the floating print card inside the tray cast drop shadows; all tabular, ledger, button, and documentation surfaces rely strictly on tonal contrast and 1px/2px borders.",
         "section": "elevation"
       },
       {
-        "name": "The Registration Corner Rule",
-        "body": "The primary framed plates (route plate, package ledger, version matrix, quickstart plate) carry 9px, 2px-stroke L-shaped corner marks, positioned at the frame's edge (-1px): Calibration Ivory on navy, Slate Navy on ivory. They mark plates, not buttons or cards.",
+        "name": "The Uniform Border Callout Rule",
+        "body": "Documentation callouts (`.starlight-aside`) override Starlight's thick left accent stripe to use a uniform `1px` full perimeter border (`border-inline-start-width: 1px`) matching darkroom frame discipline.",
         "section": "elevation"
       }
     ],
     "dos": [
-      "Do keep the 48px ruling, hairline frames, and corner registration marks on every landing plate.",
-      "Do keep the hero headline condensed, uppercase, ~90px at desktop, 0.88 line height, in Calibration Ivory on Deep Slate Navy.",
-      "Do make the live three-station route and the skin switcher drive a single flat surface; interaction is the proof, not a screenshot.",
-      "Do hold the navy / ivory / navy plate rhythm, closing each band with a 2px rule.",
-      "Do use mono with tabular numerals for every code, version, and package ID.",
-      "Do use Signal Teal Ink on ivory and Signal Teal on navy; use Pulse Vermilion only for the one inspected station.",
-      "Do let focus rings be 2px teal with 2px offset, and honor `prefers-reduced-motion` (transitions collapse to ~0).",
-      "Do keep transitions short (140–180ms) on `cubic-bezier(0.2, 0.9, 0.25, 1)`, limited to color, border, and a 1px lift."
+      "Do preserve the three-band darkroom → enamel fiber paper → darkroom rhythm with solid `2px` band separators (`#d68925` and `#25180d`).",
+      "Do reserve `Permanent Marker` strictly for the landing hero `h1`, and keep band/docs headings in uppercase `Oswald`.",
+      "Do keep the interactive 4-stage developing sequence and ceramic tray skin switcher as the hero proof instead of static screenshots.",
+      "Do use `Chakra Petch` and `font-variant-numeric: tabular-nums` on timers, `PKG` codes, version columns, and telemetry badges.",
+      "Do pair bright Safelight Amber (`#ffb000`) with darkroom surfaces and Amber Ink (`#8a4b00`) with fiber paper and light docs surfaces.",
+      "Do keep hardware shadows strictly confined to `.dr-bay`, `.dr-tray-bezel`, and `.dr-print-card`, leaving all other surfaces flat and border-structured.",
+      "Do enforce uniform `1px` full borders on `.starlight-aside` callouts and `2px` amber focus rings (`2px` offset) with `0.01ms` `prefers-reduced-motion` collapse."
     ],
     "donts": [
-      "Don't center a hero over a static product screenshot or a grid of feature cards.",
-      "Don't add eyebrows, kickers, cards, or gradients to plate headers; a plate opens with its ruled coordinate strip and its title, nothing in between.",
-      "Don't use shadows, glows, blur, or glass on site surfaces.",
-      "Don't use glyph icons; the brand mark is inline SVG.",
-      "Don't set body prose in mono or in the display face, and don't swap in a different display face.",
-      "Don't use vermilion or bright teal as a decorative fill, or bright teal as text on ivory.",
-      "Don't round plate or control corners beyond 4px; the demo skins' radii belong to the skins only.",
-      "Don't restyle the Playground's Glass Workbench into this system, or the reverse."
+      "Don't add decorative eyebrow kickers above hero or band headings, or replace the asymmetric bay with a centered SaaS hero or feature card grid.",
+      "Don't use bright `#ffb000` amber text on `#f6f1e6` fiber paper or light docs mode (fails legibility/contrast).",
+      "Don't apply large rounded pills (`>6px`) to darkroom chrome, chips, or buttons; larger radii inside `.dr-print-card` belong strictly to the simulated demo skins.",
+      "Don't add box-shadows to package ledger rows, quickstart plates, version tables, or docs callouts.",
+      "Don't use glyph icons; render brand marks and UI arrows via inline SVGs.",
+      "Don't introduce cool slate/teal/vermilion accents or restyle the Playground's Glass Workbench into this darkroom system."
     ]
   }
 }

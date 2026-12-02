@@ -1,6 +1,6 @@
 /**
- * Remark plugin that converts ```mermaid fenced code blocks into Signal Atlas
- * diagram frames before Expressive Code turns them into static code blocks.
+ * Remark plugin that converts ```mermaid fenced code blocks into framed
+ * sequence schematics before Expressive Code renders them as static blocks.
  */
 function escapeHtml(value) {
   return value
@@ -18,7 +18,7 @@ function walk(node, index, parent) {
     const escaped = escapeHtml(raw);
     parent.children[index] = {
       type: 'html',
-      value: `<figure class="sa-mermaid-frame" data-mermaid-diagram><figcaption class="sa-mermaid-bar"><span class="sa-mermaid-code">SIGNAL SCHEMATIC</span><span class="sa-mermaid-status">TOPOLOGY TRACE</span></figcaption><div class="sa-mermaid-stage" data-mermaid-source="${escaped}"><pre class="sa-mermaid-fallback"><code>${escaped}</code></pre></div></figure>`,
+      value: `<figure class="dr-mermaid-frame" data-mermaid-diagram><figcaption class="dr-mermaid-bar"><span class="dr-mermaid-code">SEQUENCE SCHEMATIC</span><span class="dr-mermaid-status">A2UI.NET FLOW</span></figcaption><div class="dr-mermaid-stage" data-mermaid-source="${escaped}"><pre class="dr-mermaid-fallback"><code>${escaped}</code></pre></div></figure>`,
     };
     return;
   }
@@ -30,7 +30,7 @@ function walk(node, index, parent) {
   }
 }
 
-export function remarkSignalMermaid() {
+export function remarkDarkroomMermaid() {
   return (tree) => {
     walk(tree, null, null);
   };
