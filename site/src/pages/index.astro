@@ -1,13 +1,13 @@
 ---
 import '@fontsource-variable/source-sans-3';
 import '@fontsource-variable/chivo-mono';
-import '../styles/darkroom.css';
+import '../styles/signal-workbench.css';
 import '../styles/landing.css';
 
 import BrandMarks from '../components/BrandMarks.astro';
 import { withBase } from '../lib/paths';
 import {
-  DEVELOPMENT_STAGES,
+  COMPILATION_STAGES,
   AGENT_LINES,
   EXPRESS_LINES,
   JSON_LINES,
@@ -15,299 +15,305 @@ import {
   PACKAGE_STATIONS,
   PROTOCOL_VERSIONS,
   QUICKSTART_TABS,
-} from '../data/development-sequence';
+} from '../data/compilation-sequence';
 
 const docsOverviewHref = withBase('/docs/');
 const getStartedHref = withBase('/docs/getting-started/');
 const playgroundGuideHref = withBase('/docs/getting-started/#try-the-interactive-playground');
 const faviconHref = withBase('/favicon.svg');
-const initialStage = DEVELOPMENT_STAGES[3];
+const initialStage = COMPILATION_STAGES[2];
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function renderCodeHtml(lines: typeof EXPRESS_LINES): string {
+  return lines
+    .map((line) => {
+      const inner =
+        line.spans.length === 1 && line.spans[0].text === ''
+          ? ' '
+          : line.spans
+              .map((s) =>
+                s.kind
+                  ? `<span class="tok-${s.kind}">${escapeHtml(s.text)}</span>`
+                  : escapeHtml(s.text)
+              )
+              .join('');
+      return `<span class="sw-code-line" data-line-stage="${line.stage}">${inner}</span>`;
+    })
+    .join('');
+}
+
+const initialExpressHtml = renderCodeHtml(EXPRESS_LINES);
 ---
 
 <!doctype html>
-<html lang="en" class="dr-landing-html" data-theme="dark">
+<html lang="en" class="sw-landing-html" data-theme="dark">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>A2UI.NET — Agent-to-UI Protocol SDK & Hosting for .NET 10</title>
     <meta
       name="description"
-      content="Stream validated, renderer-independent A2UI v0.8–v1.0 user interfaces from .NET 10 agents using Microsoft.Extensions.AI, ASP.NET Core AG-UI, CopilotKit, and Roslyn codegen."
+      content="Incremental A2UI Express compilation with Roslyn builders, automatic validation retries, and Microsoft.Extensions.AI middleware for .NET 10."
     />
     <link rel="icon" type="image/svg+xml" href={faviconHref} />
   </head>
-  <body class="dr-landing-body">
-    <a href="#main-content" class="dr-skip-link">Skip to content</a>
+  <body class="sw-landing-body">
+    <a href="#main-content" class="sw-skip-link">Skip to content</a>
 
-    <header class="dr-masthead">
-      <div class="dr-masthead-inner">
-        <a href={withBase('/')} class="dr-brand-lockup" aria-label="A2UI.NET Home">
-          <span class="dr-brand-icon">
-            <BrandMarks kind="a2ui" size={24} />
+    <header class="sw-masthead">
+      <div class="sw-masthead-inner">
+        <a href={withBase('/')} class="sw-brand-lockup" aria-label="A2UI.NET Home">
+          <span class="sw-brand-icon">
+            <BrandMarks kind="a2ui" size={20} />
           </span>
-          <span class="dr-brand-title">A2UI.NET</span>
-          <span class="dr-brand-badge">.NET 10 · V0.8–V1.0</span>
+          <span class="sw-brand-title">A2UI.NET</span>
+          <span class="sw-brand-badge">.NET 10 · V0.8–V1.0</span>
         </a>
 
-        <nav class="dr-nav" aria-label="Primary">
-          <a href={docsOverviewHref} class="dr-nav-link">Docs</a>
-          <a href="#packages" class="dr-nav-link dr-nav-hide-sm">Packages</a>
-          <a href="#quickstart" class="dr-nav-link dr-nav-hide-sm">Quickstart</a>
-          <a href={playgroundGuideHref} class="dr-nav-link dr-nav-hide-sm">Playground</a>
+        <nav class="sw-nav" aria-label="Primary">
+          <a href={docsOverviewHref} class="sw-nav-link">Docs</a>
+          <a href="#packages" class="sw-nav-link sw-nav-hide-sm">Packages</a>
+          <a href="#quickstart" class="sw-nav-link sw-nav-hide-sm">Quickstart</a>
+          <a href={playgroundGuideHref} class="sw-nav-link sw-nav-hide-sm">Playground</a>
           <a
             href="https://github.com/alexmg/a2ui-dotnet"
-            class="dr-nav-link"
+            class="sw-nav-link sw-nav-hide-sm"
             target="_blank"
             rel="noopener noreferrer"
           >
             GitHub
+          </a>
+          <a href={getStartedHref} class="sw-nav-cta">
+            Get started
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path
+                d="M3 8h10M9 4l4 4-4 4"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
           </a>
         </nav>
       </div>
     </header>
 
     <main id="main-content">
-      <!-- BAND 1: Safelight Developing Bay -->
-      <section class="dr-hero-band" aria-labelledby="hero-heading">
-        <div class="dr-container">
-          <div class="dr-hero-grid">
-            <div class="dr-hero-pitch">
-              <div class="dr-pitch-copy">
-                <h1 id="hero-heading" class="dr-hero-h1">
-                  Watch a surface develop.
-                </h1>
-                <p class="dr-hero-lead">
-                  Your .NET 10 agent streams typed A2UI operations over <code>IChatClient</code>,
-                  <code>AG-UI</code>, or <code>CopilotKit</code>. Your frontend develops those
-                  operations into native components—never raw HTML, never locked to one UI kit.
-                </p>
+      <!-- HERO + COMPILER WORKBENCH (First Viewport) -->
+      <section class="sw-hero-band" aria-labelledby="hero-heading">
+        <div class="sw-container">
+          <div class="sw-hero-intro">
+            <h1 id="hero-heading" class="sw-hero-h1">
+              Stream Typed UI. Render Anywhere.
+            </h1>
+            <p class="sw-hero-lead">
+              Incremental A2UI Express compilation with Roslyn builders, automatic validation
+              retries, and Microsoft.Extensions.AI middleware.
+            </p>
+            <div class="sw-cta-cluster">
+              <a id="hero-get-started" href={getStartedHref} class="sw-btn-primary">
+                Get started
+                <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <path
+                    d="M3 8h10M9 4l4 4-4 4"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+              </a>
+              <a id="hero-open-playground" href={playgroundGuideHref} class="sw-btn-secondary">
+                Open Playground
+              </a>
+            </div>
+          </div>
+
+          <div
+            id="compilation-workbench"
+            class="sw-workbench"
+            data-active-stage={initialStage.id}
+            role="region"
+            aria-label="Interactive A2UI signal compilation workbench"
+          >
+            <!-- Left Pane: Wire / Code Stream -->
+            <div
+              id="sw-ops-panel"
+              class="sw-code-pane"
+              role="tabpanel"
+              aria-labelledby={`stage-tab-${initialStage.id}`}
+            >
+              <div class="sw-code-toolbar">
+                <div class="sw-wire-tabs" role="group" aria-label="Operation format">
+                  <button type="button" class="sw-wire-tab is-active" data-wire-view="express">
+                    Express
+                  </button>
+                  <button type="button" class="sw-wire-tab" data-wire-view="json">
+                    v1.0 JSON
+                  </button>
+                  <button type="button" class="sw-wire-tab" data-wire-view="agent">
+                    C# Agent
+                  </button>
+                  <button type="button" class="sw-wire-tab" data-wire-view="fault">
+                    Retry
+                  </button>
+                </div>
+                <span class="sw-schema-badge" id="sw-schema-badge">SCHEMA VALID</span>
               </div>
 
-              <div class="dr-cta-cluster">
-                <a id="hero-get-started" href={getStartedHref} class="dr-btn-primary">
-                  Get started
-                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                    <path
-                      d="M3 8h10M9 4l4 4-4 4"
-                      stroke="currentColor"
-                      stroke-width="2"
-                      stroke-linecap="square"
-                    />
+              <pre class="sw-code-pre" id="sw-ops-code" set:html={initialExpressHtml}></pre>
+
+              <p class="sw-code-caption" id="sw-stage-summary">
+                {initialStage.summary}
+              </p>
+            </div>
+
+            <!-- Middle Spine: 3-Stage Compilation Sequence -->
+            <div class="sw-pipeline-col">
+              <div class="sw-pipeline-list" role="tablist" aria-label="Compilation pipeline stages">
+                {COMPILATION_STAGES.map((stage) => (
+                  <button
+                    type="button"
+                    role="tab"
+                    class="sw-stage-btn"
+                    id={`stage-tab-${stage.id}`}
+                    aria-controls="sw-ops-panel"
+                    aria-selected={stage.id === initialStage.id ? 'true' : 'false'}
+                    tabindex={stage.id === initialStage.id ? 0 : -1}
+                    data-stage={stage.id}
+                    data-op={stage.op}
+                    data-summary={stage.summary}
+                    data-preferred-wire={stage.preferredWire}
+                  >
+                    <span class="sw-stage-step">{stage.step}</span>
+                    <span class="sw-stage-label">{stage.label}</span>
+                  </button>
+                ))}
+              </div>
+
+              <div class="sw-pipeline-footer">
+                <span class="sw-bytes-metric" id="sw-bytes-metric">0 BYTES CHANGED</span>
+                <button
+                  type="button"
+                  class="sw-replay-btn"
+                  id="sw-replay-btn"
+                  aria-label="Replay compilation sequence from stage 01 to 03"
+                >
+                  <svg width="10" height="10" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true">
+                    <path d="M2.5 1.8v8.4L10 6 2.5 1.8Z" />
                   </svg>
-                </a>
-                <a href={docsOverviewHref} class="dr-btn-secondary">
-                  Explore 9 guides
-                </a>
-              </div>
-
-              <div class="dr-spec-strip" aria-label="SDK capabilities summary">
-                <div class="dr-spec-cell">
-                  <span class="dr-spec-key">Wire Versions</span>
-                  <span class="dr-spec-val">v0.8 – v1.0</span>
-                </div>
-                <div class="dr-spec-cell">
-                  <span class="dr-spec-key">Streaming</span>
-                  <span class="dr-spec-val">Express + JSON</span>
-                </div>
-                <div class="dr-spec-cell">
-                  <span class="dr-spec-key">Codegen</span>
-                  <span class="dr-spec-val">Roslyn Builders</span>
-                </div>
+                  <span id="sw-replay-label">Replay</span>
+                </button>
               </div>
             </div>
 
-            <!-- Interactive Amber Development Sequence -->
-            <div
-              id="developing-bay"
-              class="dr-bay"
-              data-active-stage={initialStage.id}
-              role="region"
-              aria-label="Interactive A2UI surface development sequence"
-            >
-              <div class="dr-timer-bar">
-                <div class="dr-timer-unit">
-                  <div class="dr-timer-readout">
-                    <span class="dr-timer-digits" id="dr-timer-digits">{initialStage.timer}</span>
-                    <span class="dr-timer-verb" id="dr-timer-verb">{initialStage.verb}</span>
-                  </div>
-                  <button
-                    type="button"
-                    class="dr-replay-btn"
-                    id="dr-replay-btn"
-                    aria-label="Replay development sequence from stage 1 to 4"
-                  >
-                    <svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true">
-                      <path d="M2.5 1.8v8.4L10 6 2.5 1.8Z" />
-                    </svg>
-                    <span id="dr-replay-label">Replay</span>
+            <!-- Right Pane: Architectural-Grid Live Renderer Stage -->
+            <div class="sw-preview-col">
+              <div class="sw-preview-top">
+                <div class="sw-skin-bar" role="group" aria-label="Switch frontend design system">
+                  <button type="button" class="sw-skin-btn" data-ds-pick="a2ui" aria-pressed="true">
+                    <BrandMarks kind="a2ui" size={13} /> A2UI
                   </button>
-                </div>
-
-                <div class="dr-test-strip" role="tablist" aria-label="Surface development stages">
-                  {DEVELOPMENT_STAGES.map((stage) => (
-                    <button
-                      type="button"
-                      role="tab"
-                      class="dr-stage-btn"
-                      id={`stage-tab-${stage.id}`}
-                      aria-controls="dr-ops-panel"
-                      aria-selected={stage.id === initialStage.id ? 'true' : 'false'}
-                      tabindex={stage.id === initialStage.id ? 0 : -1}
-                      data-stage={stage.id}
-                      data-timer={stage.timer}
-                      data-verb={stage.verb}
-                      data-summary={stage.summary}
-                      data-preferred-wire={stage.preferredWire}
-                    >
-                      <span class="dr-stage-head">
-                        <span class="dr-stage-step">{stage.step}</span>
-                        <span class="dr-stage-swatch" aria-hidden="true"></span>
-                      </span>
-                      <span class="dr-stage-name">{stage.label}</span>
-                    </button>
-                  ))}
+                  <button type="button" class="sw-skin-btn" data-ds-pick="shadcn" aria-pressed="false">
+                    <BrandMarks kind="shadcn" size={12} /> shadcn/ui
+                  </button>
+                  <button type="button" class="sw-skin-btn" data-ds-pick="material" aria-pressed="false">
+                    <BrandMarks kind="material" size={13} /> Material 3
+                  </button>
+                  <button type="button" class="sw-skin-btn" data-ds-pick="byoc" aria-pressed="false">
+                    <BrandMarks kind="byoc" size={12} /> BYOC
+                  </button>
                 </div>
               </div>
 
-              <div class="dr-bench">
-                <!-- Left Pane: Highlighted Agent / Wire Operations -->
-                <div
-                  id="dr-ops-panel"
-                  class="dr-ops-pane"
-                  role="tabpanel"
-                  aria-labelledby={`stage-tab-${initialStage.id}`}
-                >
-                  <div class="dr-ops-toolbar">
-                    <div class="dr-ops-tabs" role="group" aria-label="Operation format">
-                      <button type="button" class="dr-mini-tab is-active" data-wire-view="express">
-                        Express
-                      </button>
-                      <button type="button" class="dr-mini-tab" data-wire-view="json">
-                        v1.0 JSON
-                      </button>
-                      <button type="button" class="dr-mini-tab" data-wire-view="agent">
-                        C# Agent
-                      </button>
-                      <button type="button" class="dr-mini-tab" data-wire-view="fault">
-                        Retry
-                      </button>
-                    </div>
-                    <span class="dr-ops-proof" id="dr-ops-proof">0 BYTES CHANGED</span>
+              <div class="sw-preview-stage">
+                <div class="sw-preview-card" id="sw-preview-card" data-ds="a2ui">
+                  <div class="sw-card-head">
+                    <p class="sw-card-title">A2ui.Extensions.AI</p>
+                    <span class="sw-card-badge">READY</span>
                   </div>
-
-                  <pre class="dr-ops-code" id="dr-ops-code">{EXPRESS_LINES.map((line) => (
-                    <span class="dr-code-line" data-line-stage={line.stage}>{line.text || ' '}</span>
-                  ))}</pre>
-
-                  <p class="dr-ops-caption" id="dr-stage-summary">
-                    {initialStage.summary}
-                  </p>
+                  <p class="sw-card-sub">net10.0 · Native AOT</p>
+                  <hr class="sw-card-divider" />
+                  <p class="sw-card-body">Validated (v0.8 – v1.0)</p>
+                  <button type="button" class="sw-card-cta" id="sw-card-action-btn">
+                    Approve rollout
+                  </button>
                 </div>
+              </div>
 
-                <!-- Right Pane: Ceramic Enamel Developing Tray -->
-                <div class="dr-tray-col">
-                  <div class="dr-tray-bezel">
-                    <div class="dr-tray-meta">
-                      <span>TRAY: release-readiness</span>
-                      <span class="dr-tray-status" id="dr-tray-status">FIXED · A2UI</span>
-                    </div>
-
-                    <div class="dr-print-card" id="dr-print-surface" data-ds="a2ui">
-                      <div class="dr-print-head">
-                        <p class="dr-print-title">A2ui.Extensions.AI</p>
-                        <span class="dr-print-badge">READY</span>
-                      </div>
-                      <p class="dr-print-sub">net10.0 · Native AOT</p>
-                      <hr class="dr-print-divider" />
-                      <p class="dr-print-body">Validated (v0.8 – v1.0)</p>
-                      <button type="button" class="dr-print-cta" id="dr-print-action-btn">
-                        Approve rollout
-                      </button>
-                    </div>
-
-                    <div class="dr-tray-log" id="dr-tray-log" aria-live="polite">
-                      Sample synthetic surface — switch skins below or click Approve rollout.
-                    </div>
-                  </div>
-
-                  <div class="dr-ds-bar">
-                    <div class="dr-ds-switcher" role="group" aria-label="Switch frontend design system">
-                      <button type="button" class="dr-ds-btn" data-ds-pick="a2ui" aria-pressed="true">
-                        <BrandMarks kind="a2ui" size={14} /> A2UI
-                      </button>
-                      <button type="button" class="dr-ds-btn" data-ds-pick="shadcn" aria-pressed="false">
-                        <BrandMarks kind="shadcn" size={13} /> shadcn/ui
-                      </button>
-                      <button type="button" class="dr-ds-btn" data-ds-pick="material" aria-pressed="false">
-                        <BrandMarks kind="material" size={14} /> Material 3
-                      </button>
-                      <button type="button" class="dr-ds-btn" data-ds-pick="byoc" aria-pressed="false">
-                        <BrandMarks kind="byoc" size={13} /> BYOC
-                      </button>
-                    </div>
-                  </div>
-                </div>
+              <div class="sw-preview-log" id="sw-preview-log" aria-live="polite">
+                Synthetic surface · switch skins above or trigger Approve rollout.
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- BAND 2: Enamel Fiber Paper — 7 Modular NuGet Packages -->
-      <section id="packages" class="dr-paper-band" aria-labelledby="packages-heading">
-        <div class="dr-container">
-          <div class="dr-section-header">
-            <h2 id="packages-heading" class="dr-section-h2">
-              Install only the packages your app needs.
-            </h2>
-            <p class="dr-section-desc">
-              Every runtime library targets <code>net10.0</code> with trimming and Native AOT
-              annotations; <code>A2ui.SourceGenerator</code> runs at compile time as an incremental{' '}
-              <code>netstandard2.0</code> Roslyn analyzer.
-            </p>
+      <!-- BAND 2: Modular Packages for .NET 10 -->
+      <section id="packages" class="sw-packages-band" aria-labelledby="packages-heading">
+        <div class="sw-container">
+          <div class="sw-section-header">
+            <div class="sw-section-title-col">
+              <h2 id="packages-heading" class="sw-section-h2">
+                Install only the packages your app needs.
+              </h2>
+              <p class="sw-section-desc">
+                Every runtime package targets <code>net10.0</code> with trimming and Native AOT
+                support; <code>A2ui.SourceGenerator</code> runs as an incremental{' '}
+                <code>netstandard2.0</code> Roslyn analyzer.
+              </p>
+            </div>
+
+            <div class="sw-branch-bar" role="group" aria-label="Filter packages by category">
+              <button type="button" class="sw-branch-chip" data-branch-filter="all" aria-pressed="true">
+                All 7 Packages
+              </button>
+              <button type="button" class="sw-branch-chip" data-branch-filter="core" aria-pressed="false">
+                Core SDK & Codegen
+              </button>
+              <button type="button" class="sw-branch-chip" data-branch-filter="ai-web" aria-pressed="false">
+                Extensions.AI & Hosting
+              </button>
+              <button type="button" class="sw-branch-chip" data-branch-filter="agents" aria-pressed="false">
+                Agents & A2A
+              </button>
+            </div>
           </div>
 
-          <div class="dr-branch-bar" role="group" aria-label="Filter packages by category">
-            <button type="button" class="dr-branch-chip" data-branch-filter="all" aria-pressed="true">
-              All 7 Packages
-            </button>
-            <button type="button" class="dr-branch-chip" data-branch-filter="core" aria-pressed="false">
-              Core SDK & Codegen
-            </button>
-            <button type="button" class="dr-branch-chip" data-branch-filter="ai-web" aria-pressed="false">
-              Extensions.AI, AG-UI & CopilotKit
-            </button>
-            <button type="button" class="dr-branch-chip" data-branch-filter="agents" aria-pressed="false">
-              Agent Framework & A2A
-            </button>
-          </div>
-
-          <div class="dr-pkg-ledger">
+          <div class="sw-pkg-grid">
             {PACKAGE_STATIONS.map((pkg) => (
-              <article class="dr-pkg-row" data-branch={pkg.branch}>
-                <div class="dr-pkg-id-col">
-                  <span class="dr-pkg-code">PKG {pkg.code}</span>
-                  <span class="dr-pkg-name">{pkg.name}</span>
-                  <span class="dr-pkg-target">{pkg.target}</span>
+              <article class="sw-pkg-card" data-branch={pkg.branch}>
+                <div class="sw-pkg-top">
+                  <div class="sw-pkg-title-group">
+                    <h3 class="sw-pkg-name">{pkg.name}</h3>
+                    <span class="sw-pkg-code">PKG {pkg.code}</span>
+                  </div>
+                  <span class="sw-pkg-target">{pkg.target}</span>
                 </div>
 
-                <div class="dr-pkg-desc-col">
-                  <h3 class="dr-pkg-role">{pkg.role}</h3>
-                  <p class="dr-pkg-when">{pkg.whenToUse}</p>
-                </div>
+                <p class="sw-pkg-role">{pkg.role}</p>
+                <p class="sw-pkg-when">{pkg.whenToUse}</p>
 
-                <div class="dr-pkg-action-col">
+                <div class="sw-pkg-actions">
                   <button
                     type="button"
-                    class="dr-copy-cmd"
+                    class="sw-copy-cmd"
                     data-copy-text={pkg.install}
                     aria-label={`Copy ${pkg.install}`}
                   >
                     <code>{pkg.install}</code>
-                    <span class="dr-copy-tag">COPY</span>
+                    <span class="sw-copy-tag">COPY</span>
                   </button>
-                  <a href={withBase(pkg.guideHref)} class="dr-pkg-guide-link">
-                    Read {pkg.guideLabel} →
+                  <a href={withBase(pkg.guideHref)} class="sw-pkg-guide-link">
+                    {pkg.guideLabel} →
                   </a>
                 </div>
               </article>
@@ -317,21 +323,23 @@ const initialStage = DEVELOPMENT_STAGES[3];
       </section>
 
       <!-- BAND 3: Protocol Versions & 5-Minute Quickstart -->
-      <section id="quickstart" class="dr-closing-band" aria-labelledby="quickstart-heading">
-        <div class="dr-container">
-          <div class="dr-section-header">
-            <h2 id="quickstart-heading" class="dr-section-h2">
-              One SDK across every A2UI wire version.
-            </h2>
-            <p class="dr-section-desc">
-              Negotiate capabilities per client request, stream progressive surfaces over SSE, or
-              launch the local Next.js + .NET Aspire Playground workbench.
-            </p>
+      <section id="quickstart" class="sw-closing-band" aria-labelledby="quickstart-heading">
+        <div class="sw-container">
+          <div class="sw-section-header">
+            <div class="sw-section-title-col">
+              <h2 id="quickstart-heading" class="sw-section-h2">
+                One SDK across every A2UI wire version.
+              </h2>
+              <p class="sw-section-desc">
+                Negotiate capabilities per client request, stream progressive patches over SSE, or
+                run the Next.js + .NET Aspire Playground locally.
+              </p>
+            </div>
           </div>
 
-          <div class="dr-closing-grid">
-            <div class="dr-version-table-wrap">
-              <table class="dr-version-table">
+          <div class="sw-closing-grid">
+            <div class="sw-version-panel">
+              <table class="sw-version-table">
                 <thead>
                   <tr>
                     <th>Version</th>
@@ -343,8 +351,8 @@ const initialStage = DEVELOPMENT_STAGES[3];
                   {PROTOCOL_VERSIONS.map((v) => (
                     <tr>
                       <td>
-                        <div class="dr-ver-num">{v.version}</div>
-                        <span class="dr-ver-rec">{v.badge}</span>
+                        <div class="sw-ver-num">{v.version}</div>
+                        <span class="sw-ver-badge">{v.badge}</span>
                       </td>
                       <td>
                         <code>{v.enumValue}</code>
@@ -356,16 +364,16 @@ const initialStage = DEVELOPMENT_STAGES[3];
               </table>
             </div>
 
-            <div class="dr-qs-plate">
-              <div class="dr-qs-tabs">
-                <div class="dr-qs-tab-list" role="tablist" aria-label="Quickstart steps">
+            <div class="sw-qs-panel">
+              <div class="sw-qs-bar">
+                <div class="sw-qs-tabs" role="tablist" aria-label="Quickstart steps">
                   {QUICKSTART_TABS.map((tab, i) => (
                     <button
                       type="button"
                       role="tab"
-                      class="dr-qs-tab"
+                      class="sw-qs-tab"
                       id={`qs-tab-${tab.id}`}
-                      aria-controls="dr-qs-panel"
+                      aria-controls="sw-qs-tabpanel"
                       aria-selected={i === 0 ? 'true' : 'false'}
                       tabindex={i === 0 ? 0 : -1}
                       data-qs-tab={tab.id}
@@ -374,31 +382,32 @@ const initialStage = DEVELOPMENT_STAGES[3];
                     </button>
                   ))}
                 </div>
-                <button type="button" class="dr-qs-copy-btn" id="dr-qs-copy">
+                <button type="button" class="sw-qs-copy-btn" id="sw-qs-copy">
                   COPY SNIPPET
                 </button>
               </div>
 
               <pre
-                id="dr-qs-panel"
-                class="dr-qs-pre"
+                id="sw-qs-tabpanel"
+                class="sw-qs-pre"
                 role="tabpanel"
                 aria-labelledby={`qs-tab-${QUICKSTART_TABS[0].id}`}
-              ><code id="dr-qs-code">{QUICKSTART_TABS[0].code}</code></pre>
+              ><code id="sw-qs-code">{QUICKSTART_TABS[0].code}</code></pre>
 
-              <div class="dr-qs-note">
+              <div class="sw-qs-footer">
                 <span>
-                  Open-source Apache-2.0. Staging NuGet feed & local pack setup are covered step by
-                  step in Getting Started.
+                  Apache-2.0 open source. Staging NuGet feed &amp; local pack setup are documented in
+                  Getting Started.
                 </span>
-                <a href={getStartedHref} class="dr-btn-primary">
+                <a href={getStartedHref} class="sw-btn-primary sw-btn-sm">
                   Get started
-                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
                     <path
                       d="M3 8h10M9 4l4 4-4 4"
                       stroke="currentColor"
                       stroke-width="2"
-                      stroke-linecap="square"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
                     />
                   </svg>
                 </a>
@@ -406,9 +415,9 @@ const initialStage = DEVELOPMENT_STAGES[3];
             </div>
           </div>
 
-          <footer class="dr-footer">
+          <footer class="sw-footer">
             <span>A2UI.NET // AGENT-TO-USER INTERFACE SDK FOR .NET 10</span>
-            <div class="dr-footer-links">
+            <div class="sw-footer-links">
               <a href={docsOverviewHref}>Documentation</a>
               <a href={getStartedHref}>Getting Started</a>
               <a href={playgroundGuideHref}>Playground Setup</a>
@@ -458,24 +467,22 @@ const initialStage = DEVELOPMENT_STAGES[3];
           });
         }
 
-        var bay = document.getElementById('developing-bay');
+        var workbench = document.getElementById('compilation-workbench');
         var stageBtns = Array.from(document.querySelectorAll('[data-stage]'));
         var wireBtns = Array.from(document.querySelectorAll('[data-wire-view]'));
-        var opsCodeEl = document.getElementById('dr-ops-code');
-        var opsPanel = document.getElementById('dr-ops-panel');
-        var opsProofEl = document.getElementById('dr-ops-proof');
-        var summaryEl = document.getElementById('dr-stage-summary');
-        var timerDigitsEl = document.getElementById('dr-timer-digits');
-        var timerVerbEl = document.getElementById('dr-timer-verb');
-        var trayStatusEl = document.getElementById('dr-tray-status');
-        var trayLogEl = document.getElementById('dr-tray-log');
-        var printCard = document.getElementById('dr-print-surface');
-        var printCta = document.getElementById('dr-print-action-btn');
-        var replayBtn = document.getElementById('dr-replay-btn');
-        var replayLabel = document.getElementById('dr-replay-label');
+        var opsCodeEl = document.getElementById('sw-ops-code');
+        var opsPanel = document.getElementById('sw-ops-panel');
+        var schemaBadgeEl = document.getElementById('sw-schema-badge');
+        var bytesMetricEl = document.getElementById('sw-bytes-metric');
+        var summaryEl = document.getElementById('sw-stage-summary');
+        var previewLogEl = document.getElementById('sw-preview-log');
+        var previewCard = document.getElementById('sw-preview-card');
+        var previewCta = document.getElementById('sw-card-action-btn');
+        var replayBtn = document.getElementById('sw-replay-btn');
+        var replayLabel = document.getElementById('sw-replay-label');
 
-        var stageOrder = ['expose', 'data', 'components', 'fixed'];
-        var activeStage = 'fixed';
+        var stageOrder = ['expose', 'bind', 'hydrate'];
+        var activeStage = 'hydrate';
         var activeWire = 'express';
         var activeSkin = 'a2ui';
         var replayTimer = null;
@@ -511,35 +518,44 @@ const initialStage = DEVELOPMENT_STAGES[3];
 
           opsCodeEl.innerHTML = '';
           lines.forEach(function (entry) {
-            var span = document.createElement('span');
-            span.className = 'dr-code-line';
-            span.textContent = entry.text || ' ';
+            var lineEl = document.createElement('span');
+            lineEl.className = 'sw-code-line';
 
-            if (activeStage !== 'fixed') {
+            if (!entry.spans || entry.spans.length === 0 || (entry.spans.length === 1 && entry.spans[0].text === '')) {
+              lineEl.textContent = ' ';
+            } else {
+              entry.spans.forEach(function (tok) {
+                var span = document.createElement('span');
+                if (tok.kind) span.className = 'tok-' + tok.kind;
+                span.textContent = tok.text;
+                lineEl.appendChild(span);
+              });
+            }
+
+            if (activeStage !== 'hydrate') {
               if (entry.stage === activeStage) {
-                span.classList.add('is-active');
+                lineEl.classList.add('is-active');
               } else if (entry.stage !== 'all') {
                 var lineRank = stageOrder.indexOf(entry.stage);
                 if (lineRank > activeRank) {
-                  span.classList.add('is-pending');
+                  lineEl.classList.add('is-pending');
                 }
               }
             }
-            opsCodeEl.appendChild(span);
+            opsCodeEl.appendChild(lineEl);
           });
         }
 
-        function updateTrayStatus() {
-          if (!trayStatusEl) return;
-          var skinName = dsLabels[activeSkin] || 'A2UI';
-          if (activeStage === 'expose') {
-            trayStatusEl.textContent = 'LATENT WIREFRAME · AWAITING STREAM';
-          } else if (activeStage === 'data') {
-            trayStatusEl.textContent = 'DEVELOPING DATA · $/build/* BOUND';
-          } else if (activeStage === 'components') {
-            trayStatusEl.textContent = 'DEVELOPING UI · ' + skinName;
+        function updateValidationBadge() {
+          if (!schemaBadgeEl) return;
+          if (activeWire === 'fault') {
+            schemaBadgeEl.textContent = 'RETRY · RECOVERED';
+          } else if (activeStage === 'expose') {
+            schemaBadgeEl.textContent = 'STREAMING OP 01';
+          } else if (activeStage === 'bind') {
+            schemaBadgeEl.textContent = 'BOUND $/build/*';
           } else {
-            trayStatusEl.textContent = 'FIXED · ' + skinName;
+            schemaBadgeEl.textContent = 'SCHEMA VALID';
           }
         }
 
@@ -548,32 +564,27 @@ const initialStage = DEVELOPMENT_STAGES[3];
           wireBtns.forEach(function (b) {
             b.classList.toggle('is-active', b.getAttribute('data-wire-view') === view);
           });
+          updateValidationBadge();
           renderOpsLines();
         }
 
         function selectStage(btn, fromUser) {
           if (fromUser) stopReplay();
-          var stageId = btn.getAttribute('data-stage') || 'fixed';
+          var stageId = btn.getAttribute('data-stage') || 'hydrate';
           activeStage = stageId;
 
-          if (bay) {
-            bay.setAttribute('data-active-stage', stageId);
+          if (workbench) {
+            workbench.setAttribute('data-active-stage', stageId);
           }
 
           stageBtns.forEach(function (b) {
             var isSelected = b === btn;
             b.setAttribute('aria-selected', isSelected ? 'true' : 'false');
-            b.setAttribute('tabindex', isSelected ? '0' : '-1');
+            b.setAttribute('tabindex', isSelected ? '0' : -1);
           });
 
           if (opsPanel && btn.id) {
             opsPanel.setAttribute('aria-labelledby', btn.id);
-          }
-          if (timerDigitsEl) {
-            timerDigitsEl.textContent = btn.getAttribute('data-timer') || '00:04';
-          }
-          if (timerVerbEl) {
-            timerVerbEl.textContent = btn.getAttribute('data-verb') || 'FIXED';
           }
           if (summaryEl) {
             summaryEl.textContent = btn.getAttribute('data-summary') || '';
@@ -584,14 +595,13 @@ const initialStage = DEVELOPMENT_STAGES[3];
           } else if (activeWire === 'agent') {
             setWireView('express');
           } else {
+            updateValidationBadge();
             renderOpsLines();
           }
 
-          if (printCta) {
-            printCta.disabled = stageId === 'expose' || stageId === 'data';
+          if (previewCta) {
+            previewCta.disabled = stageId !== 'hydrate';
           }
-
-          updateTrayStatus();
         }
 
         stageBtns.forEach(function (btn) {
@@ -613,8 +623,8 @@ const initialStage = DEVELOPMENT_STAGES[3];
               return;
             }
             if (view !== 'agent' && activeStage === 'expose') {
-              var fixedBtn = document.querySelector('[data-stage="fixed"]');
-              if (fixedBtn) selectStage(fixedBtn, true);
+              var hydrateBtn = document.querySelector('[data-stage="hydrate"]');
+              if (hydrateBtn) selectStage(hydrateBtn, true);
             }
             setWireView(view);
           });
@@ -630,8 +640,8 @@ const initialStage = DEVELOPMENT_STAGES[3];
             var reducedMotion =
               window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
             if (reducedMotion) {
-              var fixedBtn = document.querySelector('[data-stage="fixed"]');
-              if (fixedBtn) selectStage(fixedBtn, true);
+              var hydrateBtn = document.querySelector('[data-stage="hydrate"]');
+              if (hydrateBtn) selectStage(hydrateBtn, true);
               return;
             }
 
@@ -662,33 +672,31 @@ const initialStage = DEVELOPMENT_STAGES[3];
               b.setAttribute('aria-pressed', b === btn ? 'true' : 'false');
             });
 
-            if (printCard) {
-              printCard.setAttribute('data-ds', skin);
+            if (previewCard) {
+              previewCard.setAttribute('data-ds', skin);
             }
 
-            if (activeStage === 'expose' || activeStage === 'data') {
-              var fixedBtn = document.querySelector('[data-stage="fixed"]');
-              if (fixedBtn) selectStage(fixedBtn, true);
-            } else {
-              updateTrayStatus();
+            if (activeStage !== 'hydrate') {
+              var hydrateBtn = document.querySelector('[data-stage="hydrate"]');
+              if (hydrateBtn) selectStage(hydrateBtn, true);
             }
 
-            if (opsProofEl) {
-              opsProofEl.textContent = '0 BYTES CHANGED · ' + (dsLabels[skin] || skin.toUpperCase());
+            if (bytesMetricEl) {
+              bytesMetricEl.textContent = '0 BYTES CHANGED · ' + (dsLabels[skin] || skin.toUpperCase());
             }
-            if (trayLogEl) {
-              trayLogEl.textContent =
-                'Redrawn as ' + (dsLabels[skin] || skin) + ' using the exact same backend operations.';
+            if (previewLogEl) {
+              previewLogEl.textContent =
+                'Rendered via ' + (dsLabels[skin] || skin) + ' with identical server operations.';
             }
           });
         });
 
-        // Client action inside tray
+        // Interactive action event emission inside stage
         var clickCount = 0;
-        if (printCta && trayLogEl) {
-          printCta.addEventListener('click', function () {
+        if (previewCta && previewLogEl) {
+          previewCta.addEventListener('click', function () {
             clickCount += 1;
-            trayLogEl.textContent =
+            previewLogEl.textContent =
               '→ Emitted v1.0 action { "event": { "name": "approve_rollout", "seq": ' +
               clickCount +
               ' } }';
@@ -697,19 +705,19 @@ const initialStage = DEVELOPMENT_STAGES[3];
 
         // Package branch filter
         var branchChips = Array.from(document.querySelectorAll('[data-branch-filter]'));
-        var pkgRows = Array.from(document.querySelectorAll('.dr-pkg-row'));
+        var pkgCards = Array.from(document.querySelectorAll('.sw-pkg-card'));
         branchChips.forEach(function (chip) {
           chip.addEventListener('click', function () {
             var branch = chip.getAttribute('data-branch-filter') || 'all';
             branchChips.forEach(function (c) {
               c.setAttribute('aria-pressed', c === chip ? 'true' : 'false');
             });
-            pkgRows.forEach(function (row) {
-              var matches = branch === 'all' || row.getAttribute('data-branch') === branch;
+            pkgCards.forEach(function (card) {
+              var matches = branch === 'all' || card.getAttribute('data-branch') === branch;
               if (matches) {
-                row.removeAttribute('hidden');
+                card.removeAttribute('hidden');
               } else {
-                row.setAttribute('hidden', '');
+                card.setAttribute('hidden', '');
               }
             });
           });
@@ -726,7 +734,7 @@ const initialStage = DEVELOPMENT_STAGES[3];
         Array.from(document.querySelectorAll('[data-copy-text]')).forEach(function (btn) {
           btn.addEventListener('click', function () {
             var text = btn.getAttribute('data-copy-text') || '';
-            var tag = btn.querySelector('.dr-copy-tag');
+            var tag = btn.querySelector('.sw-copy-tag');
             if (navigator.clipboard && text) {
               navigator.clipboard.writeText(text).catch(function () {});
             }
@@ -740,8 +748,8 @@ const initialStage = DEVELOPMENT_STAGES[3];
           qsMap[t.id] = t.code;
         });
         var activeQs = QUICKSTART_TABS[0].id;
-        var qsCodeEl = document.getElementById('dr-qs-code');
-        var qsPanel = document.getElementById('dr-qs-panel');
+        var qsCodeEl = document.getElementById('sw-qs-code');
+        var qsPanel = document.getElementById('sw-qs-tabpanel');
         var qsTabs = Array.from(document.querySelectorAll('[data-qs-tab]'));
 
         function selectQsTab(tab) {
@@ -767,7 +775,7 @@ const initialStage = DEVELOPMENT_STAGES[3];
         });
         wireRovingTabs(qsTabs, selectQsTab);
 
-        var qsCopyBtn = document.getElementById('dr-qs-copy');
+        var qsCopyBtn = document.getElementById('sw-qs-copy');
         if (qsCopyBtn) {
           qsCopyBtn.addEventListener('click', function () {
             var code = qsMap[activeQs] || '';

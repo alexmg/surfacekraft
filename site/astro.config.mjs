@@ -1,6 +1,6 @@
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
-import { remarkDarkroomMermaid } from './src/lib/mermaid-plugin.mjs';
+import { remarkSignalMermaid } from './src/lib/mermaid-plugin.mjs';
 
 const rawBase = process.env.PUBLIC_BASE_PATH?.trim();
 const normalizedBase =
@@ -10,7 +10,7 @@ export default defineConfig({
   site: process.env.PUBLIC_SITE_URL || 'https://a2ui.net',
   ...(normalizedBase ? { base: normalizedBase } : {}),
   markdown: {
-    remarkPlugins: [remarkDarkroomMermaid],
+    remarkPlugins: [remarkSignalMermaid],
   },
   integrations: [
     starlight({
@@ -30,9 +30,9 @@ export default defineConfig({
         },
       ],
       expressiveCode: {
-        themes: ['vesper', 'light-plus'],
+        themes: ['github-dark-default', 'github-light'],
         styleOverrides: {
-          borderRadius: '4px',
+          borderRadius: '6px',
           codeFontFamily: "'Chivo Mono Variable', 'Chivo Mono', ui-monospace, SFMono-Regular, Consolas, monospace",
           uiFontFamily: "'Source Sans 3 Variable', 'Source Sans 3', ui-sans-serif, system-ui, sans-serif",
         },
@@ -40,7 +40,7 @@ export default defineConfig({
       customCss: [
         '@fontsource-variable/source-sans-3',
         '@fontsource-variable/chivo-mono',
-        './src/styles/darkroom.css',
+        './src/styles/signal-workbench.css',
       ],
       components: {
         Header: './src/components/starlight/Header.astro',

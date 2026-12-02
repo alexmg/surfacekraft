@@ -1,0 +1,592 @@
+export type PipelineStageId = 'expose' | 'bind' | 'hydrate';
+
+export interface CompilationStage {
+  id: PipelineStageId;
+  step: string;
+  op: string;
+  label: string;
+  summary: string;
+  preferredWire: 'agent' | 'express';
+}
+
+export type TokenKind = 'plain' | 'fn' | 'path' | 'comp' | 'str' | 'kw' | 'dim';
+
+export interface CodeSpan {
+  text: string;
+  kind?: TokenKind;
+}
+
+export interface WireLine {
+  stage: PipelineStageId | 'all';
+  spans: CodeSpan[];
+}
+
+export const COMPILATION_STAGES: CompilationStage[] = [
+  {
+    id: 'expose',
+    step: '01',
+    op: 'createSurface',
+    label: 'Expose · createSurface',
+    summary:
+      'Your .NET 10 IChatClient wraps model streaming with .UseA2ui(...) and opens the "release-readiness" surface.',
+    preferredWire: 'agent',
+  },
+  {
+    id: 'bind',
+    step: '02',
+    op: 'updateDataModel',
+    label: 'Bind · updateDataModel',
+    summary:
+      'updateDataModel pushes typed values to $/build/package, $/build/target, and $/build/schemas pointers before components lock.',
+    preferredWire: 'express',
+  },
+  {
+    id: 'hydrate',
+    step: '03',
+    op: 'updateComponents',
+    label: 'Hydrate · updateComponents',
+    summary:
+      'updateComponents hydrates the Card, Badge, and Button graph. Switch renderers with 0 bytes changed on the server.',
+    preferredWire: 'express',
+  },
+];
+
+export const AGENT_LINES: WireLine[] = [
+  {
+    stage: 'expose',
+    spans: [
+      { text: 'var ', kind: 'kw' },
+      { text: 'generator = ', kind: 'plain' },
+      { text: 'new ', kind: 'kw' },
+      { text: 'A2uiGenerator', kind: 'comp' },
+      { text: '([' },
+    ],
+  },
+  {
+    stage: 'expose',
+    spans: [
+      { text: '    ' },
+      { text: 'BasicCatalog', kind: 'comp' },
+      { text: '.' },
+      { text: 'GetConfig', kind: 'fn' },
+      { text: '(' },
+      { text: 'A2uiVersion', kind: 'comp' },
+      { text: '.V10)]);' },
+    ],
+  },
+  { stage: 'all', spans: [{ text: '' }] },
+  {
+    stage: 'expose',
+    spans: [
+      { text: 'IChatClient ', kind: 'comp' },
+      { text: 'client = ' },
+      { text: 'new ', kind: 'kw' },
+      { text: 'ChatClientBuilder', kind: 'comp' },
+      { text: '(inner)' },
+    ],
+  },
+  {
+    stage: 'expose',
+    spans: [
+      { text: '    .' },
+      { text: 'UseA2ui', kind: 'fn' },
+      { text: '(' },
+      { text: 'new ', kind: 'kw' },
+      { text: 'A2uiChatClientOptions', kind: 'comp' },
+      { text: ' {' },
+    ],
+  },
+  {
+    stage: 'expose',
+    spans: [
+      { text: '        Generator = generator,' },
+    ],
+  },
+  {
+    stage: 'expose',
+    spans: [
+      { text: '        DefaultFormat = ' },
+      { text: 'A2uiInferenceFormat', kind: 'comp' },
+      { text: '.Express,' },
+    ],
+  },
+  {
+    stage: 'expose',
+    spans: [{ text: '        MaxCompileRetries = 1,' }],
+  },
+  {
+    stage: 'expose',
+    spans: [{ text: '        EnableExpressToDirectJsonFallback = true' }],
+  },
+  { stage: 'expose', spans: [{ text: '    }).Build();' }] },
+  { stage: 'all', spans: [{ text: '' }] },
+  {
+    stage: 'expose',
+    spans: [
+      { text: 'await foreach ', kind: 'kw' },
+      { text: '(var update in client.' },
+      { text: 'GetStreamingResponseAsync', kind: 'fn' },
+      { text: '(msgs)) {' },
+    ],
+  },
+  {
+    stage: 'bind',
+    spans: [
+      { text: '    foreach ', kind: 'kw' },
+      { text: '(var op in update.' },
+      { text: 'GetA2uiMessages', kind: 'fn' },
+      { text: '())' },
+    ],
+  },
+  {
+    stage: 'hydrate',
+    spans: [
+      { text: '        await ', kind: 'kw' },
+      { text: 'ForwardToRendererAsync', kind: 'fn' },
+      { text: '(op); ' },
+      { text: '// v1.0 ops', kind: 'dim' },
+    ],
+  },
+  { stage: 'expose', spans: [{ text: '}' }] },
+];
+
+export const EXPRESS_LINES: WireLine[] = [
+  {
+    stage: 'expose',
+    spans: [
+      { text: 'createSurface', kind: 'fn' },
+      { text: '(' },
+      { text: '"release-readiness"', kind: 'str' },
+      { text: ')' },
+    ],
+  },
+  {
+    stage: 'bind',
+    spans: [
+      { text: '  ' },
+      { text: '$/build/package', kind: 'path' },
+      { text: ' = ' },
+      { text: '"A2ui.Extensions.AI"', kind: 'str' },
+    ],
+  },
+  {
+    stage: 'bind',
+    spans: [
+      { text: '  ' },
+      { text: '$/build/target', kind: 'path' },
+      { text: '  = ' },
+      { text: '"net10.0 · Native AOT"', kind: 'str' },
+    ],
+  },
+  {
+    stage: 'bind',
+    spans: [
+      { text: '  ' },
+      { text: '$/build/schemas', kind: 'path' },
+      { text: ' = ' },
+      { text: '"Validated (v0.8 – v1.0)"', kind: 'str' },
+    ],
+  },
+  { stage: 'all', spans: [{ text: '' }] },
+  {
+    stage: 'hydrate',
+    spans: [
+      { text: 'root = ' },
+      { text: 'Card', kind: 'comp' },
+      { text: '(' },
+    ],
+  },
+  {
+    stage: 'hydrate',
+    spans: [
+      { text: '  ' },
+      { text: 'Column', kind: 'comp' },
+      { text: '([' },
+    ],
+  },
+  {
+    stage: 'hydrate',
+    spans: [
+      { text: '    ' },
+      { text: 'Row', kind: 'comp' },
+      { text: '([' },
+      { text: 'Text', kind: 'comp' },
+      { text: '(' },
+      { text: '$/build/package', kind: 'path' },
+      { text: '),' },
+    ],
+  },
+  {
+    stage: 'hydrate',
+    spans: [
+      { text: '         ' },
+      { text: 'Badge', kind: 'comp' },
+      { text: '(' },
+      { text: '"READY"', kind: 'str' },
+      { text: ')]),' },
+    ],
+  },
+  {
+    stage: 'hydrate',
+    spans: [
+      { text: '    ' },
+      { text: 'Text', kind: 'comp' },
+      { text: '(' },
+      { text: '$/build/target', kind: 'path' },
+      { text: ', ' },
+      { text: 'variant', kind: 'dim' },
+      { text: '=' },
+      { text: '"caption"', kind: 'str' },
+      { text: '),' },
+    ],
+  },
+  {
+    stage: 'hydrate',
+    spans: [
+      { text: '    ' },
+      { text: 'Divider', kind: 'comp' },
+      { text: '(),' },
+    ],
+  },
+  {
+    stage: 'hydrate',
+    spans: [
+      { text: '    ' },
+      { text: 'Text', kind: 'comp' },
+      { text: '(' },
+      { text: '$/build/schemas', kind: 'path' },
+      { text: '),' },
+    ],
+  },
+  {
+    stage: 'hydrate',
+    spans: [
+      { text: '    ' },
+      { text: 'Button', kind: 'comp' },
+      { text: '(' },
+      { text: 'Text', kind: 'comp' },
+      { text: '(' },
+      { text: '"Approve rollout"', kind: 'str' },
+      { text: '),' },
+    ],
+  },
+  {
+    stage: 'hydrate',
+    spans: [
+      { text: '           ' },
+      { text: 'action', kind: 'dim' },
+      { text: '=' },
+      { text: 'Event', kind: 'fn' },
+      { text: '(' },
+      { text: '"approve_rollout"', kind: 'str' },
+      { text: '))' },
+    ],
+  },
+  { stage: 'hydrate', spans: [{ text: '  ])' }] },
+  { stage: 'hydrate', spans: [{ text: ')' }] },
+];
+
+export const JSON_LINES: WireLine[] = [
+  { stage: 'all', spans: [{ text: '[' }] },
+  {
+    stage: 'expose',
+    spans: [
+      { text: '  { "version": "1.0", "' },
+      { text: 'createSurface', kind: 'fn' },
+      { text: '": { "surfaceId": ' },
+      { text: '"release-readiness"', kind: 'str' },
+      { text: ' } },' },
+    ],
+  },
+  {
+    stage: 'bind',
+    spans: [
+      { text: '  { "version": "1.0", "' },
+      { text: 'updateDataModel', kind: 'path' },
+      { text: '": {' },
+    ],
+  },
+  {
+    stage: 'bind',
+    spans: [
+      { text: '      "surfaceId": "release-readiness", "path": ' },
+      { text: '"/build"', kind: 'path' },
+      { text: ',' },
+    ],
+  },
+  {
+    stage: 'bind',
+    spans: [
+      { text: '      "value": {' },
+    ],
+  },
+  {
+    stage: 'bind',
+    spans: [
+      { text: '        "package": ' },
+      { text: '"A2ui.Extensions.AI"', kind: 'str' },
+      { text: ',' },
+    ],
+  },
+  {
+    stage: 'bind',
+    spans: [
+      { text: '        "target":  ' },
+      { text: '"net10.0 · Native AOT"', kind: 'str' },
+      { text: ',' },
+    ],
+  },
+  {
+    stage: 'bind',
+    spans: [
+      { text: '        "schemas": ' },
+      { text: '"Validated (v0.8 – v1.0)"', kind: 'str' },
+      { text: ' } } },' },
+    ],
+  },
+  {
+    stage: 'hydrate',
+    spans: [
+      { text: '  { "version": "1.0", "' },
+      { text: 'updateComponents', kind: 'comp' },
+      { text: '": {' },
+    ],
+  },
+  {
+    stage: 'hydrate',
+    spans: [
+      { text: '      "surfaceId": "release-readiness", "components": [' },
+    ],
+  },
+  {
+    stage: 'hydrate',
+    spans: [
+      { text: '        { "id": "root", "component": ' },
+      { text: '"Card"', kind: 'comp' },
+      { text: ', "child": "col_1" },' },
+    ],
+  },
+  {
+    stage: 'hydrate',
+    spans: [
+      { text: '        { "id": "badge_1", "component": ' },
+      { text: '"Badge"', kind: 'comp' },
+      { text: ', "text": ' },
+      { text: '"READY"', kind: 'str' },
+      { text: ' },' },
+    ],
+  },
+  {
+    stage: 'hydrate',
+    spans: [
+      { text: '        { "id": "btn_1", "component": ' },
+      { text: '"Button"', kind: 'comp' },
+      { text: ', "event": ' },
+      { text: '"approve_rollout"', kind: 'str' },
+      { text: ' }' },
+    ],
+  },
+  { stage: 'hydrate', spans: [{ text: '      ] } }' }] },
+  { stage: 'all', spans: [{ text: ']' }] },
+];
+
+export const FAULT_LINES: WireLine[] = [
+  {
+    stage: 'expose',
+    spans: [
+      { text: '[Attempt 1 · Express] ', kind: 'dim' },
+      { text: 'SchemaError', kind: 'fn' },
+      { text: ' at "btn_1": unknown prop "onClick".' },
+    ],
+  },
+  {
+    stage: 'bind',
+    spans: [
+      { text: '[Retry 1 · Corrective] ', kind: 'path' },
+      { text: 'Appended catalog schema fix prompt to IChatClient.' },
+    ],
+  },
+  {
+    stage: 'hydrate',
+    spans: [
+      { text: '[Fallback Guard] ', kind: 'comp' },
+      { text: 'EnableExpressToDirectJsonFallback = true armed.' },
+    ],
+  },
+  {
+    stage: 'hydrate',
+    spans: [
+      { text: '[Compiled · Validated] ', kind: 'str' },
+      { text: 'Emitted 3 v1.0 ops (surfaceId="release-readiness").' },
+    ],
+  },
+];
+
+export interface PackageStation {
+  code: string;
+  name: string;
+  branch: 'core' | 'ai-web' | 'agents';
+  target: string;
+  role: string;
+  whenToUse: string;
+  install: string;
+  guideHref: string;
+  guideLabel: string;
+}
+
+export const PACKAGE_STATIONS: PackageStation[] = [
+  {
+    code: '01',
+    name: 'A2ui.AgentSdk',
+    branch: 'core',
+    target: 'net10.0 · AOT',
+    role: 'Core Protocol, Parser, Validation & Builders',
+    whenToUse:
+      'Parse or stream Express DSL and DirectJson, validate catalog topologies, expand server-side macros, negotiate capabilities, or build surfaces in C#.',
+    install: 'dotnet add package A2ui.AgentSdk',
+    guideHref: '/docs/getting-started/',
+    guideLabel: 'Getting Started',
+  },
+  {
+    code: '02',
+    name: 'A2ui.Extensions.AI',
+    branch: 'ai-web',
+    target: 'net10.0 · AOT',
+    role: 'Microsoft.Extensions.AI Delegating Middleware',
+    whenToUse:
+      'Wrap any IChatClient with .UseA2ui(...) for automatic prompt injection, incremental streaming, corrective validation retries, and DirectJson fallback.',
+    install: 'dotnet add package A2ui.Extensions.AI',
+    guideHref: '/docs/extensions-ai/',
+    guideLabel: 'Extensions.AI Guide',
+  },
+  {
+    code: '03',
+    name: 'A2ui.SourceGenerator',
+    branch: 'core',
+    target: 'netstandard2.0 · Roslyn',
+    role: 'Compile-Time C# Catalog Codegen',
+    whenToUse:
+      'Compile custom catalog.json schemas into zero-reflection, Native AOT-compatible fluent C# component builders and enums at build time.',
+    install: 'dotnet add package A2ui.SourceGenerator',
+    guideHref: '/docs/builders-and-source-generator/',
+    guideLabel: 'C# Builders & Codegen',
+  },
+  {
+    code: '04',
+    name: 'A2ui.Hosting.AgUi',
+    branch: 'ai-web',
+    target: 'net10.0 · ASP.NET Core',
+    role: 'Progressive AG-UI SSE Surface Host',
+    whenToUse:
+      'Stream ACTIVITY_SNAPSHOT and RFC 6902 ACTIVITY_DELTA JSON Patch updates from ASP.NET Core with multi-turn surface reconstruction and run cancellation.',
+    install: 'dotnet add package A2ui.Hosting.AgUi',
+    guideHref: '/docs/hosting-agui-and-copilotkit/',
+    guideLabel: 'AG-UI & CopilotKit',
+  },
+  {
+    code: '05',
+    name: 'A2ui.Hosting.CopilotKit',
+    branch: 'ai-web',
+    target: 'net10.0 · ASP.NET Core',
+    role: 'CopilotKit Runtime v2 Endpoints & Envelope',
+    whenToUse:
+      'Connect an ASP.NET Core A2UI agent backend directly to <CopilotKit> v2 React frontends and generative-ui-surface envelopes.',
+    install: 'dotnet add package A2ui.Hosting.CopilotKit',
+    guideHref: '/docs/hosting-agui-and-copilotkit/#copilotkit-integration-a2uihostingcopilotkit',
+    guideLabel: 'CopilotKit Setup',
+  },
+  {
+    code: '06',
+    name: 'A2ui.AgentSdk.A2a',
+    branch: 'agents',
+    target: 'net10.0 · AOT',
+    role: 'Agent-to-Agent Negotiation & DataParts',
+    whenToUse:
+      'Negotiate A2UI catalog capabilities across A2A agent boundaries and exchange typed A2uiDataPart payloads.',
+    install: 'dotnet add package A2ui.AgentSdk.A2a',
+    guideHref: '/docs/agents-a2a-and-rpc/',
+    guideLabel: 'Agents, A2A & RPC',
+  },
+  {
+    code: '07',
+    name: 'A2ui.AgentSdk.AgentFramework',
+    branch: 'agents',
+    target: 'net10.0 · AOT',
+    role: 'AgentBuilder, Toolsets & Subagent Surface Map',
+    whenToUse:
+      'Isolate surface IDs across sub-agents (A2uiSubagentMap), expose send_a2ui_json_to_client tools, and orchestrate Microsoft Agent Framework hosts.',
+    install: 'dotnet add package A2ui.AgentSdk.AgentFramework',
+    guideHref: '/docs/agents-a2a-and-rpc/',
+    guideLabel: 'Agent Orchestration',
+  },
+];
+
+export const PROTOCOL_VERSIONS = [
+  {
+    version: 'v1.0',
+    badge: 'Recommended',
+    enumValue: 'A2uiVersion.V10',
+    capabilities:
+      'createSurface, updateComponents, updateDataModel (explicit null deletion), deleteSurface, @-prefixed envelopes, @path/@call bindings, bidirectional RPC.',
+  },
+  {
+    version: 'v0.9.1',
+    badge: 'Supported',
+    enumValue: 'A2uiVersion.V091',
+    capabilities:
+      'application/a2ui+json MIME negotiation and flat component graph operations (createSurface, updateComponents, updateDataModel, deleteSurface).',
+  },
+  {
+    version: 'v0.9',
+    badge: 'Supported',
+    enumValue: 'A2uiVersion.V09',
+    capabilities:
+      'Flat component graph architecture, bundled v0.9 Basic Catalog, fluent C# builders, and Roslyn source generator target support.',
+  },
+  {
+    version: 'v0.8',
+    badge: 'Legacy Compat',
+    enumValue: 'A2uiVersion.V08',
+    capabilities:
+      'Backward-compatible beginRendering, surfaceUpdate, dataModelUpdate, and deleteSurface wire envelopes.',
+  },
+];
+
+export const QUICKSTART_TABS = [
+  {
+    id: 'install',
+    label: '01 · Install SDK',
+    code: `# Add core A2UI protocol SDK + Microsoft.Extensions.AI middleware
+dotnet add package A2ui.AgentSdk
+dotnet add package A2ui.Extensions.AI
+
+# Optional: ASP.NET Core AG-UI progressive SSE host
+dotnet add package A2ui.Hosting.AgUi`,
+  },
+  {
+    id: 'meai',
+    label: '02 · Wire UseA2ui',
+    code: `var generator = new A2uiGenerator([BasicCatalog.GetConfig(A2uiVersion.V10)]);
+
+IChatClient client = new ChatClientBuilder(innerChatClient)
+    .UseA2ui(new A2uiChatClientOptions
+    {
+        Generator = generator,
+        DefaultFormat = A2uiInferenceFormat.Express,
+        MaxCompileRetries = 1,
+        EnableExpressToDirectJsonFallback = true,
+    })
+    .Build();`,
+  },
+  {
+    id: 'agui',
+    label: '03 · Host AG-UI SSE',
+    code: `builder.Services.AddA2uiAguiHosting();
+
+var app = builder.Build();
+app.UseAguiActivityMessageCompatibility("/api/agui/agent/default/run");
+app.MapAGUIServer(
+    "/api/agui/agent/default/run",
+    (HttpContext ctx) => ctx.RequestServices.GetRequiredService<A2uiAguiAgent>());`,
+  },
+];
