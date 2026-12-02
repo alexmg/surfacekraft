@@ -18,7 +18,7 @@ function walk(node, index, parent) {
     const escaped = escapeHtml(raw);
     parent.children[index] = {
       type: 'html',
-      value: `<figure class="dr-mermaid-frame" data-mermaid-diagram><figcaption class="dr-mermaid-bar"><span class="dr-mermaid-code">SEQUENCE SCHEMATIC</span><span class="dr-mermaid-status">A2UI.NET FLOW</span></figcaption><div class="dr-mermaid-stage" data-mermaid-source="${escaped}"><pre class="dr-mermaid-fallback"><code>${escaped}</code></pre></div></figure>`,
+      value: `<figure class="sw-mermaid-frame" data-mermaid-diagram><figcaption class="sw-mermaid-bar"><span class="sw-mermaid-code">SEQUENCE SCHEMATIC</span><span class="sw-mermaid-status">A2UI.NET FLOW</span></figcaption><div class="sw-mermaid-stage" data-mermaid-source="${escaped}"><pre class="sw-mermaid-fallback"><code>${escaped}</code></pre></div></figure>`,
     };
     return;
   }
@@ -30,7 +30,7 @@ function walk(node, index, parent) {
   }
 }
 
-export function remarkDarkroomMermaid() {
+export function remarkSignalMermaid() {
   return (tree) => {
     walk(tree, null, null);
   };
