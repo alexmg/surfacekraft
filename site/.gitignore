@@ -1,0 +1,11 @@
+# Astro build output and generated types
+dist/
+.astro/
+
+# Dependencies
+node_modules/
+
+# Local environment overrides
+.env
+.env.*
+!.env.example
