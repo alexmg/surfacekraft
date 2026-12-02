@@ -220,7 +220,7 @@ dotnet_style_namespace_match_folder = false:none
 dotnet_diagnostic.IDE0130.severity = none
 resharper_check_namespace_highlighting = none
 
-[src/A2ui.Hosting.AGUI/{Express,Runs,Surfaces}/*.cs]
+[src/A2ui.Hosting.AgUi/{Express,Runs,Surfaces}/*.cs]
 dotnet_style_namespace_match_folder = false:none
 dotnet_diagnostic.IDE0130.severity = none
 resharper_check_namespace_highlighting = none

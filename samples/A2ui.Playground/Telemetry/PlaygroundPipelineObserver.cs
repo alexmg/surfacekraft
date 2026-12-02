@@ -5,7 +5,7 @@ using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using A2ui.AgentSdk.Diagnostics;
 using A2ui.Extensions.AI;
-using A2ui.Hosting.AGUI;
+using A2ui.Hosting.AgUi;
 using A2ui.Playground.Catalogs;
 using A2ui.Playground.Configuration;
 using A2ui.Playground.Macros;

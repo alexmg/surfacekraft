@@ -12,7 +12,7 @@
     <ProjectReference Include="..\A2ui.ServiceDefaults\A2ui.ServiceDefaults.csproj" />
     <ProjectReference Include="..\..\src\A2ui.AgentSdk\A2ui.AgentSdk.csproj" />
     <ProjectReference Include="..\..\src\A2ui.Extensions.AI\A2ui.Extensions.AI.csproj" />
-    <ProjectReference Include="..\..\src\A2ui.Hosting.AGUI\A2ui.Hosting.AGUI.csproj" />
+    <ProjectReference Include="..\..\src\A2ui.Hosting.AgUi\A2ui.Hosting.AgUi.csproj" />
   </ItemGroup>
 
   <ItemGroup>

@@ -134,10 +134,10 @@ public sealed class AnyOfSchemaAndExpressSignatureTests
         prompt.Should().Contain("List of maps keys:");
         prompt.Should().Contain("* id - Diagnostic rule ID.");
         prompt.Should().Contain("* severity ('error' | 'warning' | 'info' | 'hidden') - Severity level.");
-        prompt.Should().Contain("* project? - Owning project.");
+        prompt.Should().Contain("* project - Owning project.");
 
         prompt.Should().Contain("Map keys:");
         prompt.Should().Contain("* mode ('fast' | 'deep') - Scan mode.");
-        prompt.Should().Contain("* maxItems? - Optional item cap.");
+        prompt.Should().Contain("* maxItems - Optional item cap.");
     }
 }

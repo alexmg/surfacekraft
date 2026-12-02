@@ -23,10 +23,10 @@ if (-not (Test-Path $resolvedPackagesDir)) {
 
 $expectedPackages = [ordered]@{
     "A2ui.AgentSdk"                = @{ Kind = "Runtime" }
-    "A2ui.AgentSdk.A2A"            = @{ Kind = "Runtime" }
+    "A2ui.AgentSdk.A2a"            = @{ Kind = "Runtime" }
     "A2ui.AgentSdk.AgentFramework" = @{ Kind = "Runtime" }
     "A2ui.Extensions.AI"           = @{ Kind = "Runtime" }
-    "A2ui.Hosting.AGUI"            = @{ Kind = "Runtime" }
+    "A2ui.Hosting.AgUi"            = @{ Kind = "Runtime" }
     "A2ui.Hosting.CopilotKit"      = @{ Kind = "Runtime" }
     "A2ui.SourceGenerator"         = @{ Kind = "Analyzer" }
 }
@@ -293,10 +293,10 @@ if (-not $SkipSmokeTest) {
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="A2ui.AgentSdk" Version="$pkgVersion" />
-    <PackageReference Include="A2ui.AgentSdk.A2A" Version="$pkgVersion" />
+    <PackageReference Include="A2ui.AgentSdk.A2a" Version="$pkgVersion" />
     <PackageReference Include="A2ui.AgentSdk.AgentFramework" Version="$pkgVersion" />
     <PackageReference Include="A2ui.Extensions.AI" Version="$pkgVersion" />
-    <PackageReference Include="A2ui.Hosting.AGUI" Version="$pkgVersion" />
+    <PackageReference Include="A2ui.Hosting.AgUi" Version="$pkgVersion" />
     <PackageReference Include="A2ui.Hosting.CopilotKit" Version="$pkgVersion" />
     <PackageReference Include="A2ui.SourceGenerator" Version="$pkgVersion" PrivateAssets="all" />
   </ItemGroup>
@@ -313,14 +313,14 @@ if (-not $SkipSmokeTest) {
 
         $smokeProgram = @'
 using System.Text.Json.Nodes;
-using A2ui.AgentSdk.A2A;
+using A2ui.AgentSdk.A2a;
 using A2ui.AgentSdk.AgentFramework;
 using A2ui.AgentSdk.BasicCatalog;
 using A2ui.AgentSdk.Core;
 using A2ui.AgentSdk.Processor;
 using A2ui.AgentSdk.Schema;
 using A2ui.Extensions.AI;
-using A2ui.Hosting.AGUI;
+using A2ui.Hosting.AgUi;
 using A2ui.Hosting.CopilotKit;
 using SmokeConsumer;
 

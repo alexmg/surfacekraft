@@ -43,7 +43,7 @@ dotnet add package A2ui.AgentSdk
 dotnet add package A2ui.Extensions.AI
 
 # Optional: ASP.NET Core AG-UI progressive streaming host
-dotnet add package A2ui.Hosting.AGUI
+dotnet add package A2ui.Hosting.AgUi
 
 # Optional: CopilotKit Runtime v2 endpoints & envelope conventions
 dotnet add package A2ui.Hosting.CopilotKit
@@ -235,14 +235,14 @@ await foreach (ChatResponseUpdate update in chatClient.GetStreamingResponseAsync
 
 ---
 
-## Quickstart 3: Stream Live Surfaces from ASP.NET Core (`A2ui.Hosting.AGUI`)
+## Quickstart 3: Stream Live Surfaces from ASP.NET Core (`A2ui.Hosting.AgUi`)
 
-To serve a live web frontend using the [AG-UI protocol](https://docs.ag-ui.com/), use `A2ui.Hosting.AGUI`. It wraps `A2uiChatClient` inside a Microsoft Agent Framework `AIAgent` (`A2uiAguiAgent`) that emits `ACTIVITY_SNAPSHOT` and RFC 6902 `ACTIVITY_DELTA` events over Server-Sent Events (SSE) and automatically reconstructs prior surfaces from conversation history for follow-up edits.
+To serve a live web frontend using the [AG-UI protocol](https://docs.ag-ui.com/), use `A2ui.Hosting.AgUi`. It wraps `A2uiChatClient` inside a Microsoft Agent Framework `AIAgent` (`A2uiAguiAgent`) that emits `ACTIVITY_SNAPSHOT` and RFC 6902 `ACTIVITY_DELTA` events over Server-Sent Events (SSE) and automatically reconstructs prior surfaces from conversation history for follow-up edits.
 
 ```csharp
 using A2ui.AgentSdk.BasicCatalog;
 using A2ui.AgentSdk.Core;
-using A2ui.Hosting.AGUI;
+using A2ui.Hosting.AgUi;
 using Microsoft.Agents.AI.Hosting.AGUI.AspNetCore;
 using Microsoft.Extensions.AI;
 using OpenAI;

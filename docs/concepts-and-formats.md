@@ -174,7 +174,7 @@ A2uiRequestProcessor jsonProcessor = generator.CreateProcessor(
 `A2ui.AgentSdk` includes full bidirectional decompilation (`ExpressDecompiler` and `DirectJsonDecompiler`). This is especially useful for:
 - **Multi-turn editing:** Converting an existing surface from conversation history back into compact `<a2ui>` Express DSL so the LLM can read and update it cleanly.
 - **Few-shot examples:** Authoring canonical JSON examples once and automatically rendering them as Express DSL inside `ExpressPromptGenerator`.
-- **Developer tooling:** Powering live JSON ↔ Express inspector tabs (see `MapA2uiExpressEndpoint` in `A2ui.Hosting.AGUI`).
+- **Developer tooling:** Powering live JSON ↔ Express inspector tabs (see `MapA2uiExpressEndpoint` in `A2ui.Hosting.AgUi`).
 
 ```csharp
 using A2ui.AgentSdk.BasicCatalog;

@@ -1,7 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using A2ui.Extensions.AI;
-using A2ui.Hosting.AGUI;
+using A2ui.Hosting.AgUi;
 using A2ui.Playground.Catalogs;
 using A2ui.Playground.CodeAnalyzer;
 using A2ui.Playground.Configuration;

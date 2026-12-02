@@ -1,5 +1,5 @@
 using System.Runtime.CompilerServices;
-using A2ui.AgentSdk.A2A;
+using A2ui.AgentSdk.A2a;
 using A2ui.AgentSdk.Core;
 using A2ui.AgentSdk.Schema;
 

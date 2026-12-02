@@ -2,8 +2,8 @@
 
 **A2UI.NET** includes two ASP.NET Core hosting libraries built on `Microsoft.Agents.AI.Hosting.AGUI.AspNetCore`:
 
-- **`A2ui.Hosting.AGUI`:** Streams A2UI 1.0 surfaces progressively over the [AG-UI protocol](https://docs.ag-ui.com/) using `ACTIVITY_SNAPSHOT` and RFC 6902 `ACTIVITY_DELTA` JSON Patch events, manages multi-turn surface updates, supports per-thread run cancellation, and exposes `/api/express` JSON-to-Express decompilation.
-- **`A2ui.Hosting.CopilotKit`:** Layers **CopilotKit Runtime v2** companion endpoints (`/info`, `/agent/{agentId}/connect`, `/agent/{agentId}/stop/{threadId}`) and `generative-ui-surface` envelope conventions on top of `A2ui.Hosting.AGUI`.
+- **`A2ui.Hosting.AgUi`:** Streams A2UI 1.0 surfaces progressively over the [AG-UI protocol](https://docs.ag-ui.com/) using `ACTIVITY_SNAPSHOT` and RFC 6902 `ACTIVITY_DELTA` JSON Patch events, manages multi-turn surface updates, supports per-thread run cancellation, and exposes `/api/express` JSON-to-Express decompilation.
+- **`A2ui.Hosting.CopilotKit`:** Layers **CopilotKit Runtime v2** companion endpoints (`/info`, `/agent/{agentId}/connect`, `/agent/{agentId}/stop/{threadId}`) and `generative-ui-surface` envelope conventions on top of `A2ui.Hosting.AgUi`.
 
 ---
 
@@ -33,7 +33,7 @@ sequenceDiagram
 
 ---
 
-## Setting Up `A2ui.Hosting.AGUI`
+## Setting Up `A2ui.Hosting.AgUi`
 
 ### 1. Register Services & Map the Endpoint
 
@@ -41,7 +41,7 @@ sequenceDiagram
 using A2ui.AgentSdk.BasicCatalog;
 using A2ui.AgentSdk.Core;
 using A2ui.AgentSdk.InferenceFormats.Express;
-using A2ui.Hosting.AGUI;
+using A2ui.Hosting.AgUi;
 using Microsoft.Agents.AI.Hosting.AGUI.AspNetCore;
 using Microsoft.Extensions.AI;
 
@@ -187,7 +187,7 @@ yield return A2uiSurfaceEmitter.Text("Here are your latest KPIs.");
 ```csharp
 using A2ui.AgentSdk.BasicCatalog;
 using A2ui.AgentSdk.Core;
-using A2ui.Hosting.AGUI;
+using A2ui.Hosting.AgUi;
 using A2ui.Hosting.CopilotKit;
 using Microsoft.Agents.AI.Hosting.AGUI.AspNetCore;
 using Microsoft.Extensions.AI;

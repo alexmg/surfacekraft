@@ -50,8 +50,8 @@ export const codeAnalyzerComponentSamples: Record<
             metrics: "9 refs",
           },
           {
-            id: "A2ui.Hosting.AGUI",
-            label: "A2ui.Hosting.AGUI",
+            id: "A2ui.Hosting.AgUi",
+            label: "A2ui.Hosting.AgUi",
             kind: "Library",
             layer: 1,
             metrics: "AG-UI host",
@@ -79,14 +79,14 @@ export const codeAnalyzerComponentSamples: Record<
           },
         ],
         edges: [
-          { from: "A2ui.Playground", to: "A2ui.Hosting.AGUI", kind: "direct" },
+          { from: "A2ui.Playground", to: "A2ui.Hosting.AgUi", kind: "direct" },
           {
             from: "A2ui.Playground",
             to: "A2ui.Hosting.CopilotKit",
             kind: "direct",
           },
           {
-            from: "A2ui.Hosting.AGUI",
+            from: "A2ui.Hosting.AgUi",
             to: "A2ui.Extensions.AI",
             kind: "direct",
           },
@@ -191,7 +191,7 @@ export const codeAnalyzerComponentSamples: Record<
       {
         id: "root",
         component: "ApiDiffList",
-        title: "A2ui.Hosting.AGUI Changed Symbols & Impact",
+        title: "A2ui.Hosting.AgUi Changed Symbols & Impact",
         target: "main -> worktree",
         items: [
           {
@@ -201,7 +201,7 @@ export const codeAnalyzerComponentSamples: Record<
             signature:
               "Func<RunAgentInput?, A2uiCatalog?>? CatalogResolver { get; set; }",
             detail: "Allows resolving a catalog per incoming AG-UI request.",
-            project: "A2ui.Hosting.AGUI",
+            project: "A2ui.Hosting.AgUi",
           },
           {
             symbol: "A2uiAguiAgentOptions.ConfigureChatOptions",
@@ -210,7 +210,7 @@ export const codeAnalyzerComponentSamples: Record<
             signature:
               "Action<A2uiAguiRunContext, ChatOptions>? ConfigureChatOptions { get; set; }",
             detail: "Attaches per-run tools and chat options before streaming.",
-            project: "A2ui.Hosting.AGUI",
+            project: "A2ui.Hosting.AgUi",
           },
           {
             symbol: "IA2uiAguiRunObserver.OnToolCall",
@@ -220,7 +220,7 @@ export const codeAnalyzerComponentSamples: Record<
               "IEnumerable<AgentResponseUpdate> OnToolCall(A2uiAguiRunContext, FunctionCallContent)",
             detail:
               "Default interface member keeps existing observers source-compatible.",
-            project: "A2ui.Hosting.AGUI",
+            project: "A2ui.Hosting.AgUi",
           },
         ],
         actionLabel: "Analyze impact graph",

@@ -140,13 +140,13 @@ export const PACKAGE_STATIONS: PackageStation[] = [
   },
   {
     code: 'PKG 04',
-    name: 'A2ui.Hosting.AGUI',
+    name: 'A2ui.Hosting.AgUi',
     branch: 'ai-web',
     target: 'net10.0 · ASP.NET Core',
     role: 'Progressive AG-UI SSE Surface Host',
     whenToUse:
       'Stream ACTIVITY_SNAPSHOT and RFC 6902 ACTIVITY_DELTA JSON Patch updates from ASP.NET Core with multi-turn surface reconstruction and run cancellation.',
-    install: 'dotnet add package A2ui.Hosting.AGUI',
+    install: 'dotnet add package A2ui.Hosting.AgUi',
     guideHref: '/docs/hosting-agui-and-copilotkit/',
     guideLabel: 'AG-UI & CopilotKit',
   },
@@ -164,13 +164,13 @@ export const PACKAGE_STATIONS: PackageStation[] = [
   },
   {
     code: 'PKG 06',
-    name: 'A2ui.AgentSdk.A2A',
+    name: 'A2ui.AgentSdk.A2a',
     branch: 'agents',
     target: 'net10.0 · AOT',
     role: 'Agent-to-Agent Negotiation & DataParts',
     whenToUse:
       'Negotiate A2UI catalog capabilities across A2A agent boundaries and exchange typed A2uiDataPart payloads.',
-    install: 'dotnet add package A2ui.AgentSdk.A2A',
+    install: 'dotnet add package A2ui.AgentSdk.A2a',
     guideHref: '/docs/agents-a2a-and-rpc/',
     guideLabel: 'Agents, A2A & RPC',
   },
@@ -233,7 +233,7 @@ dotnet add package A2ui.AgentSdk
 dotnet add package A2ui.Extensions.AI
 
 # Optional: ASP.NET Core AG-UI progressive SSE host
-dotnet add package A2ui.Hosting.AGUI`,
+dotnet add package A2ui.Hosting.AgUi`,
   },
   {
     id: 'meai',

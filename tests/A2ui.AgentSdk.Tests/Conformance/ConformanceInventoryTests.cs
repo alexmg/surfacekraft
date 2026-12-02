@@ -1,7 +1,7 @@
 namespace A2ui.AgentSdk.Tests.Conformance;
 
 /// <summary>
-/// Accounts for all 70 upstream conformance YAML suites under <c>A2UI/conformance/</c>,
+/// Accounts for all 71 upstream conformance YAML suites under <c>A2UI/conformance/</c>,
 /// asserting a strict disjoint partition between suites executed by <c>A2ui.AgentSdk.Tests</c>
 /// and suites outside <c>A2ui.AgentSdk</c>'s agent-SDK scope.
 /// </summary>
@@ -69,6 +69,7 @@ public sealed class ConformanceInventoryTests
             ["core/accessibility.yaml"] = "UI framework accessibility tree & axe-core runtime suite (action inventory verified in AccessibilityConformanceTests).",
             ["core/actions.yaml"] = "Client renderer action dispatch & event context resolution runtime.",
             ["core/adapter_conformance.yaml"] = "Client UI framework adapter view-tree conformance suite.",
+            ["core/add_catalog.yaml"] = "Client renderer MessageProcessor runtime dynamic addCatalog registration.",
             ["core/agent_function_routing.yaml"] = "Client renderer MessageProcessor outbound callAgentFunction routing.",
             ["core/agent_to_renderer.yaml"] = "Codegen schema-export verification for schema-first core model packages.",
             ["core/common_types.yaml"] = "Codegen common_types schema export and schema-first common type model validation.",
@@ -88,7 +89,7 @@ public sealed class ConformanceInventoryTests
         };
 
     [Fact]
-    public void All_70_Upstream_Conformance_Suites_Are_Explicitly_Accounted_For()
+    public void All_71_Upstream_Conformance_Suites_Are_Explicitly_Accounted_For()
     {
         var conformanceRoot = ConformanceTestHelper.ConformanceDir;
         var testDataPrefix = Path.Combine(conformanceRoot, "test_data") + Path.DirectorySeparatorChar;
@@ -100,13 +101,13 @@ public sealed class ConformanceInventoryTests
             .OrderBy(rel => rel, StringComparer.Ordinal)
             .ToHashSet(StringComparer.Ordinal);
 
-        Assert.Equal(70, discovered.Count);
+        Assert.Equal(71, discovered.Count);
 
         var executed = ExecutedSuites.Keys.ToHashSet(StringComparer.Ordinal);
         var outOfScope = ExplicitlyOutOfScopeSuites.Keys.ToHashSet(StringComparer.Ordinal);
 
         Assert.Equal(47, executed.Count);
-        Assert.Equal(23, outOfScope.Count);
+        Assert.Equal(24, outOfScope.Count);
 
         var overlap = executed.Intersect(outOfScope, StringComparer.Ordinal).ToList();
         Assert.Empty(overlap);

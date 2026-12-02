@@ -1,6 +1,6 @@
 /**
  * The code shown on /start and in the setup prompt. Snippets target pure
- * AG-UI (`A2ui.Hosting.AGUI` + `@ag-ui/client`) and the first-party
+ * AG-UI (`A2ui.Hosting.AgUi` + `@ag-ui/client`) and the first-party
  * A2UI v1.0 engine (`@/lib/a2ui-engine` + `@/a2ui/standard`).
  */
 
@@ -11,7 +11,7 @@ export const FRONTEND_PACKAGES = "@ag-ui/client rxjs zod@3.25.76";
 export const DOTNET_PACKAGES = [
   "A2ui.AgentSdk",
   "A2ui.Extensions.AI",
-  "A2ui.Hosting.AGUI",
+  "A2ui.Hosting.AgUi",
 ] as const;
 
 export const DOTNET_INSTALL = DOTNET_PACKAGES.map(
@@ -29,7 +29,7 @@ export const DOTNET_PROGRAM = `using System.ClientModel;
 using A2ui.AgentSdk.Processor;
 using A2ui.AgentSdk.Schema;
 using A2ui.Extensions.AI;
-using A2ui.Hosting.AGUI;
+using A2ui.Hosting.AgUi;
 using Microsoft.Agents.AI.Hosting.AGUI.AspNetCore;
 using Microsoft.Extensions.AI;
 using OpenAI;

@@ -130,7 +130,7 @@ export function DataTab() {
               No <code className="font-mono">userAction</code> events yet. Click
               a button or submit a form in a rendered surface to inspect the
               action payload sent to{" "}
-              <code className="font-mono">A2ui.Hosting.AGUI</code>.
+              <code className="font-mono">A2ui.Hosting.AgUi</code>.
             </p>
           ) : (
             <ol className="space-y-3" data-action-log>

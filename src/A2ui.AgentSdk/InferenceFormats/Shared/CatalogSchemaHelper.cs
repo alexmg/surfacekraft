@@ -18,6 +18,13 @@ public sealed class CatalogSchemaHelper
         @"(?:^|/)common_types\.json#/(?:\$defs|definitions)/(\w+)$",
         RegexOptions.Compiled);
 
+    private static readonly Regex LocalDefRegex = new(
+        @"^#/(?:\$defs|definitions)/(\w+)$",
+        RegexOptions.Compiled);
+
+    private static readonly Lazy<HashSet<string>> PreservedCommonDefNamesLazy =
+        new(LoadPreservedCommonDefNames);
+
     private static readonly HashSet<string> EnvelopeMixinNames = new(StringComparer.Ordinal)
     {
         "catalogId",
@@ -53,6 +60,9 @@ public sealed class CatalogSchemaHelper
     public A2uiCatalog CatalogModel => _catalog;
     public JsonObject Catalog { get; private set; } = new();
     public string ProtocolVersion { get; }
+    public bool AtLeastV10 => A2uiVersionExtensions.IsAtLeastVersion(ProtocolVersion, "1.0");
+    public string PathKey => AtLeastV10 ? "@path" : "path";
+    public string CallKey => AtLeastV10 ? "@call" : "call";
     public bool CommonTypesLoaded { get; private set; }
     public Dictionary<string, JsonObject> Components { get; } = new(StringComparer.Ordinal);
     public Dictionary<string, JsonObject> Functions { get; } = new(StringComparer.Ordinal);
@@ -75,6 +85,53 @@ public sealed class CatalogSchemaHelper
         _catalog = catalog;
         ProtocolVersion = protocolVersion ?? catalog.Version.CanonicalValue();
         LoadSchemas();
+    }
+
+    public static string? CommonDefName(string? refStr)
+    {
+        if (string.IsNullOrEmpty(refStr))
+        {
+            return null;
+        }
+
+        var m = CommonDefRegex.Match(refStr);
+        if (m.Success)
+        {
+            return m.Groups[1].Value;
+        }
+
+        var localMatch = LocalDefRegex.Match(refStr);
+        if (localMatch.Success && PreservedCommonDefNamesLazy.Value.Contains(localMatch.Groups[1].Value))
+        {
+            return localMatch.Groups[1].Value;
+        }
+
+        return null;
+    }
+
+    private static HashSet<string> LoadPreservedCommonDefNames()
+    {
+        var names = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "ComponentCommon",
+            "ComponentCommonMetadata",
+            "Checkable",
+            "Child",
+        };
+        foreach (var version in new[] { "0.9", "1.0" })
+        {
+            var doc = SchemaPruning.LoadCommonTypesSchema(version);
+            var defs = doc?["$defs"] as JsonObject ?? doc?["definitions"] as JsonObject;
+            if (defs is not null)
+            {
+                foreach (var (k, _) in defs)
+                {
+                    names.Add(k);
+                }
+            }
+        }
+
+        return names;
     }
 
     private void LoadSchemas()
@@ -124,7 +181,7 @@ public sealed class CatalogSchemaHelper
         {
             foreach (var item in fnList)
             {
-                if (item is JsonObject fnObj && fnObj["name"]?.GetValue<string>() is { } name)
+                if (item is JsonObject fnObj && fnObj["name"] is JsonValue nv && nv.TryGetValue<string>(out var name))
                 {
                     Functions[name] = fnObj;
                 }
@@ -242,7 +299,9 @@ public sealed class CatalogSchemaHelper
             var (propsList, reqs) = ExtractFunctionSignature(fnSchema);
             FunctionPropOrder[fnName] = propsList;
             FunctionRequired[fnName] = reqs;
-            FunctionReturnTypes[fnName] = fnSchema["returnType"]?.GetValue<string>() ?? "any";
+            FunctionReturnTypes[fnName] = fnSchema["returnType"] is JsonValue rtv && rtv.TryGetValue<string>(out var rt)
+                ? rt
+                : "any";
         }
 
         foreach (var (sysName, sysSchema) in SystemFunctions)
@@ -250,7 +309,9 @@ public sealed class CatalogSchemaHelper
             var (propsList, reqs) = ExtractFunctionSignature(sysSchema);
             SystemFunctionPropOrder[sysName] = propsList;
             SystemFunctionRequired[sysName] = reqs;
-            FunctionReturnTypes[sysName] = sysSchema["returnType"]?.GetValue<string>() ?? "any";
+            FunctionReturnTypes[sysName] = sysSchema["returnType"] is JsonValue rtv && rtv.TryGetValue<string>(out var rt)
+                ? rt
+                : "any";
         }
     }
 
@@ -326,10 +387,11 @@ public sealed class CatalogSchemaHelper
     {
         var specific = new List<JsonObject>();
         var common = new List<JsonObject>();
+        var visited = new HashSet<JsonObject>(ReferenceEqualityComparer.Instance);
 
         void Visit(JsonNode? node, bool isRoot)
         {
-            if (node is not JsonObject obj)
+            if (node is not JsonObject obj || !visited.Add(obj))
             {
                 return;
             }
@@ -370,23 +432,36 @@ public sealed class CatalogSchemaHelper
         if (schema is JsonObject obj)
         {
             if (obj["$ref"] is JsonValue rv && rv.TryGetValue<string>(out var refStr) &&
-                refStr.StartsWith("#/", StringComparison.Ordinal) &&
-                !activeRefs.Contains(refStr))
+                refStr.StartsWith("#/", StringComparison.Ordinal))
             {
-                var target = ResolveJsonPointerStatic(root, refStr);
-                if (target is JsonObject targetObj)
+                if (CommonDefName(refStr) is not null)
                 {
-                    var nextRefs = new HashSet<string>(activeRefs, StringComparer.Ordinal) { refStr };
-                    var inlinedTarget = InlineLocalRefs(targetObj.DeepClone(), root, nextRefs) as JsonObject ?? new JsonObject();
+                    var preserved = new JsonObject();
                     foreach (var kv in obj)
                     {
-                        if (kv.Key != "$ref")
-                        {
-                            inlinedTarget[kv.Key] = InlineLocalRefs(kv.Value, root, nextRefs);
-                        }
+                        preserved[kv.Key] = InlineLocalRefs(kv.Value, root, activeRefs);
                     }
 
-                    return inlinedTarget;
+                    return preserved;
+                }
+
+                if (!activeRefs.Contains(refStr))
+                {
+                    var target = ResolveJsonPointerStatic(root, refStr);
+                    if (target is JsonObject targetObj)
+                    {
+                        var nextRefs = new HashSet<string>(activeRefs, StringComparer.Ordinal) { refStr };
+                        var inlinedTarget = InlineLocalRefs(targetObj.DeepClone(), root, nextRefs) as JsonObject ?? new JsonObject();
+                        foreach (var kv in obj)
+                        {
+                            if (kv.Key != "$ref")
+                            {
+                                inlinedTarget[kv.Key] = InlineLocalRefs(kv.Value, root, activeRefs);
+                            }
+                        }
+
+                        return inlinedTarget;
+                    }
                 }
             }
 
@@ -492,9 +567,15 @@ public sealed class CatalogSchemaHelper
                !allow;
     }
 
-    private static List<JsonNode?>? FindEnum(JsonObject? schema)
+    private static List<JsonNode?>? FindEnum(JsonObject? schema, HashSet<JsonObject>? visited = null)
     {
         if (schema is null)
+        {
+            return null;
+        }
+
+        visited ??= new HashSet<JsonObject>(ReferenceEqualityComparer.Instance);
+        if (!visited.Add(schema))
         {
             return null;
         }
@@ -510,7 +591,7 @@ public sealed class CatalogSchemaHelper
             {
                 foreach (var sub in arr.OfType<JsonObject>())
                 {
-                    var res = FindEnum(sub);
+                    var res = FindEnum(sub, visited);
                     if (res is { Count: > 0 })
                     {
                         return res;
@@ -524,7 +605,7 @@ public sealed class CatalogSchemaHelper
 
     public JsonObject ResolveRef(JsonObject schemaObj)
     {
-        if (schemaObj["$ref"]?.GetValue<string>() is { } refVal &&
+        if (schemaObj["$ref"] is JsonValue rv && rv.TryGetValue<string>(out var refVal) &&
             refVal.Contains("#/$defs/", StringComparison.Ordinal))
         {
             var defName = refVal.Split("#/$defs/")[1];
@@ -580,7 +661,7 @@ public sealed class CatalogSchemaHelper
                 }
             }
 
-            if (s["$ref"]?.GetValue<string>() is { } refStr)
+            if (s["$ref"] is JsonValue rv && rv.TryGetValue<string>(out var refStr))
             {
                 JsonObject? found = null;
                 var m = CommonDefRegex.Match(refStr);
@@ -756,20 +837,33 @@ public sealed class CatalogSchemaHelper
         return null;
     }
 
-    public bool AcceptsNumber(JsonObject? propSchema, int depth = 0)
+    public bool AcceptsNumber(JsonObject? propSchema, int depth = 0) =>
+        AcceptsNumberCore(propSchema, depth, new HashSet<JsonObject>(ReferenceEqualityComparer.Instance));
+
+    private bool AcceptsNumberCore(JsonObject? propSchema, int depth, HashSet<JsonObject> visited)
     {
         if (propSchema is null || depth > 8)
         {
             return true;
         }
 
-        if (!CommonTypesLoaded && propSchema["$ref"]?.GetValue<string>() is { } refStr &&
+        if (!visited.Add(propSchema))
+        {
+            return false;
+        }
+
+        if (!CommonTypesLoaded && propSchema["$ref"] is JsonValue rv && rv.TryGetValue<string>(out var refStr) &&
             refStr.Contains("common_types.json", StringComparison.Ordinal))
         {
             return true;
         }
 
         var resolved = ResolveRef(propSchema);
+        if (!ReferenceEquals(resolved, propSchema) && !visited.Add(resolved))
+        {
+            return false;
+        }
+
         if (resolved["type"] is JsonValue typeVal &&
             typeVal.TryGetValue<string>(out var propType) &&
             propType is "number" or "integer")
@@ -789,7 +883,7 @@ public sealed class CatalogSchemaHelper
             {
                 foreach (var sub in branches)
                 {
-                    if (sub is JsonObject subObj && AcceptsNumber(subObj, depth + 1))
+                    if (sub is JsonObject subObj && AcceptsNumberCore(subObj, depth + 1, visited))
                     {
                         return true;
                     }
@@ -818,9 +912,11 @@ public sealed class CatalogSchemaHelper
             return null;
         }
 
-        static string? CrawlRef(JsonObject? s)
+        var visited = new HashSet<JsonObject>(ReferenceEqualityComparer.Instance);
+
+        string? CrawlRef(JsonObject? s)
         {
-            if (s is null)
+            if (s is null || !visited.Add(s))
             {
                 return null;
             }
@@ -841,6 +937,11 @@ public sealed class CatalogSchemaHelper
                 {
                     return "Action";
                 }
+            }
+
+            if (IsFlattenedAction(s))
+            {
+                return "Action";
             }
 
             foreach (var k in new[] { "oneOf", "anyOf", "allOf" })
@@ -864,83 +965,191 @@ public sealed class CatalogSchemaHelper
         return CrawlRef(propSchema) ?? FormatType(propSchema);
     }
 
-    public string FormatType(JsonObject propSchema)
+    public string FormatType(JsonObject propSchema) =>
+        FormatTypeCore(propSchema, new HashSet<JsonObject>(ReferenceEqualityComparer.Instance));
+
+    private string FormatTypeCore(JsonObject propSchema, HashSet<JsonObject> visited)
     {
-        if (propSchema["$ref"]?.GetValue<string>() is { } refVal &&
-            refVal.Contains("#/$defs/", StringComparison.Ordinal))
+        if (!visited.Add(propSchema))
         {
-            var defName = refVal.Split("#/$defs/")[1];
-            if (RefToTypeMap.TryGetValue(defName, out var mapped))
-            {
-                return mapped;
-            }
+            return "any";
         }
 
-        var resolved = ResolveRef(propSchema);
-        if (resolved["enum"] is JsonArray enumArr)
+        try
         {
-            var items = enumArr.Select(e => e is JsonValue jv && jv.TryGetValue<string>(out var s) ? $"\"{s}\"" : e?.ToJsonString() ?? "null");
-            return string.Join("|", items);
-        }
-
-        foreach (var key in new[] { "oneOf", "anyOf" })
-        {
-            if (resolved[key] is JsonArray branches)
+            if (propSchema["$ref"] is JsonValue refVal &&
+                refVal.TryGetValue<string>(out var refValStr) &&
+                refValStr.Contains("#/$defs/", StringComparison.Ordinal))
             {
-                foreach (var sub in branches)
+                var defName = refValStr.Split("#/$defs/")[1];
+                if (RefToTypeMap.TryGetValue(defName, out var mapped))
                 {
-                    if (sub is JsonObject subObj && subObj["enum"] is JsonArray subEnum)
+                    return mapped;
+                }
+            }
+
+            var resolved = ResolveRef(propSchema);
+            if (!ReferenceEquals(resolved, propSchema) && !visited.Add(resolved))
+            {
+                return "any";
+            }
+
+            try
+            {
+                if (resolved["enum"] is JsonArray enumArr)
+                {
+                    var items = enumArr.Select(e => e is JsonValue jv && jv.TryGetValue<string>(out var s) ? $"\"{s}\"" : e?.ToJsonString() ?? "null");
+                    return string.Join("|", items);
+                }
+
+                foreach (var key in new[] { "oneOf", "anyOf" })
+                {
+                    if (resolved[key] is JsonArray branches)
                     {
-                        var items = subEnum.Select(e => e is JsonValue jv && jv.TryGetValue<string>(out var s) ? $"\"{s}\"" : e?.ToJsonString() ?? "null");
-                        return string.Join("|", items);
+                        foreach (var sub in branches)
+                        {
+                            if (sub is JsonObject subObj && subObj["enum"] is JsonArray subEnum)
+                            {
+                                var items = subEnum.Select(e => e is JsonValue jv && jv.TryGetValue<string>(out var s) ? $"\"{s}\"" : e?.ToJsonString() ?? "null");
+                                return string.Join("|", items);
+                            }
+                        }
                     }
+                }
+
+                string? t = null;
+                if (resolved["type"] is JsonValue tv && tv.TryGetValue<string>(out var ts))
+                {
+                    t = ts;
+                }
+                else if (resolved["type"] is JsonArray typeArr)
+                {
+                    var typeNames = typeArr
+                        .OfType<JsonValue>()
+                        .Select(item => item.TryGetValue<string>(out var itemStr) ? itemStr : null)
+                        .Where(s => !string.IsNullOrEmpty(s))
+                        .ToList();
+                    if (typeNames.Count > 0)
+                    {
+                        return string.Join("|", typeNames);
+                    }
+                }
+
+                if (t == "array")
+                {
+                    if (resolved["items"] is JsonObject itemsObj)
+                    {
+                        var itemType = FormatTypeCore(itemsObj, visited);
+                        return $"{itemType}[]";
+                    }
+
+                    return "array";
+                }
+
+                if (t == "object")
+                {
+                    if (resolved["properties"] is JsonObject objProps && objProps.Count > 0)
+                    {
+                        var parts = objProps.Select(kv => $"{kv.Key}: {(kv.Value is JsonObject vo ? FormatTypeCore(vo, visited) : "any")}");
+                        return "{" + string.Join(", ", parts) + "}";
+                    }
+
+                    return "object";
+                }
+
+                return t ?? "any";
+            }
+            finally
+            {
+                if (!ReferenceEquals(resolved, propSchema))
+                {
+                    visited.Remove(resolved);
                 }
             }
         }
-
-        var t = resolved["type"]?.GetValue<string>();
-        if (t == "array")
+        finally
         {
-            if (resolved["items"] is JsonObject itemsObj)
-            {
-                var itemType = FormatType(itemsObj);
-                return $"{itemType}[]";
-            }
-
-            return "array";
+            visited.Remove(propSchema);
         }
-
-        if (t == "object")
-        {
-            if (resolved["properties"] is JsonObject objProps && objProps.Count > 0)
-            {
-                var parts = objProps.Select(kv => $"{kv.Key}: {(kv.Value is JsonObject vo ? FormatType(vo) : "any")}");
-                return "{" + string.Join(", ", parts) + "}";
-            }
-
-            return "object";
-        }
-
-        return t ?? "any";
     }
 
-    public static bool IsActionSlot(JsonObject? propSchema)
+    internal static bool IsObjectOrRefSchema(JsonNode? node)
     {
-        if (propSchema is null)
+        if (node is not JsonObject obj)
         {
             return false;
         }
 
-        if (propSchema["$ref"]?.GetValue<string>() is { } refVal &&
-            CommonDefRegex.Match(refVal) is { Success: true } m &&
-            m.Groups[1].Value == "Action")
+        if (obj["$ref"] is JsonValue rv && rv.TryGetValue<string>(out _))
+        {
+            return true;
+        }
+
+        if (obj["type"] is JsonValue tv && tv.TryGetValue<string>(out var t) && t == "object")
+        {
+            return true;
+        }
+
+        if (obj["properties"] is JsonObject)
         {
             return true;
         }
 
         foreach (var k in new[] { "allOf", "oneOf", "anyOf" })
         {
-            if (propSchema[k] is JsonArray subs && subs.OfType<JsonObject>().Any(IsActionSlot))
+            if (obj[k] is JsonArray arr && arr.Count > 0)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    internal static bool IsFlattenedAction(JsonObject schema)
+    {
+        if (schema["type"] is JsonValue tv && tv.TryGetValue<string>(out var t) && t != "object")
+        {
+            return false;
+        }
+
+        if (schema["properties"] is not JsonObject props || props.Count != 1 ||
+            schema["required"] is not JsonArray reqs)
+        {
+            return false;
+        }
+
+        var key = props.First().Key;
+        if (key is not ("event" or "functionCall"))
+        {
+            return false;
+        }
+
+        var reqHasKey = reqs.Any(r => r is JsonValue rv && rv.TryGetValue<string>(out var rs) && rs == key);
+        return reqHasKey && IsObjectOrRefSchema(props[key]);
+    }
+
+    public static bool IsActionSlot(JsonObject? propSchema) =>
+        IsActionSlotCore(propSchema, new HashSet<JsonObject>(ReferenceEqualityComparer.Instance));
+
+    private static bool IsActionSlotCore(JsonObject? propSchema, HashSet<JsonObject> visited)
+    {
+        if (propSchema is null || !visited.Add(propSchema))
+        {
+            return false;
+        }
+
+        var actionRef = propSchema["$ref"] is JsonValue arv && arv.TryGetValue<string>(out var ars) ? ars : null;
+        if (CommonDefName(actionRef) == "Action" ||
+            IsFlattenedAction(propSchema))
+        {
+            return true;
+        }
+
+        foreach (var k in new[] { "allOf", "oneOf", "anyOf" })
+        {
+            if (propSchema[k] is JsonArray subs &&
+                subs.OfType<JsonObject>().Any(sub => IsActionSlotCore(sub, visited)))
             {
                 return true;
             }

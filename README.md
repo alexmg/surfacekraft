@@ -9,10 +9,10 @@ Runtime libraries target `net10.0` with trimming/Native AOT annotations, XML doc
 | Package | Target | Description |
 |---|---|---|
 | [`A2ui.AgentSdk`](src/A2ui.AgentSdk) | `net10.0` | Core SDK (catalogs, Express & DirectJson formats, streaming parsers, validation, fluent builders, macros, skills, v1.0 RPC, OpenTelemetry diagnostics) with minimal dependencies |
-| [`A2ui.AgentSdk.A2A`](src/A2ui.AgentSdk.A2A) | `net10.0` | Agent-to-Agent (A2A) extension advertisement, version negotiation, and `A2uiDataPart` helpers |
+| [`A2ui.AgentSdk.A2a`](src/A2ui.AgentSdk.A2a) | `net10.0` | Agent-to-Agent (A2A) extension advertisement, version negotiation, and `A2uiDataPart` helpers |
 | [`A2ui.AgentSdk.AgentFramework`](src/A2ui.AgentSdk.AgentFramework) | `net10.0` | `A2uiAgentBuilder`, `SendA2uiToClientToolset`, `A2uiSubagentMap`, and event/part converters |
 | [`A2ui.Extensions.AI`](src/A2ui.Extensions.AI) | `net10.0` | `Microsoft.Extensions.AI` (`IChatClient`) delegating middleware (`UseA2ui`) with validation retries and Express → DirectJson fallback |
-| [`A2ui.Hosting.AGUI`](src/A2ui.Hosting.AGUI) | `net10.0` | ASP.NET Core AG-UI progressive surface streaming (`A2uiAguiAgent`, `A2uiSurfaceEmitter`, `MapA2uiExpressEndpoint`) |
+| [`A2ui.Hosting.AgUi`](src/A2ui.Hosting.AgUi) | `net10.0` | ASP.NET Core AG-UI progressive surface streaming (`A2uiAguiAgent`, `A2uiSurfaceEmitter`, `MapA2uiExpressEndpoint`) |
 | [`A2ui.Hosting.CopilotKit`](src/A2ui.Hosting.CopilotKit) | `net10.0` | CopilotKit Runtime v2 companion endpoints (`MapCopilotKitRuntimeEndpoints`) and `generative-ui-surface` envelope helpers |
 | [`A2ui.SourceGenerator`](src/A2ui.SourceGenerator) | `netstandard2.0` (Analyzer) | Incremental Roslyn source generator emitting strongly-typed C# catalog builders and models at compile time |
 
@@ -76,15 +76,15 @@ pnpm --dir samples/A2ui.Playground/ClientApp build:static
 dotnet run -c Release --project samples/A2ui.Playground/A2ui.Playground.csproj
 ```
 
-## AG-UI Hosting (`A2ui.Hosting.AGUI`)
+## AG-UI Hosting (`A2ui.Hosting.AgUi`)
 
-[`A2ui.Hosting.AGUI`](src/A2ui.Hosting.AGUI) wraps A2UI 1.0 surface operations in AG-UI `ACTIVITY_SNAPSHOT` and `ACTIVITY_DELTA` events via [`A2uiAguiAgent`](src/A2ui.Hosting.AGUI/A2uiAguiAgent.cs) and [`A2uiSurfaceEmitter`](src/A2ui.Hosting.AGUI/A2uiSurfaceEmitter.cs).
+[`A2ui.Hosting.AgUi`](src/A2ui.Hosting.AgUi) wraps A2UI 1.0 surface operations in AG-UI `ACTIVITY_SNAPSHOT` and `ACTIVITY_DELTA` events via [`A2uiAguiAgent`](src/A2ui.Hosting.AgUi/A2uiAguiAgent.cs) and [`A2uiSurfaceEmitter`](src/A2ui.Hosting.AgUi/Surfaces/A2uiSurfaceEmitter.cs).
 
 ### `OperationsPropertyName`
 
-[`A2uiSurfaceEnvelopeOptions.OperationsPropertyName`](src/A2ui.Hosting.AGUI/A2uiSurfaceEnvelopeOptions.cs) configures the JSON property name on the `a2ui-surface` activity `content` object that holds the array of A2UI operations (default: `"operations"`).
+[`A2uiSurfaceEnvelopeOptions.OperationsPropertyName`](src/A2ui.Hosting.AgUi/Surfaces/A2uiSurfaceEnvelopeOptions.cs) configures the JSON property name on the `a2ui-surface` activity `content` object that holds the array of A2UI operations (default: `"operations"`).
 
-**Why it exists:** Different AG-UI/A2UI frontends use different property names for that array. By default, `A2ui.Hosting.AGUI` and [`A2ui.Hosting.CopilotKit`](src/A2ui.Hosting.CopilotKit) (`generative-ui-surface`) emit `content.operations`, whereas upstream `@ag-ui/a2ui-middleware`, `@ag-ui/a2ui-toolkit`, and `@copilotkit/a2ui-renderer` in `a2ui-surface` mode expect `content.a2ui_operations` (`A2UI_OPERATIONS_KEY`). Making the property name configurable lets `.NET` server hosts interoperate with upstream AG-UI/A2UI clients (or custom envelopes) without client-side payload rewriting.
+**Why it exists:** Different AG-UI/A2UI frontends use different property names for that array. By default, `A2ui.Hosting.AgUi` and [`A2ui.Hosting.CopilotKit`](src/A2ui.Hosting.CopilotKit) (`generative-ui-surface`) emit `content.operations`, whereas upstream `@ag-ui/a2ui-middleware`, `@ag-ui/a2ui-toolkit`, and `@copilotkit/a2ui-renderer` in `a2ui-surface` mode expect `content.a2ui_operations` (`A2UI_OPERATIONS_KEY`). Making the property name configurable lets `.NET` server hosts interoperate with upstream AG-UI/A2UI clients (or custom envelopes) without client-side payload rewriting.
 
 **What it does:**
 

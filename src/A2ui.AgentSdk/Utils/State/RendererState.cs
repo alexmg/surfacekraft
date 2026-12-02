@@ -1931,16 +1931,22 @@ public class RendererState
             try
             {
                 var targetFn = candidate.GetFunction(fnName);
-                if (targetFn?.AllowedCallers == "agentOnly")
+                if (targetFn is not null)
                 {
-                    throw new A2uiValidationError(
-                        $"{where} that the renderer can't make: Function '{fnName}' cannot be called by renderer (allowedCallers is agentOnly).");
-                }
+                    var allowedCallers = string.IsNullOrEmpty(targetFn.AllowedCallers)
+                        ? "rendererOnly"
+                        : targetFn.AllowedCallers;
+                    if (allowedCallers is not ("agentOnly" or "rendererOrAgent"))
+                    {
+                        throw new A2uiValidationError(
+                            $"{where} that the agent can't make: Function '{fnName}' cannot be called by agent (allowedCallers is {allowedCallers}).");
+                    }
 
-                if (targetFn?.RequiresUserActivation == true)
-                {
-                    throw new A2uiValidationError(
-                        $"{where} that the renderer can't make: Function '{fnName}' requires a user activation, and a call from the agent has none.");
+                    if (targetFn.RequiresUserActivation)
+                    {
+                        throw new A2uiValidationError(
+                            $"{where} that the agent can't make: Function '{fnName}' requires a user activation, and a call from the agent has none.");
+                    }
                 }
 
                 new PayloadValidator(candidate, ValidationConfig.Strict).ValidateFunction(fnName, nestedArgs);

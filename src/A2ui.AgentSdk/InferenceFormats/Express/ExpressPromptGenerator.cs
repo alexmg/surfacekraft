@@ -289,7 +289,7 @@ public sealed partial class ExpressPromptGenerator : PromptGenerator
 
         var compSigs = GenerateComponentSignatures(h);
         var funcSigs = GenerateFunctionSignatures(h);
-        var catalogInstructions = h?.Catalog["instructions"]?.GetValue<string>() ?? "";
+        var catalogInstructions = TryGetString(h?.Catalog["instructions"]) ?? "";
 
         if (!string.IsNullOrEmpty(catalogInstructions) && h is not null)
         {
@@ -372,17 +372,17 @@ public sealed partial class ExpressPromptGenerator : PromptGenerator
                 var pSchema = h.GetPropertySchema(name, p);
 
                 var argLabel = $"{p}{optSuffix}";
-                bool isComponentId = pSchema?["$ref"]?.GetValue<string>() is { } refStr &&
+                bool isComponentId = TryGetString(pSchema?["$ref"]) is { } refStr &&
                                      refStr.Contains("ComponentId", StringComparison.Ordinal);
 
                 if (isComponentId)
                     argLabel += " (component ID)";
-                else if (!SchemaAllowsDatabinding(pSchema))
+                else if (!SchemaAllowsDatabinding(pSchema, h.PathKey))
                     argLabel += " (static)";
 
                 orderedArgs.Add(argLabel);
 
-                var pDesc = pSchema?["description"]?.GetValue<string>();
+                var pDesc = TryGetString(pSchema?["description"]);
                 var enumVals = GetSchemaEnum(pSchema);
 
                 if (!string.IsNullOrEmpty(pDesc) || (enumVals is not null && enumVals.Count > 0))
@@ -398,19 +398,20 @@ public sealed partial class ExpressPromptGenerator : PromptGenerator
                     propDetails.Add($"  - {p}: {string.Join(" ", pLineParts)}");
                 }
 
-                if (pSchema is not null)
+                if (pSchema is not null && enumVals is not { Count: > 0 })
                 {
-                    if (UnwrapObjectProperties(h, pSchema, out var objReqs) is { } objProps)
+                    var structured = ResolveStructuredProperty(h, pSchema, h.PathKey, h.CallKey);
+                    if (structured is { Kind: "object", Properties: var objProps })
                     {
-                        var subKeys = FormatMapKeys(objProps, objReqs);
+                        var subKeys = FormatSubKeyLines(objProps);
                         if (propDetails.Count > 0 && propDetails[^1].StartsWith($"  - {p}:", StringComparison.Ordinal))
                             propDetails[^1] += "\n    Map keys:\n" + string.Join("\n", subKeys);
                         else
                             propDetails.Add($"  - {p}: Map with keys:\n" + string.Join("\n", subKeys));
                     }
-                    else if (UnwrapArrayOfObjectProperties(h, pSchema, out var itemReqs) is { } itemProps)
+                    else if (structured is { Kind: "array", Properties: var itemProps })
                     {
-                        var subKeys = FormatMapKeys(itemProps, itemReqs);
+                        var subKeys = FormatSubKeyLines(itemProps);
                         if (propDetails.Count > 0 && propDetails[^1].StartsWith($"  - {p}:", StringComparison.Ordinal))
                             propDetails[^1] += "\n    List of maps keys:\n" + string.Join("\n", subKeys);
                         else
@@ -464,7 +465,7 @@ public sealed partial class ExpressPromptGenerator : PromptGenerator
                 orderedArgs.Add($"{p}{optSuffix}");
 
                 var pSchema = argsProperties?[p] as JsonObject;
-                var pDesc = pSchema?["description"]?.GetValue<string>();
+                var pDesc = TryGetString(pSchema?["description"]);
                 if (!string.IsNullOrEmpty(pDesc))
                     propDetails.Add($"  - {p}: {pDesc}");
             }
@@ -484,11 +485,32 @@ public sealed partial class ExpressPromptGenerator : PromptGenerator
         return string.Join("\n", signatures);
     }
 
-    private static bool SchemaAllowsDatabinding(JsonObject? propSchema)
+    private static string? TryGetString(JsonNode? node) =>
+        node is JsonValue jv && jv.TryGetValue<string>(out var s) ? s : null;
+
+    private static bool IsObjectSchemaType(JsonNode? typeNode)
+    {
+        if (typeNode is null)
+            return true;
+        if (typeNode is JsonValue tv && tv.TryGetValue<string>(out var s))
+            return s == "object";
+        if (typeNode is JsonArray arr)
+            return arr.Any(item => item is JsonValue iv && iv.TryGetValue<string>(out var itemType) && itemType == "object");
+        return false;
+    }
+
+    private static bool SchemaAllowsDatabinding(
+        JsonObject? propSchema,
+        string pathKey = "@path",
+        HashSet<JsonObject>? visited = null)
     {
         if (propSchema is null)
             return false;
-        if (propSchema["$ref"]?.GetValue<string>() is { } refStr)
+        visited ??= new HashSet<JsonObject>(ReferenceEqualityComparer.Instance);
+        if (!visited.Add(propSchema))
+            return false;
+
+        if (TryGetString(propSchema["$ref"]) is { } refStr)
         {
             if (refStr.Contains("DataBinding", StringComparison.Ordinal) ||
                 refStr.Contains("Dynamic", StringComparison.Ordinal) ||
@@ -498,13 +520,28 @@ public sealed partial class ExpressPromptGenerator : PromptGenerator
             }
         }
 
+        if (IsObjectSchemaType(propSchema["type"]) &&
+            propSchema["properties"] is JsonObject props &&
+            propSchema["required"] is JsonArray reqArr)
+        {
+            var reqSet = reqArr
+                .Select(r => r is JsonValue rv && rv.TryGetValue<string>(out var s) ? s : null)
+                .Where(s => s is not null)
+                .ToHashSet(StringComparer.Ordinal);
+            if (props.Count == 1 && props.ContainsKey(pathKey) && reqSet.Contains(pathKey))
+                return true;
+            if (props.Count == 2 && props.ContainsKey("componentId") && props.ContainsKey("path") &&
+                reqSet.Contains("componentId") && reqSet.Contains("path"))
+                return true;
+        }
+
         foreach (var key in new[] { "oneOf", "anyOf", "allOf" })
         {
             if (propSchema[key] is JsonArray arr)
             {
                 foreach (var sub in arr.OfType<JsonObject>())
                 {
-                    if (SchemaAllowsDatabinding(sub))
+                    if (SchemaAllowsDatabinding(sub, pathKey, visited))
                         return true;
                 }
             }
@@ -512,20 +549,24 @@ public sealed partial class ExpressPromptGenerator : PromptGenerator
         return false;
     }
 
-    private static List<string>? GetSchemaEnum(JsonObject? propSchema)
+    private static List<string>? GetSchemaEnum(JsonObject? propSchema, HashSet<JsonObject>? visited = null)
     {
         if (propSchema is null)
             return null;
+        visited ??= new HashSet<JsonObject>(ReferenceEqualityComparer.Instance);
+        if (!visited.Add(propSchema))
+            return null;
+
         if (propSchema["enum"] is JsonArray enumArr)
             return enumArr.Select(x => x?.ToString() ?? "").ToList();
 
-        foreach (var key in new[] { "oneOf", "anyOf" })
+        foreach (var key in new[] { "oneOf", "anyOf", "allOf" })
         {
             if (propSchema[key] is JsonArray arr)
             {
                 foreach (var sub in arr.OfType<JsonObject>())
                 {
-                    var enumVal = GetSchemaEnum(sub);
+                    var enumVal = GetSchemaEnum(sub, visited);
                     if (enumVal is not null && enumVal.Count > 0)
                         return enumVal;
                 }
@@ -534,122 +575,239 @@ public sealed partial class ExpressPromptGenerator : PromptGenerator
         return null;
     }
 
-    private static bool IsDynamicBindingBranch(JsonObject branch)
+    private static bool HasWireEnvelopeProperties(JsonObject schema, string pathKey, string callKey)
     {
-        if (branch["$ref"] is JsonValue rv && rv.TryGetValue<string>(out var refStr) &&
-            refStr.Contains("common_types.json", StringComparison.Ordinal))
+        if (schema["properties"] is not JsonObject props || schema["required"] is not JsonArray reqArr)
+            return false;
+
+        var reqSet = reqArr
+            .Select(r => r is JsonValue rv && rv.TryGetValue<string>(out var s) ? s : null)
+            .Where(s => s is not null)
+            .ToHashSet(StringComparer.Ordinal);
+
+        if (props.Count == 1 && props.ContainsKey(pathKey) && reqSet.Contains(pathKey))
+            return true;
+        if (props.Count == 2 && props.ContainsKey("componentId") && props.ContainsKey("path") &&
+            reqSet.Contains("componentId") && reqSet.Contains("path"))
+            return true;
+
+        if (callKey == "@call")
+        {
+            if (props.ContainsKey("@call") && reqSet.Contains("@call"))
+                return true;
+        }
+        else if (props.ContainsKey("call") &&
+                 (props.ContainsKey("args") || props.ContainsKey("returnType")) &&
+                 reqSet.Contains("call"))
         {
             return true;
         }
 
-        if (branch["properties"] is JsonObject props &&
-            (props.ContainsKey("@path") || props.ContainsKey("@call")))
+        if (props.Count == 1)
         {
-            return true;
+            var onlyKey = props.First().Key;
+            if (onlyKey is "event" or "functionCall")
+                return reqSet.Contains(onlyKey) && CatalogSchemaHelper.IsObjectOrRefSchema(props[onlyKey]);
         }
 
         return false;
     }
 
-    private static JsonObject? UnwrapSingleDynamicUnion(JsonObject schema)
+    private static bool IsProtocolWireEnvelope(
+        JsonObject schema,
+        string pathKey,
+        string callKey,
+        HashSet<JsonObject>? visited = null)
     {
-        foreach (var combinator in new[] { "anyOf", "oneOf" })
+        if (CatalogSchemaHelper.CommonDefName(TryGetString(schema["$ref"])) is not null)
+            return true;
+
+        visited ??= new HashSet<JsonObject>(ReferenceEqualityComparer.Instance);
+        if (!visited.Add(schema))
+            return false;
+
+        if (schema["allOf"] is JsonArray allOf &&
+            allOf.OfType<JsonObject>().Any(s => IsProtocolWireEnvelope(s, pathKey, callKey, visited)))
         {
-            if (schema[combinator] is JsonArray branches)
-            {
-                var concrete = branches
-                    .OfType<JsonObject>()
-                    .Where(b => !IsDynamicBindingBranch(b))
-                    .ToList();
-                if (concrete.Count == 1)
-                    return concrete[0];
-            }
+            return true;
         }
 
-        return null;
+        return HasWireEnvelopeProperties(schema, pathKey, callKey);
     }
 
-    private static JsonObject? UnwrapObjectProperties(
+    private static Dictionary<string, JsonObject?>? ResolveObjectProperties(
+        CatalogSchemaHelper h,
+        JsonObject schema,
+        string pathKey,
+        string callKey,
+        HashSet<JsonObject> visited)
+    {
+        if (visited.Contains(schema) || IsProtocolWireEnvelope(schema, pathKey, callKey))
+            return null;
+
+        visited.Add(schema);
+        try
+        {
+            var resolved = schema["$ref"] is not null && !ReferenceEquals(h.ResolveRef(schema), schema)
+                ? h.ResolveRef(schema)
+                : schema;
+            if (!ReferenceEquals(resolved, schema))
+            {
+                if (visited.Contains(resolved) || IsProtocolWireEnvelope(resolved, pathKey, callKey))
+                    return null;
+                visited.Add(resolved);
+            }
+
+            try
+            {
+                if (resolved["allOf"] is JsonArray allOf)
+                {
+                    var merged = new Dictionary<string, JsonObject?>(StringComparer.Ordinal);
+                    foreach (var sub in allOf.OfType<JsonObject>())
+                    {
+                        var subProps = ResolveObjectProperties(h, sub, pathKey, callKey, visited);
+                        if (subProps is not null)
+                        {
+                            foreach (var (k, v) in subProps)
+                                merged[k] = v;
+                        }
+                    }
+
+                    if (resolved["properties"] is JsonObject ownProps)
+                    {
+                        foreach (var (k, v) in ownProps)
+                            merged[k] = v as JsonObject;
+                    }
+
+                    if (merged.Count > 0)
+                        return merged;
+                }
+
+                var sType = resolved["type"] is JsonValue tv && tv.TryGetValue<string>(out var ts) ? ts : null;
+                if ((sType is null || sType == "object") &&
+                    resolved["properties"] is JsonObject props &&
+                    props.Count > 0)
+                {
+                    var dict = new Dictionary<string, JsonObject?>(StringComparer.Ordinal);
+                    foreach (var (k, v) in props)
+                        dict[k] = v as JsonObject;
+                    return dict;
+                }
+
+                foreach (var combinator in new[] { "oneOf", "anyOf" })
+                {
+                    if (resolved[combinator] is JsonArray branches)
+                    {
+                        foreach (var sub in branches.OfType<JsonObject>())
+                        {
+                            var found = ResolveObjectProperties(h, sub, pathKey, callKey, visited);
+                            if (found is not null)
+                                return found;
+                        }
+                    }
+                }
+
+                return null;
+            }
+            finally
+            {
+                if (!ReferenceEquals(resolved, schema))
+                    visited.Remove(resolved);
+            }
+        }
+        finally
+        {
+            visited.Remove(schema);
+        }
+    }
+
+    private static (string Kind, Dictionary<string, JsonObject?> Properties)? ResolveStructuredProperty(
         CatalogSchemaHelper h,
         JsonObject? schema,
-        out HashSet<string> requiredKeys,
-        int depth = 0)
+        string pathKey,
+        string callKey,
+        HashSet<JsonObject>? visited = null)
     {
-        requiredKeys = new HashSet<string>(StringComparer.Ordinal);
-        if (schema is null || depth > 5)
+        if (schema is null)
+            return null;
+        visited ??= new HashSet<JsonObject>(ReferenceEqualityComparer.Instance);
+        if (visited.Contains(schema) || IsProtocolWireEnvelope(schema, pathKey, callKey))
             return null;
 
-        if (IsDynamicBindingBranch(schema))
-            return null;
-
-        var resolved = schema["$ref"] is not null ? h.ResolveRef(schema) : schema;
-        if (resolved["type"] is JsonValue typeVal &&
-            typeVal.TryGetValue<string>(out var typeStr) &&
-            typeStr == "object" &&
-            resolved["properties"] is JsonObject objProps &&
-            !objProps.ContainsKey("@path") &&
-            !objProps.ContainsKey("@call"))
+        var resolved = schema["$ref"] is not null && !ReferenceEquals(h.ResolveRef(schema), schema)
+            ? h.ResolveRef(schema)
+            : schema;
+        if (!ReferenceEquals(resolved, schema) &&
+            (visited.Contains(resolved) || IsProtocolWireEnvelope(resolved, pathKey, callKey)))
         {
-            if (resolved["required"] is JsonArray reqArr)
+            return null;
+        }
+
+        if (resolved["allOf"] is JsonArray)
+        {
+            var mergedProps = ResolveObjectProperties(h, resolved, pathKey, callKey, visited);
+            if (mergedProps is { Count: > 0 })
+                return ("object", mergedProps);
+        }
+
+        visited.Add(schema);
+        if (!ReferenceEquals(resolved, schema))
+            visited.Add(resolved);
+        try
+        {
+            var sType = resolved["type"] is JsonValue tv && tv.TryGetValue<string>(out var ts) ? ts : null;
+            if ((sType is null || sType == "object") &&
+                resolved["properties"] is JsonObject props &&
+                props.Count > 0)
             {
-                foreach (var item in reqArr)
+                var dict = new Dictionary<string, JsonObject?>(StringComparer.Ordinal);
+                foreach (var (k, v) in props)
+                    dict[k] = v as JsonObject;
+                return ("object", dict);
+            }
+
+            if (sType == "array" && resolved["items"] is JsonObject itemsSchema)
+            {
+                var itemProps = ResolveObjectProperties(h, itemsSchema, pathKey, callKey, visited);
+                if (itemProps is { Count: > 0 })
+                    return ("array", itemProps);
+            }
+
+            foreach (var combinator in new[] { "oneOf", "anyOf", "allOf" })
+            {
+                if (resolved[combinator] is JsonArray branches)
                 {
-                    if (item is JsonValue tv && tv.TryGetValue<string>(out var reqName))
-                        requiredKeys.Add(reqName);
+                    foreach (var sub in branches.OfType<JsonObject>())
+                    {
+                        var found = ResolveStructuredProperty(h, sub, pathKey, callKey, visited);
+                        if (found is not null)
+                            return found;
+                    }
                 }
             }
 
-            return objProps;
+            return null;
         }
-
-        if (UnwrapSingleDynamicUnion(resolved) is { } singleBranch)
-            return UnwrapObjectProperties(h, singleBranch, out requiredKeys, depth + 1);
-
-        return null;
-    }
-
-    private static JsonObject? UnwrapArrayOfObjectProperties(
-        CatalogSchemaHelper h,
-        JsonObject? schema,
-        out HashSet<string> requiredKeys,
-        int depth = 0)
-    {
-        requiredKeys = new HashSet<string>(StringComparer.Ordinal);
-        if (schema is null || depth > 5)
-            return null;
-
-        if (IsDynamicBindingBranch(schema))
-            return null;
-
-        var resolved = schema["$ref"] is not null ? h.ResolveRef(schema) : schema;
-        if (resolved["type"] is JsonValue typeVal &&
-            typeVal.TryGetValue<string>(out var typeStr) &&
-            typeStr == "array" &&
-            resolved["items"] is JsonObject itemsSchema)
+        finally
         {
-            return UnwrapObjectProperties(h, itemsSchema, out requiredKeys, depth + 1);
+            if (!ReferenceEquals(resolved, schema))
+                visited.Remove(resolved);
+            visited.Remove(schema);
         }
-
-        if (UnwrapSingleDynamicUnion(resolved) is { } singleBranch)
-            return UnwrapArrayOfObjectProperties(h, singleBranch, out requiredKeys, depth + 1);
-
-        return null;
     }
 
-    private static List<string> FormatMapKeys(JsonObject props, HashSet<string> requiredKeys)
+    private static List<string> FormatSubKeyLines(Dictionary<string, JsonObject?> props)
     {
         var subKeys = new List<string>();
-        foreach (var (subK, subV) in props)
+        foreach (var (subK, subObj) in props)
         {
-            var subObj = subV as JsonObject;
-            var opt = requiredKeys.Count > 0 && !requiredKeys.Contains(subK) ? "?" : "";
-            var desc = subObj?["description"]?.GetValue<string>() ?? "";
+            var desc = TryGetString(subObj?["description"]) ?? "";
             var enumVals = GetSchemaEnum(subObj);
             var enumSuffix = enumVals is { Count: > 0 }
                 ? $" ({string.Join(" | ", enumVals.Select(v => $"'{v}'"))})"
                 : "";
             var descSuffix = !string.IsNullOrEmpty(desc) ? $" - {desc}" : "";
-            subKeys.Add($"    * {subK}{opt}{enumSuffix}{descSuffix}");
+            subKeys.Add($"    * {subK}{enumSuffix}{descSuffix}");
         }
 
         return subKeys;

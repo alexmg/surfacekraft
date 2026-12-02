@@ -1,7 +1,7 @@
 using System.ClientModel;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using A2ui.Hosting.AGUI;
+using A2ui.Hosting.AgUi;
 using A2ui.Playground.Agent;
 using A2ui.Playground.Catalogs;
 using A2ui.Playground.CodeAnalyzer;

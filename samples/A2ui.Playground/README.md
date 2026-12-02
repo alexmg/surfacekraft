@@ -3,7 +3,7 @@
 This sample runs the [A2UI.NET Playground](ClientApp) frontend against a .NET backend powered by:
 
 - **`A2ui.Extensions.AI`** (`A2uiChatClient` / `ChatClientBuilderExtensions.UseA2ui(...)` delegating `IChatClient` middleware for prompt snippet injection, streaming parsing, macro expansion, compile retries, Express-to-DirectJson fallback, and OpenTelemetry diagnostics)
-- **`A2ui.Hosting.AGUI`** (generic AG-UI hosting: `A2uiAguiAgent` with per-run `CatalogResolver` & `ConfigureChatOptions`, `A2uiSurfaceEmitter`, `A2uiPendingChildFrameBuilder`, `A2uiProgressiveSurfaceSession`, `AguiActivityMessageMiddleware`, `ActiveRunRegistry`, `IA2uiAguiRunObserver`, and `MapA2uiExpressEndpoint`)
+- **`A2ui.Hosting.AgUi`** (generic AG-UI hosting: `A2uiAguiAgent` with per-run `CatalogResolver` & `ConfigureChatOptions`, `A2uiSurfaceEmitter`, `A2uiPendingChildFrameBuilder`, `A2uiProgressiveSurfaceSession`, `AguiActivityMessageMiddleware`, `ActiveRunRegistry`, `IA2uiAguiRunObserver`, and `MapA2uiExpressEndpoint`)
 - **`A2ui.AgentSdk`** (`FileSystemCatalogProvider`, `CatalogConfig`, multi-catalog `A2uiGenerator`, `ExpressFormatFactory`, `DirectJsonFormatFactory`, `MacroExpander`, and `ExpressDecompiler`)
 - **[`Glider` Roslyn MCP](https://glidermcp.com/)** (`glider@*` invoked via `dotnet tool exec` over stdio using `ModelContextProtocol`, verified incrementally during build when `VerifyGliderTool != 'false'` and active when **Code Analyzer v1** is selected)
 - **`Yarp.ReverseProxy` or Static Export** forwarding non-API browser traffic and Next.js HMR WebSockets in dev mode, or serving the pre-built Next.js static export (`samples/A2ui.Playground/ClientApp/out` / `wwwroot`) in non-dev/Release mode
@@ -214,6 +214,6 @@ Switch the Composer's catalog picker to **Code Analyzer v1** (using `A2ui.slnx` 
 
 ```powershell
 dotnet test tests/A2ui.Playground.Tests/A2ui.Playground.Tests.csproj
-dotnet test tests/A2ui.Hosting.AGUI.Tests/A2ui.Hosting.AGUI.Tests.csproj
+dotnet test tests/A2ui.Hosting.AgUi.Tests/A2ui.Hosting.AgUi.Tests.csproj
 dotnet test tests/A2ui.AgentSdk.Tests/A2ui.AgentSdk.Tests.csproj --filter CopilotKitPlaygroundCatalogTests
 ```
