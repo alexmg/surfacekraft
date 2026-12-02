@@ -9,7 +9,6 @@ namespace A2ui.AgentSdk.Schema;
 public sealed class A2uiValidator(A2uiCatalog catalog)
 {
     private const int MaxGlobalDepth = 50;
-    private const int MaxFuncCallDepth = 5;
     private static readonly Regex RelaxedPathPattern =
         new("^(?:(?:/(?:[^~/]|~[01])*)*|(?:[^~/]|~[01])+(?:/(?:[^~/]|~[01])*)*)$", RegexOptions.Compiled);
 
@@ -62,7 +61,7 @@ public sealed class A2uiValidator(A2uiCatalog catalog)
 
                 if (effectiveConfig.ValidateRecursionAndPaths)
                 {
-                    ValidateRecursionAndPaths(msg, 0, 0);
+                    ValidateRecursionAndPaths(msg, 0);
                 }
             }
 
@@ -688,7 +687,7 @@ public sealed class A2uiValidator(A2uiCatalog catalog)
         }
     }
 
-    private static void ValidateRecursionAndPaths(JsonNode? node, int globalDepth, int funcDepth)
+    private static void ValidateRecursionAndPaths(JsonNode? node, int globalDepth)
     {
         if (globalDepth > MaxGlobalDepth)
         {
@@ -700,36 +699,22 @@ public sealed class A2uiValidator(A2uiCatalog catalog)
             case JsonArray array:
                 foreach (var item in array)
                 {
-                    ValidateRecursionAndPaths(item, globalDepth + 1, funcDepth);
+                    ValidateRecursionAndPaths(item, globalDepth + 1);
                 }
 
                 return;
             case JsonObject obj:
-                if (obj["path"]?.GetValue<string>() is { } path && !RelaxedPathPattern.IsMatch(path))
+                foreach (var pathKey in new[] { "path", "@path" })
                 {
-                    throw new InvalidOperationException($"Invalid path syntax: '{path}'.");
-                }
-
-                var isFunctionCall = obj.ContainsKey("call") && obj.ContainsKey("args");
-                if (isFunctionCall)
-                {
-                    if (funcDepth >= MaxFuncCallDepth)
+                    if (obj[pathKey] is JsonValue pv && pv.TryGetValue<string>(out var path) && !RelaxedPathPattern.IsMatch(path))
                     {
-                        throw new InvalidOperationException($"Recursion limit exceeded: functionCall depth > {MaxFuncCallDepth}.");
+                        throw new InvalidOperationException($"Invalid path syntax: '{path}'.");
                     }
-
-                    foreach (var kv in obj)
-                    {
-                        var nextFuncDepth = kv.Key == "args" ? funcDepth + 1 : funcDepth;
-                        ValidateRecursionAndPaths(kv.Value, globalDepth + 1, nextFuncDepth);
-                    }
-
-                    return;
                 }
 
                 foreach (var kv in obj)
                 {
-                    ValidateRecursionAndPaths(kv.Value, globalDepth + 1, funcDepth);
+                    ValidateRecursionAndPaths(kv.Value, globalDepth + 1);
                 }
 
                 return;

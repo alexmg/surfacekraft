@@ -71,7 +71,7 @@ const DRAWN_WITH: Record<DesignSystemId, string> = {
 export function buildPrompt(ds: DesignSystemId, origin: string): string {
   return `Add generative UI to this app with A2UI 1.0 (.NET backend + React frontend), so my agent answers with interactive UI ${DRAWN_WITH[ds]}.
 
-The .NET backend runs an \`A2uiAguiAgent\` (using Microsoft Agent Framework, \`A2ui.AgentSdk\`, \`A2ui.Extensions.AI\`, and \`A2ui.Hosting.AGUI\`), which compiles A2UI Express or A2UI JSON and streams AG-UI events to the React frontend. Do the following, then show me what you changed.
+The .NET backend runs an \`A2uiAguiAgent\` (using Microsoft Agent Framework, \`A2ui.AgentSdk\`, \`A2ui.Extensions.AI\`, and \`A2ui.Hosting.AgUi\`), which compiles A2UI Express or A2UI JSON and streams AG-UI events to the React frontend. Do the following, then show me what you changed.
 
 1. In the ASP.NET Core backend project, install the A2UI.NET NuGet packages:
 \`\`\`bash

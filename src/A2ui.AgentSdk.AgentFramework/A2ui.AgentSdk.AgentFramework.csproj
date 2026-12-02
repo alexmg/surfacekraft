@@ -8,7 +8,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\A2ui.AgentSdk\A2ui.AgentSdk.csproj" />
-    <ProjectReference Include="..\A2ui.AgentSdk.A2A\A2ui.AgentSdk.A2A.csproj" />
+    <ProjectReference Include="..\A2ui.AgentSdk.A2a\A2ui.AgentSdk.A2a.csproj" />
   </ItemGroup>
 
   <ItemGroup>

@@ -46,9 +46,35 @@ public sealed class ServiceDefaultsTelemetryTests
         }
     }
 
+    private sealed class LockedCollection<T> : ICollection<T>
+    {
+        private readonly Lock _gate = new();
+        private readonly List<T> _items = [];
+
+        public int Count { get { lock (_gate) return _items.Count; } }
+        public bool IsReadOnly => false;
+
+        public void Add(T item) { lock (_gate) _items.Add(item); }
+        public void Clear() { lock (_gate) _items.Clear(); }
+        public bool Contains(T item) { lock (_gate) return _items.Contains(item); }
+        public void CopyTo(T[] array, int arrayIndex) { lock (_gate) _items.CopyTo(array, arrayIndex); }
+        public bool Remove(T item) { lock (_gate) return _items.Remove(item); }
+
+        public List<T> Snapshot()
+        {
+            lock (_gate)
+            {
+                return [.. _items];
+            }
+        }
+
+        public IEnumerator<T> GetEnumerator() => Snapshot().GetEnumerator();
+        System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
+    }
+
     private sealed class TelemetryPlaygroundFactory(
-        List<Activity> exportedActivities,
-        List<Metric> exportedMetrics,
+        LockedCollection<Activity> exportedActivities,
+        LockedCollection<Metric> exportedMetrics,
         string reply) : WebApplicationFactory<A2uiPlaygroundAgent>
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -80,8 +106,8 @@ public sealed class ServiceDefaultsTelemetryTests
     [Fact]
     public async Task HealthAndAliveEndpoints_InDevelopment_ReturnHealthyBeforeYarpCatchAll()
     {
-        var activities = new List<Activity>();
-        var metrics = new List<Metric>();
+        var activities = new LockedCollection<Activity>();
+        var metrics = new LockedCollection<Metric>();
         using var factory = new TelemetryPlaygroundFactory(activities, metrics, "");
         using var client = factory.CreateClient();
 
@@ -97,8 +123,8 @@ public sealed class ServiceDefaultsTelemetryTests
     [Fact]
     public async Task ServiceDefaults_SubscribesToA2uiAndExtensionsAiTracingAndMetrics()
     {
-        var exportedActivities = new List<Activity>();
-        var exportedMetrics = new List<Metric>();
+        var exportedActivities = new LockedCollection<Activity>();
+        var exportedMetrics = new LockedCollection<Metric>();
         const string reply = """
             <a2ui>
             root = Column([hdr], gap="md")
@@ -155,7 +181,8 @@ public sealed class ServiceDefaultsTelemetryTests
         factory.Services.GetRequiredService<TracerProvider>().ForceFlush();
         factory.Services.GetRequiredService<MeterProvider>().ForceFlush();
 
-        var a2uiActivityNames = exportedActivities
+        var activitiesSnapshot = exportedActivities.Snapshot();
+        var a2uiActivityNames = activitiesSnapshot
             .Where(a => a.Source.Name == A2uiDiagnostics.ActivitySourceName)
             .Select(a => a.OperationName)
             .ToList();
@@ -167,9 +194,9 @@ public sealed class ServiceDefaultsTelemetryTests
         a2uiActivityNames.Should().Contain("a2ui.macro.expand");
         a2uiActivityNames.Should().Contain("a2ui.decompile");
 
-        exportedActivities.Should().Contain(a => a.Source.Name == "Experimental.Microsoft.Extensions.AI");
+        activitiesSnapshot.Should().Contain(a => a.Source.Name == "Experimental.Microsoft.Extensions.AI");
 
-        var a2uiMetricNames = exportedMetrics
+        var a2uiMetricNames = exportedMetrics.Snapshot()
             .Where(m => m.MeterName == A2uiDiagnostics.MeterName)
             .Select(m => m.Name)
             .ToList();

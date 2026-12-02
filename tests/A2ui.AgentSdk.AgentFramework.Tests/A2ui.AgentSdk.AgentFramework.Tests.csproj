@@ -16,7 +16,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\A2ui.AgentSdk\A2ui.AgentSdk.csproj" />
-    <ProjectReference Include="..\..\src\A2ui.AgentSdk.A2A\A2ui.AgentSdk.A2A.csproj" />
+    <ProjectReference Include="..\..\src\A2ui.AgentSdk.A2a\A2ui.AgentSdk.A2a.csproj" />
     <ProjectReference Include="..\..\src\A2ui.AgentSdk.AgentFramework\A2ui.AgentSdk.AgentFramework.csproj" />
   </ItemGroup>
 

@@ -629,7 +629,24 @@ public sealed class CatalogAndCapabilitiesConformanceTests
         var message = ConformanceTestHelper.AsString(errObj["message"]);
         if (!string.IsNullOrEmpty(message))
         {
-            Assert.Contains(message, ex.Message, StringComparison.OrdinalIgnoreCase);
+            var matched = ex.Message.Contains(message, StringComparison.OrdinalIgnoreCase);
+            if (!matched)
+            {
+                try
+                {
+                    matched = System.Text.RegularExpressions.Regex.IsMatch(
+                        ex.Message,
+                        message,
+                        System.Text.RegularExpressions.RegexOptions.IgnoreCase |
+                        System.Text.RegularExpressions.RegexOptions.Singleline);
+                }
+                catch (ArgumentException)
+                {
+                    // Treat invalid regex patterns as literal substrings only.
+                }
+            }
+
+            Assert.True(matched, $"Expected error message matching '{message}' for '{caseName}', got '{ex.Message}'.");
         }
     }
 }

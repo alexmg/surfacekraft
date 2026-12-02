@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 using A2ui.AgentSdk.Exceptions;
@@ -9,8 +10,13 @@ namespace A2ui.AgentSdk.Skill;
 /// <summary>
 /// Represents a single A2UI Skill package with YAML frontmatter metadata and markdown content.
 /// </summary>
-public sealed class Skill
+public sealed partial class Skill
 {
+    private static readonly HashSet<string> YamlKeywords = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "true", "false", "null", "~", "yes", "no", "on", "off", ".nan", ".inf", "+.inf", "-.inf",
+    };
+
     private string _filename;
 
     public Skill(
@@ -106,7 +112,7 @@ public sealed class Skill
             if (parts.Count > 0)
             {
                 var cand = parts[^1];
-                if (cand.StartsWith('v') && parts.Count > 1)
+                if (VersionSegmentRegex().IsMatch(cand) && parts.Count > 1)
                 {
                     cand = parts[^2];
                 }
@@ -128,16 +134,60 @@ public sealed class Skill
         return format.Catalogs.ToList();
     }
 
+    [GeneratedRegex(@"^v\d+([._]\d+)*$")]
+    private static partial Regex VersionSegmentRegex();
+
+    [GeneratedRegex(@"^\d{4}-\d{1,2}-\d{1,2}")]
+    private static partial Regex DateLikePrefixRegex();
+
+    private static bool NeedsYamlQuoting(string value)
+    {
+        if (value.Length == 0 ||
+            char.IsWhiteSpace(value[0]) ||
+            char.IsWhiteSpace(value[^1]) ||
+            value.Contains(": ", StringComparison.Ordinal) ||
+            value.EndsWith(':') ||
+            value.Contains(" #", StringComparison.Ordinal))
+        {
+            return true;
+        }
+
+        if (value[0] is '-' or '?' or ':' or ',' or '[' or ']' or '{' or '}' or '#' or '&' or '*' or '!' or '|' or '>' or '\'' or '"' or '%' or '@' or '`')
+        {
+            return true;
+        }
+
+        if (YamlKeywords.Contains(value) ||
+            double.TryParse(value, NumberStyles.Any, CultureInfo.InvariantCulture, out _) ||
+            DateLikePrefixRegex().IsMatch(value))
+        {
+            return true;
+        }
+
+        return false;
+    }
+
     private static string FormatYamlScalar(string key, string value, int indent)
     {
         if (value.Length == 0)
         {
             return "''";
         }
-        // PyYAML default dump for simple strings leaves plain scalars unquoted unless special chars exist
-        if (value.Contains('\n') || value.Contains(": ") || value.StartsWith('-') || value.StartsWith('#'))
+
+        if (value.Contains('\n') || value.Contains('\r') || value.Contains('\t'))
         {
-            return $"'{value.Replace("'", "''")}'";
+            var escaped = value
+                .Replace("\\", "\\\\", StringComparison.Ordinal)
+                .Replace("\"", "\\\"", StringComparison.Ordinal)
+                .Replace("\r", "\\r", StringComparison.Ordinal)
+                .Replace("\n", "\\n", StringComparison.Ordinal)
+                .Replace("\t", "\\t", StringComparison.Ordinal);
+            return $"\"{escaped}\"";
+        }
+
+        if (NeedsYamlQuoting(value))
+        {
+            return $"'{value.Replace("'", "''", StringComparison.Ordinal)}'";
         }
 
         const int bestWidth = 80;

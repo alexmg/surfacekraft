@@ -8,7 +8,7 @@ using A2ui.AgentSdk.Processor;
 using A2ui.AgentSdk.Schema;
 using A2ui.AgentSdk.Transformers.Macros;
 using A2ui.Extensions.AI;
-using A2ui.Hosting.AGUI;
+using A2ui.Hosting.AgUi;
 using A2ui.Playground.Configuration;
 using A2ui.Playground.Macros;
 

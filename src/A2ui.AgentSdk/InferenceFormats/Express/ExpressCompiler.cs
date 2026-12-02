@@ -927,22 +927,26 @@ public sealed partial class ExpressCompiler
                 allowListComponentRefs: propType == "ChildList" && arg is List<object?>,
                 slot: propSchema is not null ? new ValueSlot(propSchema, compHelper) : null);
 
-            if (propSchema is not null && !SchemaAllowsDatabinding(propSchema))
+            if (propSchema is not null &&
+                HasDatabinding(arg, rawSymbols) &&
+                !AllowsDatabindingAtAst(arg, propSchema, compHelper, rawSymbols, ctx.PathKey))
             {
-                if (HasDatabinding(arg, rawSymbols))
-                    throw new ExpressForbiddenDatabindingError(compName, propName);
-                if (mappedVal is JsonArray mappedArr && SchemaExpectsOptionObjects(propSchema))
+                throw new ExpressForbiddenDatabindingError(compName, propName);
+            }
+
+            if (propSchema is not null &&
+                mappedVal is JsonArray mappedArr &&
+                SchemaExpectsOptionObjects(propSchema))
+            {
+                var convertedArr = new JsonArray();
+                foreach (var opt in mappedArr)
                 {
-                    var convertedArr = new JsonArray();
-                    foreach (var opt in mappedArr)
-                    {
-                        if (opt is JsonValue jv && jv.TryGetValue<string>(out var optStr))
-                            convertedArr.Add((JsonNode)new JsonObject { ["label"] = optStr, ["value"] = optStr });
-                        else
-                            convertedArr.Add(opt?.DeepClone());
-                    }
-                    mappedVal = convertedArr;
+                    if (opt is JsonValue jv && jv.TryGetValue<string>(out var optStr))
+                        convertedArr.Add((JsonNode)new JsonObject { ["label"] = optStr, ["value"] = optStr });
+                    else
+                        convertedArr.Add(opt?.DeepClone());
                 }
+                mappedVal = convertedArr;
             }
 
             var enumVals = compHelper.GetPropertyEnum(compName, propName);
@@ -1070,7 +1074,9 @@ public sealed partial class ExpressCompiler
             var propName = checkProps[propTargetIdx];
             var propSchema = chkHelper.GetFunctionPropertySchema(checkName, propName);
             if (cArg is string strArg &&
-                propSchema?["type"]?.GetValue<string>() is "integer" or "number" or "boolean")
+                propSchema?["type"] is JsonValue tv &&
+                tv.TryGetValue<string>(out var propType) &&
+                propType is "integer" or "number" or "boolean")
             {
                 messageVal = strArg;
                 break;
@@ -1682,9 +1688,27 @@ public sealed partial class ExpressCompiler
             ? new ValueSlot(s, slot.Helper)
             : null;
 
-    private static string? SchemaRefType(JsonObject schema)
+    private static string? TryGetString(JsonNode? node) =>
+        node is JsonValue jv && jv.TryGetValue<string>(out var s) ? s : null;
+
+    private static bool IsObjectSchemaType(JsonNode? typeNode)
     {
-        if (schema["$ref"]?.GetValue<string>() is { } refVal)
+        if (typeNode is null)
+            return true;
+        if (typeNode is JsonValue tv && tv.TryGetValue<string>(out var s))
+            return s == "object";
+        if (typeNode is JsonArray arr)
+            return arr.Any(item => item is JsonValue iv && iv.TryGetValue<string>(out var itemType) && itemType == "object");
+        return false;
+    }
+
+    private static string? SchemaRefType(JsonObject schema, HashSet<JsonObject>? visited = null)
+    {
+        visited ??= new HashSet<JsonObject>(ReferenceEqualityComparer.Instance);
+        if (!visited.Add(schema))
+            return null;
+
+        if (TryGetString(schema["$ref"]) is { } refVal)
         {
             if (refVal.Contains("ChildList", StringComparison.Ordinal))
                 return "ChildList";
@@ -1693,13 +1717,15 @@ public sealed partial class ExpressCompiler
             if (refVal.Contains("Action", StringComparison.Ordinal))
                 return "Action";
         }
+        if (CatalogSchemaHelper.IsFlattenedAction(schema))
+            return "Action";
         foreach (var key in new[] { "oneOf", "anyOf", "allOf" })
         {
             if (schema[key] is JsonArray branches)
             {
                 foreach (var sub in branches.OfType<JsonObject>())
                 {
-                    var res = SchemaRefType(sub);
+                    var res = SchemaRefType(sub, visited);
                     if (res is not null)
                         return res;
                 }
@@ -1708,29 +1734,39 @@ public sealed partial class ExpressCompiler
         return null;
     }
 
-    private static bool SchemaAllowsDatabinding(JsonObject propSchema)
+    private static bool SchemaAllowsDatabinding(
+        JsonObject? propSchema,
+        string pathKey = "@path",
+        HashSet<JsonObject>? visited = null)
     {
-        if (propSchema["$ref"]?.GetValue<string>() is { } refVal &&
+        if (propSchema is null)
+            return false;
+        visited ??= new HashSet<JsonObject>(ReferenceEqualityComparer.Instance);
+        if (!visited.Add(propSchema))
+            return false;
+
+        if (TryGetString(propSchema["$ref"]) is { } refVal &&
             (refVal.Contains("DataBinding", StringComparison.Ordinal) ||
              refVal.Contains("Dynamic", StringComparison.Ordinal)))
         {
             return true;
         }
-        if (propSchema["properties"] is JsonObject props &&
-            (props.ContainsKey("path") || props.ContainsKey("@path")) &&
-            !props.ContainsKey("componentId"))
+        if (IsObjectSchemaType(propSchema["type"]) &&
+            propSchema["properties"] is JsonObject props &&
+            props.Count == 1 &&
+            props.ContainsKey(pathKey) &&
+            propSchema["required"] is JsonArray reqArr &&
+            reqArr.Any(r => r is JsonValue rv && rv.TryGetValue<string>(out var rs) && rs == pathKey))
         {
             return true;
         }
-        if (propSchema["items"] is JsonObject itemsObj && SchemaAllowsDatabinding(itemsObj))
-            return true;
         foreach (var key in new[] { "allOf", "oneOf", "anyOf" })
         {
             if (propSchema[key] is JsonArray arr)
             {
                 foreach (var sub in arr.OfType<JsonObject>())
                 {
-                    if (SchemaAllowsDatabinding(sub))
+                    if (SchemaAllowsDatabinding(sub, pathKey, visited))
                         return true;
                 }
             }
@@ -1738,14 +1774,93 @@ public sealed partial class ExpressCompiler
         return false;
     }
 
-    private static bool SchemaExpectsOptionObjects(JsonObject propSchema)
+    private static bool AllowsDatabindingAtAst(
+        object? node,
+        JsonObject? schema,
+        CatalogSchemaHelper compHelper,
+        Dictionary<string, object?> rawSymbols,
+        string pathKey,
+        HashSet<string>? seen = null)
     {
-        if (propSchema["type"]?.GetValue<string>() != "array")
+        if (node is PathNode)
+            return schema is null || SchemaAllowsDatabinding(schema, pathKey);
+
+        if (node is VariableNode vn)
+        {
+            seen ??= new HashSet<string>(StringComparer.Ordinal);
+            if (seen.Contains(vn.Name) || !rawSymbols.TryGetValue(vn.Name, out var target))
+                return true;
+            var nextSeen = new HashSet<string>(seen, StringComparer.Ordinal) { vn.Name };
+            return AllowsDatabindingAtAst(target, schema, compHelper, rawSymbols, pathKey, nextSeen);
+        }
+
+        if (node is List<object?> list)
+        {
+            var itemSchema = schema is not null ? compHelper.ResolveItemSchema(schema) : null;
+            return list.All(item => AllowsDatabindingAtAst(item, itemSchema, compHelper, rawSymbols, pathKey, seen));
+        }
+
+        if (node is Dictionary<string, object?> dict)
+        {
+            foreach (var (k, v) in dict)
+            {
+                var subSchema = schema is not null ? compHelper.ResolvePropertySchema(schema, k) : null;
+                if (!AllowsDatabindingAtAst(v, subSchema, compHelper, rawSymbols, pathKey, seen))
+                    return false;
+            }
+            return true;
+        }
+
+        return true;
+    }
+
+    private static bool SchemaHasLabelValue(JsonObject? schema, HashSet<JsonObject>? visited = null)
+    {
+        if (schema is null)
             return false;
-        if (propSchema["items"] is not JsonObject itemsObj)
+        visited ??= new HashSet<JsonObject>(ReferenceEqualityComparer.Instance);
+        if (!visited.Add(schema))
             return false;
-        if (itemsObj["properties"] is JsonObject itemProps)
-            return itemProps.ContainsKey("label") && itemProps.ContainsKey("value");
+
+        if (schema["properties"] is JsonObject props &&
+            props.ContainsKey("label") &&
+            props.ContainsKey("value"))
+        {
+            return true;
+        }
+
+        foreach (var key in new[] { "allOf", "oneOf", "anyOf" })
+        {
+            if (schema[key] is JsonArray branches &&
+                branches.OfType<JsonObject>().Any(sub => SchemaHasLabelValue(sub, visited)))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool SchemaExpectsOptionObjects(JsonObject? propSchema, HashSet<JsonObject>? visited = null)
+    {
+        if (propSchema is null)
+            return false;
+        visited ??= new HashSet<JsonObject>(ReferenceEqualityComparer.Instance);
+        if (!visited.Add(propSchema))
+            return false;
+
+        if (propSchema["items"] is JsonObject itemsObj)
+            return SchemaHasLabelValue(itemsObj);
+
+        foreach (var key in new[] { "allOf", "oneOf", "anyOf" })
+        {
+            if (propSchema[key] is JsonArray branches &&
+                branches.OfType<JsonObject>().Any(sub => SchemaExpectsOptionObjects(sub, visited)))
+            {
+                return true;
+            }
+        }
+
         return false;
     }
 

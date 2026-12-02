@@ -1,6 +1,6 @@
 # Agent Orchestration, A2A, Skills & Bidirectional RPC
 
-Beyond single-agent chat streaming, **A2UI.NET** supports multi-agent orchestration (`A2ui.AgentSdk.AgentFramework`), Agent-to-Agent (**A2A**) capability negotiation (`A2ui.AgentSdk.A2A`), portable `SKILL.md` generation (`A2ui.AgentSdk.Skill`), and A2UI `v1.0` bidirectional function calls (`A2ui.AgentSdk.Rpc`).
+Beyond single-agent chat streaming, **A2UI.NET** supports multi-agent orchestration (`A2ui.AgentSdk.AgentFramework`), Agent-to-Agent (**A2A**) capability negotiation (`A2ui.AgentSdk.A2a`), portable `SKILL.md` generation (`A2ui.AgentSdk.Skill`), and A2UI `v1.0` bidirectional function calls (`A2ui.AgentSdk.Rpc`).
 
 ---
 
@@ -94,9 +94,9 @@ await foreach (var converted in converter.ConvertAsync(agentEventStream))
 
 ---
 
-## Agent-to-Agent Protocol (`A2ui.AgentSdk.A2A`)
+## Agent-to-Agent Protocol (`A2ui.AgentSdk.A2a`)
 
-`A2ui.AgentSdk.A2A` implements capability advertisement, semantic version negotiation, and `A2uiDataPart` MIME metadata for [A2A](https://google.github.io/A2A/) agent cards and messages:
+`A2ui.AgentSdk.A2a` implements capability advertisement, semantic version negotiation, and `A2uiDataPart` MIME metadata for [A2A](https://google.github.io/A2A/) agent cards and messages:
 
 - **MIME types:** Automatically selects `"application/a2ui+json"` for `v0.9.1` and `v1.0` (`A2uiA2a.A2uiMimeType`) and `"application/json+a2ui"` for legacy `v0.8` / `v0.9` (`A2uiA2a.LegacyA2uiMimeType`).
 - **Extension advertisement:** `A2uiA2a.GetA2uiAgentExtension(...)` builds the `https://a2ui.org/a2a-extension/a2ui/v1.0` descriptor with `supportedCatalogIds` and `acceptsInlineCatalogs`.
@@ -104,7 +104,7 @@ await foreach (var converted in converter.ConvertAsync(agentEventStream))
 
 ```csharp
 using System.Text.Json.Nodes;
-using A2ui.AgentSdk.A2A;
+using A2ui.AgentSdk.A2a;
 using A2ui.AgentSdk.Core;
 
 // 1. Advertise v1.0 support in your A2A AgentCard

@@ -8,7 +8,7 @@ using A2ui.AgentSdk.InferenceFormats.Express;
 using A2ui.AgentSdk.Parser;
 using A2ui.AgentSdk.Processor;
 using A2ui.AgentSdk.Utils;
-using A2ui.Hosting.AGUI;
+using A2ui.Hosting.AgUi;
 using A2ui.Playground.Agent;
 using A2ui.Playground.Catalogs;
 using A2ui.Playground.CodeAnalyzer;
@@ -101,7 +101,7 @@ public sealed class CodeAnalyzerPlaygroundTests
                 Path: defPath,
                 SolutionRoot: Path.GetDirectoryName(defPath),
                 ProjectCount: 14,
-                Projects: ["A2ui.AgentSdk", "A2ui.Extensions.AI", "A2ui.Hosting.AGUI", "A2ui.Playground"],
+                Projects: ["A2ui.AgentSdk", "A2ui.Extensions.AI", "A2ui.Hosting.AgUi", "A2ui.Playground"],
                 SdkStyleCount: 14,
                 LegacyCount: 0);
             ActiveWorkspacePath = defPath;
@@ -553,8 +553,8 @@ public sealed class CodeAnalyzerPlaygroundTests
             "A2ui.AppHost",
             "A2ui.Extensions.AI",
             "A2ui.Extensions.AI.Tests",
-            "A2ui.Hosting.AGUI",
-            "A2ui.Hosting.AGUI.Tests",
+            "A2ui.Hosting.AgUi",
+            "A2ui.Hosting.AgUi.Tests",
             "A2ui.Hosting.CopilotKit",
             "A2ui.Hosting.CopilotKit.Tests",
             "A2ui.Playground",
@@ -579,8 +579,8 @@ public sealed class CodeAnalyzerPlaygroundTests
                 "A2ui.AppHost",
                 "A2ui.Extensions.AI",
                 "A2ui.Extensions.AI.Tests",
-                "A2ui.Hosting.AGUI",
-                "A2ui.Hosting.AGUI.Tests",
+                "A2ui.Hosting.AgUi",
+                "A2ui.Hosting.AgUi.Tests",
                 "A2ui.Hosting.CopilotKit",
                 "A2ui.Hosting.CopilotKit.Tests",
                 "A2ui.Playground",
@@ -1048,7 +1048,7 @@ public sealed class CodeAnalyzerPlaygroundTests
 
         var scan = service.ScanSolutionManifest(slnxPath);
         scan.ProjectCount.Should().Be(18);
-        scan.ProjectNames.Should().Contain(["A2ui.AgentSdk", "A2ui.AgentSdk.A2A", "A2ui.AgentSdk.AgentFramework", "A2ui.Hosting.AGUI", "A2ui.Playground"]);
+        scan.ProjectNames.Should().Contain(["A2ui.AgentSdk", "A2ui.AgentSdk.A2a", "A2ui.AgentSdk.AgentFramework", "A2ui.Hosting.AgUi", "A2ui.Playground"]);
 
         // Ensure read-only analysis tools are allowed while mutating, lifecycle, and batch tools are excluded.
         GliderMcpService.ReadOnlyLlmToolAllowlist.Should().Contain([

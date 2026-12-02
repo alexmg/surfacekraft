@@ -1,6 +1,6 @@
 # A2ui.Hosting.CopilotKit
 
-**CopilotKit** runtime endpoint routing and `generative-ui-surface` envelope conventions for `A2ui.Hosting.AGUI` on ASP.NET Core.
+**CopilotKit** runtime endpoint routing and `generative-ui-surface` envelope conventions for `A2ui.Hosting.AgUi` on ASP.NET Core.
 
 ## Features
 
@@ -11,7 +11,7 @@
 ## Quick Start
 
 ```csharp
-using A2ui.Hosting.AGUI;
+using A2ui.Hosting.AgUi;
 using A2ui.Hosting.CopilotKit;
 
 builder.Services.AddA2uiCopilotKitHosting();
