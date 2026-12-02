@@ -222,9 +222,9 @@ export function BuildPanel({ runId }: { runId?: string | null } = {}) {
     return (
       <div className="flex h-full flex-col gap-6 p-6">
         <Models />
-        <div className="pg-dots flex h-[200px] flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-[var(--pg-line)] text-center">
+        <div className="pg-dots flex h-[200px] flex-col items-center justify-center gap-2 rounded-[10px] border border-dashed border-[var(--pg-line)] text-center">
           <MatrixDots idle />
-          <p className="text-[15px] font-medium text-foreground/90">
+          <p className="font-display text-[15px] font-semibold text-foreground/90">
             {runId === null ? "No timings for this answer" : "No run yet"}
           </p>
           <p className="px-4 font-mono text-[13px] text-muted-foreground">
@@ -250,9 +250,9 @@ export function BuildPanel({ runId }: { runId?: string | null } = {}) {
           </div>
           <span
             className={cn(
-              "flex flex-none items-center gap-1.5 rounded-md border px-2 py-1 font-mono text-[12.5px]",
+              "flex flex-none items-center gap-1.5 rounded-[6px] border px-2 py-1 font-mono text-[12.5px]",
               running || painting
-                ? "border-amber-400/30 text-amber-800 dark:text-amber-200"
+                ? "border-[var(--wb-amber-line)] bg-[var(--wb-amber-wash)] text-[var(--wb-amber)]"
                 : "border-[var(--pg-line)] text-muted-foreground",
             )}
           >
@@ -338,8 +338,7 @@ export function BuildPanel({ runId }: { runId?: string | null } = {}) {
                   <span
                     className={cn(
                       "truncate",
-                      p.state === "streaming" &&
-                        "text-amber-800 dark:text-amber-200",
+                      p.state === "streaming" && "text-[var(--wb-amber)]",
                     )}
                   >
                     {p.type}
@@ -360,7 +359,7 @@ export function BuildPanel({ runId }: { runId?: string | null } = {}) {
             </ol>
           </div>
         </div>
-        <div className="flex flex-none flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-[var(--pg-line)] px-6 py-3 font-mono text-[13px] text-muted-foreground">
+        <div className="flex flex-none flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-[var(--pg-line)] px-6 py-3 font-mono text-[13px] text-muted-foreground tabular-nums">
           <span>
             {run.tps
               ? `${run.tps} tokens/s`
@@ -404,7 +403,7 @@ function Metric({
   accent?: string | null;
 }) {
   return (
-    <div className="min-w-0 rounded-lg border border-[var(--pg-line)] px-3.5 py-2.5">
+    <div className="min-w-0 rounded-[8px] border border-[var(--pg-line)] bg-[var(--pg-panel)] px-3.5 py-2.5">
       <div className="text-[12.5px] text-muted-foreground">{label}</div>
       <div
         className="mt-1 whitespace-nowrap font-mono text-[18px] font-medium leading-none tabular-nums @[400px]:text-[22px]"
@@ -473,15 +472,15 @@ function PathView({ run }: { run: RunRecord }) {
         <li key={i} className="flex min-w-0 flex-1 items-center gap-1.5">
           <span
             className={cn(
-              "flex min-w-0 flex-1 flex-col rounded-md border px-2.5 py-2 transition-colors duration-300",
+              "flex min-w-0 flex-1 flex-col rounded-[6px] border px-2.5 py-2 transition-colors duration-300",
               s.on
-                ? "border-transparent"
+                ? "border-[var(--pg-line)]"
                 : "border-dashed border-[var(--pg-line)]",
             )}
             style={
               s.on
                 ? {
-                    background: `color-mix(in oklch, ${s.tone === "fixed" ? "var(--pg-fixed)" : s.tone === "dynamic" ? "var(--pg-dynamic)" : "var(--pg-text)"} 10%, transparent)`,
+                    background: `color-mix(in srgb, ${s.tone === "fixed" ? "var(--pg-fixed)" : s.tone === "dynamic" ? "var(--pg-dynamic)" : "var(--pg-text)"} 10%, transparent)`,
                   }
                 : undefined
             }
@@ -507,20 +506,20 @@ function PathView({ run }: { run: RunRecord }) {
   );
 }
 
-/** A dotted canvas with every part drawn as its measured rectangle, scaled to fit. */
+/** An architectural-grid canvas with every part drawn as its measured rectangle, scaled to fit. */
 function BlueprintMap({ root, parts }: { root: Rect | null; parts: Part[] }) {
   const W = 452;
   const H = 210;
   if (!root || !root.w)
     return (
-      <div className="mx-6 mb-3 h-[210px] flex-none rounded-lg border border-dashed border-[var(--pg-line)] pg-dots" />
+      <div className="mx-6 mb-3 h-[210px] flex-none rounded-[8px] border border-dashed border-[var(--pg-line)] pg-dots" />
     );
   const s = Math.min((W - 24) / root.w, (H - 24) / Math.max(root.h, 1));
   const ox = (W - root.w * s) / 2;
   const oy = 12;
   return (
     <div
-      className="pg-dots relative mx-6 mb-3 flex-none overflow-hidden rounded-lg border border-[var(--pg-line)]"
+      className="pg-dots relative mx-6 mb-3 flex-none overflow-hidden rounded-[8px] border border-[var(--pg-line)]"
       style={{ height: H }}
     >
       <svg viewBox={`0 0 ${W} ${H}`} className="absolute inset-0 size-full">
@@ -563,7 +562,7 @@ function BlueprintMap({ root, parts }: { root: Rect | null; parts: Part[] }) {
                 rx={3}
                 fill={
                   p.state === "ok"
-                    ? "color-mix(in oklch, var(--pg-fixed) 10%, transparent)"
+                    ? "color-mix(in srgb, var(--pg-fixed) 10%, transparent)"
                     : "none"
                 }
                 stroke={color}
@@ -609,11 +608,11 @@ function Models({ run }: { run?: RunRecord }) {
         format === "json" ? "A2UI JSON" : "A2UI Express",
       ];
   return (
-    <div className="flex flex-wrap items-center gap-1.5 font-mono text-[12.5px] text-muted-foreground">
+    <div className="flex flex-wrap items-center gap-1.5 font-mono text-[12px] text-muted-foreground">
       {[...chips, "A2UI 1.0"].map((c) => (
         <span
           key={c}
-          className="rounded-md border border-[var(--pg-line)] px-1.5 py-0.5"
+          className="rounded-[4px] border border-[var(--pg-line)] bg-[var(--pg-panel)] px-1.5 py-0.5"
         >
           {c}
         </span>
@@ -651,7 +650,7 @@ function PayloadCard({ run, runs }: { run: RunRecord; runs: RunRecord[] }) {
   return (
     <div
       data-payload
-      className="space-y-2.5 rounded-lg border border-[var(--pg-line)] px-3.5 py-3"
+      className="space-y-2.5 rounded-[8px] border border-[var(--pg-line)] bg-[var(--pg-panel)] px-3.5 py-3"
     >
       <div className="flex items-baseline justify-between gap-2 text-[12.5px] text-muted-foreground">
         <span>
@@ -677,15 +676,15 @@ function PayloadCard({ run, runs }: { run: RunRecord; runs: RunRecord[] }) {
             >
               {label}
             </span>
-            <span className="h-2 overflow-hidden rounded-full bg-[var(--pg-line)]">
+            <span className="h-2 overflow-hidden rounded-[2px] bg-[var(--pg-line)]">
               <span
-                className="block h-full rounded-full transition-[width] duration-500"
+                className="block h-full rounded-[2px] transition-[width] duration-500"
                 style={{
                   width: `${(n / max) * 100}%`,
                   background:
                     p.format === id
                       ? "var(--pg-dynamic)"
-                      : "color-mix(in oklch, var(--pg-text) 30%, transparent)",
+                      : "color-mix(in srgb, var(--pg-text) 30%, transparent)",
                 }}
               />
             </span>
@@ -798,7 +797,7 @@ function AttemptsCard({ run }: { run: RunRecord }) {
     return (
       <div
         data-attempts
-        className="flex items-center justify-between gap-2 rounded-lg border border-[var(--pg-line)] px-3.5 py-2 font-mono text-[12px] text-muted-foreground"
+        className="flex items-center justify-between gap-2 rounded-[8px] border border-[var(--pg-line)] bg-[var(--pg-panel)] px-3.5 py-2 font-mono text-[12px] text-muted-foreground"
       >
         <span className="flex items-center gap-2">
           <span
@@ -826,13 +825,13 @@ function AttemptsCard({ run }: { run: RunRecord }) {
   return (
     <div
       data-attempts
-      className="space-y-2 rounded-lg border border-[var(--pg-line)] px-3.5 py-2.5"
+      className="space-y-2 rounded-[8px] border border-[var(--pg-line)] bg-[var(--pg-panel)] px-3.5 py-2.5"
     >
       <div className="flex items-center justify-between gap-2 text-[12px]">
         <span className="font-medium text-foreground">
           Attempts &amp; validation
         </span>
-        <span className="font-mono text-[11.5px] text-[var(--pg-dim)]">
+        <span className="font-mono text-[11.5px] tabular-nums text-[var(--pg-dim)]">
           {attempts.length} {attempts.length === 1 ? "attempt" : "attempts"}
         </span>
       </div>
@@ -844,7 +843,7 @@ function AttemptsCard({ run }: { run: RunRecord }) {
             <li
               key={`${a.attempt}-${idx}`}
               className={cn(
-                "rounded-md border px-2.5 py-2 font-mono text-[11.5px]",
+                "rounded-[6px] border px-2.5 py-2 font-mono text-[11.5px]",
                 a.status === "failed"
                   ? "border-[var(--wb-red-line)] bg-[var(--wb-red-wash)]"
                   : "border-[var(--pg-line)] bg-[var(--pg-surface)]",
@@ -855,16 +854,16 @@ function AttemptsCard({ run }: { run: RunRecord }) {
                   <span className="font-semibold text-foreground">
                     #{a.attempt}
                   </span>
-                  <span className="rounded border border-[var(--pg-line)] px-1.5 py-0 text-[10.5px] text-muted-foreground">
+                  <span className="rounded-[4px] border border-[var(--pg-line)] px-1.5 py-0 text-[10.5px] text-muted-foreground">
                     {a.format === "express" ? "Express" : "DirectJson"}
                   </span>
                   {a.attempt > 1 && !a.isFallback ? (
-                    <span className="rounded bg-[var(--wb-amber-wash)] px-1.5 py-0 text-[10.5px] text-[var(--wb-amber)]">
+                    <span className="rounded-[4px] bg-[var(--wb-amber-wash)] px-1.5 py-0 text-[10.5px] text-[var(--wb-amber)]">
                       retry
                     </span>
                   ) : null}
                   {a.isFallback ? (
-                    <span className="rounded bg-[var(--wb-amber-wash)] px-1.5 py-0 text-[10.5px] text-[var(--wb-amber)]">
+                    <span className="rounded-[4px] bg-[var(--wb-amber-wash)] px-1.5 py-0 text-[10.5px] text-[var(--wb-amber)]">
                       fallback
                     </span>
                   ) : null}
@@ -933,11 +932,11 @@ function ToolCallsCard({ run }: { run: RunRecord }) {
   return (
     <div
       data-tool-calls
-      className="space-y-2 rounded-lg border border-[var(--pg-line)] px-3.5 py-2.5"
+      className="space-y-2 rounded-[8px] border border-[var(--pg-line)] bg-[var(--pg-panel)] px-3.5 py-2.5"
     >
       <div className="flex items-center justify-between gap-2 text-[12px]">
         <span className="font-medium text-foreground">Tool calls</span>
-        <span className="font-mono text-[11.5px] text-[var(--pg-dim)]">
+        <span className="font-mono text-[11.5px] tabular-nums text-[var(--pg-dim)]">
           {calls.length} {calls.length === 1 ? "call" : "calls"}
         </span>
       </div>
@@ -950,7 +949,7 @@ function ToolCallsCard({ run }: { run: RunRecord }) {
             <li
               key={`${c.callId}-${idx}`}
               className={cn(
-                "rounded-md border px-2.5 py-1.5 font-mono text-[11.5px]",
+                "rounded-[6px] border px-2.5 py-1.5 font-mono text-[11.5px]",
                 c.status === "failed"
                   ? "border-[var(--wb-red-line)] bg-[var(--wb-red-wash)]"
                   : "border-[var(--pg-line)] bg-[var(--pg-surface)]",
@@ -1039,16 +1038,16 @@ function SpansCard({ run }: { run: RunRecord }) {
     <div
       data-spans
       data-trace-id={traceId ?? undefined}
-      className="space-y-2 rounded-lg border border-[var(--pg-line)] px-3.5 py-2.5"
+      className="space-y-2 rounded-[8px] border border-[var(--pg-line)] bg-[var(--pg-panel)] px-3.5 py-2.5"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 text-[12px]">
         <div className="flex items-center gap-1.5">
           <span className="font-medium text-foreground">Server spans</span>
-          <span className="rounded border border-[var(--pg-line)] px-1.5 py-0 font-mono text-[10.5px] text-[var(--pg-dim)]">
+          <span className="rounded-[4px] border border-[var(--pg-line)] px-1.5 py-0 font-mono text-[10.5px] text-[var(--pg-dim)]">
             A2ui.AgentSdk
           </span>
           {hasMcpSpan ? (
-            <span className="rounded border border-[var(--pg-line)] px-1.5 py-0 font-mono text-[10.5px] text-[var(--pg-fixed)]">
+            <span className="rounded-[4px] border border-[var(--pg-line)] px-1.5 py-0 font-mono text-[10.5px] text-[var(--pg-fixed)]">
               MCP
             </span>
           ) : null}
@@ -1060,7 +1059,7 @@ function SpansCard({ run }: { run: RunRecord }) {
               onClick={copyTraceId}
               title={`TraceId: ${traceId} (click to copy)`}
               aria-label={`Copy trace ID ${traceId}`}
-              className="inline-flex items-center gap-1 rounded border border-[var(--pg-line)] bg-[var(--pg-surface)] px-1.5 py-0.5 text-[var(--pg-dim)] transition-colors hover:border-[var(--pg-line-strong)] hover:text-foreground"
+              className="inline-flex items-center gap-1 rounded-[4px] border border-[var(--pg-line)] bg-[var(--pg-surface)] px-1.5 py-0.5 text-[var(--pg-dim)] transition-colors hover:border-[var(--pg-line-strong)] hover:text-foreground"
             >
               <span className="tabular-nums">{shortTraceId(traceId)}</span>
               {copied ? (
@@ -1080,7 +1079,7 @@ function SpansCard({ run }: { run: RunRecord }) {
               rel="noopener noreferrer"
               data-aspire-trace-link
               title="Open trace in Aspire Dashboard"
-              className="inline-flex items-center gap-1 rounded border border-[var(--pg-line)] px-1.5 py-0.5 text-[var(--wb-blue)] transition-colors hover:border-[var(--pg-line-strong)] hover:bg-[var(--wb-blue-wash)]"
+              className="inline-flex items-center gap-1 rounded-[4px] border border-[var(--pg-line)] px-1.5 py-0.5 text-[var(--wb-blue)] transition-colors hover:border-[var(--pg-line-strong)] hover:bg-[var(--wb-blue-wash)]"
             >
               <span>Aspire Trace</span>
               <ExternalLink className="size-3" aria-hidden />
@@ -1119,14 +1118,14 @@ function SpansCard({ run }: { run: RunRecord }) {
                     </span>
                   ) : null}
                   {hasErrors ? (
-                    <span className="flex-none rounded bg-[var(--wb-red-wash)] px-1 text-[10px] text-[var(--wb-red)]">
+                    <span className="flex-none rounded-[4px] bg-[var(--wb-red-wash)] px-1 text-[10px] text-[var(--wb-red)]">
                       {s.errors} err
                     </span>
                   ) : null}
                 </span>
-                <span className="h-1.5 overflow-hidden rounded-full bg-[var(--pg-line)]">
+                <span className="h-1.5 overflow-hidden rounded-[2px] bg-[var(--pg-line)]">
                   <span
-                    className="block h-full rounded-full transition-[width] duration-300"
+                    className="block h-full rounded-[2px] transition-[width] duration-300"
                     style={{
                       width: `${pct}%`,
                       minWidth: s.durationMs > 0 ? "3px" : undefined,

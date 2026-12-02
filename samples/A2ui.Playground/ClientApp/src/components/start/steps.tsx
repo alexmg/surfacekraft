@@ -4,9 +4,9 @@ import type { ReactNode } from "react";
 export const RAIL = "relative grid grid-cols-[28px_1fr] gap-x-4";
 export const RAIL_LINE = "absolute bottom-1 left-[13.5px] top-9 w-px bg-border";
 export const MARKER =
-  "grid size-7 place-items-center rounded-full bg-foreground font-mono text-[12px] font-medium text-background dark:bg-white/[0.12] dark:text-foreground dark:ring-1 dark:ring-inset dark:ring-white/[0.08]";
+  "grid size-7 place-items-center rounded-[6px] border border-[#cbd5e1] bg-[#ffffff] font-mono text-[12px] font-semibold tabular-nums text-[#0369a1] dark:border-[#334155] dark:bg-[#171e2c] dark:text-[#38bdf8]";
 export const STEP_TITLE =
-  "text-[16px] font-semibold leading-snug tracking-[-0.01em] text-foreground";
+  "font-display text-[17px] font-semibold leading-snug tracking-[-0.015em] text-foreground";
 
 /**
  * Numbered steps on the page's rail: a short title, at most one line of help, then the thing to do. `start`:

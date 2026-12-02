@@ -81,7 +81,7 @@ export function DataTab() {
           </button>
         </div>
 
-        <div className="p-5">
+        <div className="bg-[var(--pg-surface)] p-5">
           {!surface ? (
             <p className="text-[13px] text-muted-foreground">
               No surface selected yet. Build a surface to inspect its bound{" "}
@@ -107,7 +107,7 @@ export function DataTab() {
             <h3 className="text-[12.5px] font-semibold text-foreground">
               Client actions
             </h3>
-            <span className="rounded-full border border-[var(--pg-line)] px-1.5 py-0 font-mono text-[11px] text-[var(--pg-dim)] tabular-nums">
+            <span className="rounded-[4px] border border-[var(--pg-line)] px-1.5 py-0 font-mono text-[11px] text-[var(--pg-dim)] tabular-nums">
               {actions.length}
             </span>
           </div>
@@ -141,15 +141,15 @@ export function DataTab() {
                   <li
                     key={act.id}
                     className={cn(
-                      "rounded-lg border px-3.5 py-2.5",
+                      "rounded-[8px] border px-3.5 py-2.5",
                       forSelected
                         ? "border-[var(--pg-line-strong)] bg-[var(--pg-panel)]"
-                        : "border-[var(--pg-line)] bg-[var(--pg-surface)]",
+                        : "border-[var(--pg-line)] bg-[var(--pg-panel)]",
                     )}
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex min-w-0 items-center gap-1.5">
-                        <span className="rounded bg-[color-mix(in_oklch,var(--pg-data)_14%,transparent)] px-1.5 py-0.5 font-mono text-[11.5px] font-medium text-[var(--pg-data)]">
+                        <span className="rounded-[4px] bg-[var(--wb-blue-wash)] px-1.5 py-0.5 font-mono text-[11.5px] font-medium text-[var(--pg-data)]">
                           {act.name}
                         </span>
                         {act.sourceComponentId ? (
@@ -163,7 +163,7 @@ export function DataTab() {
                         {formatTime(act.timestamp)}
                       </span>
                     </div>
-                    <div className="mt-2 overflow-x-auto rounded-md border border-[var(--pg-line)] bg-[var(--pg-bg)] p-2.5">
+                    <div className="mt-2 overflow-x-auto rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-surface)] p-2.5">
                       <JsonView value={act.context ?? act.payload} />
                     </div>
                   </li>

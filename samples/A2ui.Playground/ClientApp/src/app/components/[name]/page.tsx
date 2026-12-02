@@ -152,7 +152,7 @@ const PROP_HINTS: Record<string, string> = {
 
 function C({ children }: { children: React.ReactNode }) {
   return (
-    <code className="whitespace-nowrap rounded bg-secondary px-1.5 py-0.5 font-mono text-[12px] text-foreground">
+    <code className="whitespace-nowrap rounded-[4px] bg-secondary px-1.5 py-0.5 font-mono text-[12px] text-foreground">
       {children}
     </code>
   );
@@ -199,10 +199,10 @@ function PlaygroundComponent({ name }: { name: ComponentName }) {
         />
 
         <div className="mt-4 flex flex-wrap items-center gap-3">
-          <h1 className="text-[30px] font-semibold leading-tight tracking-[-0.02em]">
+          <h1 className="font-display text-[32px] font-bold leading-tight tracking-[-0.02em]">
             {name}
           </h1>
-          <span className="rounded-md border border-border bg-secondary/60 px-2 py-0.5 text-[12px] font-medium text-muted-foreground">
+          <span className="rounded-[4px] border border-border bg-secondary px-2 py-0.5 font-mono text-[11.5px] font-medium text-muted-foreground">
             {def.category}
           </span>
         </div>
@@ -224,7 +224,7 @@ function PlaygroundComponent({ name }: { name: ComponentName }) {
         ) : null}
 
         <section id="props" className="mt-14 scroll-mt-20">
-          <h2 className="text-[21px] font-semibold tracking-[-0.015em]">
+          <h2 className="font-display text-[21px] font-semibold tracking-[-0.015em]">
             Props
           </h2>
           <p className="mt-2 text-[14px] text-muted-foreground">
@@ -271,10 +271,10 @@ function CodeAnalyzerComponent({
         />
 
         <div className="mt-4 flex flex-wrap items-center gap-3">
-          <h1 className="text-[30px] font-semibold leading-tight tracking-[-0.02em]">
+          <h1 className="font-display text-[32px] font-bold leading-tight tracking-[-0.02em]">
             {name}
           </h1>
-          <span className="rounded-md border border-border bg-secondary/60 px-2 py-0.5 text-[12px] font-medium text-muted-foreground">
+          <span className="rounded-[4px] border border-border bg-secondary px-2 py-0.5 font-mono text-[11.5px] font-medium text-muted-foreground">
             Code Analyzer v1
           </span>
         </div>
@@ -297,7 +297,7 @@ function CodeAnalyzerComponent({
         ) : null}
 
         <section id="props" className="mt-14 scroll-mt-20">
-          <h2 className="text-[21px] font-semibold tracking-[-0.015em]">
+          <h2 className="font-display text-[21px] font-semibold tracking-[-0.015em]">
             Props
           </h2>
           <p className="mt-2 text-[14px] text-muted-foreground">
@@ -335,10 +335,10 @@ function StandardComponent({ name }: { name: string }) {
         />
 
         <div className="mt-4 flex flex-wrap items-center gap-3">
-          <h1 className="text-[30px] font-semibold leading-tight tracking-[-0.02em]">
+          <h1 className="font-display text-[32px] font-bold leading-tight tracking-[-0.02em]">
             {name}
           </h1>
-          <span className="rounded-md border border-border bg-secondary/60 px-2 py-0.5 text-[12px] font-medium text-muted-foreground">
+          <span className="rounded-[4px] border border-border bg-secondary px-2 py-0.5 font-mono text-[11.5px] font-medium text-muted-foreground">
             A2UI v1.0 standard
           </span>
         </div>
@@ -372,7 +372,7 @@ function StandardComponent({ name }: { name: string }) {
         ) : null}
 
         <section id="props" className="mt-14 scroll-mt-20">
-          <h2 className="text-[21px] font-semibold tracking-[-0.015em]">
+          <h2 className="font-display text-[21px] font-semibold tracking-[-0.015em]">
             Props
           </h2>
           <p className="mt-2 text-[14px] text-muted-foreground">
@@ -432,7 +432,7 @@ function Breadcrumb({
 
 function Pager({ prev, next }: { prev?: string; next?: string }) {
   const link =
-    "flex h-9 min-w-0 items-center gap-1.5 rounded-md border border-border px-3 text-[13px] font-medium text-foreground/85 transition-colors hover:bg-secondary hover:text-foreground";
+    "flex h-9 min-w-0 items-center gap-1.5 rounded-[6px] border border-border bg-card px-3 text-[13px] font-medium text-foreground/85 transition-colors hover:border-[#4338ca] hover:bg-secondary hover:text-foreground dark:hover:border-[#6366f1]";
   return (
     <nav
       aria-label="Pagination"

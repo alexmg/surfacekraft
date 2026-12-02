@@ -146,7 +146,7 @@ export function CopyPrompt() {
                   onClick={copy}
                   data-copy-prompt
                   className={cn(
-                    "inline-flex h-8 items-center gap-1.5 rounded-md bg-foreground px-2.5 text-[12.5px] font-medium text-background transition-opacity hover:opacity-85",
+                    "inline-flex h-8 items-center gap-1.5 rounded-[6px] bg-primary px-2.5 text-[12.5px] font-medium text-primary-foreground transition-opacity hover:opacity-90",
                     focusRing,
                   )}
                 >
@@ -187,7 +187,7 @@ export function CopyPrompt() {
                     aria-controls="start-prompt"
                     onClick={() => setOpen((v) => !v)}
                     className={cn(
-                      "pointer-events-auto inline-flex h-7 items-center gap-1 rounded-full border border-border bg-card px-3 text-[12.5px] font-medium text-foreground shadow-[0_1px_2px_oklch(var(--ink)/6%)] transition-colors hover:border-foreground/30 dark:bg-[#141416]",
+                      "pointer-events-auto inline-flex h-7 items-center gap-1 rounded-[6px] border border-border bg-card px-3 text-[12.5px] font-medium text-foreground shadow-[0_1px_2px_rgba(15,23,42,0.06)] transition-colors hover:border-[#4338ca] dark:bg-[#121722] dark:hover:border-[#6366f1]",
                       focusRing,
                     )}
                   >

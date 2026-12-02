@@ -6,9 +6,10 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --font-heading: var(--font-sans);
-  --font-sans: var(--font-sans);
-  --font-mono: var(--font-mono);
+  --font-display: "Miranda Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-heading: "Miranda Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Source Sans 3 Variable", "Source Sans 3", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Chivo Mono Variable", "Chivo Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -40,91 +41,93 @@
   --color-card: var(--card);
   --color-foreground: var(--foreground);
   --color-background: var(--background);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+  --radius-sm: calc(var(--radius) * 0.67);
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) * 1.67);
+  --radius-xl: calc(var(--radius) * 2);
+  --radius-2xl: calc(var(--radius) * 2.33);
+  --radius-3xl: calc(var(--radius) * 2.67);
+  --radius-4xl: calc(var(--radius) * 3);
 }
 
-/* The page is light unless <html> has the dark class (src/lib/theme.ts). Surface hosts repeat the tokens
-   so surfaces always match the app palette. */
+/* Signal Workbench palette: Obsidian Dark by default, Alabaster Spec Sheet Light when `.dark` is absent
+   (src/lib/theme.ts). Surface hosts repeat the tokens so embedded surfaces always match the app palette. */
 :root,
 .a2-surface-host,
 .pg-canvas {
-  /* The color overlays and hairlines are drawn in: near-black on light, white on dark. */
-  --ink: 0.21 0.012 285;
-  --background: oklch(0.992 0.0015 285);
-  --foreground: oklch(0.2 0.008 285);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.2 0.008 285);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.2 0.008 285);
-  --primary: oklch(0.5 0.2 292);
-  --primary-foreground: oklch(0.985 0.005 292);
-  --secondary: oklch(0.96 0.004 285);
-  --secondary-foreground: oklch(0.2 0.008 285);
-  --muted: oklch(0.96 0.004 285);
-  --muted-foreground: oklch(0.47 0.014 285);
-  --accent: oklch(0.95 0.006 285);
-  --accent-foreground: oklch(0.2 0.008 285);
-  --destructive: oklch(0.56 0.21 25);
-  --border: oklch(0.21 0.012 285 / 10%);
-  --input: oklch(0.21 0.012 285 / 15%);
-  --ring: oklch(0.5 0.2 292 / 50%);
-  --chart-1: oklch(0.55 0.2 292);
-  --chart-2: oklch(0.58 0.14 235);
-  --chart-3: oklch(0.62 0.15 162);
-  --chart-4: oklch(0.72 0.15 72);
-  --chart-5: oklch(0.6 0.2 20);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.98 0.002 285);
-  --sidebar-foreground: oklch(0.2 0.008 285);
-  --sidebar-primary: oklch(0.5 0.2 292);
-  --sidebar-primary-foreground: oklch(0.985 0.005 292);
-  --sidebar-accent: oklch(0.95 0.006 285);
-  --sidebar-accent-foreground: oklch(0.2 0.008 285);
-  --sidebar-border: oklch(0.21 0.012 285 / 10%);
-  --sidebar-ring: oklch(0.5 0.2 292 / 50%);
+  --font-display: "Miranda Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Source Sans 3 Variable", "Source Sans 3", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Chivo Mono Variable", "Chivo Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
+  --ink: 0.21 0.025 255;
+  --background: #f8fafc;
+  --foreground: #0f172a;
+  --card: #ffffff;
+  --card-foreground: #0f172a;
+  --popover: #ffffff;
+  --popover-foreground: #0f172a;
+  --primary: #4338ca;
+  --primary-foreground: #ffffff;
+  --secondary: #f1f5f9;
+  --secondary-foreground: #0f172a;
+  --muted: #f1f5f9;
+  --muted-foreground: #475569;
+  --accent: #e2e8f0;
+  --accent-foreground: #0f172a;
+  --destructive: #dc2626;
+  --border: #cbd5e1;
+  --input: #cbd5e1;
+  --ring: #4338ca;
+  --chart-1: #4338ca;
+  --chart-2: #0369a1;
+  --chart-3: #047857;
+  --chart-4: #b45309;
+  --chart-5: #dc2626;
+  --radius: 0.375rem;
+  --sidebar: #f1f5f9;
+  --sidebar-foreground: #0f172a;
+  --sidebar-primary: #4338ca;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #e2e8f0;
+  --sidebar-accent-foreground: #0f172a;
+  --sidebar-border: #cbd5e1;
+  --sidebar-ring: #4338ca;
 }
 
 .dark,
 .dark .a2-surface-host,
 .dark .pg-canvas {
-  --ink: 1 0 0;
-  --background: oklch(0.135 0.004 285);
-  --foreground: oklch(0.97 0.003 285);
-  --card: oklch(0.175 0.005 285);
-  --card-foreground: oklch(0.97 0.003 285);
-  --popover: oklch(0.19 0.006 285);
-  --popover-foreground: oklch(0.97 0.003 285);
-  --primary: oklch(0.72 0.17 292);
-  --primary-foreground: oklch(0.16 0.02 292);
-  --secondary: oklch(0.24 0.006 285);
-  --secondary-foreground: oklch(0.97 0.003 285);
-  --muted: oklch(0.23 0.006 285);
-  --muted-foreground: oklch(0.68 0.012 285);
-  --accent: oklch(0.25 0.008 285);
-  --accent-foreground: oklch(0.97 0.003 285);
-  --destructive: oklch(0.68 0.2 22);
-  --border: oklch(1 0 0 / 8%);
-  --input: oklch(1 0 0 / 11%);
-  --ring: oklch(0.72 0.17 292 / 60%);
-  --chart-1: oklch(0.72 0.17 292);
-  --chart-2: oklch(0.75 0.13 230);
-  --chart-3: oklch(0.78 0.15 165);
-  --chart-4: oklch(0.82 0.14 80);
-  --chart-5: oklch(0.7 0.18 15);
-  --sidebar: oklch(0.155 0.005 285);
-  --sidebar-foreground: oklch(0.97 0.003 285);
-  --sidebar-primary: oklch(0.72 0.17 292);
-  --sidebar-primary-foreground: oklch(0.16 0.02 292);
-  --sidebar-accent: oklch(0.23 0.006 285);
-  --sidebar-accent-foreground: oklch(0.97 0.003 285);
-  --sidebar-border: oklch(1 0 0 / 8%);
-  --sidebar-ring: oklch(0.72 0.17 292 / 60%);
+  --ink: 0.92 0.015 245;
+  --background: #0b0e14;
+  --foreground: #f8fafc;
+  --card: #121722;
+  --card-foreground: #e2e8f0;
+  --popover: #171e2c;
+  --popover-foreground: #f8fafc;
+  --primary: #ffffff;
+  --primary-foreground: #0b0e14;
+  --secondary: #171e2c;
+  --secondary-foreground: #e2e8f0;
+  --muted: #121722;
+  --muted-foreground: #94a3b8;
+  --accent: #171e2c;
+  --accent-foreground: #f8fafc;
+  --destructive: #f87171;
+  --border: #242d3f;
+  --input: #334155;
+  --ring: #38bdf8;
+  --chart-1: #38bdf8;
+  --chart-2: #818cf8;
+  --chart-3: #34d399;
+  --chart-4: #fbbf24;
+  --chart-5: #f87171;
+  --sidebar: #0b0e14;
+  --sidebar-foreground: #e2e8f0;
+  --sidebar-primary: #6366f1;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #171e2c;
+  --sidebar-accent-foreground: #f8fafc;
+  --sidebar-border: #242d3f;
+  --sidebar-ring: #38bdf8;
 }
 
 @layer base {
@@ -140,60 +143,70 @@
   }
   html {
     @apply font-sans;
+    scrollbar-color: #94a3b8 #f1f5f9;
+    scrollbar-width: thin;
+  }
+  html.dark {
+    scrollbar-color: #334155 #080b10;
+  }
+  ::selection {
+    background: rgba(67, 56, 202, 0.16);
+    color: #0f172a;
+  }
+  .dark ::selection {
+    background: rgba(56, 189, 248, 0.25);
+    color: #f8fafc;
   }
 }
 
 /* ───────────────────────── A2UI surface design tokens ─────────────────────────
    Every catalog renderer composes these. One place to restyle every surface. */
 :root {
-  --ts-chart-1: oklch(0.55 0.2 292);
-  --ts-chart-2: oklch(0.58 0.13 230);
-  --ts-chart-3: oklch(0.6 0.14 162);
-  --ts-chart-4: oklch(0.7 0.15 72);
-  --ts-chart-5: oklch(0.6 0.2 18);
-  --ts-chart-6: oklch(0.6 0.03 285);
-  --a2-surface: oklch(1 0 0);
-  --a2-surface-2: oklch(0.97 0.003 285);
-  --a2-line: oklch(var(--ink) / 9%);
-  --a2-line-strong: oklch(var(--ink) / 15%);
-  --a2-radius: 14px;
-  --a2-accent: oklch(0.52 0.2 292);
-  --a2-positive: oklch(0.52 0.13 160);
-  --a2-negative: oklch(0.56 0.2 22);
-  --a2-warning: oklch(0.53 0.14 62);
-  --a2-info: oklch(0.52 0.13 235);
+  --ts-chart-1: #4338ca;
+  --ts-chart-2: #0369a1;
+  --ts-chart-3: #047857;
+  --ts-chart-4: #b45309;
+  --ts-chart-5: #dc2626;
+  --ts-chart-6: #64748b;
+  --a2-surface: #ffffff;
+  --a2-surface-2: #f1f5f9;
+  --a2-line: #cbd5e1;
+  --a2-line-strong: #94a3b8;
+  --a2-radius: 10px;
+  --a2-accent: #4338ca;
+  --a2-positive: #047857;
+  --a2-negative: #dc2626;
+  --a2-warning: #b45309;
+  --a2-info: #0369a1;
   --a2-card-sheen: transparent;
   --a2-card-shadow:
-    0 1px 2px oklch(var(--ink) / 6%), 0 1px 3px oklch(var(--ink) / 4%);
-  --a2-chart-ink: oklch(0.45 0.012 285);
-  /* Dot grids under generated UI, a touch stronger on light grounds. */
-  --dot-stage: 6%;
-  --dot-grid: 7%;
-  --dot-floor: 7%;
+    0 1px 2px rgba(15, 23, 42, 0.06), 0 8px 20px rgba(15, 23, 42, 0.06);
+  --a2-chart-ink: #475569;
+  --sw-stage-bg: #f1f5f9;
+  --sw-stage-grid: rgba(15, 23, 42, 0.08);
 }
 .dark {
-  --ts-chart-1: oklch(0.72 0.17 292);
-  --ts-chart-2: oklch(0.76 0.12 225);
-  --ts-chart-3: oklch(0.79 0.15 162);
-  --ts-chart-4: oklch(0.83 0.14 78);
-  --ts-chart-5: oklch(0.71 0.18 12);
-  --ts-chart-6: oklch(0.7 0.03 285);
-  --a2-surface: oklch(0.172 0.005 285);
-  --a2-surface-2: oklch(0.205 0.006 285);
-  --a2-line: oklch(1 0 0 / 7.5%);
-  --a2-line-strong: oklch(1 0 0 / 12%);
-  --a2-accent: oklch(0.72 0.17 292);
-  --a2-positive: oklch(0.78 0.15 160);
-  --a2-negative: oklch(0.7 0.18 18);
-  --a2-warning: oklch(0.83 0.14 78);
-  --a2-info: oklch(0.76 0.12 225);
-  --a2-card-sheen: oklch(1 0 0 / 2.2%);
+  --ts-chart-1: #38bdf8;
+  --ts-chart-2: #818cf8;
+  --ts-chart-3: #34d399;
+  --ts-chart-4: #fbbf24;
+  --ts-chart-5: #f87171;
+  --ts-chart-6: #94a3b8;
+  --a2-surface: #121722;
+  --a2-surface-2: #171e2c;
+  --a2-line: #242d3f;
+  --a2-line-strong: #334155;
+  --a2-accent: #818cf8;
+  --a2-positive: #34d399;
+  --a2-negative: #f87171;
+  --a2-warning: #fbbf24;
+  --a2-info: #38bdf8;
+  --a2-card-sheen: rgba(255, 255, 255, 0.02);
   --a2-card-shadow:
-    inset 0 1px 0 oklch(1 0 0 / 4%), 0 1px 2px oklch(0 0 0 / 30%);
-  --a2-chart-ink: oklch(0.78 0.01 285);
-  --dot-stage: 5%;
-  --dot-grid: 6%;
-  --dot-floor: 5.5%;
+    inset 0 1px 0 rgba(255, 255, 255, 0.03), 0 10px 28px rgba(0, 0, 0, 0.42);
+  --a2-chart-ink: #94a3b8;
+  --sw-stage-bg: #1d2432;
+  --sw-stage-grid: rgba(148, 163, 184, 0.14);
 }
 
 /* A Gen UI 2.0 surface outside the chat draws no box of its own: the page around it frames it.
@@ -217,9 +230,9 @@
   }
   /* Inset well inside a card (rows, chips, mini panels). */
   .a2-well {
-    background: oklch(var(--ink) / 3%);
+    background: var(--a2-surface-2);
     border: 1px solid var(--a2-line);
-    border-radius: 10px;
+    border-radius: 6px;
   }
   /* A heading's context line: sentence case, quiet, never a tracked uppercase kicker. */
   .a2-label {
@@ -253,8 +266,9 @@
 .a2-md h1,
 .a2-md h2,
 .a2-md h3 {
+  font-family: var(--font-display);
   font-weight: 600;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
 }
 .a2-md h1 {
   font-size: 18px;
@@ -283,7 +297,7 @@
   color: var(--a2-accent);
   text-decoration: underline;
   text-underline-offset: 3px;
-  text-decoration-color: color-mix(in oklch, var(--a2-accent) 40%, transparent);
+  text-decoration-color: color-mix(in srgb, var(--a2-accent) 45%, transparent);
 }
 .a2-md strong {
   font-weight: 600;
@@ -293,8 +307,8 @@
   font-family: var(--font-mono, ui-monospace, monospace);
   font-size: 0.88em;
   padding: 0.1em 0.35em;
-  border-radius: 5px;
-  background: oklch(var(--ink) / 7%);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--foreground) 7%, transparent);
 }
 .a2-md blockquote {
   border-left: 2px solid var(--a2-line-strong);
@@ -313,88 +327,87 @@
   text-align: left;
 }
 .a2-code {
-  --sh-class: oklch(0.55 0.14 70);
-  --sh-identifier: oklch(0.3 0.02 285);
-  --sh-sign: oklch(0.5 0.02 285);
-  --sh-property: oklch(0.48 0.12 235);
-  --sh-entity: oklch(0.5 0.13 160);
-  --sh-jsxliterals: oklch(0.4 0.05 285);
-  --sh-string: oklch(0.5 0.12 150);
-  --sh-keyword: oklch(0.5 0.18 300);
-  --sh-comment: oklch(0.58 0.015 285);
+  --sh-class: #b45309;
+  --sh-identifier: #0f172a;
+  --sh-sign: #64748b;
+  --sh-property: #0369a1;
+  --sh-entity: #047857;
+  --sh-jsxliterals: #4338ca;
+  --sh-string: #047857;
+  --sh-keyword: #4338ca;
+  --sh-comment: #64748b;
 }
 .dark .a2-code {
-  --sh-class: oklch(0.82 0.12 75);
-  --sh-identifier: oklch(0.9 0.02 285);
-  --sh-sign: oklch(0.65 0.02 285);
-  --sh-property: oklch(0.78 0.1 225);
-  --sh-entity: oklch(0.8 0.13 160);
-  --sh-jsxliterals: oklch(0.85 0.05 285);
-  --sh-string: oklch(0.8 0.12 150);
-  --sh-keyword: oklch(0.74 0.16 300);
-  --sh-comment: oklch(0.55 0.02 285);
+  --sh-class: #fbbf24;
+  --sh-identifier: #e2e8f0;
+  --sh-sign: #64748b;
+  --sh-property: #38bdf8;
+  --sh-entity: #34d399;
+  --sh-jsxliterals: #818cf8;
+  --sh-string: #34d399;
+  --sh-keyword: #c084fc;
+  --sh-comment: #7e8da3;
 }
 
 /* ───────────────────────── playground shell ───────────────────────── */
 .pg-root {
-  --pg-bg: oklch(0.985 0.002 285);
-  --pg-surface: oklch(0.975 0.003 285);
-  --pg-panel: oklch(1 0 0);
-  --pg-raised: oklch(0.955 0.004 285);
-  --pg-line: oklch(var(--ink) / 9%);
-  --pg-line-strong: oklch(var(--ink) / 16%);
-  --pg-text: oklch(0.22 0.008 285);
-  --pg-dim: oklch(0.47 0.014 285);
-  --pg-faint: oklch(0.54 0.012 285);
-  --pg-fixed: oklch(0.52 0.12 165);
-  --pg-dynamic: oklch(0.53 0.13 62);
-  --pg-data: oklch(0.52 0.12 240);
-  --pg-shadow: oklch(var(--ink) / 14%);
+  --pg-bg: #f8fafc;
+  --pg-surface: #f1f5f9;
+  --pg-panel: #ffffff;
+  --pg-raised: #e2e8f0;
+  --pg-line: #cbd5e1;
+  --pg-line-strong: #94a3b8;
+  --pg-text: #0f172a;
+  --pg-dim: #475569;
+  --pg-faint: #526074;
+  --pg-fixed: #047857;
+  --pg-dynamic: #b45309;
+  --pg-data: #0369a1;
+  --pg-shadow: rgba(15, 23, 42, 0.12);
   background: var(--pg-bg);
 }
 .dark .pg-root {
-  --pg-shadow: oklch(0 0 0 / 60%);
-  --pg-bg: oklch(0.145 0.004 285);
-  --pg-surface: oklch(0.158 0.004 285);
-  --pg-panel: oklch(0.175 0.005 285);
-  --pg-raised: oklch(0.215 0.006 285);
-  --pg-line: oklch(1 0 0 / 7.5%);
-  --pg-line-strong: oklch(1 0 0 / 14%);
-  --pg-text: oklch(0.93 0.004 285);
-  --pg-dim: oklch(0.66 0.012 285);
-  /* 4.5:1 or better on the bg, surface and panel: line numbers, Ln/Col and the editor's notes are set in it. */
-  --pg-faint: oklch(0.6 0.012 285);
-  --pg-fixed: oklch(0.8 0.13 165);
-  --pg-dynamic: oklch(0.82 0.13 72);
-  --pg-data: oklch(0.78 0.11 230);
+  --pg-shadow: rgba(0, 0, 0, 0.56);
+  --pg-bg: #0b0e14;
+  --pg-surface: #080b10;
+  --pg-panel: #121722;
+  --pg-raised: #171e2c;
+  --pg-line: #242d3f;
+  --pg-line-strong: #334155;
+  --pg-text: #e2e8f0;
+  --pg-dim: #94a3b8;
+  /* 4.6:1 or better on bg, surface, and panel: line numbers, Ln/Col, and metadata notes. */
+  --pg-faint: #7e8da3;
+  --pg-fixed: #34d399;
+  --pg-dynamic: #fbbf24;
+  --pg-data: #38bdf8;
 }
 .pg-canvas {
-  background-color: var(--pg-surface);
-  background-image: radial-gradient(
-    oklch(var(--ink) / var(--dot-stage)) 1px,
-    transparent 1px
-  );
-  background-size: 18px 18px;
+  background-color: var(--sw-stage-bg);
+  background-image:
+    linear-gradient(to right, var(--sw-stage-grid) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--sw-stage-grid) 1px, transparent 1px);
+  background-size: 26px 26px;
 }
 .pg-json {
-  --j-key: oklch(0.48 0.12 240);
-  --j-key-strong: oklch(0.48 0.12 165);
-  --j-bind: oklch(0.55 0.15 62);
-  --j-str: oklch(0.5 0.12 145);
-  --j-num: oklch(0.55 0.15 50);
-  --j-lit: oklch(0.5 0.17 320);
-  --j-text: oklch(0.4 0.01 285);
+  --j-key: #0369a1;
+  --j-key-strong: #4338ca;
+  --j-bind: #0369a1;
+  --j-str: #047857;
+  --j-num: #b45309;
+  --j-lit: #7e22ce;
+  --j-text: #0f172a;
   color: var(--j-text);
   white-space: pre;
 }
 .dark .pg-json {
-  --j-key: oklch(0.78 0.08 230);
-  --j-key-strong: oklch(0.86 0.1 165);
-  --j-bind: oklch(0.84 0.12 72);
-  --j-str: oklch(0.82 0.06 140);
-  --j-num: oklch(0.8 0.11 60);
-  --j-lit: oklch(0.75 0.13 320);
-  --j-text: oklch(0.7 0.01 285);
+  --j-key: #93c5fd;
+  --j-key-strong: #818cf8;
+  --j-bind: #38bdf8;
+  --j-str: #34d399;
+  --j-num: #fbbf24;
+  --j-lit: #c084fc;
+  --j-text: #e2e8f0;
 }
 .pg-json .j-key {
   color: var(--j-key);
@@ -449,12 +462,11 @@
 }
 
 .pg-dots {
-  background-color: var(--pg-bg);
-  background-image: radial-gradient(
-    oklch(var(--ink) / var(--dot-grid)) 1px,
-    transparent 1.2px
-  );
-  background-size: 12px 12px;
+  background-color: var(--sw-stage-bg);
+  background-image:
+    linear-gradient(to right, var(--sw-stage-grid) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--sw-stage-grid) 1px, transparent 1px);
+  background-size: 26px 26px;
 }
 
 /* Horizontal-scroll tables: fade the edge that still hides columns. */
@@ -503,20 +515,20 @@ main[tabindex="-1"]:focus {
   outline: none;
 }
 .landing-stage {
-  background-image: radial-gradient(
-    oklch(var(--ink) / var(--dot-stage)) 1px,
-    transparent 1.2px
-  );
-  background-size: 16px 16px;
+  background-color: var(--sw-stage-bg);
+  background-image:
+    linear-gradient(to right, var(--sw-stage-grid) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--sw-stage-grid) 1px, transparent 1px);
+  background-size: 26px 26px;
 }
 
 /* ─────────────── JSON tab: editing mode (src/components/playground/json-editor.tsx) ─────────────── */
 .pg-jed {
   container-type: inline-size;
-  --pg-jed-error: oklch(0.56 0.2 22);
+  --pg-jed-error: #dc2626;
 }
 .dark .pg-jed {
-  --pg-jed-error: oklch(0.72 0.17 22);
+  --pg-jed-error: #f87171;
 }
 /* Narrow inspector: editor above, preview below. Widened: side by side. */
 .pg-jed-split {
@@ -551,7 +563,7 @@ main[tabindex="-1"]:focus {
 .pg-jed-lines {
   margin: 0;
   padding: 12px 16px 12px 12px;
-  font-family: var(--font-mono), ui-monospace, monospace;
+  font-family: var(--font-mono), ui-monospace, SFMono-Regular, Consolas, monospace;
   font-size: 12px;
   line-height: 20px;
   letter-spacing: 0;
@@ -578,7 +590,10 @@ main[tabindex="-1"]:focus {
   overscroll-behavior: contain;
 }
 .pg-jed-input::selection {
-  background: color-mix(in oklch, var(--wb-violet) 32%, transparent);
+  background: rgba(67, 56, 202, 0.2);
+}
+.dark .pg-jed-input::selection {
+  background: rgba(56, 189, 248, 0.25);
 }
 .pg-jed-code {
   box-shadow: inset 0 0 0 1px transparent;
@@ -591,13 +606,13 @@ main[tabindex="-1"]:focus {
   background: var(--pg-surface);
 }
 .pg-jed-error-band {
-  background: color-mix(in oklch, var(--pg-jed-error) 11%, transparent);
+  background: color-mix(in srgb, var(--pg-jed-error) 11%, transparent);
   box-shadow: inset 2px 0 0 var(--pg-jed-error);
 }
 .pg-jed-gutter-error {
   padding-top: 0;
   padding-bottom: 0;
-  background: color-mix(in oklch, var(--pg-jed-error) 16%, var(--pg-surface));
+  background: color-mix(in srgb, var(--pg-jed-error) 16%, var(--pg-surface));
   color: var(--pg-text);
 }
 .pg-jed-preview-stale > * {
@@ -618,46 +633,53 @@ main[tabindex="-1"]:focus {
 
 /* ─────────────── Workbench: the front door (src/components/playground/workbench.tsx, thread.tsx, composer.tsx) ─────────────── */
 .pg-root {
-  --wb-violet: oklch(0.52 0.2 292);
-  --wb-violet-ring: oklch(0.52 0.2 292 / 55%);
-  --wb-violet-glow: oklch(0.52 0.2 292 / 10%);
-  --wb-violet-line: oklch(0.52 0.2 292 / 40%);
-  --wb-blue: oklch(0.52 0.13 240);
-  --wb-blue-wash: oklch(0.52 0.13 240 / 9%);
-  --wb-on-blue: oklch(0.99 0 0);
-  --wb-amber: oklch(0.53 0.12 70);
-  --wb-amber-line: oklch(0.53 0.12 70 / 32%);
-  --wb-amber-wash: oklch(0.53 0.12 70 / 10%);
-  --wb-red: oklch(0.56 0.2 22);
-  --wb-red-line: oklch(0.56 0.2 22 / 30%);
-  --wb-red-wash: oklch(0.56 0.2 22 / 7%);
-  --wb-ln: oklch(0.55 0.012 285);
-  --wb-code: oklch(0.32 0.01 285);
+  --wb-violet: #4338ca;
+  --wb-violet-ring: #4338ca;
+  --wb-violet-glow: rgba(67, 56, 202, 0.14);
+  --wb-violet-line: #4338ca;
+  --wb-blue: #0369a1;
+  --wb-blue-wash: rgba(3, 105, 161, 0.08);
+  --wb-on-blue: #ffffff;
+  --wb-amber: #b45309;
+  --wb-amber-line: rgba(180, 83, 9, 0.34);
+  --wb-amber-wash: rgba(180, 83, 9, 0.08);
+  --wb-red: #dc2626;
+  --wb-red-line: rgba(220, 38, 38, 0.32);
+  --wb-red-wash: rgba(220, 38, 38, 0.07);
+  --wb-ln: #526074;
+  --wb-code: #0f172a;
 }
 .dark .pg-root {
-  --wb-on-blue: oklch(0.2 0.03 240);
-  --wb-code: oklch(0.82 0.01 285);
-  --wb-violet: oklch(0.72 0.17 292);
-  --wb-violet-ring: oklch(0.72 0.17 292 / 65%);
-  --wb-violet-glow: oklch(0.72 0.17 292 / 16%);
-  --wb-violet-line: oklch(0.72 0.17 292 / 45%);
-  --wb-blue: oklch(0.79 0.1 232);
-  --wb-blue-wash: oklch(0.79 0.1 232 / 12%);
-  --wb-amber: oklch(0.84 0.12 78);
-  --wb-amber-line: oklch(0.84 0.12 78 / 35%);
-  --wb-amber-wash: oklch(0.84 0.12 78 / 12%);
-  --wb-red: oklch(0.72 0.17 22);
-  --wb-red-line: oklch(0.72 0.17 22 / 35%);
-  --wb-red-wash: oklch(0.72 0.17 22 / 8%);
-  --wb-ln: oklch(0.56 0.012 285);
+  --wb-on-blue: #0b0e14;
+  --wb-code: #e2e8f0;
+  --wb-violet: #818cf8;
+  --wb-violet-ring: #38bdf8;
+  --wb-violet-glow: rgba(99, 102, 241, 0.2);
+  --wb-violet-line: #6366f1;
+  --wb-blue: #38bdf8;
+  --wb-blue-wash: rgba(56, 189, 248, 0.09);
+  --wb-amber: #fbbf24;
+  --wb-amber-line: rgba(251, 191, 36, 0.34);
+  --wb-amber-wash: rgba(251, 191, 36, 0.1);
+  --wb-red: #f87171;
+  --wb-red-line: rgba(248, 113, 113, 0.34);
+  --wb-red-wash: rgba(248, 113, 113, 0.08);
+  --wb-ln: #7e8da3;
 }
 .pg-root ::selection {
-  background: color-mix(in oklch, var(--wb-violet) 32%, transparent);
+  background: rgba(67, 56, 202, 0.16);
   color: var(--foreground);
+}
+.dark .pg-root ::selection {
+  background: rgba(56, 189, 248, 0.25);
+  color: #f8fafc;
 }
 .wb-scroll {
   scrollbar-width: thin;
-  scrollbar-color: oklch(var(--ink) / 12%) transparent;
+  scrollbar-color: #94a3b8 transparent;
+}
+.dark .wb-scroll {
+  scrollbar-color: #334155 transparent;
 }
 /* The composer sits under the conversation: what scrolls behind it fades out instead of being cut. The
    landing has nothing behind it to fade. */
@@ -687,7 +709,8 @@ main[tabindex="-1"]:focus {
 
 /* Column header tabs: the sliding tabs, a size down. */
 .wb-tabs {
-  --tabs-bar-bg: oklch(var(--ink) / 4%);
+  --tabs-bar-bg: var(--pg-surface);
+  border: 1px solid var(--pg-line);
 }
 .wb-tabs .t-tab {
   height: 28px;
@@ -734,7 +757,7 @@ main[tabindex="-1"]:focus {
   box-shadow: inset 2px 0 0 var(--wb-blue);
 }
 .wb-line[data-pinned] .wb-line-btn {
-  background: color-mix(in oklch, var(--wb-blue) 18%, transparent);
+  background: color-mix(in srgb, var(--wb-blue) 16%, transparent);
   box-shadow: inset 2px 0 0 var(--wb-blue);
 }
 .wb-ln {
@@ -767,7 +790,7 @@ main[tabindex="-1"]:focus {
   display: inline-block;
   width: 8px;
   height: 15px;
-  background: var(--wb-violet);
+  background: var(--wb-blue);
   vertical-align: -2px;
   animation: wb-blink 1.05s steps(1) infinite;
 }
@@ -786,7 +809,7 @@ main[tabindex="-1"]:focus {
   content: "";
   flex: 1 1 16px;
   height: 1px;
-  background: color-mix(in oklch, var(--wb-amber) 30%, transparent);
+  background: var(--wb-amber-line);
 }
 .wb-divider span {
   flex: 0 1 auto;
@@ -808,16 +831,14 @@ main[tabindex="-1"]:focus {
   }
 }
 
-/* Each surface in the conversation stands on a faint dot grid; the outline links a component to its line. */
+/* Each surface in the conversation stands on a 26px architectural grid; the outline links a component to its line. */
 .wb-floor {
-  background-color: var(--pg-bg);
-  background-image: radial-gradient(
-    circle at 1px 1px,
-    oklch(var(--ink) / var(--dot-floor)) 1px,
-    transparent 0
-  );
-  background-size: 18px 18px;
-  background-position: -1px -1px;
+  background-color: var(--sw-stage-bg);
+  background-image:
+    linear-gradient(to right, var(--sw-stage-grid) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--sw-stage-grid) 1px, transparent 1px);
+  background-size: 26px 26px;
+  background-position: 0 0;
   overflow-x: clip;
   overflow-clip-margin: 12px;
 }
@@ -828,14 +849,14 @@ main[tabindex="-1"]:focus {
   border-radius: 0;
 }
 /* A component still being written: a transitions.dev generation frame (motion.css), the same dotted outline
-   and dot field the runtime draws, on the floor's own ground so the floor grid does not show through.
+   and dot field the runtime draws, on a crisp panel ground so the stage grid does not show through.
    Its caption is the name the model has written so far, small enough to ignore. */
 .a2-blueprint > .gen-outline {
   display: none;
 }
 .wb-floor .a2-blueprint {
   position: relative;
-  background-color: var(--pg-bg);
+  background-color: var(--pg-panel);
   background-image: radial-gradient(
     circle,
     var(--gen-field) 1.1px,
@@ -875,9 +896,9 @@ main[tabindex="-1"]:focus {
   z-index: 5;
   pointer-events: none;
   border: 2px solid var(--wb-blue);
-  border-radius: 14px;
+  border-radius: 8px;
   box-shadow: 0 6px 24px -8px
-    color-mix(in oklch, var(--wb-blue) 35%, transparent);
+    color-mix(in srgb, var(--wb-blue) 35%, transparent);
   transition:
     left 140ms cubic-bezier(0.22, 1, 0.36, 1),
     top 140ms cubic-bezier(0.22, 1, 0.36, 1),
@@ -887,9 +908,9 @@ main[tabindex="-1"]:focus {
 .wb-link-tag {
   position: absolute;
   top: -11px;
-  left: 14px;
-  padding: 1px 8px;
-  border-radius: 999px;
+  left: 12px;
+  padding: 1px 7px;
+  border-radius: 4px;
   background: var(--wb-blue);
   color: var(--wb-on-blue);
   font-family: var(--font-mono);
@@ -902,7 +923,7 @@ main[tabindex="-1"]:focus {
    the mono line above it, not in it. */
 .wb-wait {
   position: relative;
-  background-color: var(--pg-bg);
+  background-color: var(--pg-panel);
   animation: gen-field-in var(--duration-slow) var(--ease-smooth-out) both;
 }
 .wb-pulse {

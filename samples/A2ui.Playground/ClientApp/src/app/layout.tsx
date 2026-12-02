@@ -1,14 +1,10 @@
 import "@/vendor/transitions/ui-generation.css";
+import "./fonts.css";
 import "./globals.css";
 import "@/design-systems/design-systems.css";
-import { Geist, Geist_Mono } from "next/font/google";
 import { StaticA2uiProvider } from "@/components/app/static-surface";
 import { SkipLink } from "@/components/site/site-header";
 import { THEME_SCRIPT } from "@/lib/theme-script";
-import { cn } from "@/lib/utils";
-
-const geist = Geist({ subsets: ["latin"], variable: "--font-sans" });
-const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-mono" });
 
 export const metadata = {
   title: "A2UI.NET Playground",
@@ -22,11 +18,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    // The theme script may add `dark` before React hydrates, so <html>'s class and color-scheme can differ from the server's.
+    // The theme script may toggle `dark` before React hydrates, so <html>'s class and color-scheme can differ from the server's.
     <html
       lang="en"
-      className={cn("font-sans", geist.variable, geistMono.variable)}
-      style={{ colorScheme: "light" }}
+      className="dark font-sans"
+      style={{ colorScheme: "dark" }}
       suppressHydrationWarning
     >
       <head>

@@ -86,7 +86,7 @@ export function ComponentTabs({
               className={cn(
                 "flex-none whitespace-nowrap border-b-2 text-[13.5px] font-medium transition-colors",
                 tab === t.id
-                  ? "border-foreground text-foreground"
+                  ? "border-[#0369a1] text-foreground dark:border-[#38bdf8]"
                   : "border-transparent text-muted-foreground hover:text-foreground",
               )}
             >
@@ -105,7 +105,7 @@ export function ComponentTabs({
         {tab === "preview" ? (
           <div
             data-preview={name}
-            className="docs-stage flex min-h-[360px] items-center justify-center rounded-xl border border-border px-6 py-12 sm:px-10"
+            className="docs-stage flex min-h-[360px] items-center justify-center rounded-[10px] border border-border px-6 py-12 sm:px-10"
           >
             <StagePreview
               name={name}
@@ -115,7 +115,7 @@ export function ComponentTabs({
             />
           </div>
         ) : (
-          <div className="relative overflow-hidden rounded-xl border border-border bg-[oklch(0.975_0.003_285)] dark:bg-[oklch(0.155_0.004_285)]">
+          <div className="relative overflow-hidden rounded-[10px] border border-border bg-[#f1f5f9] dark:bg-[#080b10]">
             {copyText ? <CopyButton text={copyText} /> : null}
             <div className="docs-scroll max-h-[560px] overflow-auto p-5 pr-14">
               {tab === "json" ? (
@@ -171,9 +171,13 @@ function CopyButton({ text }: { text: string }) {
           setTimeout(() => setDone(false), 1400);
         });
       }}
-      className="absolute right-3 top-3 z-10 flex size-7 items-center justify-center rounded-md border border-border bg-background/70 text-muted-foreground transition-colors hover:text-foreground"
+      className="absolute right-3 top-3 z-10 flex size-7 items-center justify-center rounded-[6px] border border-border bg-card text-muted-foreground transition-colors hover:border-[#4338ca] hover:text-foreground dark:hover:border-[#6366f1]"
     >
-      {done ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
+      {done ? (
+        <Check className="size-3.5 text-[#047857] dark:text-[#34d399]" />
+      ) : (
+        <Copy className="size-3.5" />
+      )}
     </button>
   );
 }

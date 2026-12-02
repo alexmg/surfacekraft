@@ -316,7 +316,7 @@ export function Workbench() {
                     </div>
                     <h1
                       style={{ "--rise": 1 } as React.CSSProperties}
-                      className="wb-rise text-balance text-[32px] font-semibold leading-[1.08] tracking-[-0.025em] max-[899px]:text-[26px]"
+                      className="wb-rise font-display text-balance text-[34px] font-bold leading-[1.08] tracking-[-0.025em] max-[899px]:text-[26px]"
                     >
                       {catalogId === "code-analyzer" ? (
                         <>Inspect .NET&nbsp;with&nbsp;A2UI.</>
@@ -421,10 +421,10 @@ export function Workbench() {
                 // The ring sits inside the rail: outside it, the window's edge would cut it off.
                 className={cn(
                   focusRing,
-                  "wb-rail group min-h-0 flex-col items-center gap-3 bg-[var(--pg-bg)] pt-2.5 text-[var(--pg-dim)] transition-colors hover:bg-[oklch(var(--ink)/3%)] hover:text-foreground focus-visible:-outline-offset-2",
+                  "wb-rail group min-h-0 flex-col items-center gap-3 bg-[var(--pg-bg)] pt-2.5 text-[var(--pg-dim)] transition-colors hover:bg-[var(--pg-surface)] hover:text-foreground focus-visible:-outline-offset-2",
                 )}
               >
-                <span className="flex size-8 flex-none items-center justify-center rounded-md transition-colors group-hover:bg-[oklch(var(--ink)/5%)]">
+                <span className="flex size-8 flex-none items-center justify-center rounded-[6px] transition-colors group-hover:bg-[var(--pg-raised)]">
                   <PanelRightOpen className="size-4" aria-hidden />
                 </span>
                 <span className="wb-rail-label text-[13px] font-medium">

@@ -99,10 +99,10 @@ export function StartFlow() {
                   data-start-design-system={d.id}
                   onClick={() => setId(d.id)}
                   className={cn(
-                    "relative flex flex-col items-start gap-3 rounded-[12px] border p-3.5 text-left transition-[border-color,box-shadow,background-color]",
+                    "relative flex flex-col items-start gap-3 rounded-[10px] border p-3.5 text-left transition-[border-color,box-shadow,background-color]",
                     on
-                      ? "border-foreground bg-card shadow-[0_0_0_1px_var(--foreground)] dark:border-white/35 dark:bg-white/[0.07] dark:shadow-[0_0_0_1px_oklch(1_0_0/12%)]"
-                      : "border-border bg-card hover:border-foreground/30 dark:bg-white/[0.04]",
+                      ? "border-[#4338ca] bg-card shadow-[0_0_0_1px_#4338ca] dark:border-[#6366f1] dark:bg-[#171e2c] dark:shadow-[0_0_0_1px_#6366f1]"
+                      : "border-border bg-card hover:border-[#94a3b8] dark:hover:border-[#334155]",
                     focusRing,
                   )}
                 >
@@ -114,12 +114,12 @@ export function StartFlow() {
                       className={cn(
                         "grid size-4 place-items-center rounded-full border transition-colors",
                         on
-                          ? "border-foreground bg-foreground dark:border-white/70 dark:bg-white/70"
+                          ? "border-[#4338ca] bg-[#4338ca] dark:border-[#38bdf8] dark:bg-[#38bdf8]"
                           : "border-foreground/25",
                       )}
                     >
                       {on ? (
-                        <span className="size-1.5 rounded-full bg-background" />
+                        <span className="size-1.5 rounded-full bg-white dark:bg-[#0b0e14]" />
                       ) : null}
                     </span>
                   </span>

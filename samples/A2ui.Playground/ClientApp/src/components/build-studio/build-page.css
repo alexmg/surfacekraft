@@ -2,31 +2,38 @@
 
 /* Light values by default, dark under .dark (src/lib/theme.ts). */
 .bs-root {
-  --bs-ink: oklch(0.27 0.008 285);
-  --bs-mid: oklch(0.46 0.01 285);
-  --bs-faint-c: oklch(0.58 0.01 285);
-  --bs-dot: oklch(0.21 0.012 285 / 11%);
-  --bs-ok-c: oklch(0.5 0.12 165);
-  --bs-hi: oklch(0.21 0.012 285 / 5%);
-  background: var(--background);
+  --bs-ink: #0f172a;
+  --bs-mid: #475569;
+  --bs-faint-c: #526074;
+  --bs-dot: rgba(15, 23, 42, 0.08);
+  --bs-ok-c: #047857;
+  --bs-hi: #e2e8f0;
+  --bs-accent-c: #4338ca;
+  --bs-stage: #f1f5f9;
+  --bs-bar: #ffffff;
+  background: #f8fafc;
   color: var(--bs-mid);
 }
 .dark .bs-root {
-  --bs-ink: oklch(0.86 0.005 285);
-  --bs-mid: oklch(0.66 0.008 285);
-  --bs-faint-c: oklch(0.5 0.008 285);
-  --bs-dot: oklch(1 0 0 / 9%);
-  --bs-ok-c: oklch(0.8 0.13 165);
-  --bs-hi: oklch(1 0 0 / 5%);
+  --bs-ink: #f8fafc;
+  --bs-mid: #94a3b8;
+  --bs-faint-c: #7e8da3;
+  --bs-dot: rgba(148, 163, 184, 0.14);
+  --bs-ok-c: #34d399;
+  --bs-hi: #171e2c;
+  --bs-accent-c: #38bdf8;
+  --bs-stage: #1d2432;
+  --bs-bar: #080b10;
+  background: #0b0e14;
 }
 
 .bs-head {
   font-size: 12px;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   color: var(--bs-ink);
   padding-bottom: 10px;
   margin-bottom: 10px;
-  border-bottom: 1px dotted var(--bs-faint-c);
+  border-bottom: 1px solid var(--border);
   white-space: nowrap;
 }
 .bs-faint {
@@ -69,35 +76,38 @@
 .bs-foot {
   margin-top: 10px;
   padding-top: 10px;
-  border-top: 1px dotted var(--bs-faint-c);
+  border-top: 1px solid var(--border);
   font-size: 12px;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.04em;
   color: var(--bs-mid);
   white-space: nowrap;
 }
 
-/* The canvas: a dotted grid that stays put while the surface scrolls over it. */
+/* The canvas: a 26px architectural grid that stays put while the surface scrolls over it. */
 .bs-canvas {
-  background-image: radial-gradient(var(--bs-dot) 1px, transparent 1.3px);
-  background-size: 16px 16px;
-  background-position: 8px 8px;
+  background-color: var(--bs-stage);
+  background-image:
+    linear-gradient(to right, var(--bs-dot) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--bs-dot) 1px, transparent 1px);
+  background-size: 26px 26px;
+  background-position: 0 0;
   background-attachment: local;
   scrollbar-width: thin;
 }
 /* Controls */
 .bs-controls {
   color: var(--bs-mid);
-  background: var(--background);
+  background: var(--bs-bar);
 }
 .bs-progress {
   position: absolute;
   top: -1px;
   left: 0;
   right: 0;
-  height: 1px;
-  background: var(--bs-ink);
+  height: 2px;
+  background: var(--bs-accent-c);
   transform-origin: left;
-  opacity: 0.7;
+  opacity: 0.9;
 }
 .bs-select {
   appearance: none;

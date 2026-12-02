@@ -46,8 +46,8 @@
     height: 48px;
   }
   .wb-page [data-site-mark] {
-    width: 22px;
-    height: 22px;
+    width: 26px;
+    height: 26px;
   }
 
   /* The landing: a smaller title, starters and box closer together, so all of it fits the frame. */
@@ -83,7 +83,7 @@
   .wb-page [data-wb-bubble] {
     padding: 6px 12px;
     font-size: 14px;
-    border-radius: 12px;
+    border-radius: 10px;
   }
   .wb-page .wb-floor {
     padding: 12px;
@@ -133,7 +133,7 @@
   .wb-page [data-wb-chips] [data-suggestion] {
     padding: 4px 11px;
     font-size: 12.5px;
-    border-radius: 999px;
+    border-radius: 6px;
   }
 
   /* One line to type in above the settings row; it still grows (to four lines) for a longer prompt. */

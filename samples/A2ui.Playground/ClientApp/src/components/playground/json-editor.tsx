@@ -65,7 +65,7 @@ function surfaceCatalogId(ops: A2UIOp[] | undefined): string | null {
 
 /** Shared look of the small bordered header buttons. */
 export const headerButton =
-  "inline-flex h-7 flex-none items-center gap-1.5 rounded-md border border-[var(--pg-line)] px-2 text-[12px] text-muted-foreground transition-colors hover:text-foreground disabled:pointer-events-none disabled:opacity-40";
+  "inline-flex h-7 flex-none items-center gap-1.5 rounded-[6px] border border-[var(--pg-line)] px-2 text-[12px] text-muted-foreground transition-colors hover:border-[var(--pg-line-strong)] hover:text-foreground disabled:pointer-events-none disabled:opacity-40";
 
 /** The Edit toggle, at the left of the JSON tab header in both modes. */
 export function EditToggle({
@@ -332,7 +332,7 @@ export function JsonEditPane({
             value={source}
             onChange={(e) => load(e.target.value)}
             data-json-source
-            className="h-7 w-full cursor-pointer appearance-none truncate rounded-md border border-[var(--pg-line)] bg-transparent pl-2 pr-6 text-[12px] text-foreground/90 outline-none transition-colors hover:border-[var(--pg-line-strong)] focus-visible:border-[var(--pg-line-strong)]"
+            className="h-7 w-full cursor-pointer appearance-none truncate rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-surface)] pl-2 pr-6 text-[12px] text-foreground/90 outline-none transition-colors hover:border-[var(--pg-line-strong)] focus-visible:border-[var(--wb-violet-ring)]"
           >
             {surface ? (
               <option value={AGENT}>Agent: {surface.surfaceId}</option>
@@ -584,7 +584,7 @@ function ProblemList({
                 <span className="text-muted-foreground">{where}</span>
                 {p.opKind ? <span>{p.opKind}</span> : null}
                 {p.componentId ? (
-                  <span className="text-[oklch(0.45_0.11_165)] dark:text-[oklch(0.86_0.1_165)]">
+                  <span className="text-[var(--pg-fixed)]">
                     #{p.componentId}
                   </span>
                 ) : null}
@@ -730,7 +730,7 @@ function CodeEditor({
   };
 
   return (
-    <div className="pg-jed-code relative flex min-h-0 flex-1 overflow-hidden bg-[var(--pg-bg)]">
+    <div className="pg-jed-code relative flex min-h-0 flex-1 overflow-hidden bg-[var(--pg-surface)]">
       <div
         className="pg-jed-gutter relative w-11 flex-none overflow-hidden border-r border-[var(--pg-line)]"
         aria-hidden

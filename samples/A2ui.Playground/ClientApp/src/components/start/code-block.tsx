@@ -5,10 +5,10 @@ import type { Lang } from "./highlight";
 
 /** The one surface every code thing on Get started sits on: files, commands and the prompt. */
 export const CODE_SURFACE =
-  "rounded-[10px] border border-border bg-[oklch(0.975_0.003_285)] dark:bg-[#0b0b0d]";
+  "rounded-[10px] border border-border bg-[#f1f5f9] dark:bg-[#080b10]";
 /** Its colour, for a fade that has to end in it. */
 export const CODE_FADE =
-  "bg-gradient-to-t from-[oklch(0.975_0.003_285)] via-[oklch(0.975_0.003_285)]/90 to-transparent dark:from-[#0b0b0d] dark:via-[#0b0b0d]/90";
+  "bg-gradient-to-t from-[#f1f5f9] via-[#f1f5f9]/90 to-transparent dark:from-[#080b10] dark:via-[#080b10]/90";
 
 /** A code file: its path in a header bar, a copy button, and the highlighted source. */
 export function CodeBlock({
@@ -55,7 +55,7 @@ export function CommandLine({
       )}
     >
       <span
-        className="select-none font-mono text-[13px] text-muted-foreground/60"
+        className="select-none font-mono text-[13px] text-[#0369a1] dark:text-[#38bdf8]"
         aria-hidden="true"
       >
         $

@@ -62,10 +62,10 @@ const focusRing =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--wb-violet-ring)]";
 
 const landingTrigger =
-  "inline-flex h-8 max-w-full items-center gap-2 rounded-full border border-[var(--pg-line-strong)] bg-[var(--pg-panel)] px-3 text-[12.5px] font-medium text-foreground shadow-[0_6px_20px_-14px_var(--pg-shadow)] transition-[border-color,background-color] hover:border-[oklch(var(--ink)/24%)] dark:hover:border-white/25";
+  "inline-flex h-8 max-w-full items-center gap-2 rounded-[6px] border border-[var(--pg-line-strong)] bg-[var(--pg-panel)] px-3 text-[12.5px] font-medium text-foreground shadow-[0_6px_20px_-14px_var(--pg-shadow)] transition-[border-color,background-color] hover:border-[var(--wb-violet-line)]";
 
 const headerTrigger =
-  "inline-flex h-8 min-w-0 shrink overflow-hidden max-w-[16rem] items-center gap-1.5 rounded-lg border border-[var(--pg-line)] bg-[var(--pg-panel)] px-2.5 text-[12.5px] font-medium text-foreground transition-[border-color,background-color] hover:border-[var(--pg-line-strong)] max-[479px]:max-w-[10.5rem]";
+  "inline-flex h-8 min-w-0 shrink overflow-hidden max-w-[16rem] items-center gap-1.5 rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-panel)] px-2.5 text-[12.5px] font-medium text-foreground transition-[border-color,background-color] hover:border-[var(--pg-line-strong)] max-[479px]:max-w-[10.5rem]";
 
 /**
  * Workspace switcher pill & popover for the Code Analyzer catalog.
@@ -338,20 +338,20 @@ export function WorkspaceSwitcher({
           sideOffset={8}
           collisionPadding={12}
           data-workspace-popover
-          className="z-50 w-[min(92vw,440px)] rounded-xl border border-[var(--pg-line)] bg-popover p-3.5 text-popover-foreground shadow-[0_16px_40px_-14px_var(--pg-shadow)] outline-none data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95"
+          className="z-50 w-[min(92vw,440px)] rounded-[10px] border border-[var(--pg-line-strong)] bg-popover p-3.5 text-popover-foreground shadow-[0_16px_40px_-14px_var(--pg-shadow)] outline-none data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95"
         >
           <div className="flex items-center justify-between gap-2 pb-2.5">
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <span className="text-[13.5px] font-semibold text-foreground">
+                <span className="font-display text-[13.5px] font-semibold text-foreground">
                   Code Analyzer Workspace
                 </span>
                 {state ? (
                   <span
                     className={cn(
-                      "rounded px-1.5 py-0.5 font-mono text-[10.5px]",
+                      "rounded-[4px] px-1.5 py-0.5 font-mono text-[10.5px]",
                       state.status === "ready"
-                        ? "bg-[color-mix(in_oklch,var(--pg-fixed)_14%,transparent)] text-[var(--pg-fixed)]"
+                        ? "bg-[color-mix(in_srgb,var(--pg-fixed)_14%,transparent)] text-[var(--pg-fixed)]"
                         : state.status === "starting"
                           ? "bg-[var(--wb-amber-wash)] text-[var(--wb-amber)]"
                           : "bg-[var(--wb-red-wash)] text-[var(--wb-red)]",
@@ -372,7 +372,7 @@ export function WorkspaceSwitcher({
               disabled={fetching}
               aria-label="Refresh workspace status"
               className={cn(
-                "inline-flex size-7 flex-none items-center justify-center rounded-md border border-[var(--pg-line)] text-[var(--pg-dim)] transition-colors hover:text-foreground disabled:opacity-40",
+                "inline-flex size-7 flex-none items-center justify-center rounded-[6px] border border-[var(--pg-line)] text-[var(--pg-dim)] transition-colors hover:text-foreground disabled:opacity-40",
                 focusRing,
               )}
             >
@@ -383,7 +383,7 @@ export function WorkspaceSwitcher({
           </div>
 
           {error ? (
-            <div className="mb-2.5 rounded-lg border border-[var(--wb-red-line)] bg-[var(--wb-red-wash)] px-2.5 py-2 text-[12px] text-[var(--wb-red)]">
+            <div className="mb-2.5 rounded-[6px] border border-[var(--wb-red-line)] bg-[var(--wb-red-wash)] px-2.5 py-2 text-[12px] text-[var(--wb-red)]">
               {error}
             </div>
           ) : null}
@@ -400,7 +400,7 @@ export function WorkspaceSwitcher({
               ) : null}
             </div>
             {active ? (
-              <div className="rounded-lg border border-[var(--pg-line-strong)] bg-[var(--pg-panel)] px-2.5 py-2 text-[12px]">
+              <div className="rounded-[8px] border border-[var(--pg-line-strong)] bg-[var(--pg-panel)] px-2.5 py-2 text-[12px]">
                 <div className="flex items-start justify-between gap-2.5">
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-1.5">
@@ -408,12 +408,12 @@ export function WorkspaceSwitcher({
                         {basenameOf(active.path) || active.name}
                       </span>
                       {active.projectCount != null ? (
-                        <span className="font-mono text-[10.5px] text-[var(--pg-dim)]">
+                        <span className="font-mono text-[10.5px] text-[var(--pg-dim)] tabular-nums">
                           {active.projectCount} projects
                         </span>
                       ) : null}
                       {active.sdkStyleCount ? (
-                        <span className="font-mono text-[10px] text-[var(--pg-faint)]">
+                        <span className="font-mono text-[10px] text-[var(--pg-faint)] tabular-nums">
                           ({active.sdkStyleCount} SDK)
                         </span>
                       ) : null}
@@ -434,7 +434,7 @@ export function WorkspaceSwitcher({
                       data-code-analyzer-reload
                       title="Reload workspace compilations"
                       className={cn(
-                        "inline-flex items-center gap-1 rounded border border-[var(--pg-line)] bg-[var(--pg-surface)] px-2 py-0.5 text-[11px] font-medium text-foreground transition-colors hover:border-[var(--pg-line-strong)] disabled:opacity-40",
+                        "inline-flex items-center gap-1 rounded-[4px] border border-[var(--pg-line)] bg-[var(--pg-surface)] px-2 py-0.5 text-[11px] font-medium text-foreground transition-colors hover:border-[var(--pg-line-strong)] disabled:opacity-40",
                         focusRing,
                       )}
                     >
@@ -453,7 +453,7 @@ export function WorkspaceSwitcher({
                       aria-label={`Unload ${active.name}`}
                       title="Unload workspace"
                       className={cn(
-                        "inline-flex size-6 items-center justify-center rounded border border-transparent text-[var(--pg-dim)] transition-colors hover:border-[var(--pg-line)] hover:text-foreground disabled:opacity-40",
+                        "inline-flex size-6 items-center justify-center rounded-[4px] border border-transparent text-[var(--pg-dim)] transition-colors hover:border-[var(--pg-line)] hover:text-foreground disabled:opacity-40",
                         focusRing,
                       )}
                     >
@@ -467,7 +467,7 @@ export function WorkspaceSwitcher({
                 </div>
               </div>
             ) : (
-              <p className="rounded-lg border border-dashed border-[var(--pg-line)] px-2.5 py-2 text-[12px] text-[var(--pg-dim)]">
+              <p className="rounded-[8px] border border-dashed border-[var(--pg-line)] px-2.5 py-2 text-[12px] text-[var(--pg-dim)]">
                 {state?.status === "starting"
                   ? "Connecting to Glider MCP and loading default workspace..."
                   : "No workspace loaded yet."}
@@ -494,7 +494,7 @@ export function WorkspaceSwitcher({
                 onChange={(e) => setPathInput(e.target.value)}
                 placeholder="D:\repo\MyApp.slnx"
                 className={cn(
-                  "h-8 min-w-0 flex-1 rounded-lg border border-[var(--pg-line)] bg-[var(--pg-panel)] px-2.5 font-mono text-[12px] text-foreground placeholder:text-[var(--pg-faint)]",
+                  "h-8 min-w-0 flex-1 rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-surface)] px-2.5 font-mono text-[12px] text-foreground placeholder:text-[var(--pg-faint)]",
                   focusRing,
                 )}
               />
@@ -503,7 +503,7 @@ export function WorkspaceSwitcher({
                 disabled={!pathInput.trim() || streamingOp || !!busyAction}
                 data-code-analyzer-load-submit
                 className={cn(
-                  "inline-flex h-8 flex-none items-center gap-1 rounded-lg bg-foreground px-2.5 text-[12px] font-medium text-background transition-opacity hover:opacity-90 disabled:opacity-40",
+                  "inline-flex h-8 flex-none items-center gap-1 rounded-[6px] bg-primary px-2.5 text-[12px] font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-40",
                   focusRing,
                 )}
               >

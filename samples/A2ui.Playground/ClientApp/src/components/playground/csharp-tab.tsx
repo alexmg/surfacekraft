@@ -203,7 +203,7 @@ export function CSharpTab() {
         <code className="font-mono">A2ui.SourceGenerator</code>.
       </div>
 
-      <div className="wb-scroll min-h-0 flex-1 overflow-auto p-5">
+      <div className="wb-scroll min-h-0 flex-1 overflow-auto bg-[var(--pg-surface)] p-5">
         {writing ? (
           <p className="text-[13px] text-muted-foreground">
             C# builder code appears here once the surface finishes building.

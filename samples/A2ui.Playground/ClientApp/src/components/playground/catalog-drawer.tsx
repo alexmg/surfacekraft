@@ -205,18 +205,18 @@ export function CatalogDrawer({
         aria-modal="true"
         aria-labelledby="catalog-inspector-title"
         data-catalog-drawer
-        className="flex max-h-[min(86vh,780px)] w-full max-w-[820px] flex-col overflow-hidden rounded-2xl border border-[var(--pg-line-strong)] bg-[var(--pg-bg)] text-foreground shadow-[0_24px_60px_-20px_var(--pg-shadow)]"
+        className="flex max-h-[min(86vh,780px)] w-full max-w-[820px] flex-col overflow-hidden rounded-[10px] border border-[var(--pg-line-strong)] bg-[var(--pg-bg)] text-foreground shadow-[0_24px_60px_-20px_var(--pg-shadow)]"
       >
         {/* Header */}
         <div className="flex flex-none flex-wrap items-center justify-between gap-3 border-b border-[var(--pg-line)] bg-[var(--pg-panel)] px-5 py-3.5">
           <div className="flex min-w-0 items-center gap-2.5">
-            <span className="flex size-8 flex-none items-center justify-center rounded-lg border border-[var(--pg-line)] bg-[var(--pg-surface)] text-[var(--pg-dim)]">
+            <span className="flex size-8 flex-none items-center justify-center rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-surface)] text-[var(--pg-dim)]">
               <BookOpen className="size-4" aria-hidden />
             </span>
             <div className="min-w-0">
               <h2
                 id="catalog-inspector-title"
-                className="truncate text-[14.5px] font-semibold"
+                className="truncate font-display text-[15px] font-semibold tracking-[-0.01em]"
               >
                 Catalog &amp; Prompt Inspector
               </h2>
@@ -233,7 +233,7 @@ export function CatalogDrawer({
               <div
                 role="radiogroup"
                 aria-label="Inspector view"
-                className="flex flex-none items-center rounded-full border border-[var(--pg-line)] bg-[var(--pg-surface)] p-0.5"
+                className="flex flex-none items-center rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-surface)] p-0.5"
               >
                 {(
                   [
@@ -248,7 +248,7 @@ export function CatalogDrawer({
                     aria-checked={section === id}
                     onClick={() => setSection(id)}
                     className={cn(
-                      "rounded-full px-2.5 py-0.5 text-[12px] font-medium transition-colors",
+                      "rounded-[4px] px-2.5 py-0.5 text-[12px] font-medium transition-colors",
                       section === id
                         ? "bg-[var(--pg-raised)] text-foreground"
                         : "text-muted-foreground hover:text-foreground",
@@ -266,7 +266,7 @@ export function CatalogDrawer({
               onClick={() => onOpenChange(false)}
               aria-label="Close catalog inspector"
               className={cn(
-                "inline-flex size-8 flex-none items-center justify-center rounded-lg text-[var(--pg-dim)] transition-colors hover:bg-[oklch(var(--ink)/6%)] hover:text-foreground",
+                "inline-flex size-8 flex-none items-center justify-center rounded-[6px] text-[var(--pg-dim)] transition-colors hover:bg-[var(--pg-raised)] hover:text-foreground",
                 focusRing,
               )}
             >
@@ -299,7 +299,7 @@ export function CatalogDrawer({
                     title={cat.name}
                     onClick={() => setSelectedId(cat.id)}
                     className={cn(
-                      "inline-flex flex-none items-center gap-1.5 whitespace-nowrap rounded-md border px-2.5 py-1 text-[12px] font-medium transition-colors",
+                      "inline-flex flex-none items-center gap-1.5 whitespace-nowrap rounded-[6px] border px-2.5 py-1 text-[12px] font-medium transition-colors",
                       isSelected
                         ? "border-[var(--pg-line-strong)] bg-[var(--pg-panel)] text-foreground shadow-[0_1px_2px_var(--pg-shadow)]"
                         : "border-transparent text-[var(--pg-dim)] hover:text-foreground",
@@ -331,20 +331,20 @@ export function CatalogDrawer({
             <p className="text-[13px] text-[var(--wb-red)]">{error}</p>
           ) : active && section === "catalog" ? (
             <div className="space-y-4">
-              <div className="rounded-xl border border-[var(--pg-line)] bg-[var(--pg-panel)] p-3.5">
+              <div className="rounded-[10px] border border-[var(--pg-line)] bg-[var(--pg-panel)] p-3.5">
                 <p className="text-[13px] leading-snug text-foreground/90">
                   {active.description}
                 </p>
-                <div className="mt-2.5 flex flex-wrap items-center gap-2 font-mono text-[11.5px] text-[var(--pg-dim)]">
-                  <span className="rounded border border-[var(--pg-line)] px-2 py-0.5 text-foreground">
+                <div className="mt-2.5 flex flex-wrap items-center gap-2 font-mono text-[11.5px] text-[var(--pg-dim)] tabular-nums">
+                  <span className="rounded-[4px] border border-[var(--pg-line)] px-2 py-0.5 text-foreground">
                     {active.componentCount} components
                   </span>
-                  <span className="rounded border border-[var(--pg-line)] px-2 py-0.5">
+                  <span className="rounded-[4px] border border-[var(--pg-line)] px-2 py-0.5">
                     {active.macroCount}{" "}
                     {active.macroCount === 1 ? "macro" : "macros"}
                   </span>
                   {active.prunedComponents.length > 0 ? (
-                    <span className="rounded border border-[var(--wb-amber-line)] bg-[var(--wb-amber-wash)] px-2 py-0.5 text-[var(--wb-amber)]">
+                    <span className="rounded-[4px] border border-[var(--wb-amber-line)] bg-[var(--wb-amber-wash)] px-2 py-0.5 text-[var(--wb-amber)]">
                       Pruned: {active.prunedComponents.join(", ")}
                     </span>
                   ) : null}
@@ -352,9 +352,9 @@ export function CatalogDrawer({
                     <span
                       data-mcp-readiness={mcpStatus.status}
                       className={cn(
-                        "rounded border px-2 py-0.5",
+                        "rounded-[4px] border px-2 py-0.5",
                         mcpStatus.status === "ready"
-                          ? "border-[color-mix(in_oklch,var(--pg-fixed)_38%,transparent)] bg-[color-mix(in_oklch,var(--pg-fixed)_10%,transparent)] text-[var(--pg-fixed)]"
+                          ? "border-[color-mix(in_srgb,var(--pg-fixed)_38%,transparent)] bg-[color-mix(in_srgb,var(--pg-fixed)_10%,transparent)] text-[var(--pg-fixed)]"
                           : mcpStatus.status === "starting"
                             ? "border-[var(--wb-amber-line)] bg-[var(--wb-amber-wash)] text-[var(--wb-amber)]"
                             : "border-[var(--wb-red-line)] bg-[var(--wb-red-wash)] text-[var(--wb-red)]",
@@ -379,13 +379,13 @@ export function CatalogDrawer({
                     {active.macros.map((m) => (
                       <div
                         key={m.name}
-                        className="rounded-lg border border-[var(--pg-line)] bg-[var(--pg-panel)] p-3"
+                        className="rounded-[8px] border border-[var(--pg-line)] bg-[var(--pg-panel)] p-3"
                       >
                         <div className="flex items-center justify-between gap-2">
                           <span className="font-mono text-[13px] font-semibold text-foreground">
                             {m.name}
                           </span>
-                          <span className="rounded bg-[var(--wb-amber-wash)] px-1.5 py-0.5 font-mono text-[10.5px] text-[var(--wb-amber)]">
+                          <span className="rounded-[4px] bg-[var(--wb-amber-wash)] px-1.5 py-0.5 font-mono text-[10.5px] text-[var(--wb-amber)]">
                             macro
                           </span>
                         </div>
@@ -398,7 +398,7 @@ export function CatalogDrawer({
                           {m.parameters.map((p) => (
                             <span
                               key={p.name}
-                              className="rounded border border-[var(--pg-line)] px-1.5 py-0.5 font-mono text-[10.5px] text-muted-foreground"
+                              className="rounded-[4px] border border-[var(--pg-line)] px-1.5 py-0.5 font-mono text-[10.5px] text-muted-foreground"
                               title={`${p.kind}${p.required ? " (required)" : ""}`}
                             >
                               {p.name}
@@ -429,13 +429,13 @@ export function CatalogDrawer({
                       placeholder="Filter components…"
                       aria-label="Filter components"
                       className={cn(
-                        "h-8 w-full rounded-lg border border-[var(--pg-line)] bg-[var(--pg-panel)] pl-8 pr-2.5 text-[12.5px] text-foreground placeholder:text-[var(--pg-faint)]",
+                        "h-8 w-full rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-surface)] pl-8 pr-2.5 text-[12.5px] text-foreground placeholder:text-[var(--pg-faint)]",
                         focusRing,
                       )}
                     />
                   </label>
                 </div>
-                <ul className="divide-y divide-[var(--pg-line)] rounded-xl border border-[var(--pg-line)] bg-[var(--pg-panel)]">
+                <ul className="divide-y divide-[var(--pg-line)] rounded-[10px] border border-[var(--pg-line)] bg-[var(--pg-panel)]">
                   {filteredComponents.map((c) => {
                     const hasDoc =
                       isComponentName(c.name) ||
@@ -451,7 +451,7 @@ export function CatalogDrawer({
                               {c.name}
                             </span>
                             {c.isMacro ? (
-                              <span className="rounded bg-[var(--wb-amber-wash)] px-1.5 py-0 font-mono text-[10px] text-[var(--wb-amber)]">
+                              <span className="rounded-[4px] bg-[var(--wb-amber-wash)] px-1.5 py-0 font-mono text-[10px] text-[var(--wb-amber)]">
                                 macro
                               </span>
                             ) : null}
@@ -467,7 +467,7 @@ export function CatalogDrawer({
                             href={`/components/${c.name}`}
                             onClick={() => onOpenChange(false)}
                             className={cn(
-                              "inline-flex flex-none items-center gap-0.5 rounded px-1.5 py-0.5 text-[11.5px] text-[var(--pg-dim)] transition-colors hover:text-foreground",
+                              "inline-flex flex-none items-center gap-0.5 rounded-[4px] px-1.5 py-0.5 text-[11.5px] text-[var(--wb-blue)] transition-colors hover:underline",
                               focusRing,
                             )}
                           >
@@ -493,7 +493,7 @@ export function CatalogDrawer({
                   <div
                     role="radiogroup"
                     aria-label="Prompt snippet format"
-                    className="flex items-center rounded-full border border-[var(--pg-line)] bg-[var(--pg-panel)] p-0.5"
+                    className="flex items-center rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-panel)] p-0.5"
                   >
                     {(
                       [
@@ -508,7 +508,7 @@ export function CatalogDrawer({
                         aria-checked={promptFormat === id}
                         onClick={() => setPromptFormat(id)}
                         className={cn(
-                          "rounded-full px-2.5 py-0.5 font-mono text-[11.5px] font-medium transition-colors",
+                          "rounded-[4px] px-2.5 py-0.5 font-mono text-[11.5px] font-medium transition-colors",
                           promptFormat === id
                             ? "bg-[var(--pg-raised)] text-foreground"
                             : "text-muted-foreground hover:text-foreground",
@@ -539,7 +539,7 @@ export function CatalogDrawer({
                     });
                   }}
                   className={cn(
-                    "inline-flex h-7 items-center gap-1.5 rounded-md border border-[var(--pg-line)] bg-[var(--pg-panel)] px-2.5 font-mono text-[11.5px] text-muted-foreground transition-colors hover:border-[var(--pg-line-strong)] hover:text-foreground",
+                    "inline-flex h-7 items-center gap-1.5 rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-panel)] px-2.5 font-mono text-[11.5px] text-muted-foreground transition-colors hover:border-[var(--pg-line-strong)] hover:text-foreground",
                     focusRing,
                   )}
                 >
@@ -552,7 +552,7 @@ export function CatalogDrawer({
                 </button>
               </div>
 
-              <div className="rounded-xl border border-[var(--pg-line)] bg-[var(--pg-panel)] p-4">
+              <div className="rounded-[8px] border border-[var(--pg-line)] bg-[var(--pg-surface)] p-4">
                 <pre className="whitespace-pre-wrap break-words font-mono text-[12px] leading-[1.6] text-foreground/90">
                   {snippetVariant.snippet}
                 </pre>
