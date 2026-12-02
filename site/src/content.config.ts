@@ -1,0 +1,191 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { defineCollection } from 'astro:content';
+import { docsSchema } from '@astrojs/starlight/schema';
+
+const GUIDE_META: Record<
+  string,
+  { id: string; order: number; station: string; description: string }
+> = {
+  'README.md': {
+    id: 'docs',
+    order: 0,
+    station: '00',
+    description:
+      'Overview of the A2UI.NET .NET 10 SDK, Microsoft.Extensions.AI middleware, ASP.NET Core hosting, Roslyn source generator, and protocol support.',
+  },
+  'getting-started.md': {
+    id: 'docs/getting-started',
+    order: 1,
+    station: '01',
+    description:
+      'Install A2UI.NET packages, run a 5-minute console quickstart, connect Microsoft.Extensions.AI, and stream progressive surfaces over ASP.NET Core AG-UI.',
+  },
+  'concepts-and-formats.md': {
+    id: 'docs/concepts-and-formats',
+    order: 2,
+    station: '02',
+    description:
+      'Understand Surfaces, flat component graphs, reactive JSON Pointer bindings, capability negotiation, and Express DSL vs DirectJson formats.',
+  },
+  'catalogs-and-validation.md': {
+    id: 'docs/catalogs-and-validation',
+    order: 3,
+    station: '03',
+    description:
+      'Load bundled or custom catalogs, prune components, validate topologies and multi-turn RendererState, repair JSON, and author server-side macros.',
+  },
+  'builders-and-source-generator.md': {
+    id: 'docs/builders-and-source-generator',
+    order: 4,
+    station: '04',
+    description:
+      'Construct strongly-typed v0.9 and v1.0 A2UI component trees in C# or generate Native AOT-compatible builders from catalog.json with Roslyn.',
+  },
+  'extensions-ai.md': {
+    id: 'docs/extensions-ai',
+    order: 5,
+    station: '05',
+    description:
+      'Add UseA2ui middleware to Microsoft.Extensions.AI IChatClient pipelines with streaming compilation, corrective retries, and DirectJson fallback.',
+  },
+  'hosting-agui-and-copilotkit.md': {
+    id: 'docs/hosting-agui-and-copilotkit',
+    order: 6,
+    station: '06',
+    description:
+      'Stream progressive ACTIVITY_SNAPSHOT and ACTIVITY_DELTA surfaces from ASP.NET Core to AG-UI and CopilotKit Runtime v2 frontends.',
+  },
+  'agents-a2a-and-rpc.md': {
+    id: 'docs/agents-a2a-and-rpc',
+    order: 7,
+    station: '07',
+    description:
+      'Orchestrate multi-agent surface ownership, negotiate A2UI over A2A, generate portable SKILL.md bundles, and handle v1.0 bidirectional RPC.',
+  },
+  'observability.md': {
+    id: 'docs/observability',
+    order: 8,
+    station: '08',
+    description:
+      'Instrument A2UI.NET pipelines with OpenTelemetry ActivitySource traces, Meter histograms/counters, structured logging, and typed A2uiError exceptions.',
+  },
+};
+
+const ALERT_MAP: Record<string, string> = {
+  NOTE: ':::note',
+  TIP: ':::tip',
+  IMPORTANT: ':::note[Important]',
+  WARNING: ':::caution',
+  CAUTION: ':::danger',
+};
+
+function convertGithubAlerts(markdown: string): string {
+  const lines = markdown.replace(/\r\n/g, '\n').split('\n');
+  const out: string[] = [];
+  let i = 0;
+
+  while (i < lines.length) {
+    const headerMatch = lines[i].match(/^>\s*\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*$/i);
+    if (headerMatch) {
+      const directive = ALERT_MAP[headerMatch[1].toUpperCase()] ?? ':::note';
+      out.push(directive);
+      i += 1;
+      while (i < lines.length && /^>\s?/.test(lines[i])) {
+        out.push(lines[i].replace(/^>\s?/, ''));
+        i += 1;
+      }
+      out.push(':::');
+      continue;
+    }
+    out.push(lines[i]);
+    i += 1;
+  }
+
+  return out.join('\n');
+}
+
+function rewriteRelativeDocLinks(markdown: string, baseUrl: string): string {
+  const prefix = baseUrl === '/' ? '' : baseUrl.replace(/\/$/, '');
+  return markdown.replace(
+    /\]\(\.\/([a-z0-9-]+)\.md(#[^)]+)?\)/gi,
+    (_match, slug: string, hash = '') => {
+      const target = slug.toLowerCase() === 'readme' ? `${prefix}/docs/` : `${prefix}/docs/${slug}/`;
+      return `](${target}${hash})`;
+    }
+  );
+}
+
+function extractTitleAndBody(raw: string, fallbackTitle: string): { title: string; body: string } {
+  const normalized = raw.replace(/\r\n/g, '\n');
+  const lines = normalized.split('\n');
+  if (lines[0]?.startsWith('# ')) {
+    const rawHeading = lines[0].slice(2).trim();
+    const cleanTitle = rawHeading.replace(/`/g, '');
+    const rest = lines.slice(1).join('\n').replace(/^\n+/, '');
+    return { title: cleanTitle || fallbackTitle, body: rest };
+  }
+  return { title: fallbackTitle, body: normalized };
+}
+
+const repoDocsLoader = {
+  name: 'a2ui-repo-docs-loader',
+  load: async (context: any) => {
+    const docsDirUrl = new URL('../docs/', context.config.root);
+    const docsDir = fileURLToPath(docsDirUrl);
+    const baseUrl = context.config.base || '/';
+
+    const mdEntryType = context.entryTypes.get('.md');
+    const renderEntry = await mdEntryType.getRenderFunction(context.config);
+
+    context.store.clear();
+
+    for (const [fileName, meta] of Object.entries(GUIDE_META)) {
+      const absPath = path.join(docsDir, fileName);
+      const raw = await fs.readFile(absPath, 'utf-8');
+      const { title, body: strippedBody } = extractTitleAndBody(raw, fileName.replace(/\.md$/, ''));
+      const transformed = rewriteRelativeDocLinks(convertGithubAlerts(strippedBody), baseUrl);
+
+      const relativePath = path.relative(fileURLToPath(context.config.root), absPath).replace(/\\/g, '/');
+      const digest = context.generateDigest(raw);
+
+      const data = await context.parseData({
+        id: meta.id,
+        data: {
+          title,
+          description: meta.description,
+          editUrl: `https://github.com/alexmg/a2ui-dotnet/edit/main/docs/${fileName}`,
+          sidebar: {
+            order: meta.order,
+          },
+        },
+        filePath: relativePath,
+      });
+
+      const rendered = await renderEntry({
+        id: meta.id,
+        data,
+        body: transformed,
+        filePath: relativePath,
+        digest,
+      });
+
+      context.store.set({
+        id: meta.id,
+        data,
+        body: transformed,
+        filePath: relativePath,
+        digest,
+        rendered,
+      });
+    }
+  },
+};
+
+export const collections = {
+  docs: defineCollection({
+    loader: repoDocsLoader,
+    schema: docsSchema(),
+  }),
+};

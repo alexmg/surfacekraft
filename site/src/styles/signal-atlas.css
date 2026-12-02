@@ -1,0 +1,534 @@
+/* ==========================================================================
+   Signal Atlas Design System — Shared Tokens & Starlight Documentation Frame
+   ========================================================================== */
+
+:root {
+  color-scheme: dark;
+
+  /* Normative Signal Atlas Palette */
+  --sa-slate-navy: #071827;
+  --sa-slate-plate: #0b2135;
+  --sa-slate-elevated: #102c44;
+  --sa-slate-well: #05121e;
+  --sa-slate-rule: #1e3d58;
+  --sa-slate-rule-soft: rgba(243, 240, 230, 0.13);
+
+  --sa-ivory: #f3f0e6;
+  --sa-ivory-paper: #faf8f2;
+  --sa-ivory-well: #e7e2d3;
+  --sa-ivory-rule: #cbc3af;
+  --sa-ivory-rule-soft: rgba(7, 24, 39, 0.14);
+
+  --sa-signal-teal: #19bda5;
+  --sa-signal-teal-ink: #055c4f;
+  --sa-vermilion: #e84e2a;
+  --sa-vermilion-ink: #a32a0e;
+
+  --sa-ink-on-dark: #f3f0e6;
+  --sa-muted-on-dark: #a6bdd0;
+  --sa-ink-on-light: #071827;
+  --sa-muted-on-light: #30475a;
+
+  /* Normative Typography */
+  --sa-font-display: 'Barlow Semi Condensed', ui-sans-serif, system-ui, sans-serif;
+  --sa-font-body: 'Source Sans 3 Variable', 'Source Sans 3', ui-sans-serif, system-ui, sans-serif;
+  --sa-font-mono: 'Chivo Mono Variable', 'Chivo Mono', ui-monospace, SFMono-Regular, Consolas, monospace;
+
+  /* Radii & Rhythm */
+  --sa-radius-xs: 2px;
+  --sa-radius-sm: 4px;
+  --sa-radius-md: 6px;
+  --sa-ease-snap: cubic-bezier(0.2, 0.9, 0.25, 1);
+
+  /* Map into Starlight base tokens */
+  --sl-font: var(--sa-font-body);
+  --sl-font-mono: var(--sa-font-mono);
+  --sl-nav-height: 3.85rem;
+  --sl-content-width: 46rem;
+  --sl-line-height-headings: 1.32;
+  --sl-text-h1: clamp(2.05rem, 3.1vw, 2.6rem);
+  --sl-text-h2: clamp(1.5rem, 2.2vw, 1.8rem);
+  --sl-text-h3: 1.25rem;
+}
+
+/* Starlight Dark Theme (Deep Slate Calibration Mode) */
+:root,
+:root[data-theme='dark'] {
+  --sl-color-white: #f3f0e6;
+  --sl-color-gray-1: #e4e1d6;
+  --sl-color-gray-2: #b9ccdc;
+  --sl-color-gray-3: #95aec2;
+  --sl-color-gray-4: #41617c;
+  --sl-color-gray-5: #1c3a54;
+  --sl-color-gray-6: #0b2135;
+  --sl-color-black: #071827;
+
+  --sl-color-accent-low: #0a3435;
+  --sl-color-accent: #19bda5;
+  --sl-color-accent-high: #7ef0de;
+
+  --sl-color-bg: var(--sa-slate-navy);
+  --sl-color-bg-nav: #051320;
+  --sl-color-bg-sidebar: #061624;
+  --sl-color-bg-inline-code: #102c44;
+  --sl-color-hairline-light: rgba(243, 240, 230, 0.12);
+  --sl-color-hairline: rgba(243, 240, 230, 0.16);
+  --sl-color-hairline-shade: rgba(3, 11, 18, 0.55);
+
+  --sa-doc-surface: var(--sa-slate-plate);
+  --sa-doc-elevated: var(--sa-slate-elevated);
+  --sa-doc-border: var(--sa-slate-rule);
+  --sa-doc-ink: var(--sa-ink-on-dark);
+  --sa-doc-muted: var(--sa-muted-on-dark);
+  --sa-doc-trace: var(--sa-signal-teal);
+  --sa-doc-station: var(--sa-vermilion);
+}
+
+/* Starlight Light Theme (Calibration Ivory Paper Mode) */
+:root[data-theme='light'] {
+  color-scheme: light;
+
+  --sl-color-white: #071827;
+  --sl-color-gray-1: #132a3e;
+  --sl-color-gray-2: #294156;
+  --sl-color-gray-3: #3e586e;
+  --sl-color-gray-4: #697f92;
+  --sl-color-gray-5: #cfc8b6;
+  --sl-color-gray-6: #faf8f2;
+  --sl-color-black: #f3f0e6;
+
+  --sl-color-accent-low: #d6ede7;
+  --sl-color-accent: #055c4f;
+  --sl-color-accent-high: #044339;
+
+  --sl-color-bg: var(--sa-ivory);
+  --sl-color-bg-nav: #ebe6d8;
+  --sl-color-bg-sidebar: #ede8da;
+  --sl-color-bg-inline-code: #e4dfd0;
+  --sl-color-hairline-light: rgba(7, 24, 39, 0.12);
+  --sl-color-hairline: rgba(7, 24, 39, 0.17);
+  --sl-color-hairline-shade: rgba(7, 24, 39, 0.14);
+
+  --sa-doc-surface: var(--sa-ivory-paper);
+  --sa-doc-elevated: var(--sa-ivory-well);
+  --sa-doc-border: var(--sa-ivory-rule);
+  --sa-doc-ink: var(--sa-ink-on-light);
+  --sa-doc-muted: var(--sa-muted-on-light);
+  --sa-doc-trace: var(--sa-signal-teal-ink);
+  --sa-doc-station: var(--sa-vermilion-ink);
+}
+
+/* Starlight Header Chrome */
+header.header {
+  border-bottom: 1px solid var(--sl-color-hairline);
+  background-color: var(--sl-color-bg-nav);
+  padding-inline: 1.25rem;
+}
+
+.sa-sl-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  height: 100%;
+  width: 100%;
+}
+
+.sa-sl-brand-group {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-width: 0;
+}
+
+.sa-sl-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  color: var(--sa-doc-ink);
+  text-decoration: none;
+  font-family: var(--sa-font-display);
+  font-weight: 700;
+  font-size: 1.22rem;
+  letter-spacing: 0.02em;
+}
+
+.sa-sl-brand:hover {
+  color: var(--sa-doc-trace);
+}
+
+.sa-sl-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--sa-doc-trace);
+}
+
+.sa-sl-divider {
+  color: var(--sa-doc-muted);
+  font-family: var(--sa-font-mono);
+  font-size: 0.875rem;
+}
+
+.sa-sl-section-badge {
+  font-family: var(--sa-font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.03em;
+  padding: 0.28rem 0.58rem;
+  border: 1px solid var(--sa-doc-border);
+  border-radius: var(--sa-radius-xs);
+  color: var(--sa-doc-muted);
+  text-decoration: none;
+  background: var(--sa-doc-surface);
+  white-space: nowrap;
+}
+
+.sa-sl-section-badge.is-active,
+.sa-sl-section-badge:hover {
+  border-color: var(--sa-doc-trace);
+  color: var(--sa-doc-ink);
+}
+
+.sa-sl-top-links {
+  display: none;
+  align-items: center;
+  gap: 0.25rem;
+  margin-left: 0.5rem;
+}
+
+@media (min-width: 64rem) {
+  .sa-sl-top-links {
+    display: flex;
+  }
+}
+
+.sa-sl-top-links a {
+  font-family: var(--sa-font-body);
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--sa-doc-muted);
+  text-decoration: none;
+  padding: 0.36rem 0.68rem;
+  border-radius: var(--sa-radius-sm);
+  transition: color 140ms var(--sa-ease-snap), background-color 140ms var(--sa-ease-snap);
+}
+
+.sa-sl-top-links a:hover,
+.sa-sl-top-links a.is-current {
+  color: var(--sa-doc-ink);
+  background: var(--sa-doc-surface);
+}
+
+.sa-sl-tools {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.sa-sl-right-controls {
+  display: none;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+@media (min-width: 50rem) {
+  .sa-sl-right-controls {
+    display: flex;
+  }
+}
+
+/* Ensure Starlight's ThemeSelect and mobile ToC dropdowns have comfortable inset */
+starlight-theme-select .dropdown,
+.mobile-preferences .dropdown {
+  padding: 0.2rem 0.35rem;
+}
+
+mobile-starlight-toc .dropdown {
+  padding: 0.55rem 0.75rem;
+}
+
+.sa-sl-github {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.4rem 0.7rem;
+  border: 1px solid var(--sa-doc-border);
+  border-radius: var(--sa-radius-sm);
+  color: var(--sa-doc-ink);
+  background: var(--sa-doc-surface);
+  text-decoration: none;
+  font-family: var(--sa-font-mono);
+  font-size: 0.78rem;
+  transition: border-color 140ms var(--sa-ease-snap);
+}
+
+.sa-sl-github:hover {
+  border-color: var(--sa-doc-trace);
+}
+
+/* Sidebar Wayfinding Rail (Full calibration frame on active station, no side-tab) */
+.sidebar-pane {
+  border-inline-end: 1px solid var(--sl-color-hairline);
+}
+
+.sidebar-content .top-level > li > details > summary .large {
+  font-family: var(--sa-font-mono);
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  line-height: 1.35;
+  color: var(--sa-doc-muted);
+}
+
+.sidebar-content ul ul a {
+  font-size: 0.92rem;
+  line-height: 1.36;
+  padding: 0.42rem 0.65rem;
+  border-radius: var(--sa-radius-sm);
+  border: 1px solid transparent;
+  margin-block: 0.1rem;
+}
+
+.sidebar-content ul ul a[aria-current='page'] {
+  background-color: var(--sa-doc-surface);
+  color: var(--sa-doc-ink);
+  font-weight: 600;
+  border-color: var(--sa-doc-trace);
+}
+
+/* Right Table of Contents */
+starlight-toc a,
+mobile-starlight-toc a {
+  font-size: 0.875rem;
+  line-height: 1.38;
+}
+
+starlight-toc a[aria-current='true'] {
+  color: var(--sa-doc-ink);
+  font-weight: 600;
+}
+
+/* Calm Documentation Reading Column */
+.content-panel {
+  border-top: 1px solid var(--sl-color-hairline-light);
+}
+
+.sl-markdown-content {
+  font-size: 1.04rem;
+  line-height: 1.68;
+}
+
+.main-pane h1#_top {
+  font-family: var(--sa-font-display);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+}
+
+.sl-markdown-content h2 {
+  font-family: var(--sa-font-display);
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  line-height: 1.3;
+  padding-bottom: 0.4rem;
+  border-bottom: 1px solid var(--sl-color-hairline-light);
+  margin-top: 2.4rem;
+}
+
+.sl-markdown-content h3,
+.sl-markdown-content h4 {
+  font-family: var(--sa-font-display);
+  font-weight: 600;
+  line-height: 1.35;
+  margin-top: 1.75rem;
+}
+
+.sl-markdown-content hr {
+  border: 0;
+  border-top: 1px solid var(--sl-color-hairline-light);
+  margin-block: 2rem;
+}
+
+.sl-markdown-content code:not(pre code) {
+  font-size: 0.86em;
+  padding: 0.14em 0.38em;
+  border-radius: var(--sa-radius-xs);
+  border: 1px solid var(--sl-color-hairline-light);
+}
+
+/* Tables formatted as clean technical specification plates */
+.sl-markdown-content table {
+  display: block;
+  width: 100%;
+  overflow-x: auto;
+  border-collapse: collapse;
+  font-size: 0.94rem;
+}
+
+.sl-markdown-content th {
+  font-family: var(--sa-font-mono);
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  background: var(--sa-doc-elevated);
+  color: var(--sa-doc-ink);
+  border: 1px solid var(--sa-doc-border);
+  padding: 0.7rem 0.9rem;
+  text-align: left;
+}
+
+.sl-markdown-content td {
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--sl-color-hairline-light);
+  background: var(--sa-doc-surface);
+  vertical-align: top;
+}
+
+/* Starlight Asides as Uniformly Framed Calibration Callout Plates */
+.starlight-aside {
+  border-radius: var(--sa-radius-sm);
+  border: 1px solid var(--sa-doc-border);
+  padding: 1rem 1.15rem;
+  background: var(--sa-doc-surface);
+}
+
+.starlight-aside__title {
+  line-height: 1.35;
+}
+
+/* Mermaid Signal Schematic Plates */
+.sa-mermaid-frame {
+  margin: 1.75rem 0;
+  border: 1px solid var(--sa-doc-border);
+  border-radius: var(--sa-radius-sm);
+  background: var(--sa-doc-surface);
+  overflow: hidden;
+}
+
+.sa-mermaid-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.55rem 0.9rem;
+  border-bottom: 1px solid var(--sa-doc-border);
+  background: var(--sa-doc-elevated);
+  font-family: var(--sa-font-mono);
+  font-size: 0.76rem;
+  letter-spacing: 0.03em;
+  color: var(--sa-doc-muted);
+}
+
+.sa-mermaid-code {
+  color: var(--sa-doc-trace);
+  font-weight: 600;
+}
+
+.sa-mermaid-stage {
+  padding: 1.25rem;
+  overflow-x: auto;
+  display: flex;
+  justify-content: center;
+}
+
+.sa-mermaid-stage svg {
+  max-width: 100%;
+  height: auto;
+}
+
+.sa-mermaid-fallback {
+  margin: 0;
+  font-family: var(--sa-font-mono);
+  font-size: 0.82rem;
+  white-space: pre-wrap;
+}
+
+/* Colophon Strip */
+.sa-sl-colophon {
+  margin-top: 2rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--sl-color-hairline-light);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+  font-family: var(--sa-font-mono);
+  font-size: 0.84rem;
+  color: var(--sa-doc-muted);
+}
+
+/* Browser-owned surfaces: selection, scrollbars, and tab numerals */
+::selection {
+  background: rgba(25, 189, 165, 0.32);
+  color: var(--sa-doc-ink);
+}
+
+:root[data-theme='light'] ::selection {
+  background: rgba(5, 92, 79, 0.2);
+  color: #071827;
+}
+
+:root {
+  scrollbar-color: #2b4f6e var(--sa-slate-well);
+  scrollbar-width: thin;
+}
+
+:root[data-theme='light'] {
+  scrollbar-color: #a89f89 var(--sa-ivory-well);
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--sa-slate-well);
+}
+
+:root[data-theme='light'] ::-webkit-scrollbar-track {
+  background: var(--sa-ivory-well);
+}
+
+::-webkit-scrollbar-thumb {
+  background: #2b4f6e;
+  border: 2px solid var(--sa-slate-well);
+  border-radius: 2px;
+}
+
+:root[data-theme='light'] ::-webkit-scrollbar-thumb {
+  background: #a89f89;
+  border-color: var(--sa-ivory-well);
+}
+
+:root[data-theme='light'] ::-webkit-scrollbar-thumb:hover {
+  background: var(--sa-signal-teal-ink);
+}
+
+.sa-sl-section-badge,
+.sa-sl-colophon,
+.sa-mermaid-bar,
+.sl-markdown-content code,
+.sl-markdown-content td {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Accessible Focus Ring Everywhere */
+:focus-visible {
+  outline: 2px solid var(--sa-signal-teal);
+  outline-offset: 2px;
+}
+
+:root[data-theme='light'] :focus-visible {
+  outline-color: var(--sa-signal-teal-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
