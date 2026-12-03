@@ -367,7 +367,12 @@ FodyWeavers.xsd
 .delivery.json
 *.delivery.json
 
-# Impeccable: per-developer config and live session journals stay local
+# Impeccable: per-developer config, runtime artifacts, and live session journals stay local
 **/.impeccable/config.local.json
 **/.impeccable/live/sessions/
+**/.impeccable/build/
+**/.impeccable/reference/
+**/.impeccable/mocks/
+**/.impeccable/questions/
+**/.impeccable/review/
 
