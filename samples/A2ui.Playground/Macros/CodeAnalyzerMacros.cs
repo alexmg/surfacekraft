@@ -46,7 +46,8 @@ public static class CodeAnalyzerMacros
                 new MacroParameter("subtitle", MacroParameterKind.DynamicString, Required: false),
                 new MacroParameter("status", MacroParameterKind.DynamicString, Required: true),
                 new MacroParameter("tone", MacroParameterKind.DynamicString, Required: false),
-                new MacroParameter("percent", MacroParameterKind.DynamicNumber, Required: true),
+                new MacroParameter("percent", MacroParameterKind.DynamicNumber, Required: false),
+                new MacroParameter("indeterminate", MacroParameterKind.DynamicBoolean, Required: false),
                 new MacroParameter("phase", MacroParameterKind.DynamicString, Required: false),
                 new MacroParameter("elapsed", MacroParameterKind.DynamicString, Required: false),
                 new MacroParameter("details", MacroParameterKind.Any, Required: false),
@@ -62,6 +63,7 @@ public static class CodeAnalyzerMacros
         var status = ctx.Get("status");
         var tone = ctx.Get("tone");
         var percent = ctx.Get("percent");
+        var indeterminate = ctx.Get("indeterminate");
         var phase = ctx.Get("phase");
         var elapsed = ctx.Get("elapsed");
         var details = ctx.Get("details");
@@ -86,6 +88,7 @@ public static class CodeAnalyzerMacros
             {
                 ["label"] = Given(phase) ? phase : "Processing",
                 ["value"] = percent,
+                ["indeterminate"] = indeterminate,
                 ["caption"] = elapsed,
                 ["tone"] = Given(tone) ? tone : "accent",
             }),

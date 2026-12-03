@@ -150,13 +150,19 @@ export const byocOwn: Partial<RendererMap<Own>> = {
     </div>
   ),
   Progress: ({ props }) => {
-    const pct = Math.max(0, Math.min(100, props.value));
+    const indeterminate =
+      Boolean(props.indeterminate) || props.value == null;
+    const pct = indeterminate
+      ? undefined
+      : Math.max(0, Math.min(100, props.value ?? 0));
     return (
       <div className="byoc-progress">
-        <div className="byoc-progress-head">
-          <span>{props.label}</span>
-          <span>{Math.round(pct)}%</span>
-        </div>
+        {props.label || pct !== undefined ? (
+          <div className="byoc-progress-head">
+            <span>{props.label}</span>
+            {pct !== undefined ? <span>{Math.round(pct)}%</span> : null}
+          </div>
+        ) : null}
         <div
           className="byoc-progress-track"
           role="progressbar"
@@ -164,8 +170,9 @@ export const byocOwn: Partial<RendererMap<Own>> = {
           aria-valuemin={0}
           aria-valuemax={100}
           aria-label={props.label}
+          data-indeterminate={indeterminate ? "true" : undefined}
         >
-          <span style={{ width: `${pct}%` }} />
+          <span style={pct !== undefined ? { width: `${pct}%` } : undefined} />
         </div>
         {props.caption ? (
           <span className="byoc-note">{props.caption}</span>

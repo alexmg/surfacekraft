@@ -29,7 +29,8 @@ export const OperationProgress = defineMacro({
     subtitle: z.string().optional(),
     status: z.string(),
     tone: tone.optional(),
-    percent: z.number(),
+    percent: z.number().optional(),
+    indeterminate: z.boolean().optional(),
     phase: z.string().optional(),
     elapsed: z.string().optional(),
     details: z
@@ -79,7 +80,10 @@ export const OperationProgress = defineMacro({
       ),
       h("Progress", {
         label: p.phase ?? "Processing",
-        value: p.percent,
+        ...(p.percent !== undefined ? { value: p.percent } : {}),
+        ...(p.indeterminate !== undefined
+          ? { indeterminate: p.indeterminate }
+          : {}),
         caption: p.elapsed,
         tone: p.tone ?? "accent",
       }),

@@ -1063,20 +1063,27 @@ export const dataRenderers: RendererMap<DataKeys> = {
   },
 
   Progress: ({ props }) => {
-    const v = clamp(num(props.value));
+    const indeterminate =
+      Boolean(props.indeterminate) || props.value == null;
+    const v = indeterminate ? undefined : clamp(num(props.value));
     const tone = toneOf(props.tone, "accent");
     return (
       <div className="a2-enter flex w-full min-w-0 flex-col gap-2">
-        <div className="flex min-w-0 items-baseline justify-between gap-3">
-          <span className="truncate text-[12.5px] font-medium text-foreground/90">
-            {props.label ? str(props.label) : null}
-          </span>
-          <span className="shrink-0 text-[12px] font-medium text-muted-foreground tabular-nums">
-            {Math.round(v)}%
-          </span>
-        </div>
+        {props.label || v !== undefined ? (
+          <div className="flex min-w-0 items-baseline justify-between gap-3">
+            <span className="truncate text-[12.5px] font-medium text-foreground/90">
+              {props.label ? str(props.label) : null}
+            </span>
+            {v !== undefined ? (
+              <span className="shrink-0 text-[12px] font-medium text-muted-foreground tabular-nums">
+                {Math.round(v)}%
+              </span>
+            ) : null}
+          </div>
+        ) : null}
         <Progress
           value={v}
+          aria-label={props.label ? str(props.label) : undefined}
           className={cn(
             "h-1.5 bg-black/[0.07] dark:bg-white/[0.07]",
             TONE[tone].bar,

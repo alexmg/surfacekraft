@@ -220,18 +220,29 @@ export const shadcnOwn: Partial<RendererMap<Own>> = {
       </AlertDescription>
     </Alert>
   ),
-  Progress: ({ props }) => (
-    <div className="flex w-full min-w-0 flex-col gap-2">
-      <div className="flex items-baseline justify-between gap-2 text-sm">
-        <span className="font-medium">{props.label}</span>
-        <span className="tabular-nums text-muted-foreground">
-          {Math.round(props.value)}%
-        </span>
+  Progress: ({ props }) => {
+    const indeterminate =
+      Boolean(props.indeterminate) || props.value == null;
+    const pct = indeterminate
+      ? undefined
+      : Math.max(0, Math.min(100, props.value ?? 0));
+    return (
+      <div className="flex w-full min-w-0 flex-col gap-2">
+        {props.label || pct !== undefined ? (
+          <div className="flex items-baseline justify-between gap-2 text-sm">
+            <span className="font-medium">{props.label}</span>
+            {pct !== undefined ? (
+              <span className="tabular-nums text-muted-foreground">
+                {Math.round(pct)}%
+              </span>
+            ) : null}
+          </div>
+        ) : null}
+        <Progress value={pct} aria-label={props.label} />
+        {props.caption ? (
+          <span className="text-xs text-muted-foreground">{props.caption}</span>
+        ) : null}
       </div>
-      <Progress value={Math.max(0, Math.min(100, props.value))} />
-      {props.caption ? (
-        <span className="text-xs text-muted-foreground">{props.caption}</span>
-      ) : null}
-    </div>
-  ),
+    );
+  },
 };
