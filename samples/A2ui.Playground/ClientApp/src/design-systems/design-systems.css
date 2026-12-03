@@ -995,3 +995,32 @@
   height: 100%;
   background: #0b5cff;
 }
+.byoc-progress-track[data-indeterminate="true"] > span {
+  width: 40%;
+  animation: a2-progress-indeterminate 1.4s cubic-bezier(0.4, 0, 0.2, 1)
+    infinite;
+  will-change: transform;
+}
+/* Keep Material's indeterminate linear progress animated under prefers-reduced-motion (e.g. Windows RDP). */
+@media (prefers-reduced-motion: reduce) {
+  .md-progress .m3e-linear-progress__indeterminate-bar1 {
+    animation-name: m3e-linear-progress-indeterminate-bar1;
+    animation-duration: var(
+      --m3e-comp-linear-progress-indeterminate-cycle-duration,
+      1.75s
+    );
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
+    inline-size: 0%;
+  }
+  .md-progress .m3e-linear-progress__indeterminate-bar2 {
+    animation-name: m3e-linear-progress-indeterminate-bar2;
+    animation-duration: var(
+      --m3e-comp-linear-progress-indeterminate-cycle-duration,
+      1.75s
+    );
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
+    inline-size: 0%;
+  }
+}

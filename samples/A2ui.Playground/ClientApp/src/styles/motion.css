@@ -606,6 +606,22 @@
   }
 }
 
+/* recipe / indeterminate progress */
+.a2-progress-indeterminate {
+  width: 40%;
+  animation: a2-progress-indeterminate 1.4s cubic-bezier(0.4, 0, 0.2, 1)
+    infinite;
+  will-change: transform;
+}
+@keyframes a2-progress-indeterminate {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(250%);
+  }
+}
+
 /* recipe / reduced motion */
 /* Also the playground's own use of the recipes: the inspector's part map (.t-skel-in). */
 @media (prefers-reduced-motion: reduce) {
@@ -622,6 +638,7 @@
   .t-skel-in {
     animation: none !important;
   }
+  /* Indeterminate progress stays animated as an essential active-work indicator (matching loading spinners/pulses). */
   .t-stream-w {
     transition: none !important;
     filter: none !important;

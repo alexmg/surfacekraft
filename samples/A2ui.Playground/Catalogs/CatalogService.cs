@@ -182,13 +182,14 @@ public sealed class CatalogService
         string title,
         string? subtitle,
         string status,
-        double percent,
+        double? percent,
         string? phase,
         string? elapsed,
         IReadOnlyList<(string Label, object Value, string? Hint)>? details = null,
-        IReadOnlyList<(string Title, string Status, string? Time, string? Description)>? steps = null)
+        IReadOnlyList<(string Title, string Status, string? Time, string? Description)>? steps = null,
+        bool indeterminate = false)
     {
-        var dataModel = BuildOperationProgressDataModel(status, percent, phase, elapsed, details, steps);
+        var dataModel = BuildOperationProgressDataModel(status, percent, phase, elapsed, details, steps, indeterminate);
 
         var macroComponent = new JsonObject
         {
@@ -197,6 +198,7 @@ public sealed class CatalogService
             ["title"] = title,
             ["status"] = new JsonObject { ["@path"] = "/progress/status" },
             ["percent"] = new JsonObject { ["@path"] = "/progress/percent" },
+            ["indeterminate"] = new JsonObject { ["@path"] = "/progress/indeterminate" },
             ["phase"] = new JsonObject { ["@path"] = "/progress/phase" },
             ["elapsed"] = new JsonObject { ["@path"] = "/progress/elapsed" },
             ["details"] = new JsonObject { ["@path"] = "/progress/details" },
@@ -226,11 +228,12 @@ public sealed class CatalogService
 
     public static JsonObject BuildOperationProgressDataModel(
         string status,
-        double percent,
+        double? percent,
         string? phase,
         string? elapsed,
         IReadOnlyList<(string Label, object Value, string? Hint)>? details = null,
-        IReadOnlyList<(string Title, string Status, string? Time, string? Description)>? steps = null)
+        IReadOnlyList<(string Title, string Status, string? Time, string? Description)>? steps = null,
+        bool indeterminate = false)
     {
         var detailArray = new JsonArray();
         if (details is not null)
@@ -281,17 +284,23 @@ public sealed class CatalogService
             }
         }
 
+        var progress = new JsonObject
+        {
+            ["status"] = status,
+            ["indeterminate"] = indeterminate,
+            ["phase"] = phase ?? "Processing",
+            ["elapsed"] = elapsed ?? string.Empty,
+            ["details"] = detailArray,
+            ["steps"] = stepArray,
+        };
+        if (percent is { } pct)
+        {
+            progress["percent"] = Math.Clamp(pct, 0, 100);
+        }
+
         return new JsonObject
         {
-            ["progress"] = new JsonObject
-            {
-                ["status"] = status,
-                ["percent"] = Math.Clamp(percent, 0, 100),
-                ["phase"] = phase ?? "Processing",
-                ["elapsed"] = elapsed ?? string.Empty,
-                ["details"] = detailArray,
-                ["steps"] = stepArray,
-            },
+            ["progress"] = progress,
         };
     }
 

@@ -9730,7 +9730,7 @@
   },
   "Progress": {
    "type": "object",
-   "description": "Labelled progress bar, value 0-100: goals, budgets used, completion, coverage.",
+   "description": "Labelled progress bar, value 0-100 or indeterminate: goals, budgets used, completion, coverage.",
    "properties": {
     "component": {
      "const": "Progress"
@@ -9752,6 +9752,19 @@
      "anyOf": [
       {
        "type": "number"
+      },
+      {
+       "$ref": "common_types.json#/$defs/DataBinding"
+      },
+      {
+       "$ref": "common_types.json#/$defs/FunctionCall"
+      }
+     ]
+    },
+    "indeterminate": {
+     "anyOf": [
+      {
+       "type": "boolean"
       },
       {
        "$ref": "common_types.json#/$defs/DataBinding"
@@ -9797,8 +9810,7 @@
     }
    },
    "required": [
-    "component",
-    "value"
+    "component"
    ]
   },
   "RadialProgress": {

@@ -154,11 +154,6 @@ internal sealed partial class PlaygroundPipelineObserver : IA2uiAguiRunObserver
 
     private IEnumerable<AgentResponseUpdate> EmitPreCompositionProgress(A2uiAguiRunContext context, string phase)
     {
-        var total = Math.Max(1, _toolSteps.Count);
-        var done = _toolSteps.Count(s => s.Status == "done");
-        var percent = done == total && _activeToolCalls.Count == 0
-            ? 88
-            : Math.Min(82, 18 + (done * 56 / total));
         var elapsed = $"{context.RunStopwatch.Elapsed.TotalSeconds:0.0}s";
         var details = new (string Label, object Value, string? Hint)[]
         {
@@ -174,11 +169,12 @@ internal sealed partial class PlaygroundPipelineObserver : IA2uiAguiRunObserver
                 title: "Analyzing .NET workspace",
                 subtitle: "Code Analyzer MCP",
                 status: "Analyzing",
-                percent: percent,
+                percent: null,
                 phase: phase,
                 elapsed: elapsed,
                 details: details,
-                steps: _toolSteps);
+                steps: _toolSteps,
+                indeterminate: true);
             yield return A2uiSurfaceEmitter.CreateSurface(
                 context.SurfaceId,
                 context.CatalogId,
@@ -190,11 +186,12 @@ internal sealed partial class PlaygroundPipelineObserver : IA2uiAguiRunObserver
         {
             var dataModel = CatalogService.BuildOperationProgressDataModel(
                 status: "Analyzing",
-                percent: percent,
+                percent: null,
                 phase: phase,
                 elapsed: elapsed,
                 details: details,
-                steps: _toolSteps);
+                steps: _toolSteps,
+                indeterminate: true);
             yield return A2uiSurfaceEmitter.UpdateDataModel(
                 context.SurfaceId,
                 dataModel,

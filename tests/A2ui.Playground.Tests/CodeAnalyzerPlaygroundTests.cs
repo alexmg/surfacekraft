@@ -378,12 +378,58 @@ public sealed class CodeAnalyzerPlaygroundTests
         components.Any(c => c["id"]?.GetValue<string>() == "root" && c["component"]?.GetValue<string>() == "Card").Should().BeTrue();
         components.Any(c =>
             c["component"]?.GetValue<string>() == "Progress" &&
-            c["value"]?["@path"]?.GetValue<string>() == "/progress/percent").Should().BeTrue();
+            c["value"]?["@path"]?.GetValue<string>() == "/progress/percent" &&
+            c["indeterminate"]?["@path"]?.GetValue<string>() == "/progress/indeterminate").Should().BeTrue();
         components.Any(c =>
             c["component"]?.GetValue<string>() == "Timeline" &&
             c["items"]?["@path"]?.GetValue<string>() == "/progress/steps").Should().BeTrue();
         dataModel["progress"]?["percent"]?.GetValue<double>().Should().Be(42);
+        dataModel["progress"]?["indeterminate"]?.GetValue<bool>().Should().BeFalse();
         dataModel["progress"]?["status"]?.GetValue<string>().Should().Be("Loading");
+
+        var (indetComponents, indetDataModel) = catalogService.BuildOperationProgressSurface(
+            surfaceId: "prog-indet",
+            title: "Analyzing .NET workspace",
+            subtitle: "Code Analyzer MCP",
+            status: "Analyzing",
+            percent: null,
+            phase: "Running analyze_complexity",
+            elapsed: "0.4s",
+            indeterminate: true);
+
+        indetComponents.Any(c =>
+            c["component"]?.GetValue<string>() == "Progress" &&
+            c["indeterminate"]?["@path"]?.GetValue<string>() == "/progress/indeterminate").Should().BeTrue();
+        indetDataModel["progress"]?["indeterminate"]?.GetValue<bool>().Should().BeTrue();
+        indetDataModel["progress"]?.AsObject().ContainsKey("percent").Should().BeFalse();
+
+        var directIndetMacro = new JsonObject
+        {
+            ["version"] = A2uiSurfaceEmitter.A2uiVersion,
+            ["createSurface"] = new JsonObject
+            {
+                ["surfaceId"] = "macro-indet-direct",
+                ["catalogId"] = CodeAnalyzerCatalogId,
+                ["components"] = new JsonArray
+                {
+                    new JsonObject
+                    {
+                        ["id"] = "root",
+                        ["component"] = "OperationProgress",
+                        ["title"] = "Analyzing .NET workspace",
+                        ["status"] = "Analyzing",
+                        ["indeterminate"] = true,
+                        ["phase"] = "Running analyze_complexity",
+                    },
+                },
+            },
+        };
+        var expandedIndetDirect = catalogService.CodeAnalyzer.MacroExpander.TransformToTransport([directIndetMacro]);
+        RendererState.ValidatePayload(expandedIndetDirect, [catalogService.CodeAnalyzer.TransportCatalog]);
+        var (directIndetComps, _) = A2uiSurfaceStateExtractor.ExtractSurfaceState(expandedIndetDirect);
+        var directProgress = directIndetComps.Single(c => c["component"]?.GetValue<string>() == "Progress");
+        directProgress["indeterminate"]?.GetValue<bool>().Should().BeTrue();
+        directProgress.ContainsKey("value").Should().BeFalse();
 
         var createMacros = new JsonObject
         {
@@ -913,10 +959,33 @@ public sealed class CodeAnalyzerPlaygroundTests
         snapshots[1]["replace"]!.GetValue<bool>().Should().BeTrue();
         snapshots[0]["content"]!["catalogId"]!.GetValue<string>().Should().Be(CodeAnalyzerCatalogId);
 
-        var progressComponents = snapshots[0]["content"]!["operations"]![0]!["createSurface"]!["components"]!
+        var progressCreateSurface = snapshots[0]["content"]!["operations"]![0]!["createSurface"]!.AsObject();
+        var progressComponents = progressCreateSurface["components"]!
             .AsArray().OfType<JsonObject>().ToList();
-        progressComponents.Any(c => c["component"]?.GetValue<string>() == "Progress").Should().BeTrue();
+        progressComponents.Any(c =>
+            c["component"]?.GetValue<string>() == "Progress" &&
+            c["indeterminate"]?["@path"]?.GetValue<string>() == "/progress/indeterminate").Should().BeTrue();
         progressComponents.Any(c => c["component"]?.GetValue<string>() == "Timeline").Should().BeTrue();
+
+        var initialProgressData = progressCreateSurface["dataModel"]!["progress"]!.AsObject();
+        initialProgressData["indeterminate"]!.GetValue<bool>().Should().BeTrue();
+        initialProgressData.ContainsKey("percent").Should().BeFalse();
+
+        var progressUpdates = events
+            .Where(e => e["type"]?.GetValue<string>() == "ACTIVITY_DELTA")
+            .SelectMany(e => e["patch"]!.AsArray().OfType<JsonObject>())
+            .Where(p => p["path"]?.GetValue<string>() == "/operations/-")
+            .Select(p => p["value"] as JsonObject)
+            .Select(op => op?["updateDataModel"]?["value"]?["progress"] as JsonObject)
+            .Where(p => p is not null)
+            .Cast<JsonObject>()
+            .ToList();
+        progressUpdates.Should().NotBeEmpty();
+        foreach (var progressUpdate in progressUpdates)
+        {
+            progressUpdate["indeterminate"]!.GetValue<bool>().Should().BeTrue();
+            progressUpdate.ContainsKey("percent").Should().BeFalse();
+        }
 
         var finalComponents = events
             .Where(e => e["type"]?.GetValue<string>() == "ACTIVITY_DELTA")
@@ -928,6 +997,113 @@ public sealed class CodeAnalyzerPlaygroundTests
             .ToList();
         finalComponents.Any(c => c["id"]?.GetValue<string>() == "health" && c["component"]?.GetValue<string>() == "Card").Should().BeTrue();
         finalComponents.Any(c => c["component"]?.GetValue<string>() == "ProjectHealthCard").Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task AguiRunEndpoint_CodeAnalyzerCatalog_SequentialTools_KeepProgressIndeterminateWithoutPercentage()
+    {
+        var complexityTool = AIFunctionFactory.Create(
+            (string project) => """{"project":"A2ui.AgentSdk","cyclomaticMax":15}""",
+            name: "analyze_complexity",
+            description: "Analyzes cyclomatic complexity.");
+        var diagnosticsTool = AIFunctionFactory.Create(
+            (string project) => """{"project":"A2ui.AgentSdk","warnings":2,"errors":0}""",
+            name: "get_diagnostics",
+            description: "Fetches compiler diagnostics.");
+
+        var fakeAnalyzer = new FakeCodeAnalyzerMcpService
+        {
+            AnalysisTools = [complexityTool, diagnosticsTool],
+        };
+
+        var fakeLlm = new FakeStreamingChatClient();
+        fakeLlm.EnqueueHandler((_, _, ct) => StreamSingleUpdate(
+            new ChatResponseUpdate
+            {
+                Role = ChatRole.Assistant,
+                Contents =
+                [
+                    new FunctionCallContent(
+                        callId: "call-1",
+                        name: "analyze_complexity",
+                        arguments: new Dictionary<string, object?> { ["project"] = "A2ui.AgentSdk" }),
+                ],
+            },
+            ct));
+        fakeLlm.EnqueueHandler((_, _, ct) => StreamSingleUpdate(
+            new ChatResponseUpdate
+            {
+                Role = ChatRole.Assistant,
+                Contents =
+                [
+                    new FunctionCallContent(
+                        callId: "call-2",
+                        name: "get_diagnostics",
+                        arguments: new Dictionary<string, object?> { ["project"] = "A2ui.AgentSdk" }),
+                ],
+            },
+            ct));
+        fakeLlm.EnqueueTextReply("""
+            <a2ui>
+            root = Column([hdr])
+            hdr = Heading("Analysis Complete")
+            </a2ui>
+            """);
+
+        using var factory = new CodeAnalyzerFactory(fakeLlm, fakeAnalyzer);
+        using var client = factory.CreateClient();
+
+        var input = new JsonObject
+        {
+            ["threadId"] = "t-ca-seq",
+            ["runId"] = "r-ca-seq",
+            ["messages"] = new JsonArray
+            {
+                new JsonObject { ["id"] = "m1", ["role"] = "user", ["content"] = "Inspect complexity and diagnostics" },
+            },
+            ["forwardedProps"] = new JsonObject
+            {
+                ["format"] = "express",
+                ["catalogId"] = CodeAnalyzerCatalogId,
+            },
+        };
+
+        var resp = await client.PostAsync(
+            "/api/agui/agent/default/run",
+            new StringContent(input.ToJsonString(), Encoding.UTF8, "application/json"));
+        var events = await ParseSseEventsAsync(resp);
+
+        var snapshots = events.Where(e => e["type"]?.GetValue<string>() == "ACTIVITY_SNAPSHOT").ToList();
+        snapshots.Should().HaveCount(2);
+
+        var initialProgress = snapshots[0]["content"]!["operations"]![0]!["createSurface"]!["dataModel"]!["progress"]!.AsObject();
+        initialProgress["indeterminate"]!.GetValue<bool>().Should().BeTrue();
+        initialProgress.ContainsKey("percent").Should().BeFalse();
+        initialProgress["steps"]!.AsArray().Should().HaveCount(1);
+
+        var progressUpdates = events
+            .Where(e => e["type"]?.GetValue<string>() == "ACTIVITY_DELTA")
+            .SelectMany(e => e["patch"]!.AsArray().OfType<JsonObject>())
+            .Where(p => p["path"]?.GetValue<string>() == "/operations/-")
+            .Select(p => p["value"] as JsonObject)
+            .Select(op => op?["updateDataModel"]?["value"]?["progress"] as JsonObject)
+            .Where(p => p is not null)
+            .Cast<JsonObject>()
+            .ToList();
+
+        // Completed tool 1, Running tool 2, Completed tool 2
+        progressUpdates.Should().HaveCount(3);
+        foreach (var update in progressUpdates)
+        {
+            update["indeterminate"]!.GetValue<bool>().Should().BeTrue();
+            update.ContainsKey("percent").Should().BeFalse();
+        }
+
+        progressUpdates[0]["steps"]!.AsArray().Should().HaveCount(1);
+        progressUpdates[1]["steps"]!.AsArray().Should().HaveCount(2);
+        progressUpdates[2]["steps"]!.AsArray().Should().HaveCount(2);
+        progressUpdates[2]["steps"]![0]!["status"]!.GetValue<string>().Should().Be("done");
+        progressUpdates[2]["steps"]![1]!["status"]!.GetValue<string>().Should().Be("done");
     }
 
     [Fact]

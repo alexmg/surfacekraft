@@ -275,15 +275,23 @@ export const materialOwn: Partial<RendererMap<Own>> = {
     </div>
   ),
   Progress: ({ props }) => {
-    const pct = Math.max(0, Math.min(100, props.value));
+    const indeterminate =
+      Boolean(props.indeterminate) || props.value == null;
+    const pct = indeterminate
+      ? undefined
+      : Math.max(0, Math.min(100, props.value ?? 0));
     return (
       <div className="md-progress" data-tone={props.tone}>
-        <div className="md-row md-between">
-          <Text variant="labelLarge">{props.label}</Text>
-          <Text variant="labelLarge" className="md-muted">
-            {Math.round(pct)}%
-          </Text>
-        </div>
+        {props.label || pct !== undefined ? (
+          <div className="md-row md-between">
+            <Text variant="labelLarge">{props.label}</Text>
+            {pct !== undefined ? (
+              <Text variant="labelLarge" className="md-muted">
+                {Math.round(pct)}%
+              </Text>
+            ) : null}
+          </div>
+        ) : null}
         <LinearProgress value={pct} max={100} aria-label={props.label} />
         {props.caption ? (
           <Text variant="bodySmall" className="md-muted">

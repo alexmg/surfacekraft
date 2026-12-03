@@ -106,10 +106,11 @@ export const dataDefinitions = {
   ),
   Progress: def(
     "Data display",
-    "Labelled progress bar, value 0-100: goals, budgets used, completion, coverage.",
+    "Labelled progress bar, value 0-100 or indeterminate: goals, budgets used, completion, coverage.",
     z.object({
       label: z.string().optional(),
-      value: z.number(),
+      value: z.number().optional(),
+      indeterminate: z.boolean().optional(),
       caption: z.string().optional(),
       tone: tone.optional(),
     }),
