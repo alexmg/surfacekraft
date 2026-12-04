@@ -53,6 +53,13 @@ public sealed class PlaygroundOptions
     {
         staticRootPath = ResolveStaticRootPath(environment.ContentRootPath);
 
+        // The Next.js proxy is a development convenience only. Release and other
+        // non-development environments must serve the pre-built export instead.
+        if (!environment.IsDevelopment())
+        {
+            return true;
+        }
+
         return FrontendMode switch
         {
             PlaygroundFrontendMode.Static => true,

@@ -437,7 +437,7 @@ app.MapA2uiExpressEndpoint((sp, httpContext, ops) =>
     sp.GetRequiredService<CatalogService>()
         .ResolveDecompiler(httpContext.Request.Query["catalogId"].FirstOrDefault(), ops));
 
-// Aspire ServiceDefaults health endpoints (/health, /alive in Development) before YARP catch-all.
+// Aspire ServiceDefaults health endpoints (/health, /alive in Development) before the frontend catch-all.
 app.MapDefaultEndpoints();
 
 if (useStaticFrontend)
