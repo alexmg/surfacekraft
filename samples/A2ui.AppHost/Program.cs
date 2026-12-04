@@ -75,7 +75,7 @@ var openAiApiKey = builder
         Required = true,
     });
 
-// A2UI Playground .NET backend (MAF AG-UI + CopilotKit Runtime v2 + YARP reverse proxy).
+// A2UI Playground .NET backend (MAF AG-UI + CopilotKit Runtime v2 + development-only YARP proxy).
 var playground = builder
     .AddProject<Projects.A2ui_Playground>("playground")
     .WithExternalHttpEndpoints()
