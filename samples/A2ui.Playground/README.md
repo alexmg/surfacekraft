@@ -6,7 +6,7 @@ This sample runs the [A2UI.NET Playground](ClientApp) frontend against a .NET ba
 - **`A2ui.Hosting.AgUi`** (generic AG-UI hosting: `A2uiAguiAgent` with per-run `CatalogResolver` & `ConfigureChatOptions`, `A2uiSurfaceEmitter`, `A2uiPendingChildFrameBuilder`, `A2uiProgressiveSurfaceSession`, `AguiActivityMessageMiddleware`, `ActiveRunRegistry`, `IA2uiAguiRunObserver`, and `MapA2uiExpressEndpoint`)
 - **`A2ui.AgentSdk`** (`FileSystemCatalogProvider`, `CatalogConfig`, multi-catalog `A2uiGenerator`, `ExpressFormatFactory`, `DirectJsonFormatFactory`, `MacroExpander`, and `ExpressDecompiler`)
 - **[`Glider` Roslyn MCP](https://glidermcp.com/)** (`glider@*` invoked via `dotnet tool exec` over stdio using `ModelContextProtocol`, verified incrementally during build when `VerifyGliderTool != 'false'` and active when **Code Analyzer v1** is selected)
-- **`Yarp.ReverseProxy` or Static Export** forwarding non-API browser traffic and Next.js HMR WebSockets in dev mode, or serving the pre-built Next.js static export (`samples/A2ui.Playground/ClientApp/out` / `wwwroot`) in non-dev/Release mode
+- **`Yarp.ReverseProxy` development proxy or Static Export** forwarding non-API browser traffic and Next.js HMR WebSockets to the Next.js dev server during development, or serving the pre-built Next.js static export (`samples/A2ui.Playground/ClientApp/out` / `wwwroot`) outside development. YARP is not registered in non-development environments.
 
 ## Architecture
 
@@ -25,7 +25,7 @@ Browser (http://localhost:5100)
    ├── POST /api/code-analyzer/workspace/unload     ──▶ Minimal API (unload active workspace)
    ├── POST /api/csharp                             ──▶ Minimal API (A2UI 1.0 JSON -> PlaygroundCatalog / CodeAnalyzerCatalog C#)
    ├── POST /api/express                            ──▶ MapA2uiExpressEndpoint (catalog-aware ExpressDecompiler)
-   └── /{**catch-all}                               ──▶ Static export (Release/static) or YARP Reverse Proxy ──▶ Next.js (:3100)
+   └── /{**catch-all}                               ──▶ Static export (non-development) or YARP development proxy ──▶ Next.js (:3100)
 ```
 
 ### How the Libraries Are Exercised
@@ -52,7 +52,7 @@ Optional environment variables:
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `PLAYGROUND_FRONTEND_URL` | `http://localhost:3100` (injected automatically by Aspire) | Upstream URL for the Next.js Playground frontend when proxying |
-| `PLAYGROUND_FRONTEND_MODE` | `auto` (`auto` \| `proxy` \| `static`) | Force static file serving vs YARP proxy; `auto` serves static files in non-dev/Release mode when `PLAYGROUND_FRONTEND_URL` is unset |
+| `PLAYGROUND_FRONTEND_MODE` | `auto` (`auto` \| `proxy` \| `static`) | Select frontend hosting during development; `proxy` uses the Next.js dev server and `static` uses a pre-built export. Non-development environments always use static hosting. |
 | `PLAYGROUND_STATIC_PATH` | `wwwroot/` or `samples/A2ui.Playground/ClientApp/out/` | Override directory containing the Next.js static export (`pnpm build:static`) |
 | `PLAYGROUND_CATALOG_PATH` | `samples/A2ui.Playground/ClientApp` `inference-catalog.json` | Override path to the Playground A2UI 1.0 catalog JSON |
 | `CODE_ANALYZER_ENABLED` | `true` | Enable or disable the stdio Glider Roslyn MCP integration |
@@ -132,7 +132,7 @@ pnpm install
 pnpm exec next dev --port 3100
 ```
 
-Terminal 2 (.NET backend + YARP proxy):
+Terminal 2 (.NET backend with the development proxy):
 
 ```powershell
 dotnet run --project samples/A2ui.Playground/A2ui.Playground.csproj
@@ -207,7 +207,7 @@ Switch the Composer's catalog picker to **Code Analyzer v1** (using `A2ui.slnx` 
 ## Observability
 
 - **Aspire Dashboard (`samples/A2ui.ServiceDefaults` + `samples/A2ui.AppHost`):** `A2ui.Playground` calls `builder.AddServiceDefaults()`, `app.MapDefaultEndpoints()`, and wraps its `IChatClient` with `.AsBuilder().UseOpenTelemetry(...)`. `A2ui.ServiceDefaults` subscribes OpenTelemetry tracing and metrics to `A2uiDiagnostics.ActivitySourceName`, `A2uiDiagnostics.MeterName` (`"A2ui.AgentSdk"`), `GliderMcpService.McpActivitySourceName` (`"A2ui.Playground.Mcp"`), and `Microsoft.Extensions.AI` (`"*Microsoft.Extensions.AI"`), exporting traces, histograms, counters, and structured logs over OTLP to the Aspire Dashboard whenever `OTEL_EXPORTER_OTLP_ENDPOINT` is configured.
-- **Structured console logging:** `CatalogService` passes `ILoggerFactory` into `CatalogConfig`, `A2uiGenerator`, and `ExpressDecompiler`. `appsettings.Development.json` sets `A2ui.AgentSdk` and `A2ui.Playground` to `Debug` (and `Yarp.ReverseProxy` / `Microsoft.AspNetCore` to `Warning`), so the console clearly shows catalog loading, processor creation (`express` vs `direct_json`), streaming parser open/close stats, compile retries/fallbacks, and `/api/express` decompilations.
+- **Structured console logging:** `CatalogService` passes `ILoggerFactory` into `CatalogConfig`, `A2uiGenerator`, and `ExpressDecompiler`. `appsettings.Development.json` sets `A2ui.AgentSdk` and `A2ui.Playground` to `Debug` (and the development proxy / `Microsoft.AspNetCore` categories to `Warning`), so the console clearly shows catalog loading, processor creation (`express` vs `direct_json`), streaming parser open/close stats, compile retries/fallbacks, and `/api/express` decompilations.
 - **Zero-dependency library instrumentation:** `A2ui.AgentSdk` itself emits `System.Diagnostics.ActivitySource` spans and `System.Diagnostics.Metrics.Meter` instruments with zero OpenTelemetry package dependencies; any host can subscribe via `.AddSource(A2uiDiagnostics.ActivitySourceName)` and `.AddMeter(A2uiDiagnostics.MeterName)`.
 
 ## Automated Tests

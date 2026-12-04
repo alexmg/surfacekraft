@@ -139,7 +139,7 @@ try {
     }
 
     if (-not $frontendReady) {
-        Write-Warning "Frontend did not respond on port $FrontendPort within 30s; starting .NET host anyway (YARP will proxy once Next.js finishes booting)."
+        Write-Warning "Frontend did not respond on port $FrontendPort within 30s; starting .NET host anyway (the development proxy will forward requests once Next.js finishes booting)."
     }
 
     Write-Host ""

@@ -1104,7 +1104,7 @@ public sealed class PlaygroundBackendTests
         actionEvent["value"]?["context"]?["flight"]?.GetValue<string>().Should().Be("UA863");
     }
 
-    private sealed class StaticPlaygroundFactory(string staticRootPath)
+    private sealed class ProductionPlaygroundFactory(string staticRootPath)
         : WebApplicationFactory<A2uiPlaygroundAgent>
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -1113,14 +1113,15 @@ public sealed class PlaygroundBackendTests
             builder.UseSetting("OPENAI_ENDPOINT", "https://example.invalid/v1");
             builder.UseSetting("OPENAI_MODEL", "gpt-static-test");
             builder.UseSetting("OPENAI_API_KEY", "test-key");
-            builder.UseSetting("PLAYGROUND_FRONTEND_MODE", "static");
+            // Production must use the static export even if proxy mode is requested.
+            builder.UseSetting("PLAYGROUND_FRONTEND_MODE", "proxy");
             builder.UseSetting("PLAYGROUND_STATIC_PATH", staticRootPath);
             builder.UseSetting("CODE_ANALYZER_ENABLED", "false");
         }
     }
 
     [Fact]
-    public async Task StaticFrontendMode_ServesCleanRoutesRedirectsAndApiEndpoints()
+    public async Task NonDevelopmentFrontendMode_AlwaysUsesStaticExport()
     {
         var tempRoot = Path.Combine(Path.GetTempPath(), "a2ui-playground-static-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(Path.Combine(tempRoot, "components"));
@@ -1135,7 +1136,7 @@ public sealed class PlaygroundBackendTests
             await File.WriteAllTextAsync(Path.Combine(tempRoot, "404.html"), "<html><body>not-found-page</body></html>");
             await File.WriteAllTextAsync(Path.Combine(tempRoot, "_next", "static", "app.js"), "console.log('ok');");
 
-            using var factory = new StaticPlaygroundFactory(tempRoot);
+            using var factory = new ProductionPlaygroundFactory(tempRoot);
             using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
             {
                 AllowAutoRedirect = false,

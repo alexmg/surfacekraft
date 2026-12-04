@@ -104,7 +104,7 @@ public sealed class ServiceDefaultsTelemetryTests
     }
 
     [Fact]
-    public async Task HealthAndAliveEndpoints_InDevelopment_ReturnHealthyBeforeYarpCatchAll()
+    public async Task HealthAndAliveEndpoints_InDevelopment_ReturnHealthyBeforeFrontendCatchAll()
     {
         var activities = new LockedCollection<Activity>();
         var metrics = new LockedCollection<Metric>();
