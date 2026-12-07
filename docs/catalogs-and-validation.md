@@ -89,7 +89,7 @@ var generator = new A2uiGenerator(
 
 var clientCapabilities = new JsonObject
 {
-    ["v1.0"] = new JsonObject
+    ["1.0"] = new JsonObject
     {
         ["supportedCatalogIds"] = new JsonArray(
             "https://example.com/catalogs/analytics/v1/catalog.json",
@@ -210,7 +210,7 @@ var metricCardMacro = new MacroDefinition(
         var children = new List<MacroNode>
         {
             new("Text", new Dictionary<string, object?> { ["text"] = label, ["variant"] = "caption" }),
-            new("Text", new Dictionary<string, object?> { ["text"] = value, ["variant"] = "h2" }),
+            new("Text", new Dictionary<string, object?> { ["text"] = value, ["variant"] = "body" }),
         };
 
         if (caption is not null)
@@ -222,11 +222,20 @@ var metricCardMacro = new MacroDefinition(
         {
             children.Add(new(
                 "Button",
-                new Dictionary<string, object?> { ["action"] = onRefresh, ["variant"] = "borderless" },
-                Children: [new MacroNode("Text", new Dictionary<string, object?> { ["text"] = "Refresh" })]));
+                new Dictionary<string, object?>
+                {
+                    ["action"] = onRefresh,
+                    ["variant"] = "borderless",
+                    ["child"] = new MacroNode("Text", new Dictionary<string, object?> { ["text"] = "Refresh" }),
+                }));
         }
 
-        return new MacroNode("Card", Children: [new MacroNode("Column", Children: children)]);
+        return new MacroNode(
+            "Card",
+            new Dictionary<string, object?>
+            {
+                ["child"] = new MacroNode("Column", new Dictionary<string, object?> { ["children"] = children }),
+            });
     });
 
 // 2. Create a MacroExpander backed by your transport catalog

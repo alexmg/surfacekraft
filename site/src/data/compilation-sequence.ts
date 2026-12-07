@@ -443,7 +443,7 @@ export const PACKAGE_STATIONS: PackageStation[] = [
     role: 'Core Protocol, Parser, Validation & Builders',
     whenToUse:
       'Parse or stream Express DSL and DirectJson, validate catalog topologies, expand server-side macros, negotiate capabilities, or build surfaces in C#.',
-    install: 'dotnet add package A2ui.AgentSdk',
+    install: 'dotnet add package A2ui.AgentSdk --prerelease',
     guideHref: '/docs/getting-started/',
     guideLabel: 'Getting Started',
   },
@@ -455,7 +455,7 @@ export const PACKAGE_STATIONS: PackageStation[] = [
     role: 'Microsoft.Extensions.AI Delegating Middleware',
     whenToUse:
       'Wrap any IChatClient with .UseA2ui(...) for automatic prompt injection, incremental streaming, corrective validation retries, and DirectJson fallback.',
-    install: 'dotnet add package A2ui.Extensions.AI',
+    install: 'dotnet add package A2ui.Extensions.AI --prerelease',
     guideHref: '/docs/extensions-ai/',
     guideLabel: 'Extensions.AI Guide',
   },
@@ -467,7 +467,7 @@ export const PACKAGE_STATIONS: PackageStation[] = [
     role: 'Compile-Time C# Catalog Codegen',
     whenToUse:
       'Compile custom catalog.json schemas into zero-reflection, Native AOT-compatible fluent C# component builders and enums at build time.',
-    install: 'dotnet add package A2ui.SourceGenerator',
+    install: 'dotnet add package A2ui.SourceGenerator --prerelease',
     guideHref: '/docs/builders-and-source-generator/',
     guideLabel: 'C# Builders & Codegen',
   },
@@ -479,7 +479,7 @@ export const PACKAGE_STATIONS: PackageStation[] = [
     role: 'Progressive AG-UI SSE Surface Host',
     whenToUse:
       'Stream ACTIVITY_SNAPSHOT and RFC 6902 ACTIVITY_DELTA JSON Patch updates from ASP.NET Core with multi-turn surface reconstruction and run cancellation.',
-    install: 'dotnet add package A2ui.Hosting.AgUi',
+    install: 'dotnet add package A2ui.Hosting.AgUi --prerelease',
     guideHref: '/docs/hosting-agui-and-copilotkit/',
     guideLabel: 'AG-UI & CopilotKit',
   },
@@ -491,7 +491,7 @@ export const PACKAGE_STATIONS: PackageStation[] = [
     role: 'CopilotKit Runtime v2 Endpoints & Envelope',
     whenToUse:
       'Connect an ASP.NET Core A2UI agent backend directly to <CopilotKit> v2 React frontends and generative-ui-surface envelopes.',
-    install: 'dotnet add package A2ui.Hosting.CopilotKit',
+    install: 'dotnet add package A2ui.Hosting.CopilotKit --prerelease',
     guideHref: '/docs/hosting-agui-and-copilotkit/#copilotkit-integration-a2uihostingcopilotkit',
     guideLabel: 'CopilotKit Setup',
   },
@@ -503,7 +503,7 @@ export const PACKAGE_STATIONS: PackageStation[] = [
     role: 'Agent-to-Agent Negotiation & DataParts',
     whenToUse:
       'Negotiate A2UI catalog capabilities across A2A agent boundaries and exchange typed A2uiDataPart payloads.',
-    install: 'dotnet add package A2ui.AgentSdk.A2a',
+    install: 'dotnet add package A2ui.AgentSdk.A2a --prerelease',
     guideHref: '/docs/agents-a2a-and-rpc/',
     guideLabel: 'Agents, A2A & RPC',
   },
@@ -515,7 +515,7 @@ export const PACKAGE_STATIONS: PackageStation[] = [
     role: 'AgentBuilder, Toolsets & Subagent Surface Map',
     whenToUse:
       'Isolate surface IDs across sub-agents (A2uiSubagentMap), expose send_a2ui_json_to_client tools, and orchestrate Microsoft Agent Framework hosts.',
-    install: 'dotnet add package A2ui.AgentSdk.AgentFramework',
+    install: 'dotnet add package A2ui.AgentSdk.AgentFramework --prerelease',
     guideHref: '/docs/agents-a2a-and-rpc/',
     guideLabel: 'Agent Orchestration',
   },
@@ -557,11 +557,11 @@ export const QUICKSTART_TABS = [
     id: 'install',
     label: '01 · Install SDK',
     code: `# Add core A2UI protocol SDK + Microsoft.Extensions.AI middleware
-dotnet add package A2ui.AgentSdk
-dotnet add package A2ui.Extensions.AI
+dotnet add package A2ui.AgentSdk --prerelease
+dotnet add package A2ui.Extensions.AI --prerelease
 
 # Optional: ASP.NET Core AG-UI progressive SSE host
-dotnet add package A2ui.Hosting.AgUi`,
+dotnet add package A2ui.Hosting.AgUi --prerelease`,
   },
   {
     id: 'meai',

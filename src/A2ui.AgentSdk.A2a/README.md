@@ -18,7 +18,7 @@ using A2ui.AgentSdk.Core;
 A2uiAgentExtension extension = A2uiA2a.GetA2uiAgentExtension(
     A2uiVersion.V10,
     acceptsInlineCatalogs: false,
-    supportedCatalogIds: ["https://a2ui.org/specification/v1_0/basic_catalog.json"]);
+    supportedCatalogIds: ["https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"]);
 
 var part = A2uiA2a.CreateA2uiPart(
     new JsonObject { ["version"] = "1.0" },

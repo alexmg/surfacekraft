@@ -37,19 +37,19 @@ dotnet nuget add source "https://nuget.pkg.github.com/alexmg/index.json" `
 
 ```powershell
 # Core protocol SDK (zero web/AI framework lock-in)
-dotnet add package A2ui.AgentSdk
+dotnet add package A2ui.AgentSdk --prerelease
 
 # Optional: Microsoft.Extensions.AI delegating middleware (IChatClient)
-dotnet add package A2ui.Extensions.AI
+dotnet add package A2ui.Extensions.AI --prerelease
 
 # Optional: ASP.NET Core AG-UI progressive streaming host
-dotnet add package A2ui.Hosting.AgUi
+dotnet add package A2ui.Hosting.AgUi --prerelease
 
 # Optional: CopilotKit Runtime v2 endpoints & envelope conventions
-dotnet add package A2ui.Hosting.CopilotKit
+dotnet add package A2ui.Hosting.CopilotKit --prerelease
 
 # Optional: Compile-time C# builder generator for custom catalog JSON files
-dotnet add package A2ui.SourceGenerator
+dotnet add package A2ui.SourceGenerator --prerelease
 ```
 
 ---
@@ -76,7 +76,7 @@ var generator = new A2uiGenerator([basicCatalog]);
 // 2. Negotiate capabilities for an incoming client request
 var rendererCapabilities = new JsonObject
 {
-    ["v1.0"] = new JsonObject
+    ["1.0"] = new JsonObject
     {
         ["supportedCatalogIds"] = new JsonArray(basicCatalog.Catalog.CatalogId),
     },
@@ -102,7 +102,7 @@ string simulatedModelReply = """
 
     root = Card(
       Column([
-        Text($/trip/destination, variant="h2"),
+        Text($/trip/destination),
         Text($/trip/dates, variant="caption"),
         Divider(),
         Button(Text("Confirm itinerary"), action=Event("confirm_trip"))
@@ -242,6 +242,9 @@ To serve a live web frontend using the [AG-UI protocol](https://docs.ag-ui.com/)
 ```csharp
 using A2ui.AgentSdk.BasicCatalog;
 using A2ui.AgentSdk.Core;
+using A2ui.AgentSdk.Processor;
+using A2ui.AgentSdk.Schema;
+using A2ui.Extensions.AI;
 using A2ui.Hosting.AgUi;
 using Microsoft.Agents.AI.Hosting.AGUI.AspNetCore;
 using Microsoft.Extensions.AI;
@@ -261,11 +264,16 @@ builder.Services.AddSingleton<IChatClient>(_ =>
 // 3. Register A2uiAguiAgent with the v1.0 Basic Catalog
 builder.Services.AddSingleton(sp =>
 {
-    var catalog = BasicCatalog.GetCatalog(A2uiVersion.V10);
+    var catalogConfig = BasicCatalog.GetConfig(A2uiVersion.V10);
+    var generator = new A2uiGenerator([catalogConfig]);
     var options = new A2uiAguiAgentOptions
     {
         Name = "default",
-        Catalog = catalog,
+        Catalog = catalogConfig.Catalog,
+        ChatClientOptions = new A2uiChatClientOptions
+        {
+            Generator = generator,
+        },
         Envelope = new A2uiSurfaceEnvelopeOptions
         {
             // Default is "operations"; set "a2ui_operations" if using upstream @ag-ui/a2ui-renderer

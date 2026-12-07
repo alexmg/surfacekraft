@@ -31,7 +31,7 @@ On the wire, A2UI represents component trees as a **flat list of JSON objects** 
     "updateComponents": {
       "surfaceId": "profile-card",
       "components": [
-        { "id": "name_txt", "component": "Text", "text": { "@path": "/user/name" }, "variant": "h3" },
+        { "id": "name_txt", "component": "Text", "text": { "@path": "/user/name" }, "variant": "caption" },
         { "id": "save_lbl", "component": "Text", "text": "Save Profile" },
         {
           "id": "save_btn",
@@ -112,12 +112,12 @@ itemRow = Row([Text($name), Text(formatString("x${qty}"))], justify="spaceBetwee
 # Entry point must be assigned to 'root'
 root = Card(
   Column([
-    Text("Checkout", variant="h2"),
+    Text("Checkout", variant="body"),
     List(_template($/order/items, itemRow)),
     Divider(),
-    TextField("Receipt Email", value=$/order/email, ?required, ?email("Enter a valid email")),
+    TextField("Receipt Email", ?required, ?email("Enter a valid email"), value=$/order/email),
     Row([
-      Text(formatString("Total: ${/order/total}"), variant="h4"),
+      Text(formatString("Total: ${/order/total}"), variant="caption"),
       Button(
         Text("Pay Now"),
         action=Event("submit_payment", { email: $/order/email }, userMessage="Submitting payment"),
@@ -131,7 +131,7 @@ root = Card(
 
 ### Key Express Syntax Rules
 
-1. **Inline or variable components:** Assign constructors to variables (`header = Text("Hi")`) or nest them inline (`Card(Text("Hi"))`). Positional and keyword (`variant="h2"`) arguments can be mixed, with `_` skipping positional slots.
+1. **Inline or variable components:** Assign constructors to variables (`header = Text("Hi")`) or nest them inline (`Card(Text("Hi"))`). Positional and keyword (`variant="caption"`) arguments can be mixed, with `_` skipping positional slots.
 2. **Single `root` entry point:** Every surface component tree assigns its top-level component to `root`.
 3. **Data bindings (`$`):**
    - `$/path/to/value` binds to an absolute JSON Pointer in the surface's `dataModel`.

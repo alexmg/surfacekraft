@@ -41,6 +41,9 @@ sequenceDiagram
 using A2ui.AgentSdk.BasicCatalog;
 using A2ui.AgentSdk.Core;
 using A2ui.AgentSdk.InferenceFormats.Express;
+using A2ui.AgentSdk.Processor;
+using A2ui.AgentSdk.Schema;
+using A2ui.Extensions.AI;
 using A2ui.Hosting.AgUi;
 using Microsoft.Agents.AI.Hosting.AGUI.AspNetCore;
 using Microsoft.Extensions.AI;
@@ -52,14 +55,16 @@ builder.Services.AddA2uiAguiHosting();
 
 builder.Services.AddSingleton(sp =>
 {
-    var catalog = BasicCatalog.GetCatalog(A2uiVersion.V10);
+    var catalogConfig = BasicCatalog.GetConfig(A2uiVersion.V10);
+    var generator = new A2uiGenerator([catalogConfig]);
     var options = new A2uiAguiAgentOptions
     {
         Name = "default",
         Description = "A2UI .NET Assistant",
-        Catalog = catalog,
-        ChatClientOptions = new()
+        Catalog = catalogConfig.Catalog,
+        ChatClientOptions = new A2uiChatClientOptions
         {
+            Generator = generator,
             MaxCompileRetries = 1,
             EnableExpressToDirectJsonFallback = true,
         },
@@ -187,6 +192,9 @@ yield return A2uiSurfaceEmitter.Text("Here are your latest KPIs.");
 ```csharp
 using A2ui.AgentSdk.BasicCatalog;
 using A2ui.AgentSdk.Core;
+using A2ui.AgentSdk.Processor;
+using A2ui.AgentSdk.Schema;
+using A2ui.Extensions.AI;
 using A2ui.Hosting.AgUi;
 using A2ui.Hosting.CopilotKit;
 using Microsoft.Agents.AI.Hosting.AGUI.AspNetCore;
@@ -198,10 +206,16 @@ builder.Services.AddA2uiCopilotKitHosting();
 
 builder.Services.AddSingleton(sp =>
 {
+    var catalogConfig = BasicCatalog.GetConfig(A2uiVersion.V10);
+    var generator = new A2uiGenerator([catalogConfig]);
     var options = new A2uiAguiAgentOptions
     {
         Name = "default",
-        Catalog = BasicCatalog.GetCatalog(A2uiVersion.V10),
+        Catalog = catalogConfig.Catalog,
+        ChatClientOptions = new A2uiChatClientOptions
+        {
+            Generator = generator,
+        },
     }.UseCopilotKit();
 
     return new A2uiAguiAgent(
