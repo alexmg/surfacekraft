@@ -1,14 +1,14 @@
 # Fluent C# Builders & Roslyn Source Generator
 
-Not every UI surface needs an LLM to author it. **A2UI.NET** lets you build, validate, serialize, and deserialize A2UI component trees directly in strongly-typed C#—either using the built-in `v0.9` / `v1.0` Basic Catalog builders in `A2ui.AgentSdk`, or by compiling your own custom `catalog.json` schemas at build time with `A2ui.SourceGenerator`.
+Not every UI surface needs an LLM to author it. **Surfacekraft** lets you build, validate, serialize, and deserialize A2UI component trees directly in strongly-typed C#—either using the built-in `v0.9` / `v1.0` Basic Catalog builders in `Surfacekraft.A2ui.AgentSdk`, or by compiling your own custom `catalog.json` schemas at build time with `Surfacekraft.A2ui.SourceGenerator`.
 
 ---
 
-## Built-In Fluent Component Builders (`A2ui.AgentSdk.Builder`)
+## Built-In Fluent Component Builders (`Surfacekraft.A2ui.AgentSdk.Builder`)
 
-`A2ui.AgentSdk` ships complete strongly-typed component, enum, dynamic binding, action, and function models for both:
-- **`A2ui.AgentSdk.Builder.V10`** *(A2UI v1.0 — `@path`, `@call`, `@catalogId`, `@accessibility`, `@metadata`, `@checks`)*
-- **`A2ui.AgentSdk.Builder.V09`** *(A2UI v0.9 — `path`, `call`, `accessibility`, `checks`)*
+`Surfacekraft.A2ui.AgentSdk` ships complete strongly-typed component, enum, dynamic binding, action, and function models for both:
+- **`Surfacekraft.A2ui.AgentSdk.Builder.V10`** *(A2UI v1.0 — `@path`, `@call`, `@catalogId`, `@accessibility`, `@metadata`, `@checks`)*
+- **`Surfacekraft.A2ui.AgentSdk.Builder.V09`** *(A2UI v0.9 — `path`, `call`, `accessibility`, `checks`)*
 
 ### Building and Flattening a v1.0 Surface in C#
 
@@ -16,9 +16,9 @@ Write natural nested C# trees, then call `ComponentTreeFlattener.Flatten(...)` t
 
 ```csharp
 using System.Text.Json.Nodes;
-using A2ui.AgentSdk.Builder;
-using A2ui.AgentSdk.Builder.V10;
-using static A2ui.AgentSdk.Builder.V10.ComponentBuilderNodeExtensions;
+using Surfacekraft.A2ui.AgentSdk.Builder;
+using Surfacekraft.A2ui.AgentSdk.Builder.V10;
+using static Surfacekraft.A2ui.AgentSdk.Builder.V10.ComponentBuilderNodeExtensions;
 
 // 1. Construct a nested v1.0 component tree
 var root = new Card(
@@ -90,13 +90,13 @@ var updateMsg = new UpdateComponentsMessage(
 
 ---
 
-## Compile-Time Custom Catalogs (`A2ui.SourceGenerator`)
+## Compile-Time Custom Catalogs (`Surfacekraft.A2ui.SourceGenerator`)
 
-When your frontend defines custom UI components (for example, `KanbanBoard`, `StockChart`, `CodeDiffViewer`, or a custom design system), **`A2ui.SourceGenerator`** reads your `v0.9` or `v1.0` catalog JSON schema at compile time and generates a complete, zero-reflection C# builder API.
+When your frontend defines custom UI components (for example, `KanbanBoard`, `StockChart`, `CodeDiffViewer`, or a custom design system), **`Surfacekraft.A2ui.SourceGenerator`** reads your `v0.9` or `v1.0` catalog JSON schema at compile time and generates a complete, zero-reflection C# builder API.
 
 ### 1. Project Setup
 
-Reference both `A2ui.AgentSdk` and `A2ui.SourceGenerator`, then add your catalog JSON file(s) as `<AdditionalFiles>` with `A2uiCatalog="true"`:
+Reference both `Surfacekraft.A2ui.AgentSdk` and `Surfacekraft.A2ui.SourceGenerator`, then add your catalog JSON file(s) as `<AdditionalFiles>` with `A2uiCatalog="true"`:
 
 ```xml
 <Project Sdk="Microsoft.NET.Sdk">
@@ -106,8 +106,8 @@ Reference both `A2ui.AgentSdk` and `A2ui.SourceGenerator`, then add your catalog
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="A2ui.AgentSdk" Version="0.1.0-preview.1" />
-    <PackageReference Include="A2ui.SourceGenerator" Version="0.1.0-preview.1"
+    <PackageReference Include="Surfacekraft.A2ui.AgentSdk" Version="0.1.0-preview.1" />
+    <PackageReference Include="Surfacekraft.A2ui.SourceGenerator" Version="0.1.0-preview.1"
                       PrivateAssets="all"
                       OutputItemType="Analyzer"
                       ReferenceOutputAssembly="false" />
@@ -180,7 +180,7 @@ Customize code generation per `<AdditionalFiles>` item (or globally via `<A2uiGe
 
 ### 4. Compiler Diagnostics
 
-`A2ui.SourceGenerator` reports actionable Roslyn diagnostics at build time if a catalog schema is malformed:
+`Surfacekraft.A2ui.SourceGenerator` reports actionable Roslyn diagnostics at build time if a catalog schema is malformed:
 
 | Diagnostic ID | Severity | Cause |
 |---|---|---|

@@ -1,9 +1,9 @@
 # ASP.NET Core Hosting: AG-UI & CopilotKit
 
-**A2UI.NET** includes two ASP.NET Core hosting libraries built on `Microsoft.Agents.AI.Hosting.AGUI.AspNetCore`:
+**Surfacekraft** includes two ASP.NET Core hosting libraries built on `Microsoft.Agents.AI.Hosting.AGUI.AspNetCore`:
 
-- **`A2ui.Hosting.AgUi`:** Streams A2UI 1.0 surfaces progressively over the [AG-UI protocol](https://docs.ag-ui.com/) using `ACTIVITY_SNAPSHOT` and RFC 6902 `ACTIVITY_DELTA` JSON Patch events, manages multi-turn surface updates, supports per-thread run cancellation, and exposes `/api/express` JSON-to-Express decompilation.
-- **`A2ui.Hosting.CopilotKit`:** Layers **CopilotKit Runtime v2** companion endpoints (`/info`, `/agent/{agentId}/connect`, `/agent/{agentId}/stop/{threadId}`) and `generative-ui-surface` envelope conventions on top of `A2ui.Hosting.AgUi`.
+- **`Surfacekraft.A2ui.Hosting.AgUi`:** Streams A2UI 1.0 surfaces progressively over the [AG-UI protocol](https://docs.ag-ui.com/) using `ACTIVITY_SNAPSHOT` and RFC 6902 `ACTIVITY_DELTA` JSON Patch events, manages multi-turn surface updates, supports per-thread run cancellation, and exposes `/api/express` JSON-to-Express decompilation.
+- **`Surfacekraft.A2ui.Hosting.CopilotKit`:** Layers **CopilotKit Runtime v2** companion endpoints (`/info`, `/agent/{agentId}/connect`, `/agent/{agentId}/stop/{threadId}`) and `generative-ui-surface` envelope conventions on top of `Surfacekraft.A2ui.Hosting.AgUi`.
 
 ---
 
@@ -33,18 +33,18 @@ sequenceDiagram
 
 ---
 
-## Setting Up `A2ui.Hosting.AgUi`
+## Setting Up `Surfacekraft.A2ui.Hosting.AgUi`
 
 ### 1. Register Services & Map the Endpoint
 
 ```csharp
-using A2ui.AgentSdk.BasicCatalog;
-using A2ui.AgentSdk.Core;
-using A2ui.AgentSdk.InferenceFormats.Express;
-using A2ui.AgentSdk.Processor;
-using A2ui.AgentSdk.Schema;
-using A2ui.Extensions.AI;
-using A2ui.Hosting.AgUi;
+using Surfacekraft.A2ui.AgentSdk.BasicCatalog;
+using Surfacekraft.A2ui.AgentSdk.Core;
+using Surfacekraft.A2ui.AgentSdk.InferenceFormats.Express;
+using Surfacekraft.A2ui.AgentSdk.Processor;
+using Surfacekraft.A2ui.AgentSdk.Schema;
+using Surfacekraft.A2ui.Extensions.AI;
+using Surfacekraft.A2ui.Hosting.AgUi;
 using Microsoft.Agents.AI.Hosting.AGUI.AspNetCore;
 using Microsoft.Extensions.AI;
 
@@ -181,22 +181,22 @@ yield return A2uiSurfaceEmitter.Text("Here are your latest KPIs.");
 
 ---
 
-## CopilotKit Integration (`A2ui.Hosting.CopilotKit`)
+## CopilotKit Integration (`Surfacekraft.A2ui.Hosting.CopilotKit`)
 
-`A2ui.Hosting.CopilotKit` configures `A2uiAguiAgent` for **CopilotKit v2** frontends in three lines:
+`Surfacekraft.A2ui.Hosting.CopilotKit` configures `A2uiAguiAgent` for **CopilotKit v2** frontends in three lines:
 
 1. `builder.Services.AddA2uiCopilotKitHosting()` registers AG-UI server hosting and `ActiveRunRegistry`.
 2. `.UseCopilotKit(...)` configures the `"generative-ui-surface"` activity envelope and resolves prior surfaces from `forwardedProps.copilotkit.ui` (plus edit-intent heuristics).
 3. `app.MapCopilotKitRuntimeEndpoints(...)` maps `GET {prefix}/info`, `POST {prefix}/agent/{agentId}/connect`, and `POST {prefix}/agent/{agentId}/stop/{threadId}`.
 
 ```csharp
-using A2ui.AgentSdk.BasicCatalog;
-using A2ui.AgentSdk.Core;
-using A2ui.AgentSdk.Processor;
-using A2ui.AgentSdk.Schema;
-using A2ui.Extensions.AI;
-using A2ui.Hosting.AgUi;
-using A2ui.Hosting.CopilotKit;
+using Surfacekraft.A2ui.AgentSdk.BasicCatalog;
+using Surfacekraft.A2ui.AgentSdk.Core;
+using Surfacekraft.A2ui.AgentSdk.Processor;
+using Surfacekraft.A2ui.AgentSdk.Schema;
+using Surfacekraft.A2ui.Extensions.AI;
+using Surfacekraft.A2ui.Hosting.AgUi;
+using Surfacekraft.A2ui.Hosting.CopilotKit;
 using Microsoft.Agents.AI.Hosting.AGUI.AspNetCore;
 using Microsoft.Extensions.AI;
 

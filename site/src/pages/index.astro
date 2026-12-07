@@ -57,10 +57,10 @@ const initialExpressHtml = renderCodeHtml(EXPRESS_LINES);
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>A2UI.NET — Agent-to-UI Protocol SDK & Hosting for .NET 10</title>
+    <title>Surfacekraft — The Idiomatic .NET SDK for the A2UI Generative UI Protocol</title>
     <meta
       name="description"
-      content="Incremental A2UI Express compilation with Roslyn builders, automatic validation retries, and Microsoft.Extensions.AI middleware for .NET 10."
+      content="Surfacekraft: The idiomatic .NET SDK for the A2UI generative UI protocol — incremental Express compilation, Roslyn builders, automatic validation retries, and Microsoft.Extensions.AI middleware for .NET 10."
     />
     <link rel="icon" type="image/svg+xml" href={faviconHref} />
   </head>
@@ -69,12 +69,12 @@ const initialExpressHtml = renderCodeHtml(EXPRESS_LINES);
 
     <header class="sw-masthead">
       <div class="sw-masthead-inner">
-        <a href={withBase('/')} class="sw-brand-lockup" aria-label="A2UI.NET Home">
+        <a href={withBase('/')} class="sw-brand-lockup" aria-label="Surfacekraft Home">
           <span class="sw-brand-icon">
             <BrandMarks kind="a2ui" size={20} />
           </span>
-          <span class="sw-brand-title">A2UI.NET</span>
-          <span class="sw-brand-badge">.NET 10 · V0.8–V1.0</span>
+          <span class="sw-brand-title">Surfacekraft</span>
+          <span class="sw-brand-badge">.NET 10 · A2UI V0.8–V1.0</span>
         </a>
 
         <nav class="sw-nav" aria-label="Primary">
@@ -83,7 +83,7 @@ const initialExpressHtml = renderCodeHtml(EXPRESS_LINES);
           <a href="#quickstart" class="sw-nav-link sw-nav-hide-sm">Quickstart</a>
           <a href={playgroundGuideHref} class="sw-nav-link sw-nav-hide-sm">Playground</a>
           <a
-            href="https://github.com/alexmg/a2ui-dotnet"
+            href="https://github.com/alexmg/surfacekraft"
             class="sw-nav-link sw-nav-hide-sm"
             target="_blank"
             rel="noopener noreferrer"
@@ -112,11 +112,16 @@ const initialExpressHtml = renderCodeHtml(EXPRESS_LINES);
         <div class="sw-container">
           <div class="sw-hero-intro">
             <h1 id="hero-heading" class="sw-hero-h1">
-              Stream Typed UI. Render Anywhere.
+              Surfacekraft
             </h1>
             <p class="sw-hero-lead">
-              Incremental A2UI Express compilation with Roslyn builders, automatic validation
-              retries, and Microsoft.Extensions.AI middleware.
+              The idiomatic .NET SDK for the A2UI generative UI protocol. Incremental A2UI Express
+              compilation with Roslyn builders, automatic validation retries, and
+              <code>Microsoft.Extensions.AI</code> middleware.
+            </p>
+            <p class="sw-hero-note">
+              Independent, community-maintained .NET SDK for the official
+              <a href="https://a2ui.org" target="_blank" rel="noopener noreferrer">A2UI protocol (a2ui.org)</a>.
             </p>
             <div class="sw-cta-cluster">
               <a id="hero-get-started" href={getStartedHref} class="sw-btn-primary">
@@ -237,7 +242,7 @@ const initialExpressHtml = renderCodeHtml(EXPRESS_LINES);
               <div class="sw-preview-stage">
                 <div class="sw-preview-card" id="sw-preview-card" data-ds="a2ui">
                   <div class="sw-card-head">
-                    <p class="sw-card-title">A2ui.Extensions.AI</p>
+                    <p class="sw-card-title">Surfacekraft.A2ui.Extensions.AI</p>
                     <span class="sw-card-badge">READY</span>
                   </div>
                   <p class="sw-card-sub">net10.0 · Native AOT</p>
@@ -267,7 +272,7 @@ const initialExpressHtml = renderCodeHtml(EXPRESS_LINES);
               </h2>
               <p class="sw-section-desc">
                 Every runtime package targets <code>net10.0</code> with trimming and Native AOT
-                support; <code>A2ui.SourceGenerator</code> runs as an incremental{' '}
+                support; <code>Surfacekraft.A2ui.SourceGenerator</code> runs as an incremental{' '}
                 <code>netstandard2.0</code> Roslyn analyzer.
               </p>
             </div>
@@ -416,13 +421,16 @@ const initialExpressHtml = renderCodeHtml(EXPRESS_LINES);
           </div>
 
           <footer class="sw-footer">
-            <span>A2UI.NET // AGENT-TO-USER INTERFACE SDK FOR .NET 10</span>
+            <span>
+              SURFACEKRAFT // INDEPENDENT COMMUNITY-MAINTAINED .NET 10 SDK FOR THE{' '}
+              <a href="https://a2ui.org" target="_blank" rel="noopener noreferrer">A2UI PROTOCOL</a>
+            </span>
             <div class="sw-footer-links">
               <a href={docsOverviewHref}>Documentation</a>
               <a href={getStartedHref}>Getting Started</a>
               <a href={playgroundGuideHref}>Playground Setup</a>
               <a
-                href="https://github.com/alexmg/a2ui-dotnet"
+                href="https://github.com/alexmg/surfacekraft"
                 target="_blank"
                 rel="noopener noreferrer"
               >

@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <PackageId>Surfacekraft.A2ui.AgentSdk.AgentFramework</PackageId>
+    <RootNamespace>Surfacekraft.A2ui.AgentSdk.AgentFramework</RootNamespace>
+    <AssemblyName>Surfacekraft.A2ui.AgentSdk.AgentFramework</AssemblyName>
+    <Description>Surfacekraft: Agent orchestration helpers for the A2UI generative UI protocol on .NET — fluent system prompt builder, toolset wrapper, sub-agent surface ownership routing, and event/part converters.</Description>
+    <PackageTags>$(PackageTags);AgentFramework;Agents;Orchestration</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Surfacekraft.A2ui.AgentSdk\Surfacekraft.A2ui.AgentSdk.csproj" />
+    <ProjectReference Include="..\Surfacekraft.A2ui.AgentSdk.A2a\Surfacekraft.A2ui.AgentSdk.A2a.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="$(AssemblyName).Tests" />
+  </ItemGroup>
+</Project>

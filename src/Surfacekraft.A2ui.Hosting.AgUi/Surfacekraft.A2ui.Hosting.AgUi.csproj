@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <PackageId>Surfacekraft.A2ui.Hosting.AgUi</PackageId>
+    <RootNamespace>Surfacekraft.A2ui.Hosting.AgUi</RootNamespace>
+    <AssemblyName>Surfacekraft.A2ui.Hosting.AgUi</AssemblyName>
+    <Description>Surfacekraft: ASP.NET Core AG-UI hosting integration for the A2UI generative UI protocol — progressive ACTIVITY_SNAPSHOT / ACTIVITY_DELTA surface streaming, Blueprint pending-child frames, and Express decompilation endpoints.</Description>
+    <PackageTags>$(PackageTags);AG-UI;AGUI;AspNetCore;Hosting</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Surfacekraft.A2ui.AgentSdk\Surfacekraft.A2ui.AgentSdk.csproj" />
+    <ProjectReference Include="..\Surfacekraft.A2ui.Extensions.AI\Surfacekraft.A2ui.Extensions.AI.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Agents.AI.Hosting.AGUI.AspNetCore" Version="1.28.0-preview.261106.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="$(AssemblyName).Tests" />
+  </ItemGroup>
+</Project>

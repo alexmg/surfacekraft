@@ -16,7 +16,7 @@ They arrive in two main situations:
 
 ## Product Purpose
 
-A2UI.NET provides a complete .NET 10 implementation of the A2UI protocol (`v0.8`, `v0.9`, `v0.9.1`, and `v1.0`)—spanning core SDK primitives, `IChatClient` middleware, ASP.NET Core AG-UI and CopilotKit hosting, a compile-time Roslyn C# source generator, and an interactive web Playground.
+Surfacekraft provides a complete .NET 10 implementation of the A2UI protocol (`v0.8`, `v0.9`, `v0.9.1`, and `v1.0`)—spanning core SDK primitives, `IChatClient` middleware, ASP.NET Core AG-UI and CopilotKit hosting, a compile-time Roslyn C# source generator, and an interactive web Playground.
 
 It exists so .NET agents can stream structured, schema-validated, interactive UI surfaces instead of plain text or fragile raw HTML/JSX, while keeping the server contract decoupled from the frontend's visual component library. Success means a developer can verify live A2UI behavior in the Playground and wire strongly-typed, streaming A2UI surfaces into an open-source or production .NET app in minutes.
 
@@ -26,8 +26,8 @@ End-to-end, AOT-friendly .NET 10 support for A2UI that pairs incremental `A2UI E
 
 ## Operating Context
 
-- **.NET developer workflow:** `.NET 10` SDK, `A2ui.slnx`, NuGet package consumption, .NET Aspire orchestration (`aspire run`) with OpenTelemetry distributed tracing and metrics, IDE/CLI workflows, and OpenAI-compatible `IChatClient` model endpoints.
-- **Web surfaces (`samples/A2ui.Playground/ClientApp`):**
+- **.NET developer workflow:** `.NET 10` SDK, `Surfacekraft.slnx`, NuGet package consumption, .NET Aspire orchestration (`aspire run`) with OpenTelemetry distributed tracing and metrics, IDE/CLI workflows, and OpenAI-compatible `IChatClient` model endpoints.
+- **Web surfaces (`samples/Surfacekraft.A2ui.Playground/ClientApp`):**
   - `/` and `/playground` — interactive workbench pairing conversation and live rendered surfaces with bidirectional `A2UI Express`, JSON, C#, and Run telemetry tabs.
   - `/start` — guided integration flow, setup snippets, and copyable agent setup prompts per design system.
   - `/components` and `/components/macros` — interactive component and macro reference with live previews and prop schemas.
@@ -37,7 +37,7 @@ End-to-end, AOT-friendly .NET 10 support for A2UI that pairs incremental `A2UI E
 
 ## Capabilities and Constraints
 
-- **Packable .NET Libraries (Apache-2.0):** `A2ui.AgentSdk`, `A2ui.AgentSdk.A2a`, `A2ui.AgentSdk.AgentFramework`, `A2ui.Extensions.AI`, `A2ui.Hosting.AgUi`, `A2ui.Hosting.CopilotKit` (`net10.0`, with trimming/Native AOT compatibility, XML docs, deterministic builds, and embedded SourceLink symbols), plus `A2ui.SourceGenerator` (`netstandard2.0` incremental Roslyn generator).
+- **Packable .NET Libraries (Apache-2.0):** `Surfacekraft.A2ui.AgentSdk`, `Surfacekraft.A2ui.AgentSdk.A2a`, `Surfacekraft.A2ui.AgentSdk.AgentFramework`, `Surfacekraft.A2ui.Extensions.AI`, `Surfacekraft.A2ui.Hosting.AgUi`, `Surfacekraft.A2ui.Hosting.CopilotKit` (`net10.0`, with trimming/Native AOT compatibility, XML docs, deterministic builds, and embedded SourceLink symbols), plus `Surfacekraft.A2ui.SourceGenerator` (`netstandard2.0` incremental Roslyn generator).
 - **Protocol Interoperability:** Supports A2UI `v0.8`–`v1.0`, `A2UI Express` and `DirectJson` inference formats, server-side macro expansion, Express decompilation, A2A version negotiation, and configurable AG-UI envelope property names (`OperationsPropertyName`, supporting both `operations` and upstream `a2ui_operations`).
 - **Dual Hosting Modes for Web UI:** Next.js 16 (App Router) + React 19 + Tailwind CSS 4 frontend runs either via a development-only HMR proxy (`:3100` behind the ASP.NET Core host at `:5100` or Aspire) or as a pre-built static export (`pnpm build:static`) served directly by the .NET backend with zero Node runtime dependency. Non-development environments always use the static export. Web UI changes must preserve static-export compatibility where applicable.
 - **Multi-Design-System Rendering:** Surfaces render across four selectable systems—`a2ui`, `shadcn`, `material`, and `byoc`—in both light and dark themes.
@@ -46,15 +46,15 @@ End-to-end, AOT-friendly .NET 10 support for A2UI that pairs incremental `A2UI E
 
 ## Brand Commitments
 
-- **Naming:** **A2UI.NET** for the SDK and ecosystem; **A2UI.NET Playground** for the interactive web workbench and sample host (referencing *Microsoft Agent Framework & AG-UI* where host integration is described). Use protocol terms (`A2UI 1.0`, `A2UI Express`, `DirectJson`, `AG-UI`, `A2A`, `Surface`, `Catalog`, `Macro`) accurately.
+- **Naming:** **Surfacekraft** for the SDK and ecosystem; **Surfacekraft Playground** for the interactive web workbench and sample host (referencing *Microsoft Agent Framework & AG-UI* where host integration is described). Use protocol terms (`A2UI 1.0`, `A2UI Express`, `DirectJson`, `AG-UI`, `A2A`, `Surface`, `Catalog`, `Macro`) accurately.
 - **Voice:** Clear, direct, mechanism-forward engineering prose—let live streams, code, schemas, and component behavior carry the proof without hype or filler.
-- **Existing Assets & System:** Inline SVG brand marks for A2UI, `shadcn/ui`, and Material 3 (`samples/A2ui.Playground/ClientApp/src/components/site/brand.tsx`), package icon (`assets/icon.png`), and the Playground's incumbent visual design system in `samples/A2ui.Playground/ClientApp/DESIGN.md`.
+- **Existing Assets & System:** Inline SVG brand marks for A2UI, `shadcn/ui`, and Material 3 (`samples/Surfacekraft.A2ui.Playground/ClientApp/src/components/site/brand.tsx`), package icon (`assets/icon.png`), and the Playground's incumbent visual design system in `samples/Surfacekraft.A2ui.Playground/ClientApp/DESIGN.md`.
 
 ## Evidence on Hand
 
 - Seven library/generator projects under `src/`, test suites under `tests/`, and NuGet package verification (`scripts/Verify-NuGetPackages.ps1`).
-- Runnable Playground host (`samples/A2ui.Playground`) and .NET Aspire AppHost (`samples/A2ui.AppHost`) with 121 `playground/v1` catalog components (69 standard A2UI v1.0 + 52 custom components across charts, maps, data, inputs, layout, feedback, and domain cards), 116 `code-analyzer/v1` components, macros, C# codegen (`/api/csharp`), and Express decompilation (`/api/express`).
-- Deterministic recorded streaming replays (`samples/A2ui.Playground/ClientApp/src/data/replay*.json`) enabling live-feeling inspection without model API keys.
+- Runnable Playground host (`samples/Surfacekraft.A2ui.Playground`) and .NET Aspire AppHost (`samples/Surfacekraft.A2ui.AppHost`) with 121 `playground/v1` catalog components (69 standard A2UI v1.0 + 52 custom components across charts, maps, data, inputs, layout, feedback, and domain cards), 116 `code-analyzer/v1` components, macros, C# codegen (`/api/csharp`), and Express decompilation (`/api/express`).
+- Deterministic recorded streaming replays (`samples/Surfacekraft.A2ui.Playground/ClientApp/src/data/replay*.json`) enabling live-feeling inspection without model API keys.
 - Upstream A2UI protocol submodule (`A2UI/`) and user-facing documentation guides (`docs/`).
 - **Absences not to fabricate:** No external customer logos, user testimonials, case studies, commercial pricing tiers, SLAs, or published comparative benchmark claims exist; never invent social proof or unmeasured performance numbers.
 

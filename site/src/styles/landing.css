@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Signal Workbench — A2UI.NET Landing Page (/)
+   Signal Workbench — Surfacekraft Landing Page (/)
    ========================================================================== */
 
 *,
@@ -235,6 +235,23 @@ body.sw-landing-body {
   border: 1px solid var(--sw-border);
   padding: 0.08rem 0.34rem;
   border-radius: var(--sw-radius-xs);
+}
+
+.sw-hero-note {
+  margin: 0.55rem 0 0;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  color: var(--sw-muted);
+}
+
+.sw-hero-note a {
+  color: #93c5fd;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.sw-hero-note a:hover {
+  color: var(--sw-ink);
 }
 
 .sw-cta-cluster {

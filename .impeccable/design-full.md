@@ -1,5 +1,5 @@
 ---
-name: A2UI.NET Public Site
+name: Surfacekraft Public Site
 description: Obsidian Signal Compiler Workbench — a dark-ground compiler workbench where .NET 10 Express and C# operations compile through Expose, Bind, and Hydrate onto an architectural-grid renderer stage.
 colors:
   obsidian-ground: "#0b0e14"
@@ -155,19 +155,19 @@ components:
     padding: "0.42rem 0.65rem"
 ---
 
-# Design System: A2UI.NET Public Site
+# Design System: Surfacekraft Public Site
 
-Scope: the public Astro + Starlight landing and documentation site in `site/`. The Playground workbench (`samples/A2ui.Playground/ClientApp/DESIGN.md`) maintains its own independent design system and is not governed here.
+Scope: the public Astro + Starlight landing and documentation site in `site/`. The Playground workbench (`samples/Surfacekraft.A2ui.Playground/ClientApp/DESIGN.md`) maintains its own independent design system and is not governed here.
 
 ## Overview
 
 **Creative North Star: "Obsidian Signal Compiler Workbench"**
 
-The site frames A2UI.NET as a dark-ground compiler workbench where typed `.NET 10` C# builders and `A2UI Express` operations compile visibly across three pipeline stages—`01 Expose · createSurface`, `02 Bind · updateDataModel`, and `03 Hydrate · updateComponents`—onto an architectural-grid renderer stage. Visitors switch wire views (`Express`, `v1.0 JSON`, `C# Agent`, `Retry`) on the left, step or replay the compilation spine in the center, and switch the live rendered `A2ui.Extensions.AI` surface across `A2UI`, `shadcn/ui`, `Material 3`, and `BYOC` on the right with `0 BYTES CHANGED`.
+The site frames Surfacekraft as a dark-ground compiler workbench where typed `.NET 10` C# builders and `A2UI Express` operations compile visibly across three pipeline stages—`01 Expose · createSurface`, `02 Bind · updateDataModel`, and `03 Hydrate · updateComponents`—onto an architectural-grid renderer stage. Visitors switch wire views (`Express`, `v1.0 JSON`, `C# Agent`, `Retry`) on the left, step or replay the compilation spine in the center, and switch the live rendered `Surfacekraft.A2ui.Extensions.AI` surface across `A2UI`, `shadcn/ui`, `Material 3`, and `BYOC` on the right with `0 BYTES CHANGED`.
 
 The visual personality is precision-machined, restrained, and mechanism-forward: deep obsidian-slate grounds (`#0b0e14`) and carbon panels (`#121722`) keep chrome quiet so pure-white primary actions (`#ffffff`) and three strictly semantic IDE telemetry signals—cyan data pointers, indigo component graph tokens, and emerald validation badges—carry immediate diagnostic meaning. Self-hosted geometric grotesk `Miranda Sans` anchors display headlines and package titles, `Source Sans 3 Variable` carries calm technical prose, and `Chivo Mono Variable` runs every operation line, command well, and control label.
 
-The system rejects centered SaaS hero clichés, decorative eyebrow kickers above headings, ungrounded glow soup, and unsubstantiated social proof. Copy refers to the ecosystem consistently as **A2UI.NET** (per `PRODUCT.md`), pairing dark-mode workbench rigor on `/` with full Dark ("Obsidian Signal Workbench Mode") and Light ("Alabaster Spec Sheet Mode") parity across `/docs/*`.
+The system rejects centered SaaS hero clichés, decorative eyebrow kickers above headings, ungrounded glow soup, and unsubstantiated social proof. Copy refers to the ecosystem consistently as **Surfacekraft** (per `PRODUCT.md`), pairing dark-mode workbench rigor on `/` with full Dark ("Obsidian Signal Workbench Mode") and Light ("Alabaster Spec Sheet Mode") parity across `/docs/*`.
 
 **Key Characteristics:**
 - Three-band dark cadence: Hero + 3-column Compiler Workbench (`#0b0e14`) → 2-column Modular Packages Grid with branch filters (`#0b0e14`, top hairline `#1b2232`) → Protocol Versions & 3-tab Quickstart (`#080b10`, top border `#242d3f`).
@@ -219,7 +219,7 @@ A cool obsidian-slate neutral architecture paired with high-contrast pure-white 
 ### Hierarchy
 - **Display** (`Miranda Sans` 700, `clamp(2.15rem, 3.55vw, 3.15rem)`, `1.08` line-height, `-0.025em` tracking): Landing hero `h1` (`Stream Typed UI. Render Anywhere.`).
 - **Headline** (`Miranda Sans` 700, `clamp(1.65rem, 2.5vw, 2.15rem)`, `1.12` line-height, `-0.02em` tracking): Landing Band 2 and Band 3 `h2` headings; Starlight docs `h1` (`clamp(2.05rem, 3.1vw, 2.55rem)`, `1.12` line-height, `-0.02em` tracking) and `h2`–`h4` (weight `600`, `1.26–1.3` line-height).
-- **Title** (`Miranda Sans` 600–700, `1.08rem`–`1.22rem`, `-0.01em` tracking): Modular package names (`1.22rem`, `600`), masthead/docs `A2UI.NET` wordmark (`1.15rem–1.18rem`, `700`), and protocol version numbers (`1.08rem`, `700`).
+- **Title** (`Miranda Sans` 600–700, `1.08rem`–`1.22rem`, `-0.01em` tracking): Modular package names (`1.22rem`, `600`), masthead/docs `Surfacekraft` wordmark (`1.15rem–1.18rem`, `700`), and protocol version numbers (`1.08rem`, `700`).
 - **Body** (`Source Sans 3 Variable` 400–600, `0.92rem`–`1.08rem`, `1.52–1.68` line-height): Hero lead (`60ch` max), section descriptions (`58ch` max), package explanations, stage labels (`0.9rem`, `600`), and Starlight docs column (`1.03rem` / `1.68` inside `46rem` content width).
 - **Label** (`Chivo Mono Variable` 500–700, `0.66rem`–`0.78rem`, `0.03em`–`0.04em` tracking, uppercase for replay, schema badge, bytes metric, table heads, sidebar group labels): Toolbar tabs, filter chips, version badges, section badges (`DOCS · V1.0`), and prominent `1.15rem` bold stage step indices (`01`–`03`).
 - **Code** (`Chivo Mono Variable` 400, `0.74rem`–`0.78rem`, `1.46–1.55` line-height): Left wire operations pane (`0.74rem`), `dotnet add package` copy buttons (`0.74rem`), quickstart `<pre>` body (`0.78rem`), and Starlight Expressive Code blocks.
@@ -290,7 +290,7 @@ A `10px`-radius `#121722` enclosure (`1px` `#242d3f` border) unifying three pane
 - **Starlight Docs Header & Sidebar:** Reuses the lockup with a `DOCS · V1.0` mono badge, Pagefind search modal, theme selector, and `#121722` GitHub pill; sidebar group labels use uppercase `Chivo Mono Variable` (`0.76rem`), and current pages carry a `1px` `--sw-doc-accent-strong` border (`#818cf8` dark / `#4338ca` light) on `--sw-doc-surface`.
 
 ### Docs Callouts and Sequence Schematics
-- **Asides & Mermaid:** `.starlight-aside` uses uniform `1px` `--sw-doc-border` (`6px` radius) on `--sw-doc-surface`. Markdown `mermaid` blocks compile via `remarkSignalMermaid` into `.sw-mermaid-frame` (`6px` radius, `#121722` dark / `#ffffff` light) with a `.sw-mermaid-bar` header (`SEQUENCE SCHEMATIC` in `--sw-doc-accent` + `A2UI.NET FLOW`) and theme-reactive diagrams re-rendered on `data-theme` changes.
+- **Asides & Mermaid:** `.starlight-aside` uses uniform `1px` `--sw-doc-border` (`6px` radius) on `--sw-doc-surface`. Markdown `mermaid` blocks compile via `remarkSignalMermaid` into `.sw-mermaid-frame` (`6px` radius, `#121722` dark / `#ffffff` light) with a `.sw-mermaid-bar` header (`SEQUENCE SCHEMATIC` in `--sw-doc-accent` + `Surfacekraft FLOW`) and theme-reactive diagrams re-rendered on `data-theme` changes.
 
 ## Do's and Don'ts
 

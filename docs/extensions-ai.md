@@ -1,6 +1,6 @@
-# `Microsoft.Extensions.AI` Middleware (`A2ui.Extensions.AI`)
+# `Microsoft.Extensions.AI` Middleware (`Surfacekraft.A2ui.Extensions.AI`)
 
-`A2ui.Extensions.AI` provides `A2uiChatClient`, a `DelegatingChatClient` middleware that plugs into any [`Microsoft.Extensions.AI`](https://learn.microsoft.com/dotnet/ai/microsoft-extensions-ai) `ChatClientBuilder` pipeline via `.UseA2ui(...)`.
+`Surfacekraft.A2ui.Extensions.AI` provides `A2uiChatClient`, a `DelegatingChatClient` middleware that plugs into any [`Microsoft.Extensions.AI`](https://learn.microsoft.com/dotnet/ai/microsoft-extensions-ai) `ChatClientBuilder` pipeline via `.UseA2ui(...)`.
 
 It handles prompt snippet injection, streaming `<a2ui>` / `<a2ui-json>` compilation, validation retries, **Express → DirectJson** format fallback, and server-side macro expansion—while preserving standard `IChatClient` semantics for tool calling and telemetry.
 
@@ -11,10 +11,10 @@ It handles prompt snippet injection, streaming `<a2ui>` / `<a2ui-json>` compilat
 When combining `.UseA2ui(...)` with function calling (`.UseFunctionInvocation()`) and OpenTelemetry (`.UseOpenTelemetry()`), place `.UseA2ui(...)` **outside** `UseFunctionInvocation` so tool-calling loops complete inside a single A2UI attempt before the final UI response is compiled and validated:
 
 ```csharp
-using A2ui.AgentSdk.BasicCatalog;
-using A2ui.AgentSdk.Core;
-using A2ui.AgentSdk.Processor;
-using A2ui.Extensions.AI;
+using Surfacekraft.A2ui.AgentSdk.BasicCatalog;
+using Surfacekraft.A2ui.AgentSdk.Core;
+using Surfacekraft.A2ui.AgentSdk.Processor;
+using Surfacekraft.A2ui.Extensions.AI;
 using Microsoft.Extensions.AI;
 
 var generator = new A2uiGenerator([BasicCatalog.GetConfig(A2uiVersion.V10)]);

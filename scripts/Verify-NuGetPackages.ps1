@@ -22,13 +22,13 @@ if (-not (Test-Path $resolvedPackagesDir)) {
 }
 
 $expectedPackages = [ordered]@{
-    "A2ui.AgentSdk"                = @{ Kind = "Runtime" }
-    "A2ui.AgentSdk.A2a"            = @{ Kind = "Runtime" }
-    "A2ui.AgentSdk.AgentFramework" = @{ Kind = "Runtime" }
-    "A2ui.Extensions.AI"           = @{ Kind = "Runtime" }
-    "A2ui.Hosting.AgUi"            = @{ Kind = "Runtime" }
-    "A2ui.Hosting.CopilotKit"      = @{ Kind = "Runtime" }
-    "A2ui.SourceGenerator"         = @{ Kind = "Analyzer" }
+    "Surfacekraft.A2ui.AgentSdk"                = @{ Kind = "Runtime" }
+    "Surfacekraft.A2ui.AgentSdk.A2a"            = @{ Kind = "Runtime" }
+    "Surfacekraft.A2ui.AgentSdk.AgentFramework" = @{ Kind = "Runtime" }
+    "Surfacekraft.A2ui.Extensions.AI"           = @{ Kind = "Runtime" }
+    "Surfacekraft.A2ui.Hosting.AgUi"            = @{ Kind = "Runtime" }
+    "Surfacekraft.A2ui.Hosting.CopilotKit"      = @{ Kind = "Runtime" }
+    "Surfacekraft.A2ui.SourceGenerator"         = @{ Kind = "Analyzer" }
 }
 
 $expectedTfms = @("net10.0")
@@ -133,6 +133,7 @@ foreach ($file in $nupkgFiles) {
         $icon = $nuspec.SelectSingleNode("/nu:package/nu:metadata/nu:icon", $ns)?.InnerText
         $description = $nuspec.SelectSingleNode("/nu:package/nu:metadata/nu:description", $ns)?.InnerText
         $tags = $nuspec.SelectSingleNode("/nu:package/nu:metadata/nu:tags", $ns)?.InnerText
+        $projectUrl = $nuspec.SelectSingleNode("/nu:package/nu:metadata/nu:projectUrl", $ns)?.InnerText
         $repoNode = $nuspec.SelectSingleNode("/nu:package/nu:metadata/nu:repository", $ns)
 
         if ([string]::IsNullOrWhiteSpace($id)) {
@@ -149,8 +150,8 @@ foreach ($file in $nupkgFiles) {
         if (-not [string]::IsNullOrWhiteSpace($ExpectedVersion) -and $version -ne $ExpectedVersion) {
             throw "[$id] Expected version '$ExpectedVersion', got '$version'."
         }
-        if ($copyright -ne "Copyright (c) A2UI.NET") {
-            throw "[$id] Expected <copyright>Copyright (c) A2UI.NET</copyright>, got '$copyright'."
+        if ($copyright -ne "Copyright (c) Surfacekraft") {
+            throw "[$id] Expected <copyright>Copyright (c) Surfacekraft</copyright>, got '$copyright'."
         }
         if ($null -eq $licenseNode -or $licenseNode.GetAttribute("type") -ne "expression" -or $licenseNode.InnerText -ne "Apache-2.0") {
             throw "[$id] Expected SPDX license expression 'Apache-2.0'."
@@ -167,13 +168,16 @@ foreach ($file in $nupkgFiles) {
         if ([string]::IsNullOrWhiteSpace($tags)) {
             throw "[$id] Missing package <tags>."
         }
+        if ($projectUrl -notmatch '^https://surfacekraft\.dev/?$') {
+            throw "[$id] Expected <projectUrl>https://surfacekraft.dev/</projectUrl>, got '$projectUrl'."
+        }
         if ($null -eq $repoNode) {
             throw "[$id] Missing <repository> metadata."
         }
         $repoType = $repoNode.GetAttribute("type")
         $repoUrl = $repoNode.GetAttribute("url")
         $repoCommit = $repoNode.GetAttribute("commit")
-        if ($repoType -ne "git" -or $repoUrl -notmatch '^https://github\.com/alexmg/a2ui-dotnet(\.git)?$') {
+        if ($repoType -ne "git" -or $repoUrl -notmatch '^https://github\.com/alexmg/surfacekraft(\.git)?$') {
             throw "[$id] Unexpected repository metadata: type='$repoType', url='$repoUrl'."
         }
         if ($repoCommit -notmatch '^[0-9a-fA-F]{40}$') {
@@ -244,8 +248,8 @@ foreach ($expectedId in $expectedPackages.Keys) {
 }
 
 if (-not $SkipSmokeTest) {
-    $pkgVersion = $discoveredById["A2ui.AgentSdk"].Version
-    $smokeDir = Join-Path ([System.IO.Path]::GetTempPath()) ("a2ui-nupkg-smoke-" + [Guid]::NewGuid().ToString("N"))
+    $pkgVersion = $discoveredById["Surfacekraft.A2ui.AgentSdk"].Version
+    $smokeDir = Join-Path ([System.IO.Path]::GetTempPath()) ("surfacekraft-nupkg-smoke-" + [Guid]::NewGuid().ToString("N"))
     $smokeCacheDir = Join-Path $smokeDir "packages-cache"
     New-Item -ItemType Directory -Force -Path $smokeDir, $smokeCacheDir | Out-Null
 
@@ -292,13 +296,13 @@ if (-not $SkipSmokeTest) {
     <IsPackable>false</IsPackable>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="A2ui.AgentSdk" Version="$pkgVersion" />
-    <PackageReference Include="A2ui.AgentSdk.A2a" Version="$pkgVersion" />
-    <PackageReference Include="A2ui.AgentSdk.AgentFramework" Version="$pkgVersion" />
-    <PackageReference Include="A2ui.Extensions.AI" Version="$pkgVersion" />
-    <PackageReference Include="A2ui.Hosting.AgUi" Version="$pkgVersion" />
-    <PackageReference Include="A2ui.Hosting.CopilotKit" Version="$pkgVersion" />
-    <PackageReference Include="A2ui.SourceGenerator" Version="$pkgVersion" PrivateAssets="all" />
+    <PackageReference Include="Surfacekraft.A2ui.AgentSdk" Version="$pkgVersion" />
+    <PackageReference Include="Surfacekraft.A2ui.AgentSdk.A2a" Version="$pkgVersion" />
+    <PackageReference Include="Surfacekraft.A2ui.AgentSdk.AgentFramework" Version="$pkgVersion" />
+    <PackageReference Include="Surfacekraft.A2ui.Extensions.AI" Version="$pkgVersion" />
+    <PackageReference Include="Surfacekraft.A2ui.Hosting.AgUi" Version="$pkgVersion" />
+    <PackageReference Include="Surfacekraft.A2ui.Hosting.CopilotKit" Version="$pkgVersion" />
+    <PackageReference Include="Surfacekraft.A2ui.SourceGenerator" Version="$pkgVersion" PrivateAssets="all" />
   </ItemGroup>
   <ItemGroup>
     <AdditionalFiles Include="smoke-catalog.json"
@@ -313,15 +317,15 @@ if (-not $SkipSmokeTest) {
 
         $smokeProgram = @'
 using System.Text.Json.Nodes;
-using A2ui.AgentSdk.A2a;
-using A2ui.AgentSdk.AgentFramework;
-using A2ui.AgentSdk.BasicCatalog;
-using A2ui.AgentSdk.Core;
-using A2ui.AgentSdk.Processor;
-using A2ui.AgentSdk.Schema;
-using A2ui.Extensions.AI;
-using A2ui.Hosting.AgUi;
-using A2ui.Hosting.CopilotKit;
+using Surfacekraft.A2ui.AgentSdk.A2a;
+using Surfacekraft.A2ui.AgentSdk.AgentFramework;
+using Surfacekraft.A2ui.AgentSdk.BasicCatalog;
+using Surfacekraft.A2ui.AgentSdk.Core;
+using Surfacekraft.A2ui.AgentSdk.Processor;
+using Surfacekraft.A2ui.AgentSdk.Schema;
+using Surfacekraft.A2ui.Extensions.AI;
+using Surfacekraft.A2ui.Hosting.AgUi;
+using Surfacekraft.A2ui.Hosting.CopilotKit;
 using SmokeConsumer;
 
 var catalogConfig = BasicCatalog.GetConfig(A2uiVersion.V10);

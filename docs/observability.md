@@ -1,6 +1,6 @@
 # Observability, Metrics & Error Handling
 
-**A2UI.NET** is built for production observability out of the box using zero-dependency .NET `System.Diagnostics` primitives (`ActivitySource` and `Meter`), source-generated structured `ILogger` messages, and a rich typed exception hierarchy (`A2uiError`).
+**Surfacekraft** is built for production observability out of the box using zero-dependency .NET `System.Diagnostics` primitives (`ActivitySource` and `Meter`), source-generated structured `ILogger` messages, and a rich typed exception hierarchy (`A2uiError`).
 
 When no OpenTelemetry listener is attached, tracing and metrics incur near-zero overhead.
 
@@ -8,14 +8,14 @@ When no OpenTelemetry listener is attached, tracing and metrics incur near-zero 
 
 ## Wiring OpenTelemetry Tracing & Metrics
 
-Both `A2ui.AgentSdk` and `A2ui.Extensions.AI` emit traces and metrics under the single source and meter name exposed on `A2uiDiagnostics`:
-- **ActivitySource:** `A2uiDiagnostics.ActivitySourceName` (`"A2ui.AgentSdk"`)
-- **Meter:** `A2uiDiagnostics.MeterName` (`"A2ui.AgentSdk"`)
+Both `Surfacekraft.A2ui.AgentSdk` and `Surfacekraft.A2ui.Extensions.AI` emit traces and metrics under the single source and meter name exposed on `A2uiDiagnostics`:
+- **ActivitySource:** `A2uiDiagnostics.ActivitySourceName` (`"Surfacekraft.A2ui.AgentSdk"`)
+- **Meter:** `A2uiDiagnostics.MeterName` (`"Surfacekraft.A2ui.AgentSdk"`)
 
 Register them in your ASP.NET Core, Worker, or .NET Aspire `ServiceDefaults` setup:
 
 ```csharp
-using A2ui.AgentSdk.Diagnostics;
+using Surfacekraft.A2ui.AgentSdk.Diagnostics;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Trace;
 
@@ -49,7 +49,7 @@ Whenever an operation fails, `A2uiDiagnostics` marks the span with `ActivityStat
 
 ## Metrics Reference (`Meter`)
 
-### Core SDK Metrics (`A2ui.AgentSdk`)
+### Core SDK Metrics (`Surfacekraft.A2ui.AgentSdk`)
 
 | Instrument | Type | Unit | Description |
 |---|---|---|---|
@@ -63,7 +63,7 @@ Whenever an operation fails, `A2uiDiagnostics` marks the span with `ActivityStat
 | `a2ui.macro.duration` | `Histogram<double>` | `ms` | Duration of server-side macro expansion passes. |
 | `a2ui.macro.expansions` | `Counter<long>` | `{expansion}` | Count of expanded macro components by macro name and result. |
 
-### Chat Middleware Metrics (`A2ui.Extensions.AI`)
+### Chat Middleware Metrics (`Surfacekraft.A2ui.Extensions.AI`)
 
 | Instrument | Type | Unit | Description |
 |---|---|---|---|
@@ -80,7 +80,7 @@ Pass an `ILoggerFactory` to `A2uiGenerator`, `CatalogConfig`, `MacroExpander`, `
 
 ---
 
-## Exception Hierarchy (`A2ui.AgentSdk.Exceptions`)
+## Exception Hierarchy (`Surfacekraft.A2ui.AgentSdk.Exceptions`)
 
 All A2UI-specific exceptions inherit from `A2uiError` (which extends `InvalidOperationException` for seamless .NET compatibility) and expose structured diagnostic context:
 

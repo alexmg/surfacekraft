@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <PackageId>Surfacekraft.A2ui.Hosting.CopilotKit</PackageId>
+    <RootNamespace>Surfacekraft.A2ui.Hosting.CopilotKit</RootNamespace>
+    <AssemblyName>Surfacekraft.A2ui.Hosting.CopilotKit</AssemblyName>
+    <Description>Surfacekraft: CopilotKit runtime endpoint routing and generative-ui-surface envelope helpers for Surfacekraft.A2ui.Hosting.AgUi and the A2UI protocol on ASP.NET Core.</Description>
+    <PackageTags>$(PackageTags);CopilotKit;AG-UI;AGUI;AspNetCore;Hosting</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Surfacekraft.A2ui.Hosting.AgUi\Surfacekraft.A2ui.Hosting.AgUi.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="$(AssemblyName).Tests" />
+  </ItemGroup>
+</Project>

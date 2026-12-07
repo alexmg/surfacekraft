@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <PackageId>Surfacekraft.A2ui.Extensions.AI</PackageId>
+    <RootNamespace>Surfacekraft.A2ui.Extensions.AI</RootNamespace>
+    <AssemblyName>Surfacekraft.A2ui.Extensions.AI</AssemblyName>
+    <Description>Surfacekraft: Microsoft.Extensions.AI (IChatClient) delegating middleware for the A2UI generative UI protocol — prompt injection, streaming compilation, validation retries, and Express-to-DirectJson fallback.</Description>
+    <PackageTags>$(PackageTags);Microsoft.Extensions.AI;IChatClient;Middleware</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Surfacekraft.A2ui.AgentSdk\Surfacekraft.A2ui.AgentSdk.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.AI" Version="10.11.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="$(AssemblyName).Tests" />
+  </ItemGroup>
+</Project>
