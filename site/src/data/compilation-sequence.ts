@@ -127,19 +127,37 @@ export const AGENT_LINES: WireLine[] = [
   },
   {
     stage: 'expose',
-    spans: [{ text: '        MaxCompileRetries = 1,' }],
+    spans: [
+      { text: '        MaxCompileRetries = ' },
+      { text: '1', kind: 'path' },
+      { text: ',' },
+    ],
   },
   {
     stage: 'expose',
-    spans: [{ text: '        EnableExpressToDirectJsonFallback = true' }],
+    spans: [
+      { text: '        EnableExpressToDirectJsonFallback = ' },
+      { text: 'true', kind: 'kw' },
+    ],
   },
-  { stage: 'expose', spans: [{ text: '    }).Build();' }] },
+  {
+    stage: 'expose',
+    spans: [
+      { text: '    }).' },
+      { text: 'Build', kind: 'fn' },
+      { text: '();' },
+    ],
+  },
   { stage: 'all', spans: [{ text: '' }] },
   {
     stage: 'expose',
     spans: [
       { text: 'await foreach ', kind: 'kw' },
-      { text: '(var u in client.' },
+      { text: '(' },
+      { text: 'var ', kind: 'kw' },
+      { text: 'u ' },
+      { text: 'in ', kind: 'kw' },
+      { text: 'client.' },
       { text: 'GetStreamingResponseAsync', kind: 'fn' },
       { text: '(m)) {' },
     ],
@@ -147,8 +165,13 @@ export const AGENT_LINES: WireLine[] = [
   {
     stage: 'bind',
     spans: [
-      { text: '    foreach ', kind: 'kw' },
-      { text: '(var op in u.' },
+      { text: '    ' },
+      { text: 'foreach ', kind: 'kw' },
+      { text: '(' },
+      { text: 'var ', kind: 'kw' },
+      { text: 'op ' },
+      { text: 'in ', kind: 'kw' },
+      { text: 'u.' },
       { text: 'GetA2uiMessages', kind: 'fn' },
       { text: '()) ' },
       { text: '// 01–03 ops', kind: 'dim' },
@@ -157,7 +180,8 @@ export const AGENT_LINES: WireLine[] = [
   {
     stage: 'hydrate',
     spans: [
-      { text: '        await ', kind: 'kw' },
+      { text: '        ' },
+      { text: 'await ', kind: 'kw' },
       { text: 'ForwardToRendererAsync', kind: 'fn' },
       { text: '(op); ' },
       { text: '// any skin', kind: 'dim' },
@@ -307,7 +331,9 @@ export const JSON_LINES: WireLine[] = [
   {
     stage: 'expose',
     spans: [
-      { text: '  { "version": "1.0", "' },
+      { text: '  { "version": ' },
+      { text: '"1.0"', kind: 'str' },
+      { text: ', "' },
       { text: 'createSurface', kind: 'fn' },
       { text: '": { "surfaceId": ' },
       { text: '"release-readiness"', kind: 'str' },
@@ -317,7 +343,9 @@ export const JSON_LINES: WireLine[] = [
   {
     stage: 'bind',
     spans: [
-      { text: '  { "version": "1.0", "' },
+      { text: '  { "version": ' },
+      { text: '"1.0"', kind: 'str' },
+      { text: ', "' },
       { text: 'updateDataModel', kind: 'path' },
       { text: '": {' },
     ],
@@ -325,7 +353,9 @@ export const JSON_LINES: WireLine[] = [
   {
     stage: 'bind',
     spans: [
-      { text: '      "surfaceId": "release-readiness", "path": ' },
+      { text: '      "surfaceId": ' },
+      { text: '"release-readiness"', kind: 'str' },
+      { text: ', "path": ' },
       { text: '"/build"', kind: 'path' },
       { text: ',' },
     ],
@@ -363,7 +393,9 @@ export const JSON_LINES: WireLine[] = [
   {
     stage: 'hydrate',
     spans: [
-      { text: '  { "version": "1.0", "' },
+      { text: '  { "version": ' },
+      { text: '"1.0"', kind: 'str' },
+      { text: ', "' },
       { text: 'updateComponents', kind: 'comp' },
       { text: '": {' },
     ],
@@ -371,21 +403,29 @@ export const JSON_LINES: WireLine[] = [
   {
     stage: 'hydrate',
     spans: [
-      { text: '      "surfaceId": "release-readiness", "components": [' },
+      { text: '      "surfaceId": ' },
+      { text: '"release-readiness"', kind: 'str' },
+      { text: ', "components": [' },
     ],
   },
   {
     stage: 'hydrate',
     spans: [
-      { text: '        { "id": "root", "component": ' },
+      { text: '        { "id": ' },
+      { text: '"root"', kind: 'str' },
+      { text: ', "component": ' },
       { text: '"Card"', kind: 'comp' },
-      { text: ', "child": "col_1" },' },
+      { text: ', "child": ' },
+      { text: '"col_1"', kind: 'str' },
+      { text: ' },' },
     ],
   },
   {
     stage: 'hydrate',
     spans: [
-      { text: '        { "id": "badge_1", "component": ' },
+      { text: '        { "id": ' },
+      { text: '"badge_1"', kind: 'str' },
+      { text: ', "component": ' },
       { text: '"Badge"', kind: 'comp' },
       { text: ', "text": ' },
       { text: '"READY"', kind: 'str' },
@@ -395,7 +435,9 @@ export const JSON_LINES: WireLine[] = [
   {
     stage: 'hydrate',
     spans: [
-      { text: '        { "id": "btn_1", "component": ' },
+      { text: '        { "id": ' },
+      { text: '"btn_1"', kind: 'str' },
+      { text: ', "component": ' },
       { text: '"Button"', kind: 'comp' },
       { text: ', "event": ' },
       { text: '"approve_rollout"', kind: 'str' },
@@ -600,41 +642,138 @@ export const PROTOCOL_VERSIONS = [
   },
 ];
 
-export const QUICKSTART_TABS = [
-  {
-    id: 'install',
-    label: '01 · Install SDK',
-    code: `# Add core A2UI protocol SDK + Microsoft.Extensions.AI middleware
-dotnet add package Surfacekraft.A2ui.AgentSdk --prerelease
-dotnet add package Surfacekraft.A2ui.Extensions.AI --prerelease
+export function formatInstallSpans(installCommand: string): CodeSpan[] {
+  const match = installCommand.match(/^(dotnet)(\s+add\s+package\s+)(\S+)(\s+--\S+)?$/);
+  if (!match) {
+    return [{ text: installCommand }];
+  }
+  const spans: CodeSpan[] = [
+    { text: match[1], kind: 'fn' },
+    { text: match[2] },
+    { text: match[3], kind: 'str' },
+  ];
+  if (match[4]) {
+    spans.push({ text: ' ' }, { text: match[4].trim(), kind: 'kw' });
+  }
+  return spans;
+}
 
-# Optional: ASP.NET Core AG-UI progressive SSE host
-dotnet add package Surfacekraft.A2ui.Hosting.AgUi --prerelease`,
-  },
-  {
-    id: 'meai',
-    label: '02 · Wire UseA2ui',
-    code: `var generator = new A2uiGenerator([BasicCatalog.GetConfig(A2uiVersion.V10)]);
+export interface QuickstartTab {
+  id: string;
+  label: string;
+  lines: CodeSpan[][];
+  code: string;
+}
 
-IChatClient client = new ChatClientBuilder(innerChatClient)
-    .UseA2ui(new A2uiChatClientOptions
-    {
-        Generator = generator,
-        DefaultFormat = A2uiInferenceFormat.Express,
-        MaxCompileRetries = 1,
-        EnableExpressToDirectJsonFallback = true,
-    })
-    .Build();`,
-  },
-  {
-    id: 'agui',
-    label: '03 · Host AG-UI SSE',
-    code: `builder.Services.AddA2uiAguiHosting();
+function makeQuickstartTab(id: string, label: string, lines: CodeSpan[][]): QuickstartTab {
+  return {
+    id,
+    label,
+    lines,
+    code: lines.map((line) => line.map((span) => span.text).join('')).join('\n'),
+  };
+}
 
-var app = builder.Build();
-app.UseAguiActivityMessageCompatibility("/api/agui/agent/default/run");
-app.MapAGUIServer(
-    "/api/agui/agent/default/run",
-    (HttpContext ctx) => ctx.RequestServices.GetRequiredService<A2uiAguiAgent>());`,
-  },
+export const QUICKSTART_TABS: QuickstartTab[] = [
+  makeQuickstartTab('install', '01 · Install SDK', [
+    [{ text: '# Add core A2UI protocol SDK + Microsoft.Extensions.AI middleware', kind: 'dim' }],
+    formatInstallSpans('dotnet add package Surfacekraft.A2ui.AgentSdk --prerelease'),
+    formatInstallSpans('dotnet add package Surfacekraft.A2ui.Extensions.AI --prerelease'),
+    [{ text: '' }],
+    [{ text: '# Optional: ASP.NET Core AG-UI progressive SSE host', kind: 'dim' }],
+    formatInstallSpans('dotnet add package Surfacekraft.A2ui.Hosting.AgUi --prerelease'),
+  ]),
+  makeQuickstartTab('meai', '02 · Wire UseA2ui', [
+    [
+      { text: 'var ', kind: 'kw' },
+      { text: 'generator = ' },
+      { text: 'new ', kind: 'kw' },
+      { text: 'A2uiGenerator', kind: 'comp' },
+      { text: '([' },
+      { text: 'BasicCatalog', kind: 'comp' },
+      { text: '.' },
+      { text: 'GetConfig', kind: 'fn' },
+      { text: '(' },
+      { text: 'A2uiVersion', kind: 'comp' },
+      { text: '.V10)]);' },
+    ],
+    [{ text: '' }],
+    [
+      { text: 'IChatClient ', kind: 'comp' },
+      { text: 'client = ' },
+      { text: 'new ', kind: 'kw' },
+      { text: 'ChatClientBuilder', kind: 'comp' },
+      { text: '(innerChatClient)' },
+    ],
+    [
+      { text: '    .' },
+      { text: 'UseA2ui', kind: 'fn' },
+      { text: '(' },
+      { text: 'new ', kind: 'kw' },
+      { text: 'A2uiChatClientOptions', kind: 'comp' },
+    ],
+    [{ text: '    {' }],
+    [{ text: '        Generator = generator,' }],
+    [
+      { text: '        DefaultFormat = ' },
+      { text: 'A2uiInferenceFormat', kind: 'comp' },
+      { text: '.Express,' },
+    ],
+    [
+      { text: '        MaxCompileRetries = ' },
+      { text: '1', kind: 'path' },
+      { text: ',' },
+    ],
+    [
+      { text: '        EnableExpressToDirectJsonFallback = ' },
+      { text: 'true', kind: 'kw' },
+      { text: ',' },
+    ],
+    [{ text: '    })' }],
+    [
+      { text: '    .' },
+      { text: 'Build', kind: 'fn' },
+      { text: '();' },
+    ],
+  ]),
+  makeQuickstartTab('agui', '03 · Host AG-UI SSE', [
+    [
+      { text: 'builder.Services.' },
+      { text: 'AddA2uiAguiHosting', kind: 'fn' },
+      { text: '();' },
+    ],
+    [{ text: '' }],
+    [
+      { text: 'var ', kind: 'kw' },
+      { text: 'app = builder.' },
+      { text: 'Build', kind: 'fn' },
+      { text: '();' },
+    ],
+    [
+      { text: 'app.' },
+      { text: 'UseAguiActivityMessageCompatibility', kind: 'fn' },
+      { text: '(' },
+      { text: '"/api/agui/agent/default/run"', kind: 'str' },
+      { text: ');' },
+    ],
+    [
+      { text: 'app.' },
+      { text: 'MapAGUIServer', kind: 'fn' },
+      { text: '(' },
+    ],
+    [
+      { text: '    ' },
+      { text: '"/api/agui/agent/default/run"', kind: 'str' },
+      { text: ',' },
+    ],
+    [
+      { text: '    (' },
+      { text: 'HttpContext', kind: 'comp' },
+      { text: ' ctx) => ctx.RequestServices.' },
+      { text: 'GetRequiredService', kind: 'fn' },
+      { text: '<' },
+      { text: 'A2uiAguiAgent', kind: 'comp' },
+      { text: '>());' },
+    ],
+  ]),
 ];

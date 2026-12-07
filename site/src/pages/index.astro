@@ -16,6 +16,8 @@ import {
   PACKAGE_STATIONS,
   PROTOCOL_VERSIONS,
   QUICKSTART_TABS,
+  formatInstallSpans,
+  type CodeSpan,
   type PipelineStageId,
 } from '../data/compilation-sequence';
 
@@ -35,20 +37,22 @@ function escapeHtml(value: string): string {
     .replace(/"/g, '&quot;');
 }
 
+function renderSpansHtml(spans: CodeSpan[]): string {
+  if (spans.length === 0 || (spans.length === 1 && spans[0].text === '')) {
+    return ' ';
+  }
+  return spans
+    .map((s) =>
+      s.kind ? `<span class="tok-${s.kind}">${escapeHtml(s.text)}</span>` : escapeHtml(s.text)
+    )
+    .join('');
+}
+
 function renderCodeHtml(lines: typeof EXPRESS_LINES, activeStageId: PipelineStageId): string {
   const activeRank = stageOrder.indexOf(activeStageId);
   return lines
     .map((line) => {
-      const inner =
-        line.spans.length === 1 && line.spans[0].text === ''
-          ? ' '
-          : line.spans
-              .map((s) =>
-                s.kind
-                  ? `<span class="tok-${s.kind}">${escapeHtml(s.text)}</span>`
-                  : escapeHtml(s.text)
-              )
-              .join('');
+      const inner = renderSpansHtml(line.spans);
       let stateClass = '';
       if (line.stage === activeStageId) {
         stateClass = ' is-active';
@@ -61,7 +65,12 @@ function renderCodeHtml(lines: typeof EXPRESS_LINES, activeStageId: PipelineStag
     .join('');
 }
 
+function renderQuickstartHtml(lines: CodeSpan[][]): string {
+  return lines.map((spans) => `<span class="sw-qs-line">${renderSpansHtml(spans)}</span>`).join('');
+}
+
 const initialExpressHtml = renderCodeHtml(EXPRESS_LINES, initialStage.id);
+const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
 ---
 
 <!doctype html>
@@ -431,7 +440,7 @@ const initialExpressHtml = renderCodeHtml(EXPRESS_LINES, initialStage.id);
                     data-copy-text={pkg.install}
                     aria-label={`Copy ${pkg.install}`}
                   >
-                    <code>{pkg.install}</code>
+                    <code set:html={renderSpansHtml(formatInstallSpans(pkg.install))} />
                     <span class="sw-copy-tag">COPY</span>
                   </button>
                   <a href={withBase(pkg.guideHref)} class="sw-pkg-guide-link">
@@ -514,7 +523,7 @@ const initialExpressHtml = renderCodeHtml(EXPRESS_LINES, initialStage.id);
                 class="sw-qs-pre"
                 role="tabpanel"
                 aria-labelledby={`qs-tab-${QUICKSTART_TABS[0].id}`}
-              ><code id="sw-qs-code">{QUICKSTART_TABS[0].code}</code></pre>
+              ><code id="sw-qs-code" set:html={initialQuickstartHtml} /></pre>
 
               <div class="sw-qs-footer">
                 <span>
@@ -907,12 +916,32 @@ const initialExpressHtml = renderCodeHtml(EXPRESS_LINES, initialStage.id);
         // Quickstart tabs & copy
         var qsMap = {};
         QUICKSTART_TABS.forEach(function (t) {
-          qsMap[t.id] = t.code;
+          qsMap[t.id] = t;
         });
         var activeQs = QUICKSTART_TABS[0].id;
         var qsCodeEl = document.getElementById('sw-qs-code');
         var qsPanel = document.getElementById('sw-qs-tabpanel');
         var qsTabs = Array.from(document.querySelectorAll('[data-qs-tab]'));
+
+        function renderQuickstartLines(lines) {
+          if (!qsCodeEl) return;
+          qsCodeEl.innerHTML = '';
+          lines.forEach(function (spans) {
+            var lineEl = document.createElement('span');
+            lineEl.className = 'sw-qs-line';
+            if (!spans || spans.length === 0 || (spans.length === 1 && spans[0].text === '')) {
+              lineEl.textContent = ' ';
+            } else {
+              spans.forEach(function (tok) {
+                var span = document.createElement('span');
+                if (tok.kind) span.className = 'tok-' + tok.kind;
+                span.textContent = tok.text;
+                lineEl.appendChild(span);
+              });
+            }
+            qsCodeEl.appendChild(lineEl);
+          });
+        }
 
         function selectQsTab(tab) {
           var id = tab.getAttribute('data-qs-tab') || QUICKSTART_TABS[0].id;
@@ -923,7 +952,7 @@ const initialExpressHtml = renderCodeHtml(EXPRESS_LINES, initialStage.id);
             t.setAttribute('tabindex', isSelected ? '0' : -1);
           });
           if (qsCodeEl && qsMap[id]) {
-            qsCodeEl.textContent = qsMap[id];
+            renderQuickstartLines(qsMap[id].lines);
           }
           if (qsPanel && tab.id) {
             qsPanel.setAttribute('aria-labelledby', tab.id);
@@ -940,7 +969,7 @@ const initialExpressHtml = renderCodeHtml(EXPRESS_LINES, initialStage.id);
         var qsCopyBtn = document.getElementById('sw-qs-copy');
         if (qsCopyBtn) {
           qsCopyBtn.addEventListener('click', function () {
-            var code = qsMap[activeQs] || '';
+            var code = (qsMap[activeQs] && qsMap[activeQs].code) || '';
             if (navigator.clipboard && code) {
               navigator.clipboard.writeText(code).catch(function () {});
             }
