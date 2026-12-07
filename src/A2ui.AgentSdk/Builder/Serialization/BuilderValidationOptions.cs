@@ -14,6 +14,7 @@ public sealed class BuilderValidationOptions
     /// </summary>
     public static readonly BuilderValidationOptions OpenEnums = new(allowOpenEnums: true);
 
+    /// <summary>Initializes a new <see cref="BuilderValidationOptions"/> instance.</summary>
     public BuilderValidationOptions(bool allowOpenEnums = false, Func<string, Type?>? componentResolver = null)
     {
         AllowOpenEnums = allowOpenEnums;

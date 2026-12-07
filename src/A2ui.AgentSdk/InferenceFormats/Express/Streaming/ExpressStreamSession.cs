@@ -17,9 +17,22 @@ public sealed class ExpressStreamSession
     private string _cachedPrefixText = "";
     private List<StatementNode> _cachedPrefixStatements = [];
 
+    /// <summary>
+    /// Gets or sets the list of <c>(SurfaceId, ComponentId)</c> pairs whose provisional component IDs were superseded during compilation.
+    /// </summary>
     public List<(string SurfaceId, string ComponentId)> SupersededComponents { get; set; } = [];
+
+    /// <summary>
+    /// Gets a value indicating whether at least one protocol message has been emitted by this session.
+    /// </summary>
     public bool HasEmitted { get; private set; }
 
+    /// <summary>
+    /// Initializes a new instance of the <see cref="ExpressStreamSession"/> class.
+    /// </summary>
+    /// <param name="compiler">The Express compiler used to compile statements.</param>
+    /// <param name="defaultSurfaceId">Default surface ID used when no <c>surface()</c> directive is specified.</param>
+    /// <param name="version">Optional protocol version override; defaults to <paramref name="compiler"/>'s version.</param>
     public ExpressStreamSession(ExpressCompiler compiler, string defaultSurfaceId = "default", string? version = null)
     {
         _compiler = compiler;
@@ -27,6 +40,10 @@ public sealed class ExpressStreamSession
         _version = version is not null ? A2uiVersionExtensions.ToProtocolVersion(version).WireValue() : compiler.Version;
     }
 
+    /// <summary>
+    /// Captures a rollback snapshot of the current incremental compilation state.
+    /// </summary>
+    /// <returns>An <see cref="ExpressStreamSessionSnapshot"/> representing the current session state.</returns>
     public ExpressStreamSessionSnapshot Snapshot() => new(
         _scopeStates.ToDictionary(kv => kv.Key, kv => kv.Value.Clone()),
         [.. _emittedUnits],
@@ -35,6 +52,10 @@ public sealed class ExpressStreamSession
         [.. _cachedPrefixStatements],
         [.. SupersededComponents]);
 
+    /// <summary>
+    /// Restores the incremental compilation session state from a previously captured snapshot.
+    /// </summary>
+    /// <param name="snap">The snapshot to restore.</param>
     public void Restore(ExpressStreamSessionSnapshot snap)
     {
         _scopeStates = snap.ScopeStates.ToDictionary(kv => kv.Key, kv => kv.Value.Clone());
@@ -86,6 +107,14 @@ public sealed class ExpressStreamSession
         return statements;
     }
 
+    /// <summary>
+    /// Compiles an incremental prefix (or final source) of Express DSL statements and returns any newly produced or updated A2UI protocol messages.
+    /// </summary>
+    /// <param name="text">The Express DSL text accumulated so far.</param>
+    /// <param name="isFinal"><see langword="true"/> when compilation is finalizing a complete block; otherwise <see langword="false"/>.</param>
+    /// <param name="existingSurfaces">Optional set of surface IDs already present before this block started.</param>
+    /// <param name="cachePrefix"><see langword="true"/> to cache parsed prefix statements for subsequent incremental steps.</param>
+    /// <returns>The list of newly emitted or updated A2UI JSON message objects.</returns>
     public List<JsonObject> CompileStep(
         string text,
         bool isFinal = false,

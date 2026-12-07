@@ -4,6 +4,10 @@ using A2ui.AgentSdk.Schema;
 
 namespace A2ui.AgentSdk.AgentFramework;
 
+/// <summary>
+/// Fluent builder for configuring A2UI catalogs, version, schema modifiers, and prompt options
+/// and generating an agent system prompt via <see cref="A2uiSchemaManager"/>.
+/// </summary>
 public sealed class A2uiAgentBuilder
 {
     private readonly List<CatalogConfig> _catalogs = [];
@@ -21,12 +25,14 @@ public sealed class A2uiAgentBuilder
     private bool _includeExamples;
     private bool _validateExamples;
 
+    /// <summary>Sets the target A2UI protocol version (defaults to <see cref="A2uiVersion.V09"/>).</summary>
     public A2uiAgentBuilder WithA2uiVersion(A2uiVersion a2uiVersion)
     {
         _a2uiVersion = a2uiVersion;
         return this;
     }
 
+    /// <summary>Appends a <see cref="CatalogConfig"/> to the builder.</summary>
     public A2uiAgentBuilder WithCatalog(CatalogConfig catalog)
     {
         ArgumentNullException.ThrowIfNull(catalog);
@@ -34,6 +40,7 @@ public sealed class A2uiAgentBuilder
         return this;
     }
 
+    /// <summary>Replaces the configured catalogs with <paramref name="catalogs"/>.</summary>
     public A2uiAgentBuilder WithCatalogs(IEnumerable<CatalogConfig> catalogs)
     {
         ArgumentNullException.ThrowIfNull(catalogs);
@@ -42,6 +49,7 @@ public sealed class A2uiAgentBuilder
         return this;
     }
 
+    /// <summary>Appends a schema modifier callback applied when generating schemas.</summary>
     public A2uiAgentBuilder WithSchemaModifier(Func<JsonObject, JsonObject> schemaModifier)
     {
         ArgumentNullException.ThrowIfNull(schemaModifier);
@@ -49,6 +57,7 @@ public sealed class A2uiAgentBuilder
         return this;
     }
 
+    /// <summary>Replaces the configured schema modifiers with <paramref name="schemaModifiers"/>.</summary>
     public A2uiAgentBuilder WithSchemaModifiers(IEnumerable<Func<JsonObject, JsonObject>> schemaModifiers)
     {
         ArgumentNullException.ThrowIfNull(schemaModifiers);
@@ -57,24 +66,28 @@ public sealed class A2uiAgentBuilder
         return this;
     }
 
+    /// <summary>Sets the agent role description included in the generated system prompt.</summary>
     public A2uiAgentBuilder WithRoleDescription(string roleDescription)
     {
         _roleDescription = roleDescription ?? string.Empty;
         return this;
     }
 
+    /// <summary>Sets the workflow description included in the generated system prompt.</summary>
     public A2uiAgentBuilder WithWorkflowDescription(string workflowDescription)
     {
         _workflowDescription = workflowDescription ?? string.Empty;
         return this;
     }
 
+    /// <summary>Sets the UI description included in the generated system prompt.</summary>
     public A2uiAgentBuilder WithUiDescription(string uiDescription)
     {
         _uiDescription = uiDescription ?? string.Empty;
         return this;
     }
 
+    /// <summary>Sets a deep clone of the client UI capabilities JSON object used to select catalogs.</summary>
     public A2uiAgentBuilder WithClientUiCapabilities(JsonObject? clientUiCapabilities)
     {
         _clientUiCapabilities = clientUiCapabilities is null
@@ -83,6 +96,7 @@ public sealed class A2uiAgentBuilder
         return this;
     }
 
+    /// <summary>Appends a component name to the allowed-components filter.</summary>
     public A2uiAgentBuilder WithAllowedComponent(string allowedComponent)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(allowedComponent);
@@ -90,6 +104,7 @@ public sealed class A2uiAgentBuilder
         return this;
     }
 
+    /// <summary>Replaces the allowed-components filter with <paramref name="allowedComponents"/>.</summary>
     public A2uiAgentBuilder WithAllowedComponents(IEnumerable<string> allowedComponents)
     {
         ArgumentNullException.ThrowIfNull(allowedComponents);
@@ -98,6 +113,7 @@ public sealed class A2uiAgentBuilder
         return this;
     }
 
+    /// <summary>Appends a message name to the allowed-messages filter.</summary>
     public A2uiAgentBuilder WithAllowedMessage(string allowedMessage)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(allowedMessage);
@@ -105,6 +121,7 @@ public sealed class A2uiAgentBuilder
         return this;
     }
 
+    /// <summary>Replaces the allowed-messages filter with <paramref name="allowedMessages"/>.</summary>
     public A2uiAgentBuilder WithAllowedMessages(IEnumerable<string> allowedMessages)
     {
         ArgumentNullException.ThrowIfNull(allowedMessages);
@@ -113,30 +130,37 @@ public sealed class A2uiAgentBuilder
         return this;
     }
 
+    /// <summary>Sets whether inline catalogs advertised by client capabilities are accepted.</summary>
     public A2uiAgentBuilder WithAcceptsInlineCatalogs(bool acceptsInlineCatalogs = true)
     {
         _acceptsInlineCatalogs = acceptsInlineCatalogs;
         return this;
     }
 
+    /// <summary>Sets whether the A2UI JSON schema is embedded in the generated system prompt.</summary>
     public A2uiAgentBuilder WithIncludeSchema(bool includeSchema = true)
     {
         _includeSchema = includeSchema;
         return this;
     }
 
+    /// <summary>Sets whether catalog examples are embedded in the generated system prompt.</summary>
     public A2uiAgentBuilder WithIncludeExamples(bool includeExamples = true)
     {
         _includeExamples = includeExamples;
         return this;
     }
 
+    /// <summary>Sets whether embedded examples are validated against the catalog schema when building the prompt.</summary>
     public A2uiAgentBuilder WithValidateExamples(bool validateExamples = true)
     {
         _validateExamples = validateExamples;
         return this;
     }
 
+    /// <summary>
+    /// Builds the A2UI agent system prompt from the configured catalogs, descriptions, and options.
+    /// </summary>
     public string BuildSystemPrompt() =>
         string.IsNullOrWhiteSpace(_roleDescription)
             ? throw new InvalidOperationException("Role description is required.")

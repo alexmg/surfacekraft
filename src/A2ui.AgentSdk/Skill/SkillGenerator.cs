@@ -24,12 +24,16 @@ namespace A2ui.AgentSdk.Skill;
 /// </summary>
 public sealed class SkillGenerator
 {
+    /// <summary>
+    /// Initializes a new <see cref="SkillGenerator"/> for <paramref name="format"/>.
+    /// </summary>
     public SkillGenerator(InferenceFormat format)
     {
         ArgumentNullException.ThrowIfNull(format);
         Format = format;
     }
 
+    /// <summary>Gets the inference format used to render prompt rules and catalog instructions.</summary>
     public InferenceFormat Format { get; }
 
     /// <summary>

@@ -5,6 +5,9 @@ using A2ui.AgentSdk.Schema;
 
 namespace A2ui.AgentSdk.Parser;
 
+/// <summary>
+/// Parses complete LLM responses containing <c>&lt;a2ui-json&gt;</c> blocks into parts.
+/// </summary>
 public static class A2uiResponseParser
 {
     private static readonly Regex OpenTagPattern = new(
@@ -23,6 +26,9 @@ public static class A2uiResponseParser
         @"\s*```[a-zA-Z0-9_-]*$",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
+    /// <summary>
+    /// Determines whether <paramref name="content"/> contains at least one paired <c>&lt;a2ui-json&gt;</c> block.
+    /// </summary>
     public static bool HasA2uiParts(string content)
     {
         var openMatch = OpenTagPattern.Match(content);
@@ -34,6 +40,9 @@ public static class A2uiResponseParser
         return ScanCloseTag(content, openMatch.Index + openMatch.Length) is not null;
     }
 
+    /// <summary>
+    /// Splits <paramref name="content"/> into alternating text and A2UI parts, optionally validating each payload.
+    /// </summary>
     public static IReadOnlyList<ResponsePart> ParseResponseToParts(string content, A2uiValidator? validator = null)
     {
         var parts = new List<ResponsePart>();
@@ -133,6 +142,9 @@ public static class A2uiResponseParser
         return null;
     }
 
+    /// <summary>
+    /// Strips surrounding markdown code fences and whitespace from a raw JSON payload string.
+    /// </summary>
     public static string SanitizeJsonString(string json)
     {
         if (string.IsNullOrWhiteSpace(json))

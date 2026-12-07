@@ -9,6 +9,15 @@ namespace A2ui.AgentSdk.InferenceFormats.Shared;
 /// </summary>
 public static class SurfaceMessageCoalescer
 {
+    /// <summary>
+    /// Coalesces consecutive surface operations in <paramref name="messages"/> into higher-level
+    /// <see cref="CoalescedMessage"/> entries suitable for decompilation.
+    /// </summary>
+    /// <param name="messages">The sequence of A2UI protocol messages to coalesce.</param>
+    /// <param name="v1"><c>true</c> when processing A2UI v1.0+ messages; otherwise <c>false</c>.</param>
+    /// <param name="defaultSurfaceCatalogId">Default catalog ID used when a surface does not specify one.</param>
+    /// <param name="componentCatalogOverride">Optional callback returning a component-level catalog override.</param>
+    /// <returns>The list of coalesced messages.</returns>
     public static List<CoalescedMessage> CoalesceSurfaceMessages(
         IEnumerable<JsonObject> messages,
         bool v1,
@@ -227,6 +236,12 @@ public static class SurfaceMessageCoalescer
         cur[parts[^1]] = val?.DeepClone();
     }
 
+    /// <summary>
+    /// Normalizes a legacy A2UI v0.8 message (<c>beginRendering</c>, <c>surfaceUpdate</c>, or <c>dataModelUpdate</c>)
+    /// into its v0.9+/v1.0 equivalent shape; returns other messages unchanged.
+    /// </summary>
+    /// <param name="msg">The protocol message to normalize.</param>
+    /// <returns>The normalized message object, or <paramref name="msg"/> if already versioned.</returns>
     public static JsonObject NormalizeV08Message(JsonObject msg)
     {
         if (msg["beginRendering"] is JsonObject br)

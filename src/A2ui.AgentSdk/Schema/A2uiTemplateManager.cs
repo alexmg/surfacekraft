@@ -25,6 +25,9 @@ public sealed class A2uiTemplateManager : IInferenceStrategy
 
     private readonly List<UiTemplate> _templates;
 
+    /// <summary>
+    /// Initializes a new instance of <see cref="A2uiTemplateManager"/> with one or more templates.
+    /// </summary>
     public A2uiTemplateManager(IReadOnlyList<UiTemplate> templates)
     {
         ArgumentNullException.ThrowIfNull(templates);
@@ -36,6 +39,9 @@ public sealed class A2uiTemplateManager : IInferenceStrategy
         _templates = [..templates];
     }
 
+    /// <summary>
+    /// Gets the names of all registered UI templates.
+    /// </summary>
     public IReadOnlyList<string> TemplateNames => _templates.Select(t => t.Name).ToList();
 
     /// <inheritdoc/>

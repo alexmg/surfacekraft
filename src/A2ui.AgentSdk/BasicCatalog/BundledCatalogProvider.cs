@@ -4,8 +4,13 @@ using A2ui.AgentSdk.Schema;
 
 namespace A2ui.AgentSdk.BasicCatalog;
 
+/// <summary>
+/// <see cref="CatalogProvider"/> loading the bundled A2UI Basic Catalog embedded in <c>A2ui.AgentSdk</c>.
+/// </summary>
+/// <param name="version">Target A2UI protocol version to load.</param>
 public sealed class BundledCatalogProvider(A2uiVersion version) : CatalogProvider, IA2uiCatalogProvider
 {
+    /// <inheritdoc />
     public override A2uiCatalog Load() => BasicCatalog.GetCatalog(version);
 
     JsonObject IA2uiCatalogProvider.Load()

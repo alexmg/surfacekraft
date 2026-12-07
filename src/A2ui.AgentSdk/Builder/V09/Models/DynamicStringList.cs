@@ -7,38 +7,66 @@ namespace A2ui.AgentSdk.Builder.V09;
 [System.Runtime.CompilerServices.CollectionBuilder(typeof(DynamicStringList), nameof(Create))]
 public sealed class DynamicStringList : IBuilderValue, IEnumerable<string>
 {
+    /// <summary>The literal list of strings, if this instance holds a literal array.</summary>
     public IReadOnlyList<string>? Literal { get; }
+
+    /// <summary>The data binding, if this instance is bound to the data model.</summary>
     public DataBinding? Binding { get; }
+
+    /// <summary>The client-side function call, if this instance is computed dynamically.</summary>
     public FunctionCall? Call { get; }
 
+    /// <summary>Initializes a <see cref="DynamicStringList"/> from a literal sequence of strings.</summary>
+    /// <param name="values">The literal string values.</param>
     public DynamicStringList(IEnumerable<string> values)
     {
         ArgumentNullException.ThrowIfNull(values);
         Literal = values.ToList();
     }
 
+    /// <summary>Initializes a <see cref="DynamicStringList"/> from a <see cref="DataBinding"/>.</summary>
+    /// <param name="binding">The data model binding.</param>
     public DynamicStringList(DataBinding binding)
     {
         ArgumentNullException.ThrowIfNull(binding);
         Binding = binding;
     }
 
+    /// <summary>Initializes a <see cref="DynamicStringList"/> from a <see cref="FunctionCall"/>.</summary>
+    /// <param name="call">The client-side function call returning a string array.</param>
     public DynamicStringList(FunctionCall call)
     {
         ArgumentNullException.ThrowIfNull(call);
         Call = call;
     }
 
+    /// <summary>Creates a <see cref="DynamicStringList"/> from a span of strings (used by C# collection expressions).</summary>
+    /// <param name="values">The literal string values.</param>
+    /// <returns>A new <see cref="DynamicStringList"/>.</returns>
     public static DynamicStringList Create(ReadOnlySpan<string> values) => new(values.ToArray());
 
+    /// <inheritdoc />
     public IEnumerator<string> GetEnumerator() => (Literal ?? []).GetEnumerator();
     System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
 
+    /// <summary>Implicitly converts a string array to a <see cref="DynamicStringList"/>.</summary>
+    /// <param name="values">The literal string values.</param>
     public static implicit operator DynamicStringList(string[] values) => new(values);
+
+    /// <summary>Implicitly converts a <see cref="List{T}"/> of strings to a <see cref="DynamicStringList"/>.</summary>
+    /// <param name="values">The literal string values.</param>
     public static implicit operator DynamicStringList(List<string> values) => new(values);
+
+    /// <summary>Implicitly converts a <see cref="DataBinding"/> to a <see cref="DynamicStringList"/>.</summary>
+    /// <param name="binding">The data model binding.</param>
     public static implicit operator DynamicStringList(DataBinding binding) => new(binding);
+
+    /// <summary>Implicitly converts a <see cref="FunctionCall"/> to a <see cref="DynamicStringList"/>.</summary>
+    /// <param name="call">The client-side function call.</param>
     public static implicit operator DynamicStringList(FunctionCall call) => new(call);
 
+    /// <summary>Serializes this dynamic string list to a wire-format <see cref="JsonNode"/>.</summary>
+    /// <returns>The serialized JSON representation.</returns>
     public JsonNode ToJsonNode() => ((IBuilderValue)this).ToJsonNode(null)!;
 
     JsonNode? IBuilderValue.ToJsonNode(FlattenContext? context)
@@ -65,6 +93,10 @@ public sealed class DynamicStringList : IBuilderValue, IEnumerable<string>
     {
     }
 
+    /// <summary>Deserializes and validates a <see cref="DynamicStringList"/> from a wire <see cref="JsonNode"/>.</summary>
+    /// <param name="node">The wire-format JSON node.</param>
+    /// <param name="options">Optional validation options; defaults to <see cref="BuilderValidationOptions.Strict"/>.</param>
+    /// <returns>The deserialized <see cref="DynamicStringList"/> instance.</returns>
     public static DynamicStringList FromJson(JsonNode? node, BuilderValidationOptions? options = null)
     {
         var opts = options ?? BuilderValidationOptions.Strict;

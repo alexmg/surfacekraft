@@ -10,19 +10,38 @@ namespace A2ui.AgentSdk.Parser;
 /// </summary>
 public abstract class FormatParser
 {
+    /// <summary>
+    /// Gets the catalogs used by this parser for validation and compilation.
+    /// </summary>
     public virtual IReadOnlyList<A2uiCatalog> Catalogs => [];
+
+    /// <summary>
+    /// Gets a value indicating whether this parser supports incremental streaming via <see cref="OpenStream"/>.
+    /// </summary>
     public virtual bool SupportsStreaming => true;
 
+    /// <summary>
+    /// Determines whether <paramref name="content"/> contains any A2UI content in this format.
+    /// </summary>
     public abstract bool HasA2ui(string content);
 
+    /// <summary>
+    /// Determines whether <paramref name="content"/> contains recognizable format content, optionally requiring completeness.
+    /// </summary>
     public virtual bool HasFormatContent(string content, bool complete = false) =>
         HasA2ui(content);
 
+    /// <summary>
+    /// Unwraps <paramref name="content"/> into alternating raw text and A2UI block parts without compiling them.
+    /// </summary>
     public virtual IReadOnlyList<RawResponsePart> Unwrap(string content) =>
         string.IsNullOrEmpty(content)
             ? []
             : [new RawResponsePart(new TextPart(content), IsFinal: true)];
 
+    /// <summary>
+    /// Wraps raw response blocks back into a single formatted response string.
+    /// </summary>
     public virtual string Wrap(IEnumerable<RawResponsePart> blocks)
     {
         var pieces = new List<string>();
@@ -40,9 +59,15 @@ public abstract class FormatParser
         return string.Join("\n", pieces);
     }
 
+    /// <summary>
+    /// Compiles a single unwrapped format block into canonical A2UI JSON message objects.
+    /// </summary>
     public virtual List<JsonObject> Compile(string formatContent, bool isFinal = true) =>
         throw new NotSupportedException($"{GetType().Name} does not support direct block compilation.");
 
+    /// <summary>
+    /// Decompiles canonical A2UI JSON message objects back into this parser's format text.
+    /// </summary>
     public virtual string Decompile(IEnumerable<JsonObject> payload) =>
         throw new NotSupportedException($"{GetType().Name} does not support decompilation.");
 
@@ -57,12 +82,18 @@ public abstract class FormatParser
     /// </summary>
     public abstract IReadOnlyList<ResponsePart> Parse(string content, RendererState? state = null);
 
+    /// <summary>
+    /// Parses either wrapped response text or a bare format payload into validated response parts.
+    /// </summary>
     public virtual IReadOnlyList<ResponsePart> ParseResponse(
         string content,
         bool wrapped = true,
         RendererState? state = null) =>
         Parse(content, state);
 
+    /// <summary>
+    /// Compiles a single format block, validates its messages against <paramref name="state"/>, and returns normalized messages and touched surface IDs.
+    /// </summary>
     protected virtual (List<JsonObject> Messages, IReadOnlyList<string> Touched) ApplyBlock(
         string formatContent,
         bool isFinal,
@@ -89,6 +120,9 @@ public abstract class FormatParser
         return (MessageHelpers.ToMessageModels(messages), touched);
     }
 
+    /// <summary>
+    /// Executes wrapped or unwrapped parsing inside a <see cref="RendererState"/> transaction and verifies surface topology.
+    /// </summary>
     protected IReadOnlyList<ResponsePart> ParseResponseWithUnwrap(
         string content,
         bool wrapped,
@@ -150,11 +184,17 @@ public abstract class FormatParser
         return responseParts;
     }
 
+    /// <summary>
+    /// Opens an incremental stream parser for this format.
+    /// </summary>
     public abstract ResponseStream OpenStream(
         bool wrapped = true,
         RendererState? state = null,
         string afterRejectedBlock = "end");
 
+    /// <summary>
+    /// Parses <paramref name="content"/> and returns a flat list of all extracted A2UI message objects.
+    /// </summary>
     public IReadOnlyList<JsonObject> ParseToMessages(string content, RendererState? state = null)
     {
         var messages = new List<JsonObject>();

@@ -11,25 +11,34 @@ namespace A2ui.AgentSdk.Utils;
 /// </summary>
 public sealed class AgentCallableFunctions
 {
+    /// <summary>An instance disallowing all agent-callable renderer functions.</summary>
     public static AgentCallableFunctions None { get; } = new(false);
+    /// <summary>An instance allowing all defined catalog functions to be called by the agent.</summary>
     public static AgentCallableFunctions All { get; } = new(true);
 
+    /// <summary>Gets a value indicating whether this configuration was specified as a boolean flag.</summary>
     public bool IsBool { get; }
+    /// <summary>Gets the boolean allow-all flag when <see cref="IsBool"/> is <c>true</c>.</summary>
     public bool BoolValue { get; }
+    /// <summary>Gets the flat set of allowed function names across all catalogs, if specified as a set.</summary>
     public IReadOnlySet<string>? FlatNames { get; }
+    /// <summary>Gets the per-catalog map of allowed function names, if specified per catalog.</summary>
     public IReadOnlyDictionary<string, IReadOnlySet<string>>? ByCatalog { get; }
 
+    /// <summary>Initializes a boolean allow-all or allow-none configuration.</summary>
     public AgentCallableFunctions(bool allowAll)
     {
         IsBool = true;
         BoolValue = allowAll;
     }
 
+    /// <summary>Initializes an allowlist from a flat sequence of function names.</summary>
     public AgentCallableFunctions(IEnumerable<string> functionNames)
     {
         FlatNames = new HashSet<string>(functionNames, StringComparer.Ordinal);
     }
 
+    /// <summary>Initializes an allowlist scoped per catalog identifier.</summary>
     public AgentCallableFunctions(IReadOnlyDictionary<string, IEnumerable<string>> byCatalog)
     {
         var dict = new Dictionary<string, IReadOnlySet<string>>(StringComparer.Ordinal);
@@ -38,6 +47,7 @@ public sealed class AgentCallableFunctions
         ByCatalog = dict;
     }
 
+    /// <summary>Implicitly converts a boolean flag to <see cref="All"/> or <see cref="None"/>.</summary>
     public static implicit operator AgentCallableFunctions(bool allowAll) =>
         allowAll ? All : None;
 
@@ -132,6 +142,7 @@ public sealed class AgentCallableFunctions
         }
     }
 
+    /// <summary>Extracts all declared function names from a catalog JSON schema.</summary>
     public static HashSet<string> GetDefinedFunctionNames(JsonObject schema)
     {
         var names = new HashSet<string>(StringComparer.Ordinal);

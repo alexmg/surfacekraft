@@ -9,6 +9,7 @@ namespace A2ui.AgentSdk.Builder;
 /// </summary>
 public sealed class ComponentRef : ComponentBuilderNode
 {
+    /// <summary>Initializes a new <see cref="ComponentRef"/> targeting <paramref name="id"/>.</summary>
     public ComponentRef(string id)
     {
         if (string.IsNullOrWhiteSpace(id))
@@ -19,5 +20,6 @@ public sealed class ComponentRef : ComponentBuilderNode
         Id = id;
     }
 
+    /// <inheritdoc />
     public override string Component => string.Empty;
 }

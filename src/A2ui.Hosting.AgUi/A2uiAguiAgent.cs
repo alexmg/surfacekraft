@@ -26,6 +26,10 @@ public class A2uiAguiAgent : DelegatingAIAgent
     private readonly ActiveRunRegistry _runRegistry;
     private readonly ILogger _logger;
 
+    /// <summary>
+    /// Initializes a new <see cref="A2uiAguiAgent"/> wrapping <paramref name="chatClient"/> (automatically
+    /// applying <c>UseA2ui</c> if not already present in the pipeline).
+    /// </summary>
     public A2uiAguiAgent(
         IChatClient chatClient,
         A2uiAguiAgentOptions options,
@@ -60,6 +64,7 @@ public class A2uiAguiAgent : DelegatingAIAgent
             : NullLogger.Instance;
     }
 
+    /// <inheritdoc />
     protected override async Task<AgentResponse> RunCoreAsync(
         IEnumerable<ChatMessage> messages,
         AgentSession? session = null,
@@ -76,6 +81,7 @@ public class A2uiAguiAgent : DelegatingAIAgent
         return updates.ToAgentResponse();
     }
 
+    /// <inheritdoc />
     protected override async IAsyncEnumerable<AgentResponseUpdate> RunCoreStreamingAsync(
         IEnumerable<ChatMessage> messages,
         AgentSession? session = null,
@@ -399,6 +405,10 @@ public class A2uiAguiAgent : DelegatingAIAgent
         }
     }
 
+    /// <summary>
+    /// Default user prompt builder combining conversation summary, the latest user request, and any
+    /// prior surface snapshot for in-place updates.
+    /// </summary>
     public static string DefaultBuildUserPrompt(
         string latestUserPrompt,
         string conversationSummary,

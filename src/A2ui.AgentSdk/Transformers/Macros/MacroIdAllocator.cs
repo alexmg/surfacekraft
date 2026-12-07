@@ -8,6 +8,7 @@ public sealed class MacroIdAllocator
     private readonly Dictionary<string, int> _counters = new(StringComparer.Ordinal);
     private readonly HashSet<string> _existingIds;
 
+    /// <summary>Initializes a new <see cref="MacroIdAllocator"/> scoped by <paramref name="scopePrefix"/> while avoiding collisions with <paramref name="existingIds"/>.</summary>
     public MacroIdAllocator(string scopePrefix = "c", IEnumerable<string>? existingIds = null)
     {
         _scopePrefix = scopePrefix;
@@ -16,6 +17,7 @@ public sealed class MacroIdAllocator
             : new HashSet<string>(StringComparer.Ordinal);
     }
 
+    /// <summary>Allocates a unique scoped ID for <paramref name="componentName"/>, using <paramref name="preferredId"/> when supplied.</summary>
     public string Allocate(string componentName, string? preferredId = null)
     {
         if (!string.IsNullOrEmpty(preferredId))

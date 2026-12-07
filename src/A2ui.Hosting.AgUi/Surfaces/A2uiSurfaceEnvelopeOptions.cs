@@ -6,11 +6,19 @@ namespace A2ui.Hosting.AgUi;
 /// </summary>
 public sealed class A2uiSurfaceEnvelopeOptions
 {
+    /// <summary>Default A2UI protocol version (<c>"1.0"</c>).</summary>
     public const string DefaultProtocolVersion = "1.0";
+
+    /// <summary>Default AG-UI activity type (<c>"a2ui-surface"</c>).</summary>
     public const string DefaultActivityType = "a2ui-surface";
+
+    /// <summary>Default AG-UI activity message ID prefix (<c>"a2ui:"</c>).</summary>
     public const string DefaultMessageIdPrefix = "a2ui:";
+
+    /// <summary>Default JSON property name for operations arrays (<c>"operations"</c>).</summary>
     public const string DefaultOperationsPropertyName = "operations";
 
+    /// <summary>Gets the shared default <see cref="A2uiSurfaceEnvelopeOptions"/> instance.</summary>
     public static A2uiSurfaceEnvelopeOptions Default { get; } = new();
 
     /// <summary>A2UI protocol version written onto operations (default <c>"1.0"</c>).</summary>
@@ -37,12 +45,14 @@ public sealed class A2uiSurfaceEnvelopeOptions
     /// </summary>
     public bool IncludeRejectedArray { get; set; }
 
+    /// <summary>Formats the AG-UI activity <c>messageId</c> for <paramref name="surfaceId"/>.</summary>
     public string FormatMessageId(string surfaceId)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(surfaceId);
         return string.IsNullOrEmpty(MessageIdPrefix) ? surfaceId : $"{MessageIdPrefix}{surfaceId}";
     }
 
+    /// <summary>Formats the RFC 6902 JSON Patch append path for the configured operations property.</summary>
     public string FormatOperationsAppendPath()
     {
         var prop = ResolveOperationsPropertyName()
@@ -61,6 +71,7 @@ public sealed class A2uiSurfaceEnvelopeOptions
         return OperationsPropertyName;
     }
 
+    /// <summary>Returns a shallow copy of this <see cref="A2uiSurfaceEnvelopeOptions"/> instance.</summary>
     public A2uiSurfaceEnvelopeOptions Clone() => new()
     {
         ProtocolVersion = ProtocolVersion,

@@ -39,6 +39,9 @@ public sealed class A2uiRequestProcessor
     private readonly ILogger<A2uiRequestProcessor> _logger;
     private readonly Lazy<string> _promptSnippet;
 
+    /// <summary>
+    /// Initializes a new <see cref="A2uiRequestProcessor"/> bound to <paramref name="activeCatalogs"/> and an explicit <paramref name="format"/>.
+    /// </summary>
     public A2uiRequestProcessor(
         IEnumerable<A2uiCatalog> activeCatalogs,
         InferenceFormat format,
@@ -57,6 +60,9 @@ public sealed class A2uiRequestProcessor
         _promptSnippet = new Lazy<string>(GeneratePromptSnippet);
     }
 
+    /// <summary>
+    /// Initializes a new <see cref="A2uiRequestProcessor"/> using <paramref name="formatFactory"/> (defaulting to Express).
+    /// </summary>
     public A2uiRequestProcessor(
         IEnumerable<A2uiCatalog> activeCatalogs,
         IReadOnlyList<IReadOnlyList<JsonObject>>? examples = null,

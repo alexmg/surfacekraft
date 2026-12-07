@@ -36,11 +36,13 @@ public class RendererState
     private readonly bool _assumesUnknownSurfaces;
     private readonly IReadOnlyDictionary<string, string>? _surfaceCatalogIds;
 
+    /// <summary>Initializes a new <see cref="RendererState"/> tracking surfaces validated against <paramref name="catalogs"/>.</summary>
     public RendererState(IReadOnlyList<A2uiCatalog> catalogs)
         : this(catalogs, assumesUnknownSurfaces: false, surfaceCatalogIds: null)
     {
     }
 
+    /// <summary>Initializes a <see cref="RendererState"/> with optional unknown-surface assumptions for stateless payload validation.</summary>
     protected RendererState(
         IReadOnlyList<A2uiCatalog> catalogs,
         bool assumesUnknownSurfaces,
@@ -86,14 +88,20 @@ public class RendererState
         _surfaceCatalogIds = surfaceCatalogIds;
     }
 
+    /// <summary>Gets the active catalogs bound to this renderer state.</summary>
     public IReadOnlyList<A2uiCatalog> Catalogs => _catalogs;
+    /// <summary>Gets the identifiers of all currently tracked surfaces.</summary>
     public IReadOnlyList<string> SurfaceIds => _surfaces.Keys.ToList();
+    /// <summary>Gets the map of active surface states keyed by surface ID.</summary>
     public IReadOnlyDictionary<string, SurfaceState> Surfaces => _surfaces;
+    /// <summary>Gets the shared protocol version targeted by the registered catalogs.</summary>
     public A2uiVersion ProtocolVersion => _protocolVersion;
 
+    /// <summary>Gets the <see cref="SurfaceState"/> for <paramref name="surfaceId"/>, or <c>null</c> if it does not exist.</summary>
     public SurfaceState? GetSurface(string surfaceId) =>
         _surfaces.TryGetValue(surfaceId, out var surface) ? surface : null;
 
+    /// <summary>Validates a standalone A2UI payload against <paramref name="catalogs"/> using an isolated validation state.</summary>
     public static void ValidatePayload(
         IReadOnlyList<A2uiCatalog> catalogs,
         JsonNode? payload,
@@ -104,6 +112,7 @@ public class RendererState
         state.Apply(payload, config);
     }
 
+    /// <summary>Validates a sequence of A2UI messages against <paramref name="catalogs"/> using an isolated validation state.</summary>
     public static void ValidatePayload(
         IEnumerable<JsonObject> messages,
         IReadOnlyList<A2uiCatalog> catalogs,
@@ -111,6 +120,7 @@ public class RendererState
         ValidationConfig? config = null) =>
         ValidatePayload(catalogs, messages, surfaceCatalogIds, config);
 
+    /// <summary>Validates a sequence of A2UI messages against <paramref name="catalogs"/> using an isolated validation state.</summary>
     public static void ValidatePayload(
         IReadOnlyList<A2uiCatalog> catalogs,
         IEnumerable<JsonObject> messages,
@@ -123,6 +133,7 @@ public class RendererState
         ValidatePayload(catalogs, arr, surfaceCatalogIds, config);
     }
 
+    /// <summary>Captures a deep-cloned snapshot of all surfaces, pending messages, and baseline tracking state.</summary>
     public RendererStateSnapshot CaptureSnapshot()
     {
         var surfaces = new Dictionary<string, SurfaceSnapshot>(StringComparer.Ordinal);
@@ -163,8 +174,10 @@ public class RendererState
             baseline);
     }
 
+    /// <summary>Alias for <see cref="CaptureSnapshot"/> that returns a point-in-time state snapshot.</summary>
     public RendererStateSnapshot SaveSnapshot() => CaptureSnapshot();
 
+    /// <summary>Restores the renderer state from a previously captured <paramref name="snapshot"/>.</summary>
     public void RestoreSnapshot(RendererStateSnapshot snapshot)
     {
         _surfaces.Clear();
@@ -226,6 +239,7 @@ public class RendererState
         }
     }
 
+    /// <summary>Executes <paramref name="action"/> atomically, rolling back state if an exception is thrown.</summary>
     public void InTransaction(Action action)
     {
         var snapshot = CaptureSnapshot();
@@ -240,8 +254,10 @@ public class RendererState
         }
     }
 
+    /// <summary>Alias for <see cref="InTransaction(Action)"/> that executes <paramref name="action"/> atomically.</summary>
     public void RunInTransaction(Action action) => InTransaction(action);
 
+    /// <summary>Executes <paramref name="action"/> atomically and returns its result, rolling back state on failure.</summary>
     public T InTransaction<T>(Func<T> action)
     {
         var snapshot = CaptureSnapshot();
@@ -256,9 +272,11 @@ public class RendererState
         }
     }
 
+    /// <summary>Validates and applies a JSON payload atomically, checking topology for updated surfaces.</summary>
     public void Apply(JsonNode? payload, ValidationConfig? config = null) =>
         InTransaction(() => ApplyMessages(payload, checkTopology: true, config: config));
 
+    /// <summary>Validates and applies a sequence of messages atomically without final topology checks, returning touched surface IDs.</summary>
     public IReadOnlyList<string> Apply(IEnumerable<JsonObject> messages, ValidationConfig? config = null)
     {
         var arr = new JsonArray();
@@ -267,6 +285,7 @@ public class RendererState
         return InTransaction(() => ApplyMessages(arr, checkTopology: false, config: config));
     }
 
+    /// <summary>Validates and applies a sequence of messages atomically, including surface topology checks.</summary>
     public void ApplyAndValidate(IEnumerable<JsonObject> messages, ValidationConfig? config = null)
     {
         var arr = new JsonArray();
@@ -275,9 +294,11 @@ public class RendererState
         InTransaction(() => ApplyMessages(arr, checkTopology: true, config: config));
     }
 
+    /// <summary>Validates and applies a payload atomically while deferring surface topology checks.</summary>
     public void ApplyWithoutTopology(JsonNode? payload, ValidationConfig? config = null) =>
         InTransaction(() => ApplyMessages(payload, checkTopology: false, config: config));
 
+    /// <summary>Validates component integrity, reachability, and cycle-freedom across <paramref name="surfaceIds"/> (or all surfaces).</summary>
     public void CheckTopology(IEnumerable<string>? surfaceIds = null, ValidationConfig? config = null)
     {
         var targets = (surfaceIds ?? _surfaces.Keys).Distinct(StringComparer.Ordinal).ToList();
@@ -365,6 +386,7 @@ public class RendererState
         }
     }
 
+    /// <summary>Marks <paramref name="surfaceIds"/> as checked and clears their provisional baseline entries.</summary>
     public void MarkChecked(IEnumerable<string> surfaceIds)
     {
         foreach (var surfaceId in surfaceIds)
@@ -377,6 +399,7 @@ public class RendererState
         }
     }
 
+    /// <summary>Reverts a provisional component update on <paramref name="surfaceId"/> back to its pre-stream baseline.</summary>
     public void DropProvisionalComponent(string surfaceId, string componentId)
     {
         if (!_surfaces.TryGetValue(surfaceId, out var surface))

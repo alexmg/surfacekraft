@@ -57,29 +57,121 @@ public sealed class CatalogSchemaHelper
     private readonly A2uiCatalog _catalog;
     private readonly JsonObject _commonDefs = [];
 
+    /// <summary>
+    /// Gets the underlying catalog model.
+    /// </summary>
     public A2uiCatalog CatalogModel => _catalog;
+
+    /// <summary>
+    /// Gets the catalog JSON schema document with local references inlined.
+    /// </summary>
     public JsonObject Catalog { get; private set; } = new();
+
+    /// <summary>
+    /// Gets the protocol version string used when resolving catalog schemas.
+    /// </summary>
     public string ProtocolVersion { get; }
+
+    /// <summary>
+    /// Gets a value indicating whether <see cref="ProtocolVersion"/> is 1.0 or later.
+    /// </summary>
     public bool AtLeastV10 => A2uiVersionExtensions.IsAtLeastVersion(ProtocolVersion, "1.0");
+
+    /// <summary>
+    /// Gets the data-binding path property key (<c>@path</c> in v1.0+, <c>path</c> in earlier versions).
+    /// </summary>
     public string PathKey => AtLeastV10 ? "@path" : "path";
+
+    /// <summary>
+    /// Gets the function-call name property key (<c>@call</c> in v1.0+, <c>call</c> in earlier versions).
+    /// </summary>
     public string CallKey => AtLeastV10 ? "@call" : "call";
+
+    /// <summary>
+    /// Gets a value indicating whether <c>common_types.json</c> definitions were loaded for this protocol version.
+    /// </summary>
     public bool CommonTypesLoaded { get; private set; }
+
+    /// <summary>
+    /// Gets the map of component names to their resolved JSON schemas.
+    /// </summary>
     public Dictionary<string, JsonObject> Components { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Gets the map of catalog function names to their JSON schemas.
+    /// </summary>
     public Dictionary<string, JsonObject> Functions { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Gets the map of protocol system function names (prefixed with <c>@</c>) to their JSON schemas.
+    /// </summary>
     public Dictionary<string, JsonObject> SystemFunctions { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Gets the ordered list of property names for each component.
+    /// </summary>
     public Dictionary<string, List<string>> ComponentPropOrder { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Gets the ordered list of parameter names for each catalog function.
+    /// </summary>
     public Dictionary<string, List<string>> FunctionPropOrder { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Gets a read-only view of ordered property names keyed by component name.
+    /// </summary>
     public IReadOnlyDictionary<string, List<string>> ComponentProperties => ComponentPropOrder;
+
+    /// <summary>
+    /// Gets a read-only view of ordered parameter names keyed by function name.
+    /// </summary>
     public IReadOnlyDictionary<string, List<string>> FunctionProperties => FunctionPropOrder;
+
+    /// <summary>
+    /// Gets the ordered list of parameter names for each protocol system function.
+    /// </summary>
     public Dictionary<string, List<string>> SystemFunctionPropOrder { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Gets the required property names for each component.
+    /// </summary>
     public Dictionary<string, List<string>> ComponentRequired { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Gets the required parameter names for each catalog function.
+    /// </summary>
     public Dictionary<string, List<string>> FunctionRequired { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Gets the required parameter names for each protocol system function.
+    /// </summary>
     public Dictionary<string, List<string>> SystemFunctionRequired { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Gets the declared return type string for each catalog and system function.
+    /// </summary>
     public Dictionary<string, string> FunctionReturnTypes { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Gets a map indicating whether each component supports client validation checks.
+    /// </summary>
     public Dictionary<string, bool> ComponentIsCheckable { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Gets envelope property names overridden with custom schemas per component.
+    /// </summary>
     public Dictionary<string, HashSet<string>> CustomEnvelopeProperties { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Gets extracted JSON Schema <c>enum</c> values keyed by component and property name.
+    /// </summary>
     public Dictionary<(string Component, string Property), List<JsonNode?>> ComponentPropertyEnums { get; } = new();
 
+    /// <summary>
+    /// Initializes a new <see cref="CatalogSchemaHelper"/> and indexes component, function, and system-function metadata from <paramref name="catalog"/>.
+    /// </summary>
+    /// <param name="catalog">The catalog to index.</param>
+    /// <param name="protocolVersion">Optional protocol version override; defaults to the canonical version of <paramref name="catalog"/>.</param>
     public CatalogSchemaHelper(A2uiCatalog catalog, string? protocolVersion = null)
     {
         _catalog = catalog;
@@ -87,6 +179,11 @@ public sealed class CatalogSchemaHelper
         LoadSchemas();
     }
 
+    /// <summary>
+    /// Extracts the definition name from a <c>common_types.json</c> or preserved local <c>$defs</c> reference string.
+    /// </summary>
+    /// <param name="refStr">The JSON Schema <c>$ref</c> string.</param>
+    /// <returns>The common definition name, or <c>null</c> if <paramref name="refStr"/> does not target a common definition.</returns>
     public static string? CommonDefName(string? refStr)
     {
         if (string.IsNullOrEmpty(refStr))
@@ -603,6 +700,11 @@ public sealed class CatalogSchemaHelper
         return null;
     }
 
+    /// <summary>
+    /// Resolves a local <c>#/$defs/...</c> reference in <paramref name="schemaObj"/> against loaded common or catalog definitions.
+    /// </summary>
+    /// <param name="schemaObj">The schema object that may contain a <c>$ref</c> property.</param>
+    /// <returns>The referenced definition object if found; otherwise <paramref name="schemaObj"/>.</returns>
     public JsonObject ResolveRef(JsonObject schemaObj)
     {
         if (schemaObj["$ref"] is JsonValue rv && rv.TryGetValue<string>(out var refVal) &&
@@ -624,9 +726,20 @@ public sealed class CatalogSchemaHelper
         return schemaObj;
     }
 
+    /// <summary>
+    /// Resolves the <c>items</c> schema for an array schema, following <c>$ref</c> and schema combinators.
+    /// </summary>
+    /// <param name="schema">The array schema node to inspect.</param>
+    /// <returns>The resolved item schema, or <c>null</c> if none is found.</returns>
     public JsonObject? ResolveItemSchema(JsonObject? schema) =>
         schema is null ? null : ResolveSchemaAt(schema, prop: null);
 
+    /// <summary>
+    /// Resolves the schema for property <paramref name="name"/> within an object schema, following <c>$ref</c> and schema combinators.
+    /// </summary>
+    /// <param name="schema">The object schema node to inspect.</param>
+    /// <param name="name">The property name to resolve.</param>
+    /// <returns>The resolved property schema, or <c>null</c> if not declared.</returns>
     public JsonObject? ResolvePropertySchema(JsonObject? schema, string name) =>
         schema is null ? null : ResolveSchemaAt(schema, prop: name);
 
@@ -712,12 +825,27 @@ public sealed class CatalogSchemaHelper
         return Resolve(schema, false);
     }
 
+    /// <summary>
+    /// Gets the ordered list of property names for <paramref name="compName"/>.
+    /// </summary>
+    /// <param name="compName">The component name.</param>
+    /// <returns>The ordered property names, or an empty list if <paramref name="compName"/> is unknown.</returns>
     public IReadOnlyList<string> GetComponentProperties(string compName) =>
         ComponentPropOrder.TryGetValue(compName, out var list) ? list : [];
 
+    /// <summary>
+    /// Gets the set of standard envelope property names overridden with custom schemas on <paramref name="compName"/>.
+    /// </summary>
+    /// <param name="compName">The component name.</param>
+    /// <returns>A read-only set of custom envelope property names.</returns>
     public IReadOnlySet<string> GetCustomEnvelopeProperties(string compName) =>
         CustomEnvelopeProperties.TryGetValue(compName, out var set) ? set : new HashSet<string>(StringComparer.Ordinal);
 
+    /// <summary>
+    /// Gets the ordered parameter names for catalog or system function <paramref name="fnName"/>.
+    /// </summary>
+    /// <param name="fnName">The function name (or <c>@</c>-prefixed system function name).</param>
+    /// <returns>The ordered parameter names, or an empty list if <paramref name="fnName"/> is unknown.</returns>
     public IReadOnlyList<string> GetFunctionProperties(string fnName)
     {
         if (FunctionPropOrder.TryGetValue(fnName, out var list))
@@ -728,9 +856,19 @@ public sealed class CatalogSchemaHelper
         return SystemFunctionPropOrder.TryGetValue(fnName, out var sysList) ? sysList : [];
     }
 
+    /// <summary>
+    /// Gets the required property names for component <paramref name="compName"/>.
+    /// </summary>
+    /// <param name="compName">The component name.</param>
+    /// <returns>The required property names, or an empty list if none are required.</returns>
     public IReadOnlyList<string> GetComponentRequired(string compName) =>
         ComponentRequired.TryGetValue(compName, out var list) ? list : [];
 
+    /// <summary>
+    /// Gets the required parameter names for catalog or system function <paramref name="fnName"/>.
+    /// </summary>
+    /// <param name="fnName">The function name.</param>
+    /// <returns>The required parameter names, or an empty list if none are required.</returns>
     public IReadOnlyList<string> GetFunctionRequired(string fnName)
     {
         if (FunctionRequired.TryGetValue(fnName, out var list))
@@ -741,9 +879,19 @@ public sealed class CatalogSchemaHelper
         return SystemFunctionRequired.TryGetValue(fnName, out var sysList) ? sysList : [];
     }
 
+    /// <summary>
+    /// Gets the declared return type string for function <paramref name="fnName"/>, defaulting to <c>"any"</c>.
+    /// </summary>
+    /// <param name="fnName">The function name.</param>
+    /// <returns>The return type string, or <c>"any"</c> when unspecified.</returns>
     public string GetFunctionReturnType(string fnName) =>
         FunctionReturnTypes.TryGetValue(fnName, out var rt) ? rt : "any";
 
+    /// <summary>
+    /// Gets the schema description for component <paramref name="name"/>, if declared.
+    /// </summary>
+    /// <param name="name">The component name.</param>
+    /// <returns>The description string, or <c>null</c> if none is present.</returns>
     public string? GetComponentDescription(string name)
     {
         if (!Components.TryGetValue(name, out var schema))
@@ -770,6 +918,11 @@ public sealed class CatalogSchemaHelper
         return null;
     }
 
+    /// <summary>
+    /// Gets the schema description for catalog or system function <paramref name="name"/>, if declared.
+    /// </summary>
+    /// <param name="name">The function name.</param>
+    /// <returns>The description string, or <c>null</c> if none is present.</returns>
     public string? GetFunctionDescription(string name)
     {
         var schema = GetFunctionSchema(name);
@@ -778,6 +931,11 @@ public sealed class CatalogSchemaHelper
             : null;
     }
 
+    /// <summary>
+    /// Gets the JSON schema object for catalog or system function <paramref name="name"/>.
+    /// </summary>
+    /// <param name="name">The function name.</param>
+    /// <returns>The function schema object, or <c>null</c> if not found.</returns>
     public JsonObject? GetFunctionSchema(string name)
     {
         if (Functions.TryGetValue(name, out var fn))
@@ -788,6 +946,12 @@ public sealed class CatalogSchemaHelper
         return SystemFunctions.TryGetValue(name, out var sysFn) ? sysFn : null;
     }
 
+    /// <summary>
+    /// Gets the JSON schema object for property <paramref name="propName"/> of component <paramref name="compName"/>.
+    /// </summary>
+    /// <param name="compName">The component name.</param>
+    /// <param name="propName">The property name.</param>
+    /// <returns>The property schema object, or <c>null</c> if not found.</returns>
     public JsonObject? GetPropertySchema(string compName, string propName)
     {
         if (!Components.TryGetValue(compName, out var compSchema))
@@ -811,6 +975,12 @@ public sealed class CatalogSchemaHelper
         return null;
     }
 
+    /// <summary>
+    /// Gets the JSON schema object for parameter <paramref name="propName"/> of function <paramref name="fnName"/>.
+    /// </summary>
+    /// <param name="fnName">The function name.</param>
+    /// <param name="propName">The parameter name.</param>
+    /// <returns>The parameter schema object, or <c>null</c> if not found.</returns>
     public JsonObject? GetFunctionPropertySchema(string fnName, string propName)
     {
         var fnSchema = GetFunctionSchema(fnName);
@@ -837,6 +1007,12 @@ public sealed class CatalogSchemaHelper
         return null;
     }
 
+    /// <summary>
+    /// Determines whether <paramref name="propSchema"/> accepts numeric (<c>number</c> or <c>integer</c>) JSON values.
+    /// </summary>
+    /// <param name="propSchema">The property schema to inspect; <c>null</c> is treated as permissive.</param>
+    /// <param name="depth">Current recursion depth across schema combinators.</param>
+    /// <returns><c>true</c> if a number is accepted; otherwise <c>false</c>.</returns>
     public bool AcceptsNumber(JsonObject? propSchema, int depth = 0) =>
         AcceptsNumberCore(propSchema, depth, new HashSet<JsonObject>(ReferenceEqualityComparer.Instance));
 
@@ -894,6 +1070,12 @@ public sealed class CatalogSchemaHelper
         return false;
     }
 
+    /// <summary>
+    /// Gets extracted JSON Schema <c>enum</c> values for property <paramref name="propName"/> of component <paramref name="compName"/>.
+    /// </summary>
+    /// <param name="compName">The component name.</param>
+    /// <param name="propName">The property name.</param>
+    /// <returns>The list of allowed enum values, or an empty list if the property has no enum constraint.</returns>
     public List<JsonNode?> GetPropertyEnum(string compName, string propName)
     {
         if (ComponentPropertyEnums.TryGetValue((compName, propName), out var enums))
@@ -904,6 +1086,13 @@ public sealed class CatalogSchemaHelper
         return [];
     }
 
+    /// <summary>
+    /// Returns a concise human-readable type name (such as <c>"Child"</c>, <c>"ChildList"</c>, <c>"Action"</c>, or <c>"string"</c>)
+    /// for property <paramref name="propName"/> of component <paramref name="compName"/>.
+    /// </summary>
+    /// <param name="compName">The component name.</param>
+    /// <param name="propName">The property name.</param>
+    /// <returns>The formatted property type, or <c>null</c> if the property is not defined.</returns>
     public string? GetPropertyType(string compName, string propName)
     {
         var propSchema = GetPropertySchema(compName, propName);
@@ -965,6 +1154,11 @@ public sealed class CatalogSchemaHelper
         return CrawlRef(propSchema) ?? FormatType(propSchema);
     }
 
+    /// <summary>
+    /// Formats a property JSON Schema node as a concise type signature string.
+    /// </summary>
+    /// <param name="propSchema">The property schema node to format.</param>
+    /// <returns>A readable type string (for example, <c>"string"</c>, <c>"string[]"</c>, or enum union).</returns>
     public string FormatType(JsonObject propSchema) =>
         FormatTypeCore(propSchema, new HashSet<JsonObject>(ReferenceEqualityComparer.Instance));
 
@@ -1129,6 +1323,11 @@ public sealed class CatalogSchemaHelper
         return reqHasKey && IsObjectOrRefSchema(props[key]);
     }
 
+    /// <summary>
+    /// Determines whether the given property JSON schema describes an A2UI action slot (event or function call).
+    /// </summary>
+    /// <param name="propSchema">The property JSON schema object to inspect.</param>
+    /// <returns><see langword="true"/> if the schema represents an action slot; otherwise <see langword="false"/>.</returns>
     public static bool IsActionSlot(JsonObject? propSchema) =>
         IsActionSlotCore(propSchema, new HashSet<JsonObject>(ReferenceEqualityComparer.Instance));
 

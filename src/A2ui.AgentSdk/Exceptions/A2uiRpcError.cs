@@ -5,6 +5,7 @@ namespace A2ui.AgentSdk.Exceptions;
 /// <summary>Error thrown when an RPC function execution fails.</summary>
 public class A2uiRpcError : A2uiError
 {
+    /// <summary>Initializes a new <see cref="A2uiRpcError"/>.</summary>
     public A2uiRpcError(
         string message,
         string code = RpcErrorCodes.UnknownError,

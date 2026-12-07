@@ -21,9 +21,16 @@ namespace A2ui.Hosting.AgUi;
 /// </remarks>
 public static class AguiActivityMessageMiddleware
 {
+    /// <summary>Key under <c>forwardedProps</c> storing extracted AG-UI <c>activity</c> messages.</summary>
     public const string StashedActivitiesKey = "_activityMessages";
+
+    /// <summary>Key under <c>forwardedProps</c> storing the original message count before filtering.</summary>
     public const string OriginalMessageCountKey = "_originalMessageCount";
 
+    /// <summary>
+    /// Registers middleware that stashes incoming <c>activity</c> messages under <c>forwardedProps</c>
+    /// on <c>POST</c> requests to <paramref name="runPath"/> before <c>MapAGUIServer</c> processes them.
+    /// </summary>
     public static IApplicationBuilder UseAguiActivityMessageCompatibility(
         this IApplicationBuilder app,
         PathString runPath)
@@ -55,6 +62,10 @@ public static class AguiActivityMessageMiddleware
         });
     }
 
+    /// <summary>
+    /// Rewrites a serialized <c>RunAgentInput</c> payload by moving <c>role: "activity"</c> entries
+    /// from <c>messages</c> into <c>forwardedProps._activityMessages</c>.
+    /// </summary>
     public static byte[] RewriteIfContainsActivityMessages(byte[] bodyBytes)
     {
         ArgumentNullException.ThrowIfNull(bodyBytes);

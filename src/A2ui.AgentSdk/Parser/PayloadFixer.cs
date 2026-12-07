@@ -4,12 +4,18 @@ using A2ui.AgentSdk.Exceptions;
 
 namespace A2ui.AgentSdk.Parser;
 
+/// <summary>
+/// Repairs common LLM formatting mistakes (such as smart quotes or trailing commas) and parses JSON payloads.
+/// </summary>
 public static class PayloadFixer
 {
     private static readonly Regex UnescapedBackslashPattern = new(
         @"\\(?![/""\\bfnrt]|u[0-9a-fA-F]{4})",
         RegexOptions.Compiled);
 
+    /// <summary>
+    /// Repairs common JSON formatting defects in <paramref name="payload"/> and parses it as a <see cref="JsonArray"/>.
+    /// </summary>
     public static JsonArray ParseAndFix(string payload)
     {
         var normalized = NormalizeSmartQuotes(payload);
@@ -24,6 +30,9 @@ public static class PayloadFixer
         }
     }
 
+    /// <summary>
+    /// Replaces typographic curly quotes in <paramref name="value"/> with ASCII quotes.
+    /// </summary>
     public static string NormalizeSmartQuotes(string value) =>
         value
             .Replace('\u201C', '"')
@@ -31,9 +40,15 @@ public static class PayloadFixer
             .Replace('\u2018', '\'')
             .Replace('\u2019', '\'');
 
+    /// <summary>
+    /// Removes trailing commas immediately before closing <c>]</c> or <c>}</c> delimiters.
+    /// </summary>
     public static string RemoveTrailingCommas(string value) =>
         Regex.Replace(value, @",(?=\s*[\]}])", string.Empty, RegexOptions.Compiled);
 
+    /// <summary>
+    /// Appends a missing closing <c>]</c> when <paramref name="value"/> starts with <c>[</c>.
+    /// </summary>
     public static string FixMissingClosingBrackets(string value)
     {
         var trimmed = value.TrimEnd();

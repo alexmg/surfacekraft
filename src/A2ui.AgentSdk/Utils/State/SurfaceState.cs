@@ -14,6 +14,7 @@ public sealed class SurfaceState
     private JsonObject? _metadata;
     private JsonObject _theme;
 
+    /// <summary>Initializes a new <see cref="SurfaceState"/> with the specified catalogs and surface settings.</summary>
     public SurfaceState(
         string id,
         A2uiCatalog? defaultCatalog = null,
@@ -54,14 +55,22 @@ public sealed class SurfaceState
         DataModel = new DataModel();
     }
 
+    /// <summary>Gets the unique surface identifier.</summary>
     public string Id { get; }
+    /// <summary>Gets the default catalog associated with this surface, if any.</summary>
     public A2uiCatalog? DefaultCatalog { get; }
+    /// <summary>Gets all catalogs available to components on this surface, keyed by catalog ID.</summary>
     public IReadOnlyDictionary<string, A2uiCatalog> AvailableCatalogs { get; }
+    /// <summary>Gets the protocol version of this surface.</summary>
     public A2uiVersion ProtocolVersion { get; }
+    /// <summary>Gets or sets the root component ID for this surface.</summary>
     public string RootId { get; set; }
+    /// <summary>Gets or sets a value indicating whether the renderer should echo the surface data model on actions.</summary>
     public bool SendDataModel { get; set; }
+    /// <summary>Gets the surface's JSON Pointer data model.</summary>
     public DataModel DataModel { get; }
 
+    /// <summary>Gets or sets a deep-cloned copy of the surface theme JSON object.</summary>
     public JsonObject Theme
     {
         get => (JsonObject)_theme.DeepClone();
@@ -74,6 +83,7 @@ public sealed class SurfaceState
         set => _theme = value;
     }
 
+    /// <summary>Gets or sets a deep-cloned copy of the surface metadata JSON object, or <c>null</c> if absent.</summary>
     public JsonObject? Metadata
     {
         get => Uax31.CloneMetadata(_metadata);
@@ -90,13 +100,16 @@ public sealed class SurfaceState
         set => _metadata = value;
     }
 
+    /// <summary>Gets the dictionary of active components on this surface, keyed by component ID.</summary>
     public IReadOnlyDictionary<string, ComponentModel> Components => _components;
 
+    /// <summary>Enumerates active components in insertion order.</summary>
     public IEnumerable<KeyValuePair<string, ComponentModel>> OrderedComponents =>
         _componentOrder
             .Where(_components.ContainsKey)
             .Select(k => new KeyValuePair<string, ComponentModel>(k, _components[k]));
 
+    /// <summary>Gets the component with identifier <paramref name="id"/>, or <c>null</c> if not present.</summary>
     public ComponentModel? GetComponent(string id) =>
         _components.TryGetValue(id, out var comp) ? comp : null;
 

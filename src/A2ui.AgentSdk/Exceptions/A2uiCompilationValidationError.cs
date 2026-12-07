@@ -4,11 +4,19 @@ namespace A2ui.AgentSdk.Exceptions;
 /// <summary>Raised when a readable format block says something the catalog refuses.</summary>
 public sealed class A2uiCompilationValidationError : A2uiValidationError, IA2uiCompilationError
 {
+    /// <inheritdoc />
     public string RawContent { get; }
+
+    /// <inheritdoc />
     public int? Line { get; }
+
+    /// <inheritdoc />
     public int? Column { get; }
+
+    /// <inheritdoc />
     public string? HelpMessage { get; }
 
+    /// <summary>Initializes a new <see cref="A2uiCompilationValidationError"/>.</summary>
     public A2uiCompilationValidationError(
         string message,
         string rawContent = "",

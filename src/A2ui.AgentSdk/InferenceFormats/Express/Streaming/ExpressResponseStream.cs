@@ -9,6 +9,9 @@ using A2ui.AgentSdk.Utils;
 
 namespace A2ui.AgentSdk.InferenceFormats.Express;
 
+/// <summary>
+/// Streaming parser for A2UI Express responses, emitting prose <see cref="TextPart"/>s and incremental <see cref="A2uiPart"/> updates as <c>&lt;a2ui&gt;</c> blocks arrive.
+/// </summary>
 public sealed partial class ExpressResponseStream : ResponseStream
 {
     [GeneratedRegex(@"(?:\s*```[a-zA-Z0-9_-]*[ \t]*(?:\r?\n[ \t]*)?|(?:^|(?<=\s))`{1,2})\z", RegexOptions.Compiled)]
@@ -96,6 +99,15 @@ public sealed partial class ExpressResponseStream : ResponseStream
     private HashSet<string> _initialSurfaces;
     private ExpressStreamSession _session;
 
+    /// <summary>
+    /// Initializes a new instance of the <see cref="ExpressResponseStream"/> class.
+    /// </summary>
+    /// <param name="catalogs">The A2UI catalogs used for compiling and validating streamed blocks.</param>
+    /// <param name="state">Optional existing renderer state to update incrementally.</param>
+    /// <param name="parser">Optional <see cref="ExpressParser"/> configuration to reuse.</param>
+    /// <param name="wrapped">Whether Express blocks are wrapped in <c>&lt;a2ui&gt;...&lt;/a2ui&gt;</c> tags; when <see langword="false"/>, the entire stream is parsed as Express DSL.</param>
+    /// <param name="afterRejectedBlock">Behavior after a malformed block when errors occur (<c>"end"</c> or <c>"continue"</c>).</param>
+    /// <param name="progressiveKeys">Optional property or path keys eligible for progressive string-healing updates while streaming.</param>
     public ExpressResponseStream(
         IEnumerable<A2uiCatalog> catalogs,
         RendererState? state = null,
@@ -118,7 +130,14 @@ public sealed partial class ExpressResponseStream : ResponseStream
         _session = NewSession();
     }
 
+    /// <summary>
+    /// Gets the live renderer state updated by this stream.
+    /// </summary>
     public override RendererState? State => _state;
+
+    /// <summary>
+    /// Gets a value indicating whether the stream is currently inside an unclosed <c>&lt;a2ui&gt;</c> block.
+    /// </summary>
     public override bool IsInBlock => !_closed && _inBlock;
 
     private ExpressStreamSession NewSession() =>
@@ -135,6 +154,11 @@ public sealed partial class ExpressResponseStream : ResponseStream
         _session = NewSession();
     }
 
+    /// <summary>
+    /// Appends a streamed chunk of text and returns any prose or A2UI protocol message parts ready to emit.
+    /// </summary>
+    /// <param name="chunk">The next chunk of streamed model output.</param>
+    /// <returns>The <see cref="StreamPart"/> items produced from <paramref name="chunk"/>.</returns>
     public override IReadOnlyList<StreamPart> Append(string chunk)
     {
         if (_closed)
@@ -153,6 +177,10 @@ public sealed partial class ExpressResponseStream : ResponseStream
         return parts;
     }
 
+    /// <summary>
+    /// Completes the stream, flushing any buffered trailing text or finalizing an open unwrapped block.
+    /// </summary>
+    /// <returns>Any remaining <see cref="StreamPart"/> items produced on finalization.</returns>
     public override IReadOnlyList<StreamPart> FinalizeStream()
     {
         if (_closed)

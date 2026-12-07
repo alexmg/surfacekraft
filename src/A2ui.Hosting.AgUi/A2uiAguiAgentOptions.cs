@@ -11,8 +11,13 @@ namespace A2ui.Hosting.AgUi;
 /// </summary>
 public sealed class A2uiAguiAgentOptions
 {
+    /// <summary>Gets or sets the exposed AG-UI agent name.</summary>
     public string Name { get; set; } = "default";
+
+    /// <summary>Gets or sets the human-readable AG-UI agent description.</summary>
     public string Description { get; set; } = "A2UI .NET Agent";
+
+    /// <summary>Gets or sets the default <see cref="A2uiCatalog"/> used when <see cref="CatalogResolver"/> is unset or returns <see langword="null"/>.</summary>
     public A2uiCatalog? Catalog { get; set; }
 
     /// <summary>
@@ -33,6 +38,7 @@ public sealed class A2uiAguiAgentOptions
     /// </summary>
     public Action<A2uiAguiRunContext, ChatOptions>? ConfigureChatOptions { get; set; }
 
+    /// <summary>Gets or sets options used to wrap the inner <see cref="IChatClient"/> with <see cref="A2uiChatClient"/> when not already wrapped.</summary>
     public A2uiChatClientOptions? ChatClientOptions { get; set; }
 
     /// <summary>
@@ -88,7 +94,10 @@ public sealed class A2uiAguiAgentOptions
     /// </summary>
     public Func<string> SurfaceIdGenerator { get; set; } = static () => $"ui-{Guid.NewGuid().ToString("N")[..6]}";
 
+    /// <summary>Gets or sets the maximum number of trailing AG-UI history messages included in the conversation summary.</summary>
     public int MaxHistoryMessages { get; set; } = AguiConversationInspector.DefaultMaxHistoryMessages;
+
+    /// <summary>Gets or sets the maximum character length retained for extracted user prompts.</summary>
     public int MaxPromptChars { get; set; } = AguiConversationInspector.DefaultMaxPromptChars;
 
     internal void Validate()

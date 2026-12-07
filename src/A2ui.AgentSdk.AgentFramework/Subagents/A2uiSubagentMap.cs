@@ -7,10 +7,13 @@ namespace A2ui.AgentSdk.AgentFramework;
 /// <summary>Manages routing of tasks to sub-agents based on A2UI surface ownership.</summary>
 public static class A2uiSubagentMap
 {
+    /// <summary>State dictionary key prefix used to record surface-to-subagent ownership.</summary>
     public const string KeyPrefix = "a2ui_surface_id_";
 
+    /// <summary>Returns the state dictionary key for <paramref name="surfaceId"/>.</summary>
     public static string GetKey(string surfaceId) => KeyPrefix + surfaceId;
 
+    /// <summary>Looks up the owning sub-agent name for <paramref name="surfaceId"/> in <paramref name="state"/>.</summary>
     public static string? GetSubagentName(string surfaceId, IDictionary<string, object?> state)
     {
         ArgumentNullException.ThrowIfNull(state);
@@ -22,6 +25,7 @@ public static class A2uiSubagentMap
         return null;
     }
 
+    /// <summary>Looks up the owning sub-agent name for <paramref name="surfaceId"/> in a JSON <paramref name="state"/> object.</summary>
     public static string? GetSubagentName(string surfaceId, JsonObject state)
     {
         ArgumentNullException.ThrowIfNull(state);
@@ -35,6 +39,7 @@ public static class A2uiSubagentMap
         return null;
     }
 
+    /// <summary>Resolves the owning sub-agent name for an incoming client A2UI action or error <paramref name="a2aPart"/>.</summary>
     public static string? GetSubagentNameForClientEvent(A2uiDataPart? a2aPart, IDictionary<string, object?> state)
     {
         if (a2aPart is null || !A2uiA2a.IsA2uiPart(a2aPart) || a2aPart.Data is not JsonObject data)
@@ -55,6 +60,10 @@ public static class A2uiSubagentMap
         return !string.IsNullOrEmpty(surfaceId) ? GetSubagentName(surfaceId, state) : null;
     }
 
+    /// <summary>
+    /// Updates surface ownership in <paramref name="state"/> from a server <c>createSurface</c>, <c>beginRendering</c>,
+    /// or <c>deleteSurface</c> message, returning the delta applied.
+    /// </summary>
     public static IReadOnlyDictionary<string, string?> UpdateFromServerEvent(
         JsonObject? messageData,
         string author,
@@ -100,6 +109,9 @@ public static class A2uiSubagentMap
         return new Dictionary<string, string?>(StringComparer.Ordinal);
     }
 
+    /// <summary>
+    /// Removes surfaces from <paramref name="clientDataModel"/> that are not owned by <paramref name="subagentName"/>.
+    /// </summary>
     public static void StripUnownedSurfacesFromDataModel(
         string? subagentName,
         JsonObject clientDataModel,

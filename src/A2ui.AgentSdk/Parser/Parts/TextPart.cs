@@ -7,6 +7,9 @@ namespace A2ui.AgentSdk.Parser;
 /// </summary>
 public sealed class TextPart : ResponsePart
 {
+    /// <summary>
+    /// Initializes a new <see cref="TextPart"/> containing plain conversational <paramref name="text"/>.
+    /// </summary>
     public TextPart(string text)
         : base(text, (JsonArray?)null)
     {

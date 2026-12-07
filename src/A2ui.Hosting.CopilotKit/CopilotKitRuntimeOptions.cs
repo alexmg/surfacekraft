@@ -8,10 +8,21 @@ namespace A2ui.Hosting.CopilotKit;
 /// </summary>
 public sealed class CopilotKitRuntimeOptions
 {
+    /// <summary>Gets or sets the base route prefix for CopilotKit Runtime endpoints.</summary>
     public string RoutePrefix { get; set; } = "/api/copilotkit";
+
+    /// <summary>Gets or sets the CopilotKit runtime protocol version reported by <c>/info</c>.</summary>
     public string Version { get; set; } = "1.85.0-dotnet";
+
+    /// <summary>Gets or sets the agent identifier exposed under <c>agents</c> and matched in route parameters.</summary>
     public string AgentId { get; set; } = "default";
+
+    /// <summary>Gets or sets the human-readable agent description reported by <c>/info</c>.</summary>
     public string AgentDescription { get; set; } = "A2UI .NET Agent (Microsoft Agent Framework + A2ui.AgentSdk)";
+
+    /// <summary>Gets or sets the agent class name reported by <c>/info</c>.</summary>
     public string AgentClassName { get; set; } = nameof(A2uiAguiAgent);
+
+    /// <summary>Gets or sets a value indicating whether audio file transcription is advertised as enabled in <c>/info</c>.</summary>
     public bool AudioFileTranscriptionEnabled { get; set; }
 }

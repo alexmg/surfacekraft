@@ -12,6 +12,7 @@ public sealed class MacroDefinition
 {
     private readonly Dictionary<string, MacroParameter> _parameterMap;
 
+    /// <summary>Initializes a new <see cref="MacroDefinition"/> with its name, expansion callback, and schema metadata.</summary>
     public MacroDefinition(
         string name,
         Func<MacroContext, MacroNode> expand,
@@ -58,13 +59,21 @@ public sealed class MacroDefinition
         }
     }
 
+    /// <summary>Gets the macro component type name.</summary>
     public string Name { get; }
+    /// <summary>Gets the optional human-readable description emitted into JSON Schema.</summary>
     public string? Description { get; }
+    /// <summary>Gets the ordered list of macro parameters.</summary>
     public IReadOnlyList<MacroParameter> Parameters { get; }
+    /// <summary>Gets a lookup dictionary of parameters keyed by parameter name.</summary>
     public IReadOnlyDictionary<string, MacroParameter> ParameterMap => _parameterMap;
+    /// <summary>Gets the set of all defined parameter names.</summary>
     public IReadOnlySet<string> ParameterNames => _parameterMap.Keys.ToHashSet(StringComparer.Ordinal);
+    /// <summary>Gets the inferred or explicit A2UI protocol family required by this macro, if any.</summary>
     public MacroVersionFamily? TargetVersion { get; }
+    /// <summary>Gets a value indicating whether this macro targets A2UI v1.0.</summary>
     public bool IsV10 => TargetVersion == MacroVersionFamily.V10;
+    /// <summary>Gets the callback invoked to expand a macro invocation into a <see cref="MacroNode"/> subtree.</summary>
     public Func<MacroContext, MacroNode> Expand { get; }
 
     /// <summary>Generates the JSON Schema component definition for this macro.</summary>
@@ -183,6 +192,7 @@ public sealed class MacroDefinition
             });
     }
 
+    /// <summary>Creates a <see cref="MacroDefinition"/> from a delegate handler.</summary>
     public static MacroDefinition FromDelegate(
         Delegate handler,
         string? name = null,

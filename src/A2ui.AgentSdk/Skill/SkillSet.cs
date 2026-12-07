@@ -11,6 +11,9 @@ public sealed class SkillSet : IEnumerable<string>
 {
     private readonly Dictionary<string, Skill> _skills = new(StringComparer.Ordinal);
 
+    /// <summary>
+    /// Initializes a new <see cref="SkillSet"/> optionally seeded with existing skills keyed by relative filename.
+    /// </summary>
     public SkillSet(IDictionary<string, Skill>? skills = null)
     {
         if (skills is not null)
@@ -22,21 +25,31 @@ public sealed class SkillSet : IEnumerable<string>
         }
     }
 
+    /// <summary>Gets the number of skills in the set.</summary>
     public int Count => _skills.Count;
 
+    /// <summary>Gets the relative filenames of all skills in the set.</summary>
     public IEnumerable<string> Keys => _skills.Keys;
 
+    /// <summary>Gets the <see cref="Skill"/> instances in the set.</summary>
     public IEnumerable<Skill> Values => _skills.Values;
 
+    /// <summary>Gets a skill by filename, skill name, or unique filename substring.</summary>
     public Skill this[string key] =>
         Get(key) ?? throw new KeyNotFoundException($"Skill '{key}' was not found.");
 
+    /// <summary>
+    /// Adds or replaces a <see cref="Skill"/> keyed by its validated <see cref="Skill.Filename"/>.
+    /// </summary>
     public void Add(Skill skill)
     {
         ArgumentNullException.ThrowIfNull(skill);
         _skills[Skill.ValidateSkillFilename(skill.Filename)] = skill;
     }
 
+    /// <summary>
+    /// Finds a skill by exact filename, skill name, or filename substring, or returns <c>null</c>.
+    /// </summary>
     public Skill? Get(string filename)
     {
         if (_skills.TryGetValue(filename, out var exact))
@@ -63,6 +76,9 @@ public sealed class SkillSet : IEnumerable<string>
         return null;
     }
 
+    /// <summary>
+    /// Converts the skill set into a dictionary mapping filenames to rendered Markdown contents.
+    /// </summary>
     public Dictionary<string, string> ToDictionary()
     {
         var dict = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -73,6 +89,9 @@ public sealed class SkillSet : IEnumerable<string>
         return dict;
     }
 
+    /// <summary>
+    /// Writes all skills in the set as UTF-8 Markdown files under <paramref name="outputDir"/>.
+    /// </summary>
     public Dictionary<string, string> ExportToDirectory(string outputDir)
     {
         Directory.CreateDirectory(outputDir);
@@ -211,6 +230,7 @@ public sealed class SkillSet : IEnumerable<string>
         return Path.GetFullPath(current);
     }
 
+    /// <inheritdoc />
     public IEnumerator<string> GetEnumerator() => _skills.Keys.GetEnumerator();
 
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();

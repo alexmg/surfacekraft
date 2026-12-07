@@ -35,9 +35,22 @@ public sealed partial class ExpressDecompiler
     private readonly string _pathKey;
     private readonly ILogger<ExpressDecompiler> _logger;
 
+    /// <summary>
+    /// Gets the target wire-format protocol version string.
+    /// </summary>
     public string Version { get; }
+
+    /// <summary>
+    /// Gets the catalog schema helpers keyed by catalog identifier.
+    /// </summary>
     public Dictionary<string, CatalogSchemaHelper> Helpers { get; }
 
+    /// <summary>
+    /// Initializes a new <see cref="ExpressDecompiler"/> for the specified catalogs.
+    /// </summary>
+    /// <param name="catalogs">The catalogs used to resolve positional signatures during decompilation.</param>
+    /// <param name="version">Optional protocol version override; defaults to the version shared by <paramref name="catalogs"/>.</param>
+    /// <param name="loggerFactory">Optional logger factory used to record decompilation diagnostics.</param>
     public ExpressDecompiler(
         IEnumerable<A2uiCatalog> catalogs,
         string? version = null,
@@ -55,6 +68,12 @@ public sealed partial class ExpressDecompiler
             : NullLogger<ExpressDecompiler>.Instance;
     }
 
+    /// <summary>
+    /// Decompiles <paramref name="messages"/> into A2UI Express DSL text.
+    /// </summary>
+    /// <param name="messages">The A2UI protocol messages to decompile.</param>
+    /// <param name="includeTags"><c>true</c> to wrap the output in <c>&lt;a2ui&gt;</c> and <c>&lt;/a2ui&gt;</c> tags.</param>
+    /// <returns>The formatted Express DSL text.</returns>
     public string Decompile(IEnumerable<JsonObject> messages, bool includeTags = false)
     {
         using var activity = A2uiDiagnostics.ActivitySource.StartActivity("a2ui.decompile");

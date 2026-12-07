@@ -5,8 +5,12 @@ using A2ui.AgentSdk.Exceptions;
 
 namespace A2ui.AgentSdk.Core;
 
+/// <summary>
+/// Unicode UAX #31 identifier validation and A2UI v1.0 metadata validation helpers.
+/// </summary>
 public static class Uax31
 {
+    /// <summary>Returns <see langword="true"/> if <paramref name="name"/> is a valid UAX #31 identifier (optionally allowing a leading <c>@</c>).</summary>
     public static bool IsValidIdentifier(string? name, bool allowLeadingAt = false)
     {
         if (string.IsNullOrEmpty(name))
@@ -38,6 +42,7 @@ public static class Uax31
         return string.Equals(normalized, testName, StringComparison.Ordinal) || IsIdentifierRunes(normalized);
     }
 
+    /// <summary>Asserts that <paramref name="name"/> is a valid UAX #31 identifier, throwing <see cref="A2uiCatalogError"/> otherwise.</summary>
     public static void AssertIdentifier(string? name, string context = "identifier", bool allowLeadingAt = false)
     {
         if (!IsValidIdentifier(name, allowLeadingAt))
@@ -46,6 +51,7 @@ public static class Uax31
         }
     }
 
+    /// <summary>Validates that <paramref name="metadata"/> contains only <c>extensions</c> keyed by valid UAX #31 identifiers.</summary>
     public static void ValidateMetadata(JsonNode? metadata, string context = "metadata")
     {
         if (metadata is null)
@@ -86,6 +92,7 @@ public static class Uax31
         }
     }
 
+    /// <summary>Returns a cloned metadata object containing non-empty <c>extensions</c>, or <see langword="null"/> if empty.</summary>
     public static JsonObject? NormalizeMetadata(JsonObject? metadata)
     {
         if (metadata is null)
@@ -104,6 +111,7 @@ public static class Uax31
         };
     }
 
+    /// <summary>Deep-clones a metadata <see cref="JsonObject"/> if non-null.</summary>
     public static JsonObject? CloneMetadata(JsonObject? metadata) =>
         metadata?.DeepClone().AsObject();
 

@@ -42,6 +42,7 @@ public static class MacroFlattener
         public bool Scanning => Allocator is null;
     }
 
+    /// <summary>Flattens a hierarchical <see cref="MacroNode"/> subtree into wire-format A2UI component objects.</summary>
     public static List<JsonObject> Flatten(
         MacroNode root,
         string? rootId = null,
@@ -83,6 +84,7 @@ public static class MacroFlattener
         return context.Components;
     }
 
+    /// <summary>Collects all explicit protocol version families referenced anywhere inside <paramref name="value"/>.</summary>
     public static void CollectNodeVersions(object? value, HashSet<MacroVersionFamily> versions)
     {
         var seen = new HashSet<object>(ReferenceEqualityComparer<object>.Instance);

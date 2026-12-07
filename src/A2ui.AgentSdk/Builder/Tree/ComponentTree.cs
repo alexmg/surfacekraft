@@ -9,6 +9,7 @@ namespace A2ui.AgentSdk.Builder;
 /// </summary>
 public sealed class ComponentTree
 {
+    /// <summary>Initializes a new <see cref="ComponentTree"/> rooted at <paramref name="root"/>.</summary>
     public ComponentTree(ComponentBuilderNode root, string? surfaceId = null)
     {
         ArgumentNullException.ThrowIfNull(root);
@@ -16,7 +17,10 @@ public sealed class ComponentTree
         SurfaceId = surfaceId;
     }
 
+    /// <summary>Gets the root component node of the tree.</summary>
     public ComponentBuilderNode Root { get; }
+
+    /// <summary>Gets the optional target surface identifier.</summary>
     public string? SurfaceId { get; }
 
     /// <summary>Flattens the tree into wire-format A2UI component objects.</summary>

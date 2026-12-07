@@ -77,24 +77,34 @@ public readonly struct OpenEnum<TEnum> : IOpenEnum, IEquatable<OpenEnum<TEnum>>
     /// <summary>All known wire string values for <typeparamref name="TEnum"/>.</summary>
     public static IReadOnlyList<string> AllowedValues => OpenEnumRegistry<TEnum>.AllWireNames;
 
+    /// <summary>Implicitly wraps a known <typeparamref name="TEnum"/> member in an <see cref="OpenEnum{TEnum}"/>.</summary>
     public static implicit operator OpenEnum<TEnum>(TEnum value) => FromKnown(value);
 
+    /// <summary>Implicitly parses a known wire string into an <see cref="OpenEnum{TEnum}"/>.</summary>
     public static implicit operator OpenEnum<TEnum>(string value) => Parse(value, allowUnknown: false);
 
+    /// <summary>Compares two <see cref="OpenEnum{TEnum}"/> values by ordinal wire value.</summary>
     public static bool operator ==(OpenEnum<TEnum> left, OpenEnum<TEnum> right) => left.Equals(right);
 
+    /// <summary>Compares two <see cref="OpenEnum{TEnum}"/> values for inequality.</summary>
     public static bool operator !=(OpenEnum<TEnum> left, OpenEnum<TEnum> right) => !left.Equals(right);
 
+    /// <summary>Compares an <see cref="OpenEnum{TEnum}"/> against a known <typeparamref name="TEnum"/> member.</summary>
     public static bool operator ==(OpenEnum<TEnum> left, TEnum right) => left.Equals(FromKnown(right));
 
+    /// <summary>Compares an <see cref="OpenEnum{TEnum}"/> against a known <typeparamref name="TEnum"/> member for inequality.</summary>
     public static bool operator !=(OpenEnum<TEnum> left, TEnum right) => !left.Equals(FromKnown(right));
 
+    /// <summary>Compares an <see cref="OpenEnum{TEnum}"/> wire value against a string.</summary>
     public static bool operator ==(OpenEnum<TEnum> left, string? right) => string.Equals(left.Value, right, StringComparison.Ordinal);
 
+    /// <summary>Compares an <see cref="OpenEnum{TEnum}"/> wire value against a string for inequality.</summary>
     public static bool operator !=(OpenEnum<TEnum> left, string? right) => !string.Equals(left.Value, right, StringComparison.Ordinal);
 
+    /// <inheritdoc />
     public bool Equals(OpenEnum<TEnum> other) => string.Equals(Value, other.Value, StringComparison.Ordinal);
 
+    /// <inheritdoc />
     public override bool Equals(object? obj) => obj switch
     {
         OpenEnum<TEnum> other => Equals(other),
@@ -103,7 +113,9 @@ public readonly struct OpenEnum<TEnum> : IOpenEnum, IEquatable<OpenEnum<TEnum>>
         _ => false,
     };
 
+    /// <inheritdoc />
     public override int GetHashCode() => StringComparer.Ordinal.GetHashCode(Value);
 
+    /// <inheritdoc />
     public override string ToString() => Value;
 }

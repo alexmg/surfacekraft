@@ -3,10 +3,16 @@ using A2ui.AgentSdk.Exceptions;
 
 namespace A2ui.AgentSdk.Schema;
 
+/// <summary>
+/// A catalog function declaration bound to an agent-side execution handler.
+/// </summary>
 public sealed class AgentFunction : FunctionApi
 {
     private readonly AgentFunctionAsyncHandler _handler;
 
+    /// <summary>
+    /// Initializes a new <see cref="AgentFunction"/> with an asynchronous handler.
+    /// </summary>
     public AgentFunction(
         string name,
         AgentFunctionAsyncHandler handler,
@@ -25,6 +31,9 @@ public sealed class AgentFunction : FunctionApi
         _handler = handler ?? throw new ArgumentNullException(nameof(handler));
     }
 
+    /// <summary>
+    /// Initializes a new <see cref="AgentFunction"/> with a synchronous argument-only handler.
+    /// </summary>
     public AgentFunction(
         string name,
         Func<JsonObject, JsonNode?> handler,
@@ -47,6 +56,9 @@ public sealed class AgentFunction : FunctionApi
         ArgumentNullException.ThrowIfNull(handler);
     }
 
+    /// <summary>
+    /// Initializes a new <see cref="AgentFunction"/> with a synchronous context-aware handler.
+    /// </summary>
     public AgentFunction(
         string name,
         Func<JsonObject, AgentFunctionContext, JsonNode?> handler,
@@ -69,15 +81,28 @@ public sealed class AgentFunction : FunctionApi
         ArgumentNullException.ThrowIfNull(handler);
     }
 
+    /// <summary>
+    /// Gets the underlying asynchronous handler delegate.
+    /// </summary>
     public AgentFunctionAsyncHandler Handler => _handler;
+
+    /// <summary>
+    /// Gets the original catalog <see cref="FunctionApi"/> declaration this function was bound from, if any.
+    /// </summary>
     public FunctionApi? Declaration { get; private set; }
 
+    /// <summary>
+    /// Invokes the agent function handler asynchronously with the supplied arguments and context.
+    /// </summary>
     public Task<JsonNode?> InvokeAsync(
         JsonObject args,
         AgentFunctionContext context,
         CancellationToken cancellationToken = default) =>
         _handler(args, context, cancellationToken);
 
+    /// <summary>
+    /// Returns a new <see cref="AgentFunction"/> preserving the declaration metadata while binding <paramref name="handler"/>.
+    /// </summary>
     public AgentFunction WithHandler(AgentFunctionAsyncHandler handler)
     {
         if (Declaration is not null)
@@ -100,6 +125,9 @@ public sealed class AgentFunction : FunctionApi
         return rebound;
     }
 
+    /// <summary>
+    /// Binds an asynchronous handler to an existing catalog <see cref="FunctionApi"/> declaration.
+    /// </summary>
     public static AgentFunction FromApi(FunctionApi api, AgentFunctionAsyncHandler handler)
     {
         ArgumentNullException.ThrowIfNull(api);
@@ -139,12 +167,18 @@ public sealed class AgentFunction : FunctionApi
         };
     }
 
+    /// <summary>
+    /// Binds a synchronous handler to an existing catalog <see cref="FunctionApi"/> declaration.
+    /// </summary>
     public static AgentFunction FromApi(FunctionApi api, Func<JsonObject, JsonNode?> handler)
     {
         ArgumentNullException.ThrowIfNull(handler);
         return FromApi(api, (args, _, _) => Task.FromResult(handler(args)));
     }
 
+    /// <summary>
+    /// Binds a synchronous context-aware handler to an existing catalog <see cref="FunctionApi"/> declaration.
+    /// </summary>
     public static AgentFunction FromApi(FunctionApi api, Func<JsonObject, AgentFunctionContext, JsonNode?> handler)
     {
         ArgumentNullException.ThrowIfNull(handler);

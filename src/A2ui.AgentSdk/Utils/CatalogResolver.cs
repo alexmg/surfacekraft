@@ -8,6 +8,9 @@ using A2ui.AgentSdk.Schema;
 
 namespace A2ui.AgentSdk.Utils;
 
+/// <summary>
+/// Resolves active <see cref="A2uiCatalog"/> instances from registered configs and renderer capabilities.
+/// </summary>
 public static partial class CatalogResolver
 {
     internal const string V08Key = "v0.8";
@@ -62,6 +65,9 @@ public static partial class CatalogResolver
     [GeneratedRegex(@"~(?![01])", RegexOptions.Compiled)]
     private static partial Regex InvalidEscapeRegex();
 
+    /// <summary>
+    /// Selects and validates the ordered list of catalogs matching <paramref name="rendererCapabilities"/>.
+    /// </summary>
     public static IReadOnlyList<A2uiCatalog> ResolveCatalogs(
         IReadOnlyList<CatalogConfig> catalogs,
         JsonNode? rendererCapabilities,

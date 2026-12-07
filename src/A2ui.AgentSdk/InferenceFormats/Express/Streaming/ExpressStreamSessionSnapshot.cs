@@ -1,6 +1,9 @@
 
 namespace A2ui.AgentSdk.InferenceFormats.Express;
 
+/// <summary>
+/// Immutable rollback snapshot of an <see cref="ExpressStreamSession"/>'s incremental compilation state.
+/// </summary>
 public sealed record ExpressStreamSessionSnapshot
 {
     internal ExpressStreamSessionSnapshot(

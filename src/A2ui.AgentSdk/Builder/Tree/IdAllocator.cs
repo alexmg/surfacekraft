@@ -9,6 +9,7 @@ public sealed class IdAllocator
     private readonly Dictionary<string, int> _counters = new(StringComparer.Ordinal);
     private readonly HashSet<string> _existingIds;
 
+    /// <summary>Initializes a new <see cref="IdAllocator"/> with <paramref name="scopePrefix"/> and optional reserved <paramref name="existingIds"/>.</summary>
     public IdAllocator(string scopePrefix = "c", IEnumerable<string>? existingIds = null)
     {
         ScopePrefix = scopePrefix;

@@ -5,6 +5,7 @@ namespace A2ui.Extensions.AI;
 /// </summary>
 public static class A2uiInferenceFormatExtensions
 {
+    /// <summary>Returns the wire name (<c>"express"</c> or <c>"json"</c>) for <paramref name="format"/>.</summary>
     public static string ToWireName(this A2uiInferenceFormat format) =>
         format switch
         {
@@ -13,6 +14,7 @@ public static class A2uiInferenceFormatExtensions
             _ => throw new ArgumentOutOfRangeException(nameof(format), format, null),
         };
 
+    /// <summary>Returns the telemetry tag value (<c>"express"</c> or <c>"direct_json"</c>) for <paramref name="format"/>.</summary>
     public static string ToDiagnosticName(this A2uiInferenceFormat format) =>
         format switch
         {
@@ -21,6 +23,7 @@ public static class A2uiInferenceFormatExtensions
             _ => throw new ArgumentOutOfRangeException(nameof(format), format, null),
         };
 
+    /// <summary>Returns a human-readable display name for <paramref name="format"/>.</summary>
     public static string ToDisplayName(this A2uiInferenceFormat format) =>
         format switch
         {
@@ -29,6 +32,7 @@ public static class A2uiInferenceFormatExtensions
             _ => throw new ArgumentOutOfRangeException(nameof(format), format, null),
         };
 
+    /// <summary>Returns the expected opening XML-style sentinel tag for <paramref name="format"/>.</summary>
     public static string ExpectedBlockTag(this A2uiInferenceFormat format) =>
         format switch
         {
@@ -37,6 +41,7 @@ public static class A2uiInferenceFormatExtensions
             _ => throw new ArgumentOutOfRangeException(nameof(format), format, null),
         };
 
+    /// <summary>Parses a format string (such as <c>"express"</c>, <c>"json"</c>, or <c>"direct_json"</c>) into <paramref name="format"/>.</summary>
     public static bool TryParse(string? value, out A2uiInferenceFormat format)
     {
         if (string.Equals(value, "express", StringComparison.OrdinalIgnoreCase))

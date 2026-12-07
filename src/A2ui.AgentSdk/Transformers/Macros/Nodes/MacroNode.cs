@@ -8,6 +8,7 @@ namespace A2ui.AgentSdk.Transformers.Macros;
 /// </summary>
 public class MacroNode
 {
+    /// <summary>Initializes a new <see cref="MacroNode"/> representing a component in an expanded macro subtree.</summary>
     public MacroNode(
         string component,
         IDictionary<string, object?>? properties = null,

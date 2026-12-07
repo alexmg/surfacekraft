@@ -7,7 +7,10 @@ namespace A2ui.AgentSdk.Schema;
 /// </summary>
 public sealed class ComponentRefSpec
 {
+    /// <summary>JSON property name used for child template component identifiers.</summary>
     public const string ComponentIdKey = "componentId";
+
+    /// <summary>JSON property name used for single child component references.</summary>
     public const string ChildKey = "child";
 
     private static readonly IReadOnlyList<string> RefTailSuffixes =
@@ -19,6 +22,9 @@ public sealed class ComponentRefSpec
         "/ChildList",
     ];
 
+    /// <summary>
+    /// Initializes a new <see cref="ComponentRefSpec"/>.
+    /// </summary>
     public ComponentRefSpec(
         IReadOnlySet<string>? singleRefs = null,
         IReadOnlySet<string>? listRefs = null,
@@ -33,11 +39,21 @@ public sealed class ComponentRefSpec
             new Dictionary<string, IReadOnlySet<string>>(StringComparer.Ordinal);
     }
 
+    /// <summary>Gets property names that hold single child component ID references.</summary>
     public IReadOnlySet<string> SingleRefs { get; }
+
+    /// <summary>Gets property names that hold lists or structures of child component references.</summary>
     public IReadOnlySet<string> ListRefs { get; }
+
+    /// <summary>Gets child-reference field names inside object-array properties, keyed by property name.</summary>
     public IReadOnlyDictionary<string, IReadOnlySet<string>> ObjectArrayChildFields { get; }
+
+    /// <summary>Gets child-reference field names inside nested object properties, keyed by property name.</summary>
     public IReadOnlyDictionary<string, IReadOnlySet<string>> NestedObjectChildFields { get; }
 
+    /// <summary>
+    /// Extracts referenced child component IDs and their property paths from component properties <paramref name="props"/>.
+    /// </summary>
     public IEnumerable<(string RefId, string PropertyPath)> ExtractChildReferences(JsonObject props)
     {
         foreach (var propName in SingleRefs)
@@ -142,6 +158,9 @@ public sealed class ComponentRefSpec
         }
     }
 
+    /// <summary>
+    /// Extracts component reference IDs and relative sub-paths from an arbitrary JSON property value.
+    /// </summary>
     public static IEnumerable<(string RefId, string SubPath)> ExtractChildRefsFromVal(
         JsonNode? val,
         string prefix = "")
@@ -215,6 +234,9 @@ public sealed class ComponentRefSpec
         }
     }
 
+    /// <summary>
+    /// Analyzes a component JSON schema to classify its child-reference properties.
+    /// </summary>
     public static ComponentRefSpec AnalyzeChildRefSchema(JsonObject? schema)
     {
         var singleRefs = new HashSet<string>(StringComparer.Ordinal);
@@ -247,6 +269,9 @@ public sealed class ComponentRefSpec
         return new ComponentRefSpec(singleRefs, listRefs, objectArrayChildFields, nestedObjectChildFields);
     }
 
+    /// <summary>
+    /// Builds a lookup map of <see cref="ComponentRefSpec"/> instances for every component in <paramref name="catalog"/>.
+    /// </summary>
     public static Dictionary<string, ComponentRefSpec> BuildComponentRefMap(A2uiCatalog catalog)
     {
         var result = new Dictionary<string, ComponentRefSpec>(StringComparer.Ordinal);

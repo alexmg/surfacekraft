@@ -14,6 +14,13 @@ namespace A2ui.Hosting.CopilotKit;
 /// </summary>
 public static class CopilotKitRuntimeEndpointExtensions
 {
+    /// <summary>
+    /// Maps the CopilotKit Runtime v2 companion HTTP endpoints (<c>GET /info</c>,
+    /// <c>POST /agent/{agentId}/connect</c>, and <c>POST /agent/{agentId}/stop/{threadId}</c>).
+    /// </summary>
+    /// <param name="endpoints">The ASP.NET Core endpoint route builder.</param>
+    /// <param name="configure">Optional callback to customize <see cref="CopilotKitRuntimeOptions"/>.</param>
+    /// <returns>The <paramref name="endpoints"/> builder for chaining.</returns>
     public static IEndpointRouteBuilder MapCopilotKitRuntimeEndpoints(
         this IEndpointRouteBuilder endpoints,
         Action<CopilotKitRuntimeOptions>? configure = null)

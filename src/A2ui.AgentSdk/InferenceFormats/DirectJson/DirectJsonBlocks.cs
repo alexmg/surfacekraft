@@ -5,16 +5,43 @@ using A2ui.AgentSdk.Parser;
 
 namespace A2ui.AgentSdk.InferenceFormats.DirectJson;
 
+/// <summary>
+/// Helpers for detecting, stripping, scanning, and parsing <c>&lt;a2ui-json&gt;</c> blocks in Direct JSON responses.
+/// </summary>
 public static partial class DirectJsonBlocks
 {
+    /// <summary>
+    /// Opening XML-style sentinel tag for Direct JSON blocks.
+    /// </summary>
     public const string OpenTag = "<a2ui-json>";
+
+    /// <summary>
+    /// Closing XML-style sentinel tag for Direct JSON blocks.
+    /// </summary>
     public const string CloseTag = "</a2ui-json>";
 
+    /// <summary>
+    /// Regular expression matching an opening <c>&lt;a2ui-json&gt;</c> tag with optional attributes.
+    /// </summary>
     public static readonly Regex OpenTagRegex = new(@"<a2ui-json(?:\s[^>]*)?>", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    /// <summary>
+    /// Regular expression matching a closing <c>&lt;/a2ui-json&gt;</c> tag.
+    /// </summary>
     public static readonly Regex CloseTagRegex = new(@"</a2ui-json\s*>", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    /// <summary>
+    /// Regular expression matching a partial opening <c>&lt;a2ui-json ...</c> tag at the end of a streaming chunk.
+    /// </summary>
     public static readonly Regex OpenTagStartRegex = new(@"<a2ui-json\s[^>]*$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
     private static readonly Regex CloseTagStartRegex = new(@"</a2ui-json\s*$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
+    /// <summary>
+    /// Strips surrounding markdown code fences and whitespace from a Direct JSON payload slice.
+    /// </summary>
+    /// <param name="text">The raw block text.</param>
+    /// <param name="end">Optional exclusive end index within <paramref name="text"/>.</param>
+    /// <returns>The cleaned JSON payload, or <c>null</c> if empty.</returns>
     public static string? CleanJsonPayload(string text, int? end = null)
     {
         var slice = end.HasValue ? text[..end.Value] : text;
@@ -22,6 +49,12 @@ public static partial class DirectJsonBlocks
         return cleaned.Length > 0 ? cleaned : null;
     }
 
+    /// <summary>
+    /// Returns the index in <paramref name="text"/> where a partial <c>&lt;a2ui-json&gt;</c> opening tag may begin,
+    /// or <c>text.Length</c> if no trailing tag prefix is present.
+    /// </summary>
+    /// <param name="text">The text buffer to inspect.</param>
+    /// <returns>The start index to hold back from text emission, or <c>text.Length</c>.</returns>
     public static int PossibleTagStart(string text)
     {
         var idx = text.IndexOf('<');
@@ -149,6 +182,12 @@ public static partial class DirectJsonBlocks
         }
     }
 
+    /// <summary>
+    /// Parses a Direct JSON block payload into a list of A2UI JSON message objects.
+    /// Accepts either a single JSON object or a non-empty JSON array of objects.
+    /// </summary>
+    /// <param name="jsonText">The raw block text to parse.</param>
+    /// <returns>The parsed list of message <see cref="JsonObject"/> instances.</returns>
     public static List<JsonObject> ParseBlockMessages(string jsonText)
     {
         var cleaned = CleanJsonPayload(jsonText);

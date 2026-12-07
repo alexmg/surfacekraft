@@ -57,6 +57,7 @@ public sealed class ComponentModel
     private JsonObject _properties;
     private JsonObject? _metadata;
 
+    /// <summary>Initializes a new <see cref="ComponentModel"/> instance.</summary>
     public ComponentModel(
         string id,
         string type,
@@ -72,11 +73,16 @@ public sealed class ComponentModel
         _metadata = Uax31.NormalizeMetadata(metadata);
     }
 
+    /// <summary>Gets the component identifier.</summary>
     public string Id { get; }
+    /// <summary>Gets the component type name.</summary>
     public string Type { get; }
+    /// <summary>Gets the component type name (alias for <see cref="Type"/>).</summary>
     public string Component => Type;
+    /// <summary>Gets the catalog that defines this component type.</summary>
     public A2uiCatalog Catalog { get; }
 
+    /// <summary>Gets or sets a cloned JSON object of component properties (excluding <c>id</c>, <c>component</c>, and <c>@metadata</c>).</summary>
     public JsonObject Properties
     {
         get => (JsonObject)_properties.DeepClone();
@@ -89,6 +95,7 @@ public sealed class ComponentModel
         set => _properties = value;
     }
 
+    /// <summary>Gets or sets the cloned v1.0 component metadata object, or <c>null</c> if absent.</summary>
     public JsonObject? Metadata
     {
         get => Uax31.CloneMetadata(_metadata);
@@ -105,6 +112,7 @@ public sealed class ComponentModel
         set => _metadata = value;
     }
 
+    /// <summary>Reconstructs the wire-format component <see cref="JsonObject"/> including <c>id</c>, <c>component</c>, properties, and metadata.</summary>
     public JsonObject ComponentTree
     {
         get
@@ -121,6 +129,7 @@ public sealed class ComponentModel
         }
     }
 
+    /// <summary>Replaces component properties and metadata with validated clones of the supplied payloads.</summary>
     public void ApplyUpdate(JsonObject newProperties, JsonObject? newMetadata)
     {
         Uax31.ValidateMetadata(newMetadata, $"component '{Id}' metadata");
@@ -129,9 +138,11 @@ public sealed class ComponentModel
         _metadata = nextMeta;
     }
 
+    /// <summary>Validates this component against its catalog schema.</summary>
     public void Validate(ValidationConfig? config = null) =>
         new PayloadValidator(Catalog, config).ValidateComponent(ComponentTree);
 
+    /// <summary>Enumerates referenced child component IDs and their property paths for this component.</summary>
     public IEnumerable<(string RefId, string PropertyPath)> GetChildReferences(
         IReadOnlySet<string>? knownComponentIds = null,
         A2uiCatalog? catalog = null)
@@ -172,6 +183,7 @@ public sealed class ComponentModel
         }
     }
 
+    /// <summary>Applies v0.8 naming and structural heuristics to decide if a property holds child component references.</summary>
     public static bool IsV08HeuristicChildPropKey(
         string key,
         JsonNode? val = null,

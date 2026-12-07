@@ -12,6 +12,10 @@ public static class SurfaceExtensions
     /// Returns a new list of typed v1.0 message envelopes with <c>metadata.extensions</c> updated
     /// on matching <see cref="CreateSurfaceMessage"/> entries.
     /// </summary>
+    /// <param name="messages">The sequence of typed v1.0 message models to process.</param>
+    /// <param name="extensions">The UAX #31 extension entries to set, or <see langword="null"/>/empty to clear metadata.</param>
+    /// <param name="surfaceId">Optional surface ID filter; when <see langword="null"/>, updates all <see cref="CreateSurfaceMessage"/> entries.</param>
+    /// <returns>A new list of message models with updated <c>metadata.extensions</c> on matching entries.</returns>
     public static List<BuilderBaseModel> SetSurfaceExtensions(
         IEnumerable<BuilderBaseModel> messages,
         IDictionary<string, JsonNode?>? extensions,
@@ -43,6 +47,10 @@ public static class SurfaceExtensions
     /// Returns a new list of raw wire message <see cref="JsonObject"/>s with <c>metadata.extensions</c>
     /// updated on matching <c>createSurface</c> messages.
     /// </summary>
+    /// <param name="messages">The sequence of raw wire-format message JSON objects to process.</param>
+    /// <param name="extensions">The UAX #31 extension entries to set, or <see langword="null"/>/empty to remove <c>metadata</c>.</param>
+    /// <param name="surfaceId">Optional surface ID filter; when <see langword="null"/>, updates all <c>createSurface</c> entries.</param>
+    /// <returns>A new list of cloned message <see cref="JsonObject"/>s with updated <c>metadata.extensions</c> on matching entries.</returns>
     public static List<JsonObject> SetSurfaceExtensions(
         IEnumerable<JsonObject> messages,
         IDictionary<string, JsonNode?>? extensions,

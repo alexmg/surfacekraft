@@ -17,6 +17,7 @@ public abstract class ComponentBuilderNode
 {
     private Dictionary<string, JsonNode?>? _extensions;
 
+    /// <summary>Initializes a new <see cref="ComponentBuilderNode"/> and applies any default catalog ID configured on the subclass.</summary>
     protected ComponentBuilderNode()
     {
         var defaultCid = DefaultCatalogId

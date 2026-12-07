@@ -40,6 +40,11 @@ public static class ExpressGrammarParser
 
     private readonly record struct Token(TokenType Type, string Text, int Line, int Column);
 
+    /// <summary>
+    /// Lexes and parses an A2UI Express DSL program into a list of top-level <see cref="StatementNode"/>s.
+    /// </summary>
+    /// <param name="text">The normalized Express DSL source text.</param>
+    /// <returns>The parsed statement AST nodes.</returns>
     public static List<StatementNode> ParseProgram(string text)
     {
         var tokens = Tokenize(text);
@@ -756,9 +761,19 @@ public static class ExpressGrammarParser
         }
     }
 
+    /// <summary>
+    /// Strips the leading <c>$</c> sigil from a data-binding path token if present.
+    /// </summary>
+    /// <param name="raw">The raw path token text.</param>
+    /// <returns>The normalized path without the leading <c>$</c>.</returns>
     public static string NormalizePathToken(string raw) =>
         raw.StartsWith('$') ? raw[1..] : raw;
 
+    /// <summary>
+    /// Parses a numeric literal token into a <see cref="long"/> or <see cref="double"/>.
+    /// </summary>
+    /// <param name="text">The numeric literal text.</param>
+    /// <returns>A <see cref="long"/> for integer literals, or a <see cref="double"/> for floating-point/scientific literals.</returns>
     public static object ParseNumber(string text)
     {
         if (!double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var dVal) ||
@@ -786,6 +801,11 @@ public static class ExpressGrammarParser
             _ => tok.Text
         };
 
+    /// <summary>
+    /// Decodes a quoted or raw Express DSL string literal into its unescaped string value.
+    /// </summary>
+    /// <param name="raw">The raw string literal token including quotes and optional <c>r</c>/<c>R</c> prefix.</param>
+    /// <returns>The unescaped string content.</returns>
     public static string UnescapeString(string raw)
     {
         if (raw.Length >= 7 && (raw.StartsWith("r\"\"\"", StringComparison.Ordinal) || raw.StartsWith("R\"\"\"", StringComparison.Ordinal)))

@@ -9,6 +9,7 @@ namespace A2ui.Extensions.AI;
 /// </summary>
 public static class A2uiChatExtensions
 {
+    /// <summary>Attaches <paramref name="requestOptions"/> to <see cref="ChatOptions.AdditionalProperties"/>.</summary>
     public static ChatOptions WithA2ui(this ChatOptions options, A2uiChatRequestOptions requestOptions)
     {
         ArgumentNullException.ThrowIfNull(options);
@@ -19,6 +20,7 @@ public static class A2uiChatExtensions
         return options;
     }
 
+    /// <summary>Configures or updates per-request <see cref="A2uiChatRequestOptions"/> on <paramref name="options"/>.</summary>
     public static ChatOptions WithA2ui(this ChatOptions options, Action<A2uiChatRequestOptions> configure)
     {
         ArgumentNullException.ThrowIfNull(options);
@@ -31,6 +33,7 @@ public static class A2uiChatExtensions
         return options.WithA2ui(requestOptions);
     }
 
+    /// <summary>Attempts to retrieve <see cref="A2uiChatRequestOptions"/> from <paramref name="options"/>.</summary>
     public static bool TryGetA2uiOptions(this ChatOptions? options, out A2uiChatRequestOptions? requestOptions)
     {
         if (options?.AdditionalProperties is { } props &&
@@ -45,6 +48,7 @@ public static class A2uiChatExtensions
         return false;
     }
 
+    /// <summary>Extracts the final <see cref="A2uiChatResult"/> from <paramref name="response"/>, if present.</summary>
     public static A2uiChatResult? GetA2uiResult(this ChatResponse response)
     {
         ArgumentNullException.ThrowIfNull(response);
@@ -68,6 +72,7 @@ public static class A2uiChatExtensions
         return null;
     }
 
+    /// <summary>Extracts all compiled A2UI protocol messages from <paramref name="response"/>.</summary>
     public static IReadOnlyList<JsonObject> GetA2uiMessages(this ChatResponse response)
     {
         ArgumentNullException.ThrowIfNull(response);
@@ -90,6 +95,7 @@ public static class A2uiChatExtensions
         return messages;
     }
 
+    /// <summary>Extracts the final <see cref="A2uiChatResult"/> from a streaming <paramref name="update"/>, if present.</summary>
     public static A2uiChatResult? GetA2uiResult(this ChatResponseUpdate update)
     {
         ArgumentNullException.ThrowIfNull(update);
@@ -104,6 +110,7 @@ public static class A2uiChatExtensions
         return update.Contents.OfType<A2uiResultContent>().LastOrDefault()?.Result;
     }
 
+    /// <summary>Extracts any compiled A2UI protocol messages carried by a streaming <paramref name="update"/>.</summary>
     public static IReadOnlyList<JsonObject> GetA2uiMessages(this ChatResponseUpdate update)
     {
         ArgumentNullException.ThrowIfNull(update);
