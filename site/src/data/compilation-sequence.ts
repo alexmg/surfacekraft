@@ -6,7 +6,10 @@ export interface CompilationStage {
   op: string;
   label: string;
   summary: string;
-  preferredWire: 'agent' | 'express';
+  badgeLabel: string;
+  cardBadge: string;
+  cardCta: string;
+  previewLog: string;
 }
 
 export type TokenKind = 'plain' | 'fn' | 'path' | 'comp' | 'str' | 'kw' | 'dim';
@@ -21,6 +24,9 @@ export interface WireLine {
   spans: CodeSpan[];
 }
 
+export const FAULT_SUMMARY =
+  'Schema errors trigger an automatic corrective retry via IChatClient, with DirectJson fallback armed if Express fails.';
+
 export const COMPILATION_STAGES: CompilationStage[] = [
   {
     id: 'expose',
@@ -28,8 +34,11 @@ export const COMPILATION_STAGES: CompilationStage[] = [
     op: 'createSurface',
     label: 'Expose · createSurface',
     summary:
-      'Your .NET 10 IChatClient wraps model streaming with .UseA2ui(...) and opens the "release-readiness" surface.',
-    preferredWire: 'agent',
+      'createSurface opens the "release-readiness" surface and negotiates its catalog before data or components stream.',
+    badgeLabel: 'STREAMING OP 01',
+    cardBadge: 'OPEN',
+    cardCta: 'Awaiting data & components…',
+    previewLog: 'Stage 01 · surface "release-readiness" created — awaiting data model.',
   },
   {
     id: 'bind',
@@ -38,7 +47,10 @@ export const COMPILATION_STAGES: CompilationStage[] = [
     label: 'Bind · updateDataModel',
     summary:
       'updateDataModel pushes typed values to $/build/package, $/build/target, and $/build/schemas pointers before components lock.',
-    preferredWire: 'express',
+    badgeLabel: 'BOUND $/build/*',
+    cardBadge: 'BOUND',
+    cardCta: 'Awaiting updateComponents…',
+    previewLog: 'Stage 02 · bound 3 pointers under $/build/* — awaiting component graph.',
   },
   {
     id: 'hydrate',
@@ -47,7 +59,10 @@ export const COMPILATION_STAGES: CompilationStage[] = [
     label: 'Hydrate · updateComponents',
     summary:
       'updateComponents hydrates the Card, Badge, and Button graph. Switch renderers with 0 bytes changed on the server.',
-    preferredWire: 'express',
+    badgeLabel: 'SCHEMA VALID',
+    cardBadge: 'READY',
+    cardCta: 'Approve rollout',
+    previewLog: 'Hydrated via A2UI STANDARD · switch skins or click Approve rollout.',
   },
 ];
 
@@ -124,18 +139,19 @@ export const AGENT_LINES: WireLine[] = [
     stage: 'expose',
     spans: [
       { text: 'await foreach ', kind: 'kw' },
-      { text: '(var update in client.' },
+      { text: '(var u in client.' },
       { text: 'GetStreamingResponseAsync', kind: 'fn' },
-      { text: '(msgs)) {' },
+      { text: '(m)) {' },
     ],
   },
   {
     stage: 'bind',
     spans: [
       { text: '    foreach ', kind: 'kw' },
-      { text: '(var op in update.' },
+      { text: '(var op in u.' },
       { text: 'GetA2uiMessages', kind: 'fn' },
-      { text: '())' },
+      { text: '()) ' },
+      { text: '// 01–03 ops', kind: 'dim' },
     ],
   },
   {
@@ -144,10 +160,10 @@ export const AGENT_LINES: WireLine[] = [
       { text: '        await ', kind: 'kw' },
       { text: 'ForwardToRendererAsync', kind: 'fn' },
       { text: '(op); ' },
-      { text: '// v1.0 ops', kind: 'dim' },
+      { text: '// any skin', kind: 'dim' },
     ],
   },
-  { stage: 'expose', spans: [{ text: '}' }] },
+  { stage: 'all', spans: [{ text: '}' }] },
 ];
 
 export const EXPRESS_LINES: WireLine[] = [
@@ -392,32 +408,64 @@ export const JSON_LINES: WireLine[] = [
 
 export const FAULT_LINES: WireLine[] = [
   {
+    stage: 'all',
+    spans: [
+      { text: '// Model emits unknown prop in Express stream', kind: 'dim' },
+    ],
+  },
+  {
     stage: 'expose',
     spans: [
       { text: '[Attempt 1 · Express] ', kind: 'dim' },
       { text: 'SchemaError', kind: 'fn' },
-      { text: ' at "btn_1": unknown prop "onClick".' },
+      { text: ' at "btn_1":' },
+    ],
+  },
+  {
+    stage: 'expose',
+    spans: [
+      { text: '  unknown prop ' },
+      { text: '"onClick"', kind: 'str' },
+      { text: ' (expected ' },
+      { text: '"action"', kind: 'path' },
+      { text: ').' },
+    ],
+  },
+  { stage: 'all', spans: [{ text: '' }] },
+  {
+    stage: 'bind',
+    spans: [
+      { text: '[Retry 1 · Corrective] ', kind: 'path' },
+      { text: 'MaxCompileRetries = 1' },
     ],
   },
   {
     stage: 'bind',
     spans: [
-      { text: '[Retry 1 · Corrective] ', kind: 'path' },
-      { text: 'Appended catalog schema fix prompt to IChatClient.' },
+      { text: '  Appended catalog schema fix prompt to IChatClient.' },
     ],
   },
+  { stage: 'all', spans: [{ text: '' }] },
   {
     stage: 'hydrate',
     spans: [
       { text: '[Fallback Guard] ', kind: 'comp' },
-      { text: 'EnableExpressToDirectJsonFallback = true armed.' },
+      { text: 'DirectJson fallback armed.' },
     ],
   },
   {
     stage: 'hydrate',
     spans: [
       { text: '[Compiled · Validated] ', kind: 'str' },
-      { text: 'Emitted 3 v1.0 ops (surfaceId="release-readiness").' },
+      { text: 'Emitted 3 valid v1.0 ops' },
+    ],
+  },
+  {
+    stage: 'hydrate',
+    spans: [
+      { text: '  surfaceId=' },
+      { text: '"release-readiness"', kind: 'str' },
+      { text: ' · 0 broken frames.' },
     ],
   },
 ];
