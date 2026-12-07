@@ -1516,7 +1516,12 @@ body.sw-landing-body {
   font-size: 0.78rem;
   line-height: 1.55;
   overflow-x: auto;
-  min-height: 11.5rem;
+  min-height: 15.5rem;
+}
+
+.sw-qs-line {
+  display: block;
+  white-space: pre;
 }
 
 .sw-qs-footer {
