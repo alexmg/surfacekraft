@@ -29,6 +29,7 @@ public static class CopilotKitRuntimeEndpointExtensions
 
         var options = new CopilotKitRuntimeOptions();
         configure?.Invoke(options);
+        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(options.MaxStopBodyBytes, 0);
 
         var prefix = options.RoutePrefix.TrimEnd('/');
 
@@ -86,16 +87,62 @@ public static class CopilotKitRuntimeEndpointExtensions
                 return;
             }
 
-            string? runId = null;
-            using (var reader = new StreamReader(ctx.Request.Body))
+            if (ctx.Request.ContentLength > options.MaxStopBodyBytes)
             {
-                var raw = (await reader.ReadToEndAsync(ctx.RequestAborted)).Trim();
-                if (raw.Length > 0)
+                await WriteJsonAsync(
+                    ctx.Response,
+                    StatusCodes.Status413PayloadTooLarge,
+                    new JsonObject { ["error"] = "Stop request body too large." },
+                    ctx.RequestAborted);
+                return;
+            }
+
+            string? runId = null;
+            string raw;
+            using (var ms = new MemoryStream())
+            {
+                var buffer = new byte[Math.Min(4096, options.MaxStopBodyBytes)];
+                var totalRead = 0;
+                int read;
+                while ((read = await ctx.Request.Body.ReadAsync(buffer, ctx.RequestAborted)) > 0)
                 {
-                    try
+                    totalRead += read;
+                    if (totalRead > options.MaxStopBodyBytes)
                     {
-                        using var doc = JsonDocument.Parse(raw);
-                        if (doc.RootElement.ValueKind != JsonValueKind.Object)
+                        await WriteJsonAsync(
+                            ctx.Response,
+                            StatusCodes.Status413PayloadTooLarge,
+                            new JsonObject { ["error"] = "Stop request body too large." },
+                            ctx.RequestAborted);
+                        return;
+                    }
+
+                    ms.Write(buffer, 0, read);
+                }
+
+                ms.Position = 0;
+                using var reader = new StreamReader(ms);
+                raw = (await reader.ReadToEndAsync(ctx.RequestAborted)).Trim();
+            }
+
+            if (raw.Length > 0)
+            {
+                try
+                {
+                    using var doc = JsonDocument.Parse(raw);
+                    if (doc.RootElement.ValueKind != JsonValueKind.Object)
+                    {
+                        await WriteJsonAsync(
+                            ctx.Response,
+                            StatusCodes.Status400BadRequest,
+                            new JsonObject { ["error"] = "Invalid stop request" },
+                            ctx.RequestAborted);
+                        return;
+                    }
+
+                    foreach (var prop in doc.RootElement.EnumerateObject())
+                    {
+                        if (!string.Equals(prop.Name, "runId", StringComparison.Ordinal))
                         {
                             await WriteJsonAsync(
                                 ctx.Response,
@@ -105,41 +152,28 @@ public static class CopilotKitRuntimeEndpointExtensions
                             return;
                         }
 
-                        foreach (var prop in doc.RootElement.EnumerateObject())
+                        if (prop.Value.ValueKind != JsonValueKind.String ||
+                            string.IsNullOrWhiteSpace(prop.Value.GetString()))
                         {
-                            if (!string.Equals(prop.Name, "runId", StringComparison.Ordinal))
-                            {
-                                await WriteJsonAsync(
-                                    ctx.Response,
-                                    StatusCodes.Status400BadRequest,
-                                    new JsonObject { ["error"] = "Invalid stop request" },
-                                    ctx.RequestAborted);
-                                return;
-                            }
-
-                            if (prop.Value.ValueKind != JsonValueKind.String ||
-                                string.IsNullOrWhiteSpace(prop.Value.GetString()))
-                            {
-                                await WriteJsonAsync(
-                                    ctx.Response,
-                                    StatusCodes.Status400BadRequest,
-                                    new JsonObject { ["error"] = "Invalid runId" },
-                                    ctx.RequestAborted);
-                                return;
-                            }
-
-                            runId = prop.Value.GetString();
+                            await WriteJsonAsync(
+                                ctx.Response,
+                                StatusCodes.Status400BadRequest,
+                                new JsonObject { ["error"] = "Invalid runId" },
+                                ctx.RequestAborted);
+                            return;
                         }
+
+                        runId = prop.Value.GetString();
                     }
-                    catch (JsonException)
-                    {
-                        await WriteJsonAsync(
-                            ctx.Response,
-                            StatusCodes.Status400BadRequest,
-                            new JsonObject { ["error"] = "Invalid stop request" },
-                            ctx.RequestAborted);
-                        return;
-                    }
+                }
+                catch (JsonException)
+                {
+                    await WriteJsonAsync(
+                        ctx.Response,
+                        StatusCodes.Status400BadRequest,
+                        new JsonObject { ["error"] = "Invalid stop request" },
+                        ctx.RequestAborted);
+                    return;
                 }
             }
 

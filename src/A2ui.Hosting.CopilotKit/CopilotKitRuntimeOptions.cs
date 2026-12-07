@@ -25,4 +25,7 @@ public sealed class CopilotKitRuntimeOptions
 
     /// <summary>Gets or sets a value indicating whether audio file transcription is advertised as enabled in <c>/info</c>.</summary>
     public bool AudioFileTranscriptionEnabled { get; set; }
+
+    /// <summary>Gets or sets the maximum accepted request body size in bytes for stop requests (default 16 KiB).</summary>
+    public int MaxStopBodyBytes { get; set; } = 16 * 1024;
 }
