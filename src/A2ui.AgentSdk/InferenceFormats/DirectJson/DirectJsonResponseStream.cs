@@ -9,6 +9,9 @@ using A2ui.AgentSdk.Utils;
 
 namespace A2ui.AgentSdk.InferenceFormats.DirectJson;
 
+/// <summary>
+/// Incrementally parses streaming Direct JSON responses and emits text and A2UI message parts.
+/// </summary>
 public sealed partial class DirectJsonResponseStream : ResponseStream
 {
     private static readonly Dictionary<string, string> GrowingFields = new(StringComparer.Ordinal)
@@ -67,6 +70,15 @@ public sealed partial class DirectJsonResponseStream : ResponseStream
     private bool _rejected;
     private readonly HashSet<string> _touched = new(StringComparer.Ordinal);
 
+    /// <summary>
+    /// Initializes a new <see cref="DirectJsonResponseStream"/> for incremental Direct JSON parsing.
+    /// </summary>
+    /// <param name="catalogs">The catalogs used to validate streamed messages.</param>
+    /// <param name="state">Optional existing renderer state to update incrementally.</param>
+    /// <param name="wrapped"><c>true</c> if chunks contain <c>&lt;a2ui-json&gt;</c> tags; <c>false</c> for raw JSON input.</param>
+    /// <param name="afterRejectedBlock">Error handling mode after a rejected block (<c>"end"</c> or <c>"continue"</c>).</param>
+    /// <param name="progressiveKeys">Optional property keys whose string values may be emitted progressively before closing quotes.</param>
+    /// <param name="bufferIncompleteComponents"><c>true</c> to buffer incomplete component objects until closed.</param>
     public DirectJsonResponseStream(
         IEnumerable<A2uiCatalog> catalogs,
         RendererState? state = null,
@@ -89,7 +101,14 @@ public sealed partial class DirectJsonResponseStream : ResponseStream
         ResetBlock();
     }
 
+    /// <summary>
+    /// Gets the renderer state updated by this stream.
+    /// </summary>
     public override RendererState? State => _state;
+
+    /// <summary>
+    /// Gets a value indicating whether the stream is currently open and inside a Direct JSON block.
+    /// </summary>
     public override bool IsInBlock => !_closed && _inBlock;
 
     private void ResetBlock()
@@ -105,6 +124,11 @@ public sealed partial class DirectJsonResponseStream : ResponseStream
         _touched.Clear();
     }
 
+    /// <summary>
+    /// Appends the next response chunk and returns any newly ready text, A2UI, or error stream parts.
+    /// </summary>
+    /// <param name="chunk">The incoming text chunk.</param>
+    /// <returns>The stream parts produced from <paramref name="chunk"/>.</returns>
     public override IReadOnlyList<StreamPart> Append(string chunk)
     {
         if (_closed)
@@ -123,6 +147,10 @@ public sealed partial class DirectJsonResponseStream : ResponseStream
         return parts;
     }
 
+    /// <summary>
+    /// Flushes any remaining buffered content, validates final surface topology, and closes the stream.
+    /// </summary>
+    /// <returns>Any remaining stream parts produced during finalization.</returns>
     public override IReadOnlyList<StreamPart> FinalizeStream()
     {
         if (_closed)

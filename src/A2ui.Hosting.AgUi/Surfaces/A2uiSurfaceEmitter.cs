@@ -13,8 +13,10 @@ namespace A2ui.Hosting.AgUi;
 /// </summary>
 public static class A2uiSurfaceEmitter
 {
+    /// <summary>Default A2UI protocol version written onto emitted operations.</summary>
     public const string A2uiVersion = A2uiSurfaceEnvelopeOptions.DefaultProtocolVersion;
 
+    /// <summary>Emits an AG-UI <see cref="global::AGUI.Abstractions.CustomEvent"/> with JSON <paramref name="payload"/>.</summary>
     public static AgentResponseUpdate CustomEvent(string name, JsonObject payload)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
@@ -29,6 +31,7 @@ public static class A2uiSurfaceEmitter
         return WrapEvent(customEvent);
     }
 
+    /// <summary>Emits an AG-UI <see cref="ActivitySnapshotEvent"/> initializing a streaming A2UI surface.</summary>
     public static AgentResponseUpdate CreateSurface(
         string surfaceId,
         string catalogId,
@@ -93,6 +96,7 @@ public static class A2uiSurfaceEmitter
         return WrapEvent(snapshot);
     }
 
+    /// <summary>Emits an AG-UI <see cref="ActivityDeltaEvent"/> setting surface status back to <c>"streaming"</c> for an in-place update.</summary>
     public static AgentResponseUpdate ReopenSurface(
         string surfaceId,
         A2uiSurfaceEnvelopeOptions? envelope = null)
@@ -112,6 +116,7 @@ public static class A2uiSurfaceEmitter
         return ActivityDelta(surfaceId, patch, effective);
     }
 
+    /// <summary>Emits an AG-UI <see cref="ActivityDeltaEvent"/> appending an <c>updateComponents</c> operation.</summary>
     public static AgentResponseUpdate UpsertComponents(
         string surfaceId,
         IReadOnlyList<JsonObject> components,
@@ -143,6 +148,7 @@ public static class A2uiSurfaceEmitter
         return ActivityDelta(surfaceId, patch, effective);
     }
 
+    /// <summary>Emits an AG-UI <see cref="ActivityDeltaEvent"/> appending an <c>updateDataModel</c> operation.</summary>
     public static AgentResponseUpdate UpdateDataModel(
         string surfaceId,
         JsonObject dataModel,
@@ -176,6 +182,7 @@ public static class A2uiSurfaceEmitter
         return ActivityDelta(surfaceId, patch, effective);
     }
 
+    /// <summary>Emits an AG-UI <see cref="ActivityDeltaEvent"/> setting surface status to <c>"ready"</c>.</summary>
     public static AgentResponseUpdate CloseSurface(
         string surfaceId,
         A2uiSurfaceEnvelopeOptions? envelope = null)
@@ -190,9 +197,11 @@ public static class A2uiSurfaceEmitter
         return ActivityDelta(surfaceId, patch, effective);
     }
 
+    /// <summary>Emits an assistant text <see cref="AgentResponseUpdate"/>.</summary>
     public static AgentResponseUpdate Text(string text) =>
         new(new ChatResponseUpdate(ChatRole.Assistant, text));
 
+    /// <summary>Wraps a raw AG-UI <see cref="BaseEvent"/> in an <see cref="AgentResponseUpdate"/> for pass-through by <c>MapAGUIServer</c>.</summary>
     public static AgentResponseUpdate WrapEvent(BaseEvent aguiEvent)
     {
         ArgumentNullException.ThrowIfNull(aguiEvent);

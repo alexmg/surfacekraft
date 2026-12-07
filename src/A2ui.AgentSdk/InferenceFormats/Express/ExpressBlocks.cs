@@ -2,13 +2,34 @@ using System.Text.RegularExpressions;
 
 namespace A2ui.AgentSdk.InferenceFormats.Express;
 
+/// <summary>
+/// Helpers for detecting, stripping, and scanning <c>&lt;a2ui&gt;</c> blocks in Express DSL responses.
+/// </summary>
 public static partial class ExpressBlocks
 {
+    /// <summary>
+    /// Opening XML-style sentinel tag for Express DSL blocks.
+    /// </summary>
     public const string OpenTag = "<a2ui>";
+
+    /// <summary>
+    /// Closing XML-style sentinel tag for Express DSL blocks.
+    /// </summary>
     public const string CloseTag = "</a2ui>";
 
+    /// <summary>
+    /// Regular expression matching an opening <c>&lt;a2ui&gt;</c> tag with optional attributes.
+    /// </summary>
     public static readonly Regex OpenTagRegex = new(@"<a2ui(?:\s[^>]*)?>", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    /// <summary>
+    /// Regular expression matching a closing <c>&lt;/a2ui&gt;</c> tag.
+    /// </summary>
     public static readonly Regex CloseTagRegex = new(@"</a2ui\s*>", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    /// <summary>
+    /// Regular expression matching a partial opening <c>&lt;a2ui ...</c> tag at the end of a streaming chunk.
+    /// </summary>
     public static readonly Regex OpenTagStartRegex = new(@"<a2ui\s[^>]*\z", RegexOptions.IgnoreCase | RegexOptions.Compiled);
     private static readonly Regex CloseTagStartRegex = new(@"</a2ui\s*\z", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
@@ -18,6 +39,12 @@ public static partial class ExpressBlocks
     [GeneratedRegex(@"(?:\r?\n?[ \t]*```[a-zA-Z0-9_-]*|`+)\s*\z", RegexOptions.Compiled)]
     private static partial Regex TrailingFenceRegex();
 
+    /// <summary>
+    /// Strips surrounding markdown code fences from an Express DSL payload slice.
+    /// </summary>
+    /// <param name="text">The raw block text.</param>
+    /// <param name="end">Optional exclusive end index within <paramref name="text"/>.</param>
+    /// <returns>The cleaned Express DSL text, or <c>null</c> while only an incomplete opening fence is present.</returns>
     public static string? CleanExpressPayload(string text, int? end = null)
     {
         var slice = end.HasValue ? text[..end.Value] : text;
@@ -31,6 +58,12 @@ public static partial class ExpressBlocks
         return cleaned;
     }
 
+    /// <summary>
+    /// Returns the index in <paramref name="text"/> where a partial <c>&lt;a2ui&gt;</c> opening tag may begin,
+    /// or <c>text.Length</c> if no trailing tag prefix is present.
+    /// </summary>
+    /// <param name="text">The text buffer to inspect.</param>
+    /// <returns>The start index to hold back from text emission, or <c>text.Length</c>.</returns>
     public static int PossibleOpenTagStart(string text)
     {
         var idx = text.IndexOf('<');

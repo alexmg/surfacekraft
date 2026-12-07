@@ -6,17 +6,22 @@ using A2ui.AgentSdk.Schema;
 
 namespace A2ui.AgentSdk.AgentFramework;
 
+/// <summary>
+/// Converts agent response text or streaming text chunks into <see cref="A2uiDataPart"/> instances.
+/// </summary>
 public sealed class TextToPartConverter
 {
     private readonly A2uiVersion? _version;
     private readonly A2uiStreamParser _streamParser;
 
+    /// <summary>Initializes a new <see cref="TextToPartConverter"/> optionally bound to <paramref name="catalog"/> and <paramref name="version"/>.</summary>
     public TextToPartConverter(A2uiCatalog? catalog = null, A2uiVersion? version = null)
     {
         _version = version ?? catalog?.Version;
         _streamParser = A2uiStreamParser.Create(catalog);
     }
 
+    /// <summary>Parses a complete response string and converts any embedded A2UI messages into data parts.</summary>
     public IReadOnlyList<A2uiDataPart> ConvertText(string content, A2uiValidator? validator = null)
     {
         ArgumentNullException.ThrowIfNull(content);
@@ -24,6 +29,7 @@ public sealed class TextToPartConverter
         return ConvertResponseParts(responseParts);
     }
 
+    /// <summary>Feeds a streaming text chunk to the parser and returns any newly completed A2UI data parts.</summary>
     public IReadOnlyList<A2uiDataPart> ProcessChunk(string chunk)
     {
         ArgumentNullException.ThrowIfNull(chunk);

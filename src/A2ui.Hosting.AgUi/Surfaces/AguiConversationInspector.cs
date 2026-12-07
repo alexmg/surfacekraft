@@ -13,9 +13,13 @@ namespace A2ui.Hosting.AgUi;
 /// </summary>
 public static partial class AguiConversationInspector
 {
+    /// <summary>Default maximum number of trailing messages inspected when summarizing conversation history.</summary>
     public const int DefaultMaxHistoryMessages = 16;
+
+    /// <summary>Default maximum character length retained for extracted user prompt text.</summary>
     public const int DefaultMaxPromptChars = 8_000;
 
+    /// <summary>Extracts and truncates the most recent non-empty user message text from <paramref name="runInput"/> or <paramref name="fallbackMessages"/>.</summary>
     public static string ExtractLatestUserText(
         RunAgentInput? runInput,
         IReadOnlyList<ChatMessage> fallbackMessages,
@@ -106,6 +110,10 @@ public static partial class AguiConversationInspector
         return null;
     }
 
+    /// <summary>
+    /// Scans AG-UI messages, tool results, and stashed activity messages in <paramref name="runInput"/>
+    /// to reconstruct prior surfaces keyed by surface ID.
+    /// </summary>
     public static Dictionary<string, AguiPriorSurface> ExtractSurfacesFromHistory(
         RunAgentInput runInput,
         string activityType = A2uiSurfaceEnvelopeOptions.DefaultActivityType,
@@ -160,6 +168,7 @@ public static partial class AguiConversationInspector
         return result;
     }
 
+    /// <summary>Formats a compact multi-turn conversation summary from AG-UI or fallback chat history.</summary>
     public static string BuildConversationSummary(
         RunAgentInput? runInput,
         IReadOnlyList<ChatMessage> fallback,
@@ -206,6 +215,7 @@ public static partial class AguiConversationInspector
         return string.Join("\n", lines.TakeLast(8));
     }
 
+    /// <summary>Enumerates <c>activity</c> messages stashed under <c>forwardedProps._activityMessages</c> by <see cref="AguiActivityMessageMiddleware"/>.</summary>
     public static IEnumerable<(int MessageIndex, JsonElement Activity)> EnumerateStashedActivityMessages(
         JsonElement? forwardedProps)
     {
@@ -232,6 +242,7 @@ public static partial class AguiConversationInspector
         }
     }
 
+    /// <summary>Reads the original message count recorded by <see cref="AguiActivityMessageMiddleware"/>, or returns <c>0</c>.</summary>
     public static int GetOriginalMessageCount(JsonElement? forwardedProps)
     {
         if (forwardedProps is { ValueKind: JsonValueKind.Object } root &&
@@ -244,9 +255,11 @@ public static partial class AguiConversationInspector
         return 0;
     }
 
+    /// <summary>Returns <see langword="true"/> if <paramref name="prompt"/> matches common follow-up UI edit phrasing.</summary>
     public static bool LooksLikeSurfaceEditRequest(string prompt) =>
         !string.IsNullOrWhiteSpace(prompt) && EditIntentRegex().IsMatch(prompt);
 
+    /// <summary>Parses a surface activity <paramref name="content"/> JSON element into an <see cref="AguiPriorSurface"/>, if valid.</summary>
     public static AguiPriorSurface? ParseActivitySurface(
         JsonElement content,
         string operationsPropertyName = A2uiSurfaceEnvelopeOptions.DefaultOperationsPropertyName)
@@ -287,6 +300,7 @@ public static partial class AguiConversationInspector
         return components.Count > 0 ? new AguiPriorSurface(surfaceId, components, dataModel) : null;
     }
 
+    /// <summary>Parses a tool-call JSON result string containing a <c>surface</c> payload into an <see cref="AguiPriorSurface"/>.</summary>
     public static AguiPriorSurface? ParseToolSurfaceResult(string content)
     {
         if (string.IsNullOrWhiteSpace(content) || !content.TrimStart().StartsWith('{'))
@@ -315,6 +329,7 @@ public static partial class AguiConversationInspector
         }
     }
 
+    /// <summary>Extracts plain text from an <see cref="AGUIContent"/> payload.</summary>
     public static string ExtractContentText(AGUIContent content)
     {
         if (content.Value is null)

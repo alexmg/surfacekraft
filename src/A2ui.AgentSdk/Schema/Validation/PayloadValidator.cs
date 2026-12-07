@@ -10,6 +10,9 @@ namespace A2ui.AgentSdk.Schema;
 /// </summary>
 public sealed class PayloadValidator
 {
+    /// <summary>
+    /// Maximum number of arguments permitted in a single function call payload.
+    /// </summary>
     public const int MaxFunctionCallArgs = 1_000;
     private const string JsonSchemaDraft202012 = "https://json-schema.org/draft/2020-12/schema";
 
@@ -57,15 +60,24 @@ public sealed class PayloadValidator
         "enum",
     };
 
+    /// <summary>
+    /// Initializes a new <see cref="PayloadValidator"/> for <paramref name="catalog"/> and optional validation configuration.
+    /// </summary>
     public PayloadValidator(A2uiCatalog catalog, ValidationConfig? config = null)
     {
         Catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
         Config = config;
     }
 
+    /// <summary>Gets the catalog against which payloads are validated.</summary>
     public A2uiCatalog Catalog { get; }
+
+    /// <summary>Gets the optional validation configuration.</summary>
     public ValidationConfig? Config { get; }
 
+    /// <summary>
+    /// Converts a dot/bracket-notation validation path into an RFC 6901 JSON Pointer.
+    /// </summary>
     public static string ToJsonPointer(string? dotPath)
     {
         if (string.IsNullOrEmpty(dotPath))
@@ -108,9 +120,15 @@ public sealed class PayloadValidator
         return "/" + string.Join("/", escaped);
     }
 
+    /// <summary>
+    /// Returns <c>true</c> if <paramref name="name"/> denotes an A2UI system function (prefixed with <c>@</c>).
+    /// </summary>
     public static bool IsSystemFunctionName(string? name) =>
         !string.IsNullOrEmpty(name) && name.StartsWith('@');
 
+    /// <summary>
+    /// Validates that single-<c>@</c> directive keys in <paramref name="keys"/> are recognized for <paramref name="version"/>.
+    /// </summary>
     public static void ValidateReservedDirectives(IEnumerable<string> keys, A2uiVersion version)
     {
         if (version != A2uiVersion.V10)
@@ -134,6 +152,9 @@ public sealed class PayloadValidator
         }
     }
 
+    /// <summary>
+    /// Verifies that the renderer is permitted to invoke function <paramref name="name"/> in <paramref name="catalog"/>.
+    /// </summary>
     public static void CheckRendererMayCall(A2uiCatalog catalog, string name)
     {
         if (catalog.Version != A2uiVersion.V10)
@@ -153,6 +174,9 @@ public sealed class PayloadValidator
             details: [new A2uiErrorDetail($"functions.{name}", "invalid_function_call", message)]);
     }
 
+    /// <summary>
+    /// Determines whether a nested function call targeting <paramref name="callCatalogId"/> executes in <paramref name="catalogId"/>.
+    /// </summary>
     public static bool NestedCallRunsInCatalog(
         string? callCatalogId,
         string? catalogId,
@@ -166,6 +190,9 @@ public sealed class PayloadValidator
         return callCatalogId == catalogId;
     }
 
+    /// <summary>
+    /// Rebases validation error detail paths from a function declaration onto a call site path.
+    /// </summary>
     public static List<A2uiErrorDetail> RebaseFunctionErrorDetails(
         A2uiValidationError error,
         string fnName,
@@ -200,6 +227,9 @@ public sealed class PayloadValidator
         return rebased;
     }
 
+    /// <summary>
+    /// Validates a single component JSON object against the catalog schema and throws <see cref="A2uiValidationError"/> on failure.
+    /// </summary>
     public void ValidateComponent(
         JsonObject comp,
         int? componentIndex = null,
@@ -814,6 +844,9 @@ public sealed class PayloadValidator
         }
     }
 
+    /// <summary>
+    /// Validates UAX #31 identifier compliance for function name <paramref name="name"/> and argument keys in <paramref name="args"/>.
+    /// </summary>
     public void ValidateFunctionIdentifiers(string name, JsonNode? args)
     {
         if (Catalog.Version != A2uiVersion.V10)
@@ -849,6 +882,9 @@ public sealed class PayloadValidator
         }
     }
 
+    /// <summary>
+    /// Validates a function call arguments payload against its catalog or system function schema and returns normalized arguments.
+    /// </summary>
     public JsonObject ValidateFunction(string name, JsonNode? args = null)
     {
         var allowUnknown = Config?.AllowUnknownElements ?? false;
@@ -907,6 +943,9 @@ public sealed class PayloadValidator
         return normArgs;
     }
 
+    /// <summary>
+    /// Validates arguments for a built-in A2UI system function (such as <c>@index</c>) and returns normalized arguments.
+    /// </summary>
     public static JsonObject ValidateSystemFunction(
         string name,
         JsonNode? args,
@@ -1101,6 +1140,9 @@ public sealed class PayloadValidator
         return null;
     }
 
+    /// <summary>
+    /// Validates a surface theme payload against the catalog theme schema.
+    /// </summary>
     public void ValidateTheme(JsonNode? themeNode, string? surfaceId = null)
     {
         if (themeNode is not JsonObject theme)

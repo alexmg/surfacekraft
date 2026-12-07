@@ -4,11 +4,19 @@ namespace A2ui.AgentSdk.Exceptions;
 /// <summary>Exception raised when compiling/parsing an A2UI format block fails.</summary>
 public class A2uiCompilationError : A2uiError, IA2uiCompilationError
 {
+    /// <inheritdoc />
     public string RawContent { get; }
+
+    /// <inheritdoc />
     public int? Line { get; }
+
+    /// <inheritdoc />
     public int? Column { get; }
+
+    /// <inheritdoc />
     public string? HelpMessage { get; }
 
+    /// <summary>Initializes a new <see cref="A2uiCompilationError"/>.</summary>
     public A2uiCompilationError(
         string message,
         string rawContent = "",

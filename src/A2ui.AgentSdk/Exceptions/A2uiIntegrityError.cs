@@ -4,8 +4,10 @@ namespace A2ui.AgentSdk.Exceptions;
 /// <summary>Error thrown when layout graph integrity or relationship checks fail.</summary>
 public class A2uiIntegrityError : A2uiValidationError
 {
+    /// <inheritdoc />
     public override string? DefaultCode => "INTEGRITY_ERROR";
 
+    /// <summary>Initializes a new <see cref="A2uiIntegrityError"/>.</summary>
     public A2uiIntegrityError(
         string message,
         IReadOnlyList<A2uiErrorDetail>? details = null,

@@ -2,8 +2,14 @@ using System.Text.Json.Nodes;
 
 namespace A2ui.AgentSdk.Schema;
 
+/// <summary>
+/// Built-in schema transformation helpers for modifying A2UI JSON schemas.
+/// </summary>
 public static class SchemaModifiers
 {
+    /// <summary>
+    /// Returns a clone of <paramref name="schema"/> with <c>"additionalProperties": false</c> constraints removed recursively.
+    /// </summary>
     public static JsonObject RemoveStrictValidation(JsonObject schema) =>
         (JsonObject)RemoveStrictValidationNode(schema.DeepClone()!);
 

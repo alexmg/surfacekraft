@@ -3,6 +3,9 @@ namespace A2ui.AgentSdk.Builder.V09;
 /// <summary>Performs a logical OR operation on a list of boolean values.</summary>
 public sealed class Or : FunctionCall
 {
+    /// <summary>Initializes a new <see cref="Or"/> function call.</summary>
+    /// <param name="values">The list of boolean values to evaluate.</param>
+    /// <param name="returnType">Optional expected return type override.</param>
     public Or(IEnumerable<DynamicBoolean> values, string? returnType = null)
         : base(
             "or",

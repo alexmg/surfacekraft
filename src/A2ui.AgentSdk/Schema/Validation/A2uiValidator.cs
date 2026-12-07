@@ -6,14 +6,24 @@ using A2ui.AgentSdk.Exceptions;
 
 namespace A2ui.AgentSdk.Schema;
 
+/// <summary>
+/// Validates A2UI message payloads against catalog component schemas, topology, and path/depth constraints.
+/// </summary>
+/// <param name="catalog">Catalog used to validate message and component payloads.</param>
 public sealed class A2uiValidator(A2uiCatalog catalog)
 {
     private const int MaxGlobalDepth = 50;
     private static readonly Regex RelaxedPathPattern =
         new("^(?:(?:/(?:[^~/]|~[01])*)*|(?:[^~/]|~[01])+(?:/(?:[^~/]|~[01])*)*)$", RegexOptions.Compiled);
 
+    /// <summary>
+    /// Gets the A2UI protocol version of the underlying catalog.
+    /// </summary>
     public A2uiVersion Version => catalog.Version;
 
+    /// <summary>
+    /// Validates a message or array of messages against the catalog and throws on violations.
+    /// </summary>
     public void Validate(JsonNode node, string? rootId = null, ValidationConfig config = null!)
     {
         using var activity = A2uiDiagnostics.ActivitySource.StartActivity("a2ui.validate");

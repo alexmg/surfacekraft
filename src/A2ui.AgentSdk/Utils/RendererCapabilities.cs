@@ -5,8 +5,14 @@ using A2ui.AgentSdk.Schema;
 
 namespace A2ui.AgentSdk.Utils;
 
+/// <summary>
+/// Reads and validates client/renderer capability declarations from transport metadata.
+/// </summary>
 public static class RendererCapabilities
 {
+    /// <summary>
+    /// Extracts and validates renderer capabilities for the given string <paramref name="version"/>.
+    /// </summary>
     public static JsonObject? ReadRendererCapabilities(
         JsonNode? metadata,
         string version = A2uiConstants.CanonicalVersion10)
@@ -19,6 +25,9 @@ public static class RendererCapabilities
         return ReadRendererCapabilities(metadata, protocolVersion);
     }
 
+    /// <summary>
+    /// Extracts and validates renderer capabilities for the specified <paramref name="protocolVersion"/>.
+    /// </summary>
     public static JsonObject? ReadRendererCapabilities(
         JsonNode? metadata,
         A2uiVersion protocolVersion)

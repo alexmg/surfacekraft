@@ -37,6 +37,10 @@ public sealed class A2uiGenerator
     private readonly ILoggerFactory? _loggerFactory;
     private readonly ILogger<A2uiGenerator> _logger;
 
+    /// <summary>
+    /// Initializes a new <see cref="A2uiGenerator"/> with the specified catalog configurations, optional examples,
+    /// inference format factory, and inline-catalog setting.
+    /// </summary>
     public A2uiGenerator(
         IEnumerable<CatalogConfig> catalogs,
         IEnumerable<IEnumerable<JsonObject>>? examples = null,

@@ -3,6 +3,11 @@ namespace A2ui.AgentSdk.Builder.V10;
 /// <summary>Formats a number with optional grouping and decimal precision (v1.0).</summary>
 public sealed class FormatNumber : FunctionCall
 {
+    /// <summary>Initializes a new <see cref="FormatNumber"/> function call (<c>@call: "formatNumber"</c>).</summary>
+    /// <param name="value">The number to format.</param>
+    /// <param name="decimals">Optional number of decimal places to display.</param>
+    /// <param name="grouping">Optional flag controlling locale-specific grouping separators.</param>
+    /// <param name="catalogId">Optional catalog ID overriding the surface-level default catalog.</param>
     public FormatNumber(
         DynamicNumber value,
         DynamicNumber? decimals = null,

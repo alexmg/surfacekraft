@@ -10,6 +10,7 @@ namespace A2ui.AgentSdk.Utils;
 /// </summary>
 public sealed class DataModel
 {
+    /// <summary>Maximum array index permitted when auto-expanding arrays via JSON Pointer writes.</summary>
     public const int MaxArrayIndex = 10_000;
 
     private static readonly HashSet<string> ForbiddenKeys = new(StringComparer.Ordinal)
@@ -24,6 +25,7 @@ public sealed class DataModel
 
     private JsonObject _data;
 
+    /// <summary>Initializes a new <see cref="DataModel"/>, optionally cloning <paramref name="initialData"/>.</summary>
     public DataModel(JsonObject? initialData = null)
     {
         _data = initialData is not null
@@ -31,6 +33,7 @@ public sealed class DataModel
             : new JsonObject();
     }
 
+    /// <summary>Gets a deep-cloned copy of the underlying root JSON data object.</summary>
     public JsonObject RawData => (JsonObject)_data.DeepClone();
 
     internal JsonObject InternalData
@@ -39,6 +42,7 @@ public sealed class DataModel
         set => _data = value;
     }
 
+    /// <summary>Reads a deep-cloned value at RFC 6901 JSON Pointer <paramref name="path"/>, or <c>null</c> if missing.</summary>
     public JsonNode? Get(string path = "/")
     {
         if (string.IsNullOrEmpty(path) || path == "/")
@@ -80,6 +84,7 @@ public sealed class DataModel
         return current?.DeepClone();
     }
 
+    /// <summary>Determines whether <paramref name="path"/> exists in the data model.</summary>
     public bool HasPath(string path = "/")
     {
         if (string.IsNullOrEmpty(path) || path == "/")
@@ -123,6 +128,7 @@ public sealed class DataModel
         }
     }
 
+    /// <summary>Sets or replaces the value at JSON Pointer <paramref name="path"/>, removing it when <paramref name="value"/> is <c>null</c>.</summary>
     public void Set(string path, JsonNode? value)
     {
         if (string.IsNullOrEmpty(path) || path == "/")
@@ -242,8 +248,10 @@ public sealed class DataModel
         }
     }
 
+    /// <summary>Deletes the entry at JSON Pointer <paramref name="path"/>.</summary>
     public void Delete(string path) => Set(path, null);
 
+    /// <summary>Parses and unescapes an RFC 6901 JSON Pointer path into segments, validating against forbidden keys.</summary>
     public static IReadOnlyList<string> ParsePath(string path)
     {
         if (string.IsNullOrEmpty(path) || path == "/")

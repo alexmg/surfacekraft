@@ -5,8 +5,12 @@ using A2ui.AgentSdk.Core;
 
 namespace A2ui.AgentSdk.AgentFramework;
 
+/// <summary>
+/// Converts <see cref="SendA2uiToClientToolset"/> tool result dictionaries into <see cref="A2uiDataPart"/> objects.
+/// </summary>
 public static class ToolToPartConverter
 {
+    /// <summary>Converts all A2UI messages found in <paramref name="toolResult"/> into <see cref="A2uiDataPart"/> items.</summary>
     public static IReadOnlyList<A2uiDataPart> ConvertFromToolResultParts(
         IReadOnlyDictionary<string, object> toolResult,
         A2uiVersion? version = null)
@@ -33,6 +37,7 @@ public static class ToolToPartConverter
         return parts;
     }
 
+    /// <summary>Converts the first A2UI message found in <paramref name="toolResult"/>, or returns <see langword="null"/>.</summary>
     public static A2uiDataPart? ConvertFromToolResult(
         IReadOnlyDictionary<string, object> toolResult,
         A2uiVersion? version = null)

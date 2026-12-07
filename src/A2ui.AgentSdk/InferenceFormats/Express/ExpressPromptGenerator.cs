@@ -9,6 +9,9 @@ using A2ui.AgentSdk.Utils;
 
 namespace A2ui.AgentSdk.InferenceFormats.Express;
 
+/// <summary>
+/// Generates system prompts, positional signatures, and examples for the A2UI Express DSL format.
+/// </summary>
 public sealed partial class ExpressPromptGenerator : PromptGenerator
 {
     private static readonly string[] ExampleMessageKeys =
@@ -99,6 +102,9 @@ public sealed partial class ExpressPromptGenerator : PromptGenerator
             root = ComponentA(...)
         """;
 
+    /// <summary>
+    /// Full A2UI Express DSL output contract and grammar rules for A2UI v1.0+.
+    /// </summary>
     public static readonly string ExpressRules =
         $"{ExpressRulesPrefix}\n\n{EventRuleV10}\n\n{ExpressRulesSuffix}".Replace("\r\n", "\n");
 
@@ -115,6 +121,15 @@ public sealed partial class ExpressPromptGenerator : PromptGenerator
     private readonly Dictionary<string, CatalogSchemaHelper> _helpers;
     private readonly ExpressDecompiler _decompiler;
 
+    /// <summary>
+    /// Initializes a new <see cref="ExpressPromptGenerator"/> for the specified catalogs and options.
+    /// </summary>
+    /// <param name="catalogs">The catalogs to document in generated prompts.</param>
+    /// <param name="examples">Optional conversation-turn examples represented as A2UI message sequences.</param>
+    /// <param name="allowedMessages">Optional allowlist of A2UI message types included in generated rules.</param>
+    /// <param name="version">Optional protocol version override.</param>
+    /// <param name="agentConnectedFunctions">Optional agent-callable function configuration validated against <paramref name="catalogs"/>.</param>
+    /// <param name="decompiler">Optional decompiler used to format examples.</param>
     public ExpressPromptGenerator(
         IEnumerable<A2uiCatalog> catalogs,
         IEnumerable<IEnumerable<JsonObject>>? examples = null,
@@ -135,6 +150,12 @@ public sealed partial class ExpressPromptGenerator : PromptGenerator
         _decompiler = decompiler ?? new ExpressDecompiler(_catalogs, _version);
     }
 
+    /// <summary>
+    /// Initializes a new <see cref="ExpressPromptGenerator"/> with the specified catalogs, agent-callable functions, and optional decompiler.
+    /// </summary>
+    /// <param name="catalogs">The catalogs to document in generated prompts.</param>
+    /// <param name="agentConnectedFunctions">Optional agent-callable function configuration validated against <paramref name="catalogs"/>.</param>
+    /// <param name="decompiler">Optional decompiler used to format examples.</param>
     public ExpressPromptGenerator(
         IEnumerable<A2uiCatalog> catalogs,
         AgentCallableFunctions? agentConnectedFunctions,
@@ -143,9 +164,21 @@ public sealed partial class ExpressPromptGenerator : PromptGenerator
     {
     }
 
+    /// <summary>
+    /// Gets the catalogs bound to this prompt generator.
+    /// </summary>
     public override IReadOnlyList<A2uiCatalog> Catalogs => _catalogs;
+
+    /// <summary>
+    /// Gets the schema helpers keyed by catalog identifier.
+    /// </summary>
     public IReadOnlyDictionary<string, CatalogSchemaHelper> Helpers => _helpers;
 
+    /// <summary>
+    /// Generates the Express DSL output contract, grammar rules, and optional system function signatures.
+    /// </summary>
+    /// <param name="allowedMessages">Optional allowlist of A2UI message types overriding the configured allowlist.</param>
+    /// <returns>The base Express rules section.</returns>
     public override string GenerateBaseRules(IReadOnlyList<string>? allowedMessages = null)
     {
         var effectiveAllowed = allowedMessages?.ToList() ?? _allowedMessages;
@@ -207,6 +240,12 @@ public sealed partial class ExpressPromptGenerator : PromptGenerator
         return string.Join("\n\n", sections);
     }
 
+    /// <summary>
+    /// Generates positional component and function signatures along with catalog instructions.
+    /// </summary>
+    /// <param name="includeSchema"><c>true</c> to include catalog signatures and instructions; <c>false</c> to return an empty string.</param>
+    /// <param name="catalog">Optional specific catalog to describe instead of all <see cref="Catalogs"/>.</param>
+    /// <returns>The formatted catalog instructions, or an empty string.</returns>
     public override string GenerateCatalogInstructions(
         bool includeSchema = true,
         A2uiCatalog? catalog = null)
@@ -227,6 +266,12 @@ public sealed partial class ExpressPromptGenerator : PromptGenerator
         return string.Join("\n\n", sections);
     }
 
+    /// <summary>
+    /// Generates tagged <c>&lt;a2ui&gt;</c> Express DSL examples from the configured example message turns.
+    /// </summary>
+    /// <param name="catalog">Optional catalog prioritized when validating examples.</param>
+    /// <param name="validate"><c>true</c> to validate each example payload before decompiling.</param>
+    /// <returns>Formatted Express example blocks, or an empty string when no examples are configured.</returns>
     public override string GenerateExamples(
         A2uiCatalog? catalog = null,
         bool validate = false)
@@ -252,9 +297,19 @@ public sealed partial class ExpressPromptGenerator : PromptGenerator
         return string.Join("\n\n", blocks);
     }
 
+    /// <summary>
+    /// Decompiles A2UI JSON messages into untagged Express DSL text.
+    /// </summary>
+    /// <param name="a2uiPayload">The A2UI protocol messages to decompile.</param>
+    /// <returns>The formatted Express DSL text.</returns>
     public string Decompile(IEnumerable<JsonObject> a2uiPayload) =>
         _decompiler.Decompile(a2uiPayload, includeTags: false);
 
+    /// <summary>
+    /// Wraps one or more decompiled Express DSL blocks in <c>&lt;a2ui&gt;</c> and <c>&lt;/a2ui&gt;</c> sentinel tags.
+    /// </summary>
+    /// <param name="blocks">The decompiled Express DSL block strings.</param>
+    /// <returns>The tagged Express DSL string.</returns>
     public string WrapDecompiledBlocks(IEnumerable<string> blocks) =>
         $"{ExpressBlocks.OpenTag}\n{string.Join("\n", blocks)}\n{ExpressBlocks.CloseTag}";
 

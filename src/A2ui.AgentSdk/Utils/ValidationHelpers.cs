@@ -10,12 +10,16 @@ namespace A2ui.AgentSdk.Utils;
 /// </summary>
 public static class ValidationHelpers
 {
+    /// <summary>Default root component identifier expected on a surface.</summary>
     public const string DefaultRootId = "root";
+    /// <summary>Maximum allowed nesting depth for JSON payloads and component trees.</summary>
     public const int MaxGlobalDepth = 50;
 
+    /// <summary>Regular expression matching permissive JSON Pointer paths allowed during validation.</summary>
     public static readonly Regex RelaxedPathPattern =
         new("^(?:(?:/(?:[^~/]|~[01])*)*|(?:[^~/]|~[01])+(?:/(?:[^~/]|~[01])*)*)$", RegexOptions.Compiled);
 
+    /// <summary>Validates root presence and checks for dangling child component references.</summary>
     public static void ValidateComponentIntegrity(
         IReadOnlyDictionary<string, ComponentModel> components,
         string rootId = DefaultRootId,
@@ -57,6 +61,7 @@ public static class ValidationHelpers
         }
     }
 
+    /// <summary>Validates JSON nesting depth and path syntax across a payload subtree.</summary>
     public static void ValidateRecursionAndPaths(JsonNode? data, int startDepth = 0)
     {
         if (startDepth < 0)
@@ -108,6 +113,7 @@ public static class ValidationHelpers
         Traverse(data, startDepth);
     }
 
+    /// <summary>Traverses component references to detect cycles, excessive depth, and unreachable orphan components.</summary>
     public static HashSet<string> AnalyzeTopology(
         IReadOnlyDictionary<string, ComponentModel> components,
         string rootId = DefaultRootId,
@@ -227,12 +233,14 @@ public static class ValidationHelpers
         return visited;
     }
 
+    /// <summary>Determines whether any component in <paramref name="catalog"/> declares allowed parent or child rules.</summary>
     public static bool DeclaresCompositionRules(A2uiCatalog? catalog) =>
         catalog is not null &&
         catalog.Components.Values.Any(c =>
             c.AllowedParents is { Count: > 0 } ||
             c.AllowedChildren is { Count: > 0 });
 
+    /// <summary>Validates parent-child composition constraints declared by catalog components across <paramref name="components"/>.</summary>
     public static void ValidateCompositionConstraints(
         IReadOnlyDictionary<string, ComponentModel> components,
         string rootId = DefaultRootId,
@@ -305,6 +313,7 @@ public static class ValidationHelpers
         }
     }
 
+    /// <summary>Verifies that a component's parents satisfy its <see cref="ComponentApi.AllowedParents"/> constraint.</summary>
     public static void CheckAllowedParents(
         string compId,
         ComponentModel model,
@@ -347,6 +356,7 @@ public static class ValidationHelpers
         }
     }
 
+    /// <summary>Verifies that a container's children satisfy its <see cref="ComponentApi.AllowedChildren"/> constraint.</summary>
     public static void CheckAllowedChildren(
         string compId,
         ComponentModel model,

@@ -1,10 +1,20 @@
 
 namespace A2ui.AgentSdk.InferenceFormats.Express;
 
+/// <summary>
+/// Validation error raised when one or more components defined in a surface are unreachable from <c>root</c>.
+/// </summary>
 public sealed class ExpressOrphanComponentError : ExpressValidationError
 {
+    /// <summary>
+    /// Gets the IDs of components that are not reachable from the surface root.
+    /// </summary>
     public IReadOnlyList<string> OrphanIds { get; }
 
+    /// <summary>
+    /// Initializes a new instance of the <see cref="ExpressOrphanComponentError"/> class.
+    /// </summary>
+    /// <param name="orphanIds">The unreachable component IDs.</param>
     public ExpressOrphanComponentError(IEnumerable<string> orphanIds)
         : base(FormatMessage(orphanIds.ToList()))
     {

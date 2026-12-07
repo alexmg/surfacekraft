@@ -13,14 +13,28 @@ public abstract class A2uiError : InvalidOperationException
         "INVALID_RESERVED_KEY",
     };
 
+    /// <summary>Gets the default machine-readable error code for this exception type.</summary>
     public virtual string? DefaultCode => null;
+
+    /// <summary>Gets or sets the machine-readable error code.</summary>
     public string? Code { get; set; }
+
+    /// <summary>Gets or sets the JSON Pointer path associated with the error, if any.</summary>
     public string? Path { get; set; }
+
+    /// <summary>Gets or sets the surface identifier associated with the error, if any.</summary>
     public string? SurfaceId { get; set; }
+
+    /// <summary>Gets or sets the RPC function call identifier associated with the error, if any.</summary>
     public string? FunctionCallId { get; set; }
+
+    /// <summary>Gets or sets structured validation or diagnostic error details.</summary>
     public IReadOnlyList<A2uiErrorDetail> Details { get; set; }
+
+    /// <summary>Gets or sets any partial messages parsed before the error occurred.</summary>
     public IReadOnlyList<object> PartialResults { get; set; } = [];
 
+    /// <summary>Initializes a new <see cref="A2uiError"/>.</summary>
     protected A2uiError(
         string message,
         IReadOnlyList<A2uiErrorDetail>? details = null,
@@ -62,6 +76,7 @@ public abstract class A2uiError : InvalidOperationException
         Details = mappedDetails;
     }
 
+    /// <summary>Populates <see cref="SurfaceId"/> and any missing detail surface IDs with <paramref name="surfaceId"/>.</summary>
     public void AttachSurfaceId(string? surfaceId)
     {
         if (string.IsNullOrEmpty(SurfaceId) && !string.IsNullOrEmpty(surfaceId))

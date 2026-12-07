@@ -10,11 +10,14 @@ namespace A2ui.AgentSdk.Utils;
 /// </summary>
 public static class SchemaPruning
 {
+    /// <summary>Property name for the v1.0 <c>callRendererFunction</c> message payload.</summary>
     public const string CallRendererFunctionProperty = "callRendererFunction";
+    /// <summary>Definition name for the v1.0 <c>CallRendererFunctionMessage</c> schema entry.</summary>
     public const string CallRendererFunctionDef = "CallRendererFunctionMessage";
     private const string DefsRefPrefix = "#/$defs/";
     private const string PropertiesRefPrefix = "#/properties/";
 
+    /// <summary>Loads the bundled agent-to-renderer JSON schema for <paramref name="protocolVersion"/>.</summary>
     public static JsonObject LoadAgentToRendererSchema(string protocolVersion)
     {
         var ver = A2uiVersionExtensions.ToProtocolVersion(protocolVersion);
@@ -28,6 +31,7 @@ public static class SchemaPruning
         }
     }
 
+    /// <summary>Loads the bundled <c>common_types.json</c> schema for <paramref name="protocolVersion"/>, or <c>null</c> if none exists.</summary>
     public static JsonObject? LoadCommonTypesSchema(string protocolVersion)
     {
         var ver = A2uiVersionExtensions.ToProtocolVersion(protocolVersion);
@@ -47,6 +51,7 @@ public static class SchemaPruning
         }
     }
 
+    /// <summary>Prunes an agent-to-renderer schema to retain only definitions reachable from <paramref name="allowedMessages"/>.</summary>
     public static JsonObject PruneMessagesSchema(
         JsonObject a2rSchema,
         string protocolVersion,
@@ -110,6 +115,7 @@ public static class SchemaPruning
         return pruned;
     }
 
+    /// <summary>Prunes <c>callRendererFunction</c> from <paramref name="messagesSchema"/> when no agent-callable functions are enabled.</summary>
     public static JsonObject PruneMessagesSchema(
         JsonObject messagesSchema,
         AgentCallableFunctions? agentConnectedFunctions,
@@ -145,6 +151,7 @@ public static class SchemaPruning
         return pruned;
     }
 
+    /// <summary>Prunes <paramref name="commonTypesSchema"/> to definitions transitively referenced by <paramref name="referencingSchemas"/>.</summary>
     public static JsonObject PruneCommonTypesSchema(
         JsonObject? commonTypesSchema,
         params JsonObject[] referencingSchemas)
@@ -181,6 +188,7 @@ public static class SchemaPruning
         return pruned;
     }
 
+    /// <summary>Prunes <paramref name="commonTypesSchema"/> to definitions referenced by <paramref name="catalogs"/>.</summary>
     public static JsonObject PruneCommonTypesSchema(
         JsonObject commonTypesSchema,
         IReadOnlyList<A2uiCatalog> catalogs)
@@ -190,6 +198,7 @@ public static class SchemaPruning
             catalogs.Select(c => c.ToJson()).ToArray());
     }
 
+    /// <summary>Determines whether any catalog defines a function permitted by <paramref name="agentConnectedFunctions"/>.</summary>
     public static bool HasAnyAgentCallableFunction(
         AgentCallableFunctions? agentConnectedFunctions,
         IReadOnlyList<A2uiCatalog> catalogs)

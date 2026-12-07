@@ -5,8 +5,14 @@ using A2ui.AgentSdk.Exceptions;
 
 namespace A2ui.AgentSdk.Schema;
 
+/// <summary>
+/// Loads an A2UI catalog schema from a local filesystem path or <c>file://</c> URI.
+/// </summary>
 public sealed class FileSystemCatalogProvider : CatalogProvider, IA2uiCatalogProvider
 {
+    /// <summary>
+    /// Initializes a new <see cref="FileSystemCatalogProvider"/> with optional string protocol version and catalog identifier overrides.
+    /// </summary>
     public FileSystemCatalogProvider(
         string path,
         string? protocolVersion = null,
@@ -17,6 +23,9 @@ public sealed class FileSystemCatalogProvider : CatalogProvider, IA2uiCatalogPro
         CatalogId = catalogId;
     }
 
+    /// <summary>
+    /// Initializes a new <see cref="FileSystemCatalogProvider"/> targeting the specified <see cref="A2uiVersion"/>.
+    /// </summary>
     public FileSystemCatalogProvider(
         string path,
         A2uiVersion protocolVersion,
@@ -25,10 +34,22 @@ public sealed class FileSystemCatalogProvider : CatalogProvider, IA2uiCatalogPro
     {
     }
 
+    /// <summary>
+    /// Gets the filesystem path or <c>file://</c> URI of the catalog document.
+    /// </summary>
     public string Path { get; }
+
+    /// <summary>
+    /// Gets the optional protocol version override.
+    /// </summary>
     public string? ProtocolVersion { get; }
+
+    /// <summary>
+    /// Gets the optional catalog identifier override.
+    /// </summary>
     public string? CatalogId { get; }
 
+    /// <inheritdoc />
     public override A2uiCatalog Load()
     {
         var filePath = ToLocalPath(Path);

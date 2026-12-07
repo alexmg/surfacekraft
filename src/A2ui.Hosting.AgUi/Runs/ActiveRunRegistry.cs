@@ -11,6 +11,9 @@ public sealed class ActiveRunRegistry
 
     private readonly ConcurrentDictionary<string, ActiveRun> _runs = new(StringComparer.Ordinal);
 
+    /// <summary>
+    /// Registers an active run for <paramref name="threadId"/>, cancelling any previously active run on that thread.
+    /// </summary>
     public Registration Register(string threadId, string? runId, CancellationToken requestCancellation)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(threadId);
@@ -26,6 +29,9 @@ public sealed class ActiveRunRegistry
         return new Registration(this, threadId, entry);
     }
 
+    /// <summary>
+    /// Cancels and removes the active run for <paramref name="threadId"/>, optionally requiring a matching <paramref name="runId"/>.
+    /// </summary>
     public bool TryStop(string threadId, string? runId = null)
     {
         if (string.IsNullOrWhiteSpace(threadId) || !_runs.TryGetValue(threadId, out var current))
@@ -71,6 +77,9 @@ public sealed class ActiveRunRegistry
         }
     }
 
+    /// <summary>
+    /// Disposable handle representing a registered active run in <see cref="ActiveRunRegistry"/>.
+    /// </summary>
     public sealed class Registration : IDisposable
     {
         private readonly ActiveRunRegistry _registry;
@@ -86,8 +95,10 @@ public sealed class ActiveRunRegistry
             Token = entry.Cts.Token;
         }
 
+        /// <summary>Gets the cancellation token linked to both the HTTP request and explicit stop requests.</summary>
         public CancellationToken Token { get; }
 
+        /// <summary>Unregisters the active run and disposes its linked <see cref="CancellationTokenSource"/>.</summary>
         public void Dispose()
         {
             if (Interlocked.Exchange(ref _disposed, 1) == 0)

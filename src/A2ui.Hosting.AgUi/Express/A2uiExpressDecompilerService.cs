@@ -13,6 +13,7 @@ public sealed class A2uiExpressDecompilerService
 {
     private readonly ExpressDecompiler _decompiler;
 
+    /// <summary>Initializes a new <see cref="A2uiExpressDecompilerService"/> for <paramref name="catalog"/>.</summary>
     public A2uiExpressDecompilerService(
         A2uiCatalog catalog,
         string protocolVersion = A2uiSurfaceEmitter.A2uiVersion,
@@ -26,7 +27,10 @@ public sealed class A2uiExpressDecompilerService
         _decompiler = new ExpressDecompiler([catalog], protocolVersion, loggerFactory: loggerFactory);
     }
 
+    /// <summary>Gets the <see cref="A2uiCatalog"/> used for identifier normalization and decompilation.</summary>
     public A2uiCatalog Catalog { get; }
+
+    /// <summary>Gets the target A2UI protocol version string passed to the decompiler.</summary>
     public string ProtocolVersion { get; }
 
     /// <summary>

@@ -16,6 +16,7 @@ public sealed class A2uiProgressiveSurfaceSession
     private readonly Func<string, JsonObject>? _placeholderFactory;
     private readonly Dictionary<string, string> _sentSnapshots = new(StringComparer.Ordinal);
 
+    /// <summary>Initializes a new <see cref="A2uiProgressiveSurfaceSession"/> for <paramref name="surfaceId"/>.</summary>
     public A2uiProgressiveSurfaceSession(
         string surfaceId,
         A2uiCatalog catalog,
@@ -33,10 +34,19 @@ public sealed class A2uiProgressiveSurfaceSession
         _placeholderFactory = placeholderFactory;
     }
 
+    /// <summary>Gets the target A2UI surface identifier.</summary>
     public string SurfaceId { get; }
+
+    /// <summary>Gets the catalog identifier associated with this session.</summary>
     public string CatalogId => _catalog.CatalogId;
+
+    /// <summary>Gets a value indicating whether this session updates an existing surface in place.</summary>
     public bool IsUpdate { get; }
+
+    /// <summary>Gets a value indicating whether <c>createSurface</c> has already been emitted in this session.</summary>
     public bool SurfaceCreated { get; private set; }
+
+    /// <summary>Gets a value indicating whether at least one component batch has been emitted in this session.</summary>
     public bool Painted { get; private set; }
 
     /// <summary>

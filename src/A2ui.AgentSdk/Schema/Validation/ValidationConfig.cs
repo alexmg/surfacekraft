@@ -5,12 +5,25 @@ namespace A2ui.AgentSdk.Schema;
 /// </summary>
 public sealed class ValidationConfig
 {
+    /// <summary>Gets the expected root component identifier (defaults to <c>"root"</c>).</summary>
     public string RootId { get; }
+
+    /// <summary>Gets a value indicating whether components unreachable from the root are permitted.</summary>
     public bool AllowOrphanComponents { get; }
+
+    /// <summary>Gets a value indicating whether references to missing component IDs are permitted.</summary>
     public bool AllowDanglingReferences { get; }
+
+    /// <summary>Gets a value indicating whether payloads lacking a root component are permitted.</summary>
     public bool AllowMissingRoot { get; }
+
+    /// <summary>Gets a value indicating whether unrecognized components, functions, or extra properties are permitted.</summary>
     public bool AllowUnknownElements { get; }
+
+    /// <summary>Gets the optional list of permitted message type names.</summary>
     public IReadOnlyList<string>? AllowedMessages { get; }
+
+    /// <summary>Gets the optional maximum component tree depth.</summary>
     public int? MaxDepth { get; }
 
     /// <summary>
@@ -28,6 +41,9 @@ public sealed class ValidationConfig
     /// </summary>
     public bool ValidateRecursionAndPaths { get; }
 
+    /// <summary>
+    /// Gets a strict validation configuration enforcing full integrity, topology, and depth checks.
+    /// </summary>
     public static ValidationConfig Strict { get; } = new(
         rootId: "root",
         allowOrphanComponents: false,
@@ -38,6 +54,9 @@ public sealed class ValidationConfig
         validateTopology: true,
         validateRecursionAndPaths: true);
 
+    /// <summary>
+    /// Gets a relaxed validation configuration suitable for progressive/streaming payloads.
+    /// </summary>
     public static ValidationConfig Relaxed { get; } = new(
         rootId: "root",
         allowOrphanComponents: true,
@@ -48,6 +67,9 @@ public sealed class ValidationConfig
         validateTopology: true,
         validateRecursionAndPaths: true);
 
+    /// <summary>
+    /// Initializes a new <see cref="ValidationConfig"/> instance.
+    /// </summary>
     public ValidationConfig(
         string rootId = "root",
         bool allowOrphanComponents = false,

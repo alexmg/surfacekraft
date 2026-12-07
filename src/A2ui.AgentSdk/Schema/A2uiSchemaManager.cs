@@ -3,6 +3,9 @@ using A2ui.AgentSdk.Core;
 
 namespace A2ui.AgentSdk.Schema;
 
+/// <summary>
+/// An <see cref="IInferenceStrategy"/> that manages A2UI protocol and catalog schemas and renders system prompts.
+/// </summary>
 public sealed class A2uiSchemaManager : IInferenceStrategy
 {
     private readonly A2uiVersion _version;
@@ -13,6 +16,9 @@ public sealed class A2uiSchemaManager : IInferenceStrategy
     private readonly JsonObject _serverToClientSchema;
     private readonly JsonObject _commonTypesSchema;
 
+    /// <summary>
+    /// Initializes a new instance of <see cref="A2uiSchemaManager"/> for the given protocol version and catalogs.
+    /// </summary>
     public A2uiSchemaManager(
         A2uiVersion version,
         IReadOnlyList<CatalogConfig>? catalogs = null,
@@ -41,20 +47,34 @@ public sealed class A2uiSchemaManager : IInferenceStrategy
         }
     }
 
+    /// <summary>
+    /// Gets a value indicating whether inline catalogs supplied by client capabilities are accepted.
+    /// </summary>
     public bool AcceptsInlineCatalogs => _acceptsInlineCatalogs;
+
+    /// <summary>
+    /// Gets the identifiers of all agent-supported catalogs.
+    /// </summary>
     public IReadOnlyList<string> SupportedCatalogIds => _supportedCatalogs.Select(c => c.CatalogId).ToList();
 
+    /// <summary>
+    /// Selects and optionally prunes a catalog matching the provided client UI capabilities.
+    /// </summary>
     public A2uiCatalog GetSelectedCatalog(
         JsonObject? clientUiCapabilities = null,
         IReadOnlyList<string>? allowedComponents = null,
         IReadOnlyList<string>? allowedMessages = null) =>
         SelectCatalog(clientUiCapabilities).WithPruning(allowedComponents, allowedMessages);
 
+    /// <summary>
+    /// Loads formatted example payloads associated with <paramref name="catalog"/>, optionally validating them.
+    /// </summary>
     public string LoadExamples(A2uiCatalog catalog, bool validate = false) =>
         _catalogExamplePaths.TryGetValue(catalog.CatalogId, out var path)
             ? catalog.LoadExamples(path, validate)
             : string.Empty;
 
+    /// <inheritdoc />
     public string GenerateSystemPrompt(
         string roleDescription,
         string workflowDescription = "",

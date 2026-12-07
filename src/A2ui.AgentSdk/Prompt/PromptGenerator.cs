@@ -8,18 +8,23 @@ namespace A2ui.AgentSdk.Prompt;
 /// </summary>
 public abstract class PromptGenerator
 {
+    /// <summary>Gets the catalogs known to this prompt generator.</summary>
     public virtual IReadOnlyList<A2uiCatalog> Catalogs => [];
 
+    /// <summary>Generates format-level base syntax and workflow rules.</summary>
     public abstract string GenerateBaseRules(IReadOnlyList<string>? allowedMessages = null);
 
+    /// <summary>Generates catalog component, function, and schema instructions.</summary>
     public abstract string GenerateCatalogInstructions(
         bool includeSchema = true,
         A2uiCatalog? catalog = null);
 
+    /// <summary>Generates few-shot examples for <paramref name="catalog"/>.</summary>
     public abstract string GenerateExamples(
         A2uiCatalog? catalog = null,
         bool validate = false);
 
+    /// <summary>Generates the complete system prompt including optional role, workflow, UI description, rules, schema, and examples.</summary>
     public virtual string Generate(
         string? roleDescription = null,
         string? workflowDescription = null,
@@ -59,6 +64,7 @@ public abstract class PromptGenerator
         return string.Join("\n\n", promptParts);
     }
 
+    /// <summary>Generates a system prompt with examples enabled.</summary>
     public virtual string GenerateSystemPrompt(
         string? roleDescription = null,
         string? workflowDescription = null,
@@ -74,6 +80,7 @@ public abstract class PromptGenerator
             includeExamples: true,
             validateExamples: validateExamples);
 
+    /// <summary>Assembles base rules, catalog instructions, and examples from <paramref name="generator"/>.</summary>
     public static string AssembleInstructions(
         PromptGenerator generator,
         IReadOnlyList<A2uiCatalog>? catalogs = null,
@@ -152,6 +159,7 @@ public abstract class PromptGenerator
         return instructions;
     }
 
+    /// <summary>Builds ordered prompt section strings from non-empty role, workflow, and UI descriptions.</summary>
     public static List<string> AssembleInstructions(
         string? roleDescription = null,
         string? workflowDescription = null,

@@ -7,6 +7,7 @@ namespace A2ui.AgentSdk.Builder;
 [AttributeUsage(AttributeTargets.Property, AllowMultiple = false, Inherited = true)]
 public sealed class BuilderPropertyAttribute : Attribute
 {
+    /// <summary>Initializes a new <see cref="BuilderPropertyAttribute"/> with <paramref name="wireName"/>.</summary>
     public BuilderPropertyAttribute(string wireName)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(wireName);

@@ -18,52 +18,72 @@ public abstract class A2uiStreamParser
     private string _buffer = "";
 
     // JSON character-level parsing state
+    /// <summary>Accumulates unparsed or partial JSON characters for the active block.</summary>
     protected string JsonBuffer = "";
     private readonly List<(char Type, int Index)> _braceStack = [];
     private int _braceCount;
+    /// <summary>Indicates whether the parser is currently inside the top-level JSON message array.</summary>
     protected bool InTopLevelList;
     private bool _inString;
     private bool _stringEscaped;
 
     // Component state
+    /// <summary>Maps component IDs seen in the current surface to their latest JSON definitions.</summary>
     protected readonly Dictionary<string, JsonObject> SeenComponents = new(StringComparer.Ordinal);
 
     // Data model tracking
+    /// <summary>Tracks data model entries already yielded to the consumer.</summary>
     protected readonly Dictionary<string, object?> YieldedDataModel = new(StringComparer.Ordinal);
     private readonly HashSet<string> _deletedSurfaces = new(StringComparer.Ordinal);
 
     // Yielded component tracking
+    /// <summary>Tracks component IDs already yielded per surface ID.</summary>
     protected readonly Dictionary<string, HashSet<string>> YieldedIds = new(StringComparer.Ordinal);
     private readonly Dictionary<(string Surface, string Cid), string> _yieldedContents = [];
 
     // Root and surface state
     private readonly Dictionary<string, string> _rootIds = new(StringComparer.Ordinal);
-    protected string? DefaultRootId; // e.g. "root" for v0.9
+    /// <summary>Default root component ID assumed for the active protocol version (for example, <c>"root"</c> in v0.9).</summary>
+    protected string? DefaultRootId;
     private string? _unboundRootId;
     private string? _surfaceId;
 
     // Message type tracking
+    /// <summary>Tracks A2UI message types detected within the current JSON block.</summary>
     protected readonly List<string> MsgTypes = [];
+    /// <summary>Gets or sets the currently active component message type.</summary>
     protected string? ActiveMsgType;
 
     // Pending messages (buffered until start message arrives)
+    /// <summary>Buffers outgoing messages per surface until the surface start message has been emitted.</summary>
     protected readonly Dictionary<string, List<JsonObject>> PendingMessages = new(StringComparer.Ordinal);
+    /// <summary>Holds a buffered start-of-surface message awaiting root availability.</summary>
     protected JsonObject? BufferedStartMessage;
+    /// <summary>Tracks surface IDs whose start message has already been yielded.</summary>
     protected readonly HashSet<string> YieldedStartMessages = new(StringComparer.Ordinal);
 
     // Block and stream state
+    /// <summary>Indicates whether at least one valid JSON object was parsed in the current block.</summary>
     protected bool FoundValidJsonInBlock;
     private bool _foundDelimiter;
+    /// <summary>Indicates whether component topology changed during chunk processing and reachable nodes should be re-emitted.</summary>
     protected bool TopologyDirty;
 
     // Catalog-derived info
+    /// <summary>Protocol version of the configured catalog.</summary>
     protected readonly A2uiVersion CatalogVersion;
+    /// <summary>Optional schema and topology validator for yielded messages.</summary>
     protected readonly A2uiValidator? Validator;
+    /// <summary>Maps component types to their single and list child reference field names.</summary>
     protected readonly IReadOnlyDictionary<string, (HashSet<string> Single, HashSet<string> List)> RefFieldsMap;
+    /// <summary>Maps component types to their required property names.</summary>
     protected readonly IReadOnlyDictionary<string, HashSet<string>> RequiredFieldsMap;
+    /// <summary>Set of JSON string property names eligible for incremental partial-string emission.</summary>
     protected readonly HashSet<string> CuttableKeySet = new(StringComparer.Ordinal);
+    /// <summary>Indicates whether synthetic placeholder components can be emitted for forward child references.</summary>
     protected readonly bool CanUsePlaceholder;
 
+    /// <summary>Initializes streaming state and catalog metadata for the specified <paramref name="catalog"/>.</summary>
     protected A2uiStreamParser(A2uiCatalog? catalog, bool disableValidation = false)
     {
         CatalogVersion = catalog?.Version ?? A2uiVersion.V08;
@@ -108,6 +128,7 @@ public abstract class A2uiStreamParser
         return new A2uiStreamParserV08(catalog);
     }
 
+    /// <summary>Gets or sets the active surface identifier detected in the stream.</summary>
     protected string? SurfaceId
     {
         get => _surfaceId;
@@ -122,6 +143,7 @@ public abstract class A2uiStreamParser
         }
     }
 
+    /// <summary>Gets or sets the root component identifier for the active surface.</summary>
     protected string? RootId
     {
         get
@@ -146,18 +168,28 @@ public abstract class A2uiStreamParser
         }
     }
 
+    /// <summary>Gets the component payload template used when synthesizing loading placeholders.</summary>
     protected abstract JsonObject PlaceholderComponent { get; }
+    /// <summary>Gets the protocol message key used for data model updates.</summary>
     protected abstract string DataModelMsgType { get; }
+    /// <summary>Determines whether <paramref name="obj"/> represents a top-level A2UI protocol message.</summary>
     protected abstract bool IsProtocolMsg(JsonObject obj);
+    /// <summary>Scans <see cref="JsonBuffer"/> for surface and message metadata before objects complete.</summary>
     protected abstract void SniffMetadata();
+    /// <summary>Processes a complete parsed JSON object and returns <c>true</c> if it was handled by the subclass.</summary>
     protected abstract bool HandleCompleteObject(JsonObject obj, string? sid, List<ResponsePart> messages);
+    /// <summary>Builds a partial component update message wrapping <paramref name="processedComponents"/>.</summary>
     protected abstract JsonObject ConstructPartialMessage(List<JsonObject> processedComponents, string activeMsgType);
+    /// <summary>Gets the protocol message key to use when emitting incremental component updates.</summary>
     protected abstract string? GetActiveMsgTypeForComponents();
+    /// <summary>Gets the set of surface IDs whose messages have started yielding.</summary>
     protected abstract HashSet<string> YieldedSurfacesSet { get; }
 
+    /// <summary>Constructs an incremental data model message wrapping <paramref name="deltaPayload"/>.</summary>
     protected virtual JsonObject ConstructSniffedDataModelMessage(string activeMsgType, JsonObject deltaPayload) =>
         new() { [activeMsgType] = deltaPayload };
 
+    /// <summary>Records a detected message type and updates <see cref="ActiveMsgType"/> when applicable.</summary>
     protected void AddMsgType(string msgType)
     {
         if (!MsgTypes.Contains(msgType))
@@ -618,6 +650,7 @@ public abstract class A2uiStreamParser
         }
     }
 
+    /// <summary>Deduplicates, validates, and appends messages to <paramref name="output"/>.</summary>
     protected void YieldMessages(
         List<JsonObject> messagesToYield,
         List<ResponsePart> output,
@@ -660,8 +693,10 @@ public abstract class A2uiStreamParser
             output.Add(new ResponsePart(text: "", a2UiJson: [mClone]));
     }
 
+    /// <summary>Filters duplicate incremental data model payloads, returning <c>true</c> if <paramref name="m"/> should be emitted.</summary>
     protected virtual bool DeduplicateDataModel(JsonObject m, bool strictIntegrity) => true;
 
+    /// <summary>Clears tracked state for surface <paramref name="sid"/> and marks it as deleted.</summary>
     protected void DeleteSurface(string sid)
     {
         PendingMessages.Remove(sid);
@@ -673,6 +708,7 @@ public abstract class A2uiStreamParser
         _deletedSurfaces.Add(sid);
     }
 
+    /// <summary>Determines whether surface <paramref name="sid"/> has been deleted in the stream.</summary>
     protected bool IsDeleted(string sid) => _deletedSurfaces.Contains(sid);
 
     private void HandlePartialComponent(JsonObject comp, List<ResponsePart> messages)
@@ -762,6 +798,7 @@ public abstract class A2uiStreamParser
         }
     }
 
+    /// <summary>Inspects partial JSON buffers for streamable data model deltas.</summary>
     protected virtual void SniffPartialDataModel(List<ResponsePart> messages) { }
 
     /// <summary>
@@ -869,6 +906,7 @@ public abstract class A2uiStreamParser
         }
     }
 
+    /// <summary>Records the serialized JSON of a yielded component to suppress redundant re-emissions.</summary>
     protected void RecordYieldedContent(string sid, string cid, JsonObject comp)
     {
         _yieldedContents[(sid, cid)] = comp.ToJsonString(new JsonSerializerOptions { WriteIndented = false });
@@ -992,6 +1030,7 @@ public abstract class A2uiStreamParser
         }
     }
 
+    /// <summary>Filters out incomplete streaming data model entries that do not yet carry both a key and a value.</summary>
     protected List<JsonObject> PruneIncompleteDataModelEntries(List<JsonObject> entries)
     {
         var pruned = new List<JsonObject>();
@@ -1025,6 +1064,7 @@ public abstract class A2uiStreamParser
         return pruned;
     }
 
+    /// <summary>Converts v0.8 <c>contents</c> arrays or v0.9 object maps into a flat dictionary.</summary>
     protected Dictionary<string, object?> ParseContentsToDict(JsonNode? rawContents)
     {
         var res = new Dictionary<string, object?>(StringComparer.Ordinal);
@@ -1058,6 +1098,7 @@ public abstract class A2uiStreamParser
         return res;
     }
 
+    /// <summary>Updates internal data model tracking state from a parsed data model message.</summary>
     protected virtual void UpdateDataModel(JsonObject update, List<ResponsePart> messages)
     {
         // Subclasses may override to track data model state

@@ -71,10 +71,26 @@ public sealed partial class ExpressCompiler
     private readonly IReadOnlyList<A2uiCatalog> _catalogs;
     private readonly Dictionary<string, CatalogSchemaHelper> _systemFunctionHelpers = new(StringComparer.Ordinal);
 
+    /// <summary>
+    /// Gets the validated catalogs configured for this compiler.
+    /// </summary>
     public IReadOnlyList<A2uiCatalog> Catalogs => _catalogs;
+
+    /// <summary>
+    /// Gets the target wire-format protocol version string.
+    /// </summary>
     public string Version { get; }
+
+    /// <summary>
+    /// Gets the catalog schema helpers keyed by catalog identifier.
+    /// </summary>
     public Dictionary<string, CatalogSchemaHelper> Helpers { get; }
 
+    /// <summary>
+    /// Initializes a new <see cref="ExpressCompiler"/> for the specified catalogs and optional protocol version.
+    /// </summary>
+    /// <param name="catalogs">The catalogs whose components and functions can be compiled.</param>
+    /// <param name="version">Optional protocol version override; defaults to the version shared by <paramref name="catalogs"/>.</param>
     public ExpressCompiler(IEnumerable<A2uiCatalog> catalogs, string? version = null)
     {
         var (checkedCatalogs, resolvedVersion, helpers) = CatalogHelpers.BuildCatalogHelpers(catalogs, version);
@@ -83,6 +99,12 @@ public sealed partial class ExpressCompiler
         Helpers = helpers;
     }
 
+    /// <summary>
+    /// Starts an incremental compilation session for streaming Express DSL chunks.
+    /// </summary>
+    /// <param name="defaultSurfaceId">Default surface identifier used when statements omit an explicit <c>surface(...)</c> directive.</param>
+    /// <param name="version">Optional protocol version override for the session.</param>
+    /// <returns>A new <see cref="ExpressStreamSession"/>.</returns>
     public ExpressStreamSession StartStream(string defaultSurfaceId = "default", string? version = null) =>
         new(this, defaultSurfaceId, version);
 
@@ -296,6 +318,14 @@ public sealed partial class ExpressCompiler
         return outSb.ToString();
     }
 
+    /// <summary>
+    /// Compiles A2UI Express DSL source text into canonical A2UI JSON protocol messages.
+    /// </summary>
+    /// <param name="text">The Express DSL source text (with or without <c>&lt;a2ui&gt;</c> sentinel tags).</param>
+    /// <param name="defaultSurfaceId">Default surface identifier used when statements omit an explicit <c>surface(...)</c> directive.</param>
+    /// <param name="version">Optional target protocol version override.</param>
+    /// <param name="isFinal"><c>true</c> for complete input requiring a root component or unit; <c>false</c> for partial streaming prefixes.</param>
+    /// <returns>The compiled list of A2UI JSON message objects.</returns>
     public List<JsonObject> Compile(
         string text,
         string defaultSurfaceId = "default",

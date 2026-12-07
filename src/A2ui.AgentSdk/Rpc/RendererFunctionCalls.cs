@@ -6,6 +6,9 @@ using A2ui.AgentSdk.Schema;
 
 namespace A2ui.AgentSdk.Rpc;
 
+/// <summary>
+/// Manages agent-initiated RPC calls to renderer-side functions in A2UI v1.0, tracking pending calls, timeouts, and responses.
+/// </summary>
 public sealed class RendererFunctionCalls : IDisposable
 {
     private const int DefaultMaxPending = 100;
@@ -21,6 +24,9 @@ public sealed class RendererFunctionCalls : IDisposable
     private bool _disposed;
     private long _virtualNowMs;
 
+    /// <summary>
+    /// Initializes a new <see cref="RendererFunctionCalls"/> coordinator using an asynchronous message sender.
+    /// </summary>
     public RendererFunctionCalls(
         OutboundMessageAsyncSender send,
         IEnumerable<A2uiCatalog>? catalogs = null,
@@ -72,6 +78,9 @@ public sealed class RendererFunctionCalls : IDisposable
         }
     }
 
+    /// <summary>
+    /// Initializes a new <see cref="RendererFunctionCalls"/> coordinator using a synchronous send callback.
+    /// </summary>
     public RendererFunctionCalls(
         Action<JsonObject> send,
         IEnumerable<A2uiCatalog>? catalogs = null,
@@ -91,6 +100,9 @@ public sealed class RendererFunctionCalls : IDisposable
         ArgumentNullException.ThrowIfNull(send);
     }
 
+    /// <summary>
+    /// Initializes a new <see cref="RendererFunctionCalls"/> coordinator using a task-returning send callback.
+    /// </summary>
     public RendererFunctionCalls(
         Func<JsonObject, Task> send,
         IEnumerable<A2uiCatalog>? catalogs = null,
@@ -109,9 +121,11 @@ public sealed class RendererFunctionCalls : IDisposable
         ArgumentNullException.ThrowIfNull(send);
     }
 
+    /// <summary>Gets the optional list of v1.0 catalogs used to validate outbound calls.</summary>
     public IReadOnlyList<A2uiCatalog>? Catalogs =>
         _catalogs?.Values.ToList();
 
+    /// <summary>Gets the number of currently in-flight renderer function calls.</summary>
     public int PendingCount
     {
         get
@@ -123,6 +137,7 @@ public sealed class RendererFunctionCalls : IDisposable
         }
     }
 
+    /// <summary>Gets a value indicating whether this instance has been disposed.</summary>
     public bool IsDisposed
     {
         get
@@ -134,6 +149,7 @@ public sealed class RendererFunctionCalls : IDisposable
         }
     }
 
+    /// <summary>Returns <c>true</c> if a call with <paramref name="functionCallId"/> is currently awaiting a response.</summary>
     public bool IsPending(string functionCallId)
     {
         lock (_gate)
@@ -142,6 +158,9 @@ public sealed class RendererFunctionCalls : IDisposable
         }
     }
 
+    /// <summary>
+    /// Dispatches an agent-initiated <c>callRendererFunction</c> message and awaits the renderer response.
+    /// </summary>
     public async Task<JsonNode?> CallAsync(
         string name,
         string catalogId,
@@ -275,6 +294,9 @@ public sealed class RendererFunctionCalls : IDisposable
         return await tcs.Task.ConfigureAwait(false);
     }
 
+    /// <summary>
+    /// Completes a pending call from a <c>rendererFunctionResponse</c> message; returns <c>true</c> if a matching pending call existed.
+    /// </summary>
     public bool HandleResponse(JsonNode? responseNode)
     {
         if (responseNode is not JsonObject response)
@@ -314,6 +336,9 @@ public sealed class RendererFunctionCalls : IDisposable
         return true;
     }
 
+    /// <summary>
+    /// Advances deterministic virtual time by <paramref name="duration"/> and times out any expired pending calls.
+    /// </summary>
     public void AdvanceVirtualTime(TimeSpan duration)
     {
         var expired = new List<PendingCall>();
@@ -340,8 +365,12 @@ public sealed class RendererFunctionCalls : IDisposable
         }
     }
 
+    /// <inheritdoc />
     public void Dispose() => Dispose(null);
 
+    /// <summary>
+    /// Disposes this coordinator and cancels all pending calls with an optional <paramref name="reason"/>.
+    /// </summary>
     public void Dispose(string? reason)
     {
         List<PendingCall> remaining;

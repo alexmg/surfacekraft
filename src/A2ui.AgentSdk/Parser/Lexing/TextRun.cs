@@ -11,6 +11,9 @@ public sealed class TextRun
     private bool _started;
     private string _heldSpace = "";
 
+    /// <summary>
+    /// Emits trimmed incremental text chunks while preserving interstitial whitespace across emissions.
+    /// </summary>
     public void Emit(IList<StreamPart> parts, string text)
     {
         if (string.IsNullOrEmpty(text))
@@ -31,18 +34,27 @@ public sealed class TextRun
         _started = true;
     }
 
+    /// <summary>
+    /// Resets incremental emission state and clears held interstitial whitespace.
+    /// </summary>
     public void Reset()
     {
         _started = false;
         _heldSpace = "";
     }
 
+    /// <summary>
+    /// Appends <paramref name="text"/> to the internal buffer.
+    /// </summary>
     public void Add(string text)
     {
         if (!string.IsNullOrEmpty(text))
             _buffer.Append(text);
     }
 
+    /// <summary>
+    /// Flushes the buffered text as a <see cref="TextPart"/> into <paramref name="parts"/>.
+    /// </summary>
     public void Flush(IList<StreamPart> parts, bool strip = false)
     {
         if (_buffer.Length == 0)
@@ -55,6 +67,9 @@ public sealed class TextRun
             parts.Add(new TextPart(text));
     }
 
+    /// <summary>
+    /// Flushes the buffered text as a <see cref="TextPart"/> into <paramref name="parts"/>.
+    /// </summary>
     public void Flush(IList<ResponsePart> parts, bool strip = false)
     {
         if (_buffer.Length == 0)

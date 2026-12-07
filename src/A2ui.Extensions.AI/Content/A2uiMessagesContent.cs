@@ -9,6 +9,7 @@ namespace A2ui.Extensions.AI;
 /// </summary>
 public sealed class A2uiMessagesContent : AIContent
 {
+    /// <summary>Initializes a new <see cref="A2uiMessagesContent"/> wrapping compiled A2UI messages.</summary>
     public A2uiMessagesContent(
         IReadOnlyList<JsonObject> messages,
         A2uiInferenceFormat format,

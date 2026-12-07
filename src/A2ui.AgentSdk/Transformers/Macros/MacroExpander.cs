@@ -31,6 +31,7 @@ namespace A2ui.AgentSdk.Transformers.Macros;
 /// </remarks>
 public sealed class MacroExpander
 {
+    /// <summary>Default catalog identifier used when exporting macros as a standalone v1.0 sidecar catalog.</summary>
     public const string DefaultMacroCatalogId = "https://a2ui.org/catalogs/macros";
     private const int MaxTrackedSurfaces = 256;
     private const int DefaultMaxDepth = 16;
@@ -47,6 +48,7 @@ public sealed class MacroExpander
     private MacroVersionFamily? _targetFamily;
     private readonly string? _explicitProtocolVersion;
 
+    /// <summary>Initializes a new <see cref="MacroExpander"/> with macro definitions, optional base catalogs, and error-handling policy.</summary>
     public MacroExpander(
         IEnumerable<MacroDefinition>? macros = null,
         IEnumerable<string>? passthroughComponents = null,
@@ -127,9 +129,13 @@ public sealed class MacroExpander
         }
     }
 
+    /// <summary>Gets the registered macro definitions.</summary>
     public IReadOnlyList<MacroDefinition> Macros => _macros;
+    /// <summary>Gets the error-handling policy applied when a macro fails validation or expansion.</summary>
     public MacroErrorPolicy OnError { get; }
+    /// <summary>Gets the explicit catalog identifier configured for this expander, if any.</summary>
     public string? CatalogId { get; }
+    /// <summary>Gets the optional set of non-macro component names allowed through without expansion.</summary>
     public IReadOnlySet<string>? PassthroughComponents => _passthroughComponents;
 
     /// <summary>Returns the catalog ID used for standalone sidecar macro schemas.</summary>

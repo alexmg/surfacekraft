@@ -32,6 +32,9 @@ public static class MessageHelpers
         return result;
     }
 
+    /// <summary>
+    /// Deep-clones a sequence of message objects into a new list.
+    /// </summary>
     public static List<JsonObject> ToMessageDicts(IEnumerable<JsonObject> messages)
     {
         return messages.Select(m => (JsonObject)m.DeepClone()).ToList();
@@ -72,6 +75,9 @@ public static class MessageHelpers
         return normalized;
     }
 
+    /// <summary>
+    /// Validates the outer envelope structure and required fields of an A2UI protocol message.
+    /// </summary>
     public static void ValidateMessageEnvelope(JsonObject msg)
     {
         var versionStr = msg["version"]?.GetValue<string>();

@@ -2,8 +2,14 @@ using System.Text.Json.Nodes;
 
 namespace A2ui.AgentSdk.Schema;
 
+/// <summary>
+/// Loads bundled A2UI JSON schemas from embedded resources or the local specification directory.
+/// </summary>
 public static class SchemaResourceLoader
 {
+    /// <summary>
+    /// Loads a schema document by protocol version and filename from embedded resources or the A2UI submodule fallback.
+    /// </summary>
     public static JsonObject LoadFromBundledResource(string version, string filename)
     {
         var normalizedVersion = version.TrimStart('v', 'V');
@@ -31,6 +37,9 @@ public static class SchemaResourceLoader
             ?? throw new IOException($"Schema '{fallback}' is not valid JSON.");
     }
 
+    /// <summary>
+    /// Wraps an A2UI message JSON schema in a JSON Schema array definition.
+    /// </summary>
     public static JsonObject WrapAsJsonArray(JsonObject schema)
     {
         if (schema.Count == 0)

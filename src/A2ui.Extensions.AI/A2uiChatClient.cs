@@ -27,6 +27,9 @@ public sealed partial class A2uiChatClient : DelegatingChatClient
     private readonly A2uiChatClientOptions _options;
     private readonly ILogger<A2uiChatClient> _logger;
 
+    /// <summary>
+    /// Initializes a new <see cref="A2uiChatClient"/> wrapping <paramref name="innerClient"/> with the specified <paramref name="options"/>.
+    /// </summary>
     public A2uiChatClient(
         IChatClient innerClient,
         A2uiChatClientOptions options,
@@ -42,6 +45,7 @@ public sealed partial class A2uiChatClient : DelegatingChatClient
             : NullLogger<A2uiChatClient>.Instance;
     }
 
+    /// <inheritdoc />
     public override async Task<ChatResponse> GetResponseAsync(
         IEnumerable<ChatMessage> messages,
         ChatOptions? options = null,
@@ -72,6 +76,7 @@ public sealed partial class A2uiChatClient : DelegatingChatClient
         return response;
     }
 
+    /// <inheritdoc />
     public override async IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(
         IEnumerable<ChatMessage> messages,
         ChatOptions? options = null,

@@ -7,6 +7,7 @@ namespace A2ui.AgentSdk.Transformers.Macros;
 /// </summary>
 public sealed class MacroComponentRef : MacroNode
 {
+    /// <summary>Initializes a new <see cref="MacroComponentRef"/> referencing an existing component <paramref name="id"/>.</summary>
     public MacroComponentRef(string id)
         : base("__ref__", id: id)
     {

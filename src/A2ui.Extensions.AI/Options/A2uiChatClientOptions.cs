@@ -124,6 +124,7 @@ public sealed class A2uiChatClientOptions
     /// </summary>
     public ILoggerFactory? LoggerFactory { get; set; }
 
+    /// <summary>Creates a copy of this options instance, deep-cloning <see cref="DefaultRendererCapabilities"/>.</summary>
     public A2uiChatClientOptions Clone() => new()
     {
         Generator = Generator,

@@ -7,6 +7,9 @@ using A2ui.AgentSdk.Exceptions;
 
 namespace A2ui.AgentSdk.Schema;
 
+/// <summary>
+/// Represents a parsed and validated A2UI component and function catalog for a specific protocol version.
+/// </summary>
 public sealed class A2uiCatalog
 {
     private const string JsonSchemaDialect = "https://json-schema.org/draft/2020-12/schema";
@@ -134,6 +137,9 @@ public sealed class A2uiCatalog
     private JsonObject? _cachedValidationSchema;
     private Dictionary<string, ComponentRefSpec>? _componentRefMap;
 
+    /// <summary>
+    /// Initializes a new <see cref="A2uiCatalog"/> from protocol and catalog JSON schema documents.
+    /// </summary>
     public A2uiCatalog(
         A2uiVersion version,
         string name,
@@ -295,41 +301,140 @@ public sealed class A2uiCatalog
         CatalogSchema = BuildDocument();
     }
 
+    /// <summary>
+    /// Gets the parsed A2UI protocol version for this catalog.
+    /// </summary>
     public A2uiVersion Version { get; }
+
+    /// <summary>
+    /// Gets the catalog display name.
+    /// </summary>
     public string Name { get; }
+
+    /// <summary>
+    /// Gets the server-to-client protocol JSON schema associated with this catalog.
+    /// </summary>
     public JsonObject ServerToClientSchema { get; }
+
+    /// <summary>
+    /// Gets the common-types JSON schema associated with this catalog.
+    /// </summary>
     public JsonObject CommonTypesSchema { get; }
+
+    /// <summary>
+    /// Gets the raw catalog JSON schema document.
+    /// </summary>
     public JsonObject CatalogSchema { get; }
+
+    /// <summary>
+    /// Gets additional schema keys eligible for pruning.
+    /// </summary>
     public IReadOnlyList<string> CustomCuttableKeys { get; }
 
+    /// <summary>
+    /// Gets the canonical catalog identifier.
+    /// </summary>
     public string CatalogId => _catalogId;
+
+    /// <summary>
+    /// Gets the catalog identifier (alias for <see cref="CatalogId"/>).
+    /// </summary>
     public string Id => _catalogId;
+
+    /// <summary>
+    /// Gets the canonical protocol version string.
+    /// </summary>
     public string ProtocolVersion => _protocolVersion;
+
+    /// <summary>
+    /// Gets optional catalog-level instructions intended for LLM prompts.
+    /// </summary>
     public string? Instructions => _instructions;
+
+    /// <summary>
+    /// Gets the declared JSON Schema dialect URI (<c>$schema</c>), if any.
+    /// </summary>
     public string? SchemaDialect => _schemaDialect;
+
+    /// <summary>
+    /// Gets the declared JSON Schema identifier (<c>$id</c>), if any.
+    /// </summary>
     public string? SchemaId => _schemaId;
+
+    /// <summary>
+    /// Gets the catalog title, if specified.
+    /// </summary>
     public string? Title => _title;
+
+    /// <summary>
+    /// Gets the catalog description, if specified.
+    /// </summary>
     public string? Description => _description;
+
+    /// <summary>
+    /// Gets the <c>protocolVersion</c> string explicitly declared in the catalog document, if any.
+    /// </summary>
     public string? DeclaredProtocolVersion => _declaredProtocolVersion;
+
+    /// <summary>
+    /// Gets a value indicating whether the source document explicitly declared <c>catalogId</c>.
+    /// </summary>
     public bool DeclaresCatalogId => _declaresCatalogId;
+
+    /// <summary>
+    /// Gets a value indicating whether the source document explicitly declared <c>components</c>.
+    /// </summary>
     public bool DeclaresComponents => _declaresComponents;
+
+    /// <summary>
+    /// Gets the source location key where the theme schema was declared (<c>"theme"</c>, <c>"styles"</c>, or <c>"$defs"</c>).
+    /// </summary>
     public string? ThemeLocation => _themeLocation;
+
+    /// <summary>
+    /// Gets the structural form used for <c>functions</c> in the source document (<c>"list"</c> or <c>"map"</c>).
+    /// </summary>
     public string? FunctionsForm => _functionsForm;
+
+    /// <summary>
+    /// Gets a cloned copy of the catalog's <c>$defs</c> schema definitions.
+    /// </summary>
     public JsonObject Defs => (JsonObject)_defs.DeepClone();
+
+    /// <summary>
+    /// Gets a cloned copy of the catalog's theme schema definition.
+    /// </summary>
     public JsonObject ThemeSchema => (JsonObject)_themeSchema.DeepClone();
+
+    /// <summary>
+    /// Gets the map of component definitions keyed by component name.
+    /// </summary>
     public IReadOnlyDictionary<string, ComponentApi> Components => _components;
+
+    /// <summary>
+    /// Gets the map of all function definitions (both renderer and agent functions) keyed by function name.
+    /// </summary>
     public IReadOnlyDictionary<string, FunctionApi> Functions => _functions;
 
+    /// <summary>
+    /// Gets the subset of <see cref="Functions"/> that are bound <see cref="AgentFunction"/> instances.
+    /// </summary>
     public IReadOnlyDictionary<string, AgentFunction> AgentFunctions =>
         _functions
             .Where(kv => kv.Value is AgentFunction)
             .ToDictionary(kv => kv.Key, kv => (AgentFunction)kv.Value, StringComparer.Ordinal);
 
+    /// <summary>
+    /// Gets the subset of <see cref="Functions"/> that are renderer-side functions.
+    /// </summary>
     public IReadOnlyDictionary<string, FunctionApi> RendererFunctions =>
         _functions
             .Where(kv => kv.Value is not AgentFunction)
             .ToDictionary(kv => kv.Key, kv => kv.Value, StringComparer.Ordinal);
 
+    /// <summary>
+    /// Gets a cloned self-contained JSON schema suitable for validating payloads against this catalog.
+    /// </summary>
     public JsonObject ValidationSchema
     {
         get
@@ -339,17 +444,32 @@ public sealed class A2uiCatalog
         }
     }
 
+    /// <summary>
+    /// Creates a new <see cref="A2uiValidator"/> configured for this catalog.
+    /// </summary>
     public A2uiValidator Validator => new(this);
 
+    /// <summary>
+    /// Gets the <see cref="ComponentApi"/> for <paramref name="name"/>, or <c>null</c> if not found.
+    /// </summary>
     public ComponentApi? GetComponent(string name) =>
         _components.TryGetValue(name, out var comp) ? comp : null;
 
+    /// <summary>
+    /// Gets the cached map of component names to pre-analyzed child reference specifications.
+    /// </summary>
     public IReadOnlyDictionary<string, ComponentRefSpec> ComponentRefMap =>
         _componentRefMap ??= ComponentRefSpec.BuildComponentRefMap(this);
 
+    /// <summary>
+    /// Gets the <see cref="ComponentRefSpec"/> for component <paramref name="name"/>, or <c>null</c> if not found.
+    /// </summary>
     public ComponentRefSpec? GetComponentRefSpec(string name) =>
         ComponentRefMap.TryGetValue(name, out var spec) ? spec : null;
 
+    /// <summary>
+    /// Looks up a <see cref="FunctionApi"/> by name, falling back to camelCase/PascalCase variants of the first character.
+    /// </summary>
     public FunctionApi? GetFunction(string name)
     {
         if (string.IsNullOrEmpty(name))
@@ -372,6 +492,9 @@ public sealed class A2uiCatalog
         return _functions.TryGetValue(upperFirst, out fn) ? fn : null;
     }
 
+    /// <summary>
+    /// Returns the component schema for <paramref name="name"/> with local <c>$defs</c> references resolved and inlined, or <c>null</c> if unknown.
+    /// </summary>
     public JsonObject? ResolvedComponentSchema(string name)
     {
         if (!_components.TryGetValue(name, out var comp))
@@ -423,6 +546,9 @@ public sealed class A2uiCatalog
         return InlineLocalRefs(normalizedNode, root, inlineLocalDefs: true) as JsonObject ?? normalizedNode;
     }
 
+    /// <summary>
+    /// Returns the resolved JSON schema for function <paramref name="name"/>, or <c>null</c> if not available.
+    /// </summary>
     public JsonObject? ResolvedFunctionSchema(string name)
     {
         if (ValidationSchema["functions"] is JsonObject valFns &&
@@ -435,6 +561,9 @@ public sealed class A2uiCatalog
         return fn?.Schema is not null ? (JsonObject)fn.Schema.DeepClone() : null;
     }
 
+    /// <summary>
+    /// Returns envelope property names (<c>metadata</c>, <c>catalogId</c>, <c>accessibility</c>, <c>checks</c>) explicitly customized by <paramref name="compType"/>.
+    /// </summary>
     public IReadOnlySet<string> GetCustomEnvelopeProperties(string? compType)
     {
         if (string.IsNullOrEmpty(compType) || !_components.TryGetValue(compType, out var comp))
@@ -460,6 +589,9 @@ public sealed class A2uiCatalog
         return customProps;
     }
 
+    /// <summary>
+    /// Returns <c>true</c> if <paramref name="compType"/> includes the <c>Checkable</c> mixin or declares a checks property.
+    /// </summary>
     public bool IsComponentCheckable(string? compType)
     {
         if (string.IsNullOrEmpty(compType) || !_components.TryGetValue(compType, out var comp))
@@ -470,6 +602,9 @@ public sealed class A2uiCatalog
         return SchemaReferencesCheckable(comp.Schema, _defs, new HashSet<string>(StringComparer.Ordinal));
     }
 
+    /// <summary>
+    /// Returns the set of property names declared by component <paramref name="compType"/>.
+    /// </summary>
     public IReadOnlySet<string> GetDeclaredComponentProperties(string? compType)
     {
         var declared = new HashSet<string>(StringComparer.Ordinal);
@@ -600,6 +735,9 @@ public sealed class A2uiCatalog
         return false;
     }
 
+    /// <summary>
+    /// Parses and validates an <see cref="A2uiCatalog"/> from a JSON catalog document.
+    /// </summary>
     public static A2uiCatalog FromJson(
         JsonObject catalogSchema,
         string? protocolVersion = null,
@@ -881,12 +1019,18 @@ public sealed class A2uiCatalog
             : catalog;
     }
 
+    /// <summary>
+    /// Serializes this catalog back to its JSON schema document representation.
+    /// </summary>
     public JsonObject ToJson()
     {
         _cachedDocument ??= BuildDocument();
         return (JsonObject)_cachedDocument.DeepClone();
     }
 
+    /// <summary>
+    /// Returns a modified copy of this catalog with optionally replaced components, functions, <c>$defs</c>, or bound agent functions.
+    /// </summary>
     public A2uiCatalog CopyWith(
         IReadOnlyList<ComponentApi>? components = null,
         IReadOnlyList<FunctionApi>? functions = null,
@@ -927,6 +1071,9 @@ public sealed class A2uiCatalog
             instructions: _instructions);
     }
 
+    /// <summary>
+    /// Derives a new catalog identified by <paramref name="catalogId"/> containing the specified subset or customized components and functions.
+    /// </summary>
     public A2uiCatalog Derive(
         string catalogId,
         IReadOnlyList<object>? components = null,
@@ -1775,6 +1922,9 @@ public sealed class A2uiCatalog
         }
     }
 
+    /// <summary>
+    /// Returns a copy of this catalog pruned to only the allowed components, messages, and referenced common types.
+    /// </summary>
     public A2uiCatalog WithPruning(
         IReadOnlyList<string>? allowedComponents = null,
         IReadOnlyList<string>? allowedMessages = null)
@@ -1793,6 +1943,9 @@ public sealed class A2uiCatalog
         return result.WithPrunedCommonTypes();
     }
 
+    /// <summary>
+    /// Renders the protocol, common types, and catalog schemas as an LLM system-prompt instruction block.
+    /// </summary>
     public string RenderAsLlmInstructions()
     {
         var compact = new JsonSerializerOptions { WriteIndented = false };
@@ -1816,6 +1969,9 @@ public sealed class A2uiCatalog
         return sb.ToString();
     }
 
+    /// <summary>
+    /// Loads and concatenates example payloads from <paramref name="path"/>, optionally validating each file.
+    /// </summary>
     public string LoadExamples(string? path, bool validate = false)
     {
         if (string.IsNullOrWhiteSpace(path))

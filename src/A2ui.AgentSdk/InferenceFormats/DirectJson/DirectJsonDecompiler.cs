@@ -10,6 +10,9 @@ using A2ui.AgentSdk.Utils;
 
 namespace A2ui.AgentSdk.InferenceFormats.DirectJson;
 
+/// <summary>
+/// Decompiles A2UI JSON protocol messages into formatted Direct JSON blocks.
+/// </summary>
 public sealed class DirectJsonDecompiler
 {
     private static readonly JsonSerializerOptions IndentedOptions = new()
@@ -20,6 +23,10 @@ public sealed class DirectJsonDecompiler
 
     private readonly IReadOnlyList<A2uiCatalog>? _catalogs;
 
+    /// <summary>
+    /// Initializes a new <see cref="DirectJsonDecompiler"/>, optionally validating decompiled messages against <paramref name="catalogs"/>.
+    /// </summary>
+    /// <param name="catalogs">Optional catalogs used to validate protocol version compatibility and message payloads.</param>
     public DirectJsonDecompiler(IEnumerable<A2uiCatalog>? catalogs = null)
     {
         if (catalogs is not null)
@@ -28,6 +35,12 @@ public sealed class DirectJsonDecompiler
         }
     }
 
+    /// <summary>
+    /// Serializes <paramref name="messages"/> into an indented JSON array string, optionally wrapped in <c>&lt;a2ui-json&gt;</c> tags.
+    /// </summary>
+    /// <param name="messages">The A2UI protocol messages to serialize.</param>
+    /// <param name="includeTags"><c>true</c> to wrap the serialized JSON in <c>&lt;a2ui-json&gt;</c> and <c>&lt;/a2ui-json&gt;</c> tags.</param>
+    /// <returns>The formatted Direct JSON string.</returns>
     public string Decompile(IEnumerable<JsonObject> messages, bool includeTags = false)
     {
         var dicts = MessageHelpers.ToMessageDicts(messages);
@@ -55,6 +68,11 @@ public sealed class DirectJsonDecompiler
             : jsonText;
     }
 
+    /// <summary>
+    /// Wraps one or more decompiled JSON blocks in <c>&lt;a2ui-json&gt;</c> and <c>&lt;/a2ui-json&gt;</c> sentinel tags.
+    /// </summary>
+    /// <param name="blocks">The decompiled JSON block strings to wrap.</param>
+    /// <returns>The combined tagged Direct JSON block.</returns>
     public string WrapDecompiledBlocks(IEnumerable<string> blocks) =>
         $"{DirectJsonBlocks.OpenTag}\n{string.Join("\n", blocks)}\n{DirectJsonBlocks.CloseTag}";
 

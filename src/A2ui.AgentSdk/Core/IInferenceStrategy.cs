@@ -2,8 +2,12 @@ using System.Text.Json.Nodes;
 
 namespace A2ui.AgentSdk.Core;
 
+/// <summary>
+/// Strategy interface for generating an A2UI system prompt for an agent.
+/// </summary>
 public interface IInferenceStrategy
 {
+    /// <summary>Generates a full system prompt incorporating role, workflow, UI description, schema, and examples.</summary>
     string GenerateSystemPrompt(
         string roleDescription,
         string workflowDescription = "",

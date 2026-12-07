@@ -12,15 +12,28 @@ public abstract class BlockLexer
     private readonly TextRun _textRun = new();
     private string _buffer = "";
     private bool _skipInvalidBlock;
+    /// <summary>
+    /// Indicates whether the lexer is currently inside an open block.
+    /// </summary>
     protected bool _inBlock;
+
+    /// <summary>
+    /// Buffers the raw text accumulated inside the active block.
+    /// </summary>
     protected string _block = "";
 
+    /// <summary>
+    /// Initializes a new instance of the <see cref="BlockLexer"/> class with the specified block delimiters.
+    /// </summary>
     protected BlockLexer(string openTag, string closeTag)
     {
         _openTag = openTag;
         _closeTag = closeTag;
     }
 
+    /// <summary>
+    /// Appends a streamed chunk of text and emits any completed text or block stream parts.
+    /// </summary>
     public IReadOnlyList<StreamPart> Append(string chunk)
     {
         var parts = new List<StreamPart>();
@@ -119,6 +132,9 @@ public abstract class BlockLexer
         return parts;
     }
 
+    /// <summary>
+    /// Flushes any trailing buffered text and reports an error if a block was left unclosed at stream end.
+    /// </summary>
     public IReadOnlyList<StreamPart> FinalizeStream()
     {
         var parts = new List<StreamPart>();
@@ -152,8 +168,19 @@ public abstract class BlockLexer
         return parts;
     }
 
+    /// <summary>
+    /// Called when an opening block delimiter is encountered to initialize per-block state.
+    /// </summary>
     protected abstract void StartBlock();
+
+    /// <summary>
+    /// Called incrementally while inside a block as safe characters up to <paramref name="safeEnd"/> become available.
+    /// </summary>
     protected abstract void StepBlock(IList<StreamPart> parts, int safeEnd);
+
+    /// <summary>
+    /// Called when the closing block delimiter is encountered with the final block length <paramref name="end"/>.
+    /// </summary>
     protected abstract void FinishBlock(IList<StreamPart> parts, int end);
 
     private static int TrailingPrefixLen(string text, string tag)

@@ -6,12 +6,18 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace A2ui.AgentSdk.Schema;
 
+/// <summary>
+/// Configuration describing how to load and optionally transform an A2UI catalog.
+/// </summary>
 public sealed record CatalogConfig
 {
     private A2uiCatalog? _catalog;
     private A2uiCatalog? _transformedCatalog;
     private readonly ILogger<CatalogConfig> _logger;
 
+    /// <summary>
+    /// Initializes a <see cref="CatalogConfig"/> from an already-loaded <see cref="A2uiCatalog"/>.
+    /// </summary>
     public CatalogConfig(
         A2uiCatalog catalog,
         IReadOnlyList<CatalogTransformer>? transformers = null,
@@ -27,6 +33,9 @@ public sealed record CatalogConfig
             : NullLogger<CatalogConfig>.Instance;
     }
 
+    /// <summary>
+    /// Initializes a <see cref="CatalogConfig"/> from a catalog name and provider.
+    /// </summary>
     public CatalogConfig(
         string name,
         IA2uiCatalogProvider provider,
@@ -41,16 +50,37 @@ public sealed record CatalogConfig
             : NullLogger<CatalogConfig>.Instance;
     }
 
+    /// <summary>
+    /// Gets the catalog name or identifier.
+    /// </summary>
     public string Name { get; }
+
+    /// <summary>
+    /// Gets the provider used to load the raw catalog schema.
+    /// </summary>
     public IA2uiCatalogProvider Provider { get; }
+
+    /// <summary>
+    /// Gets the optional filesystem path or directory containing example payloads.
+    /// </summary>
     public string? ExamplesPath { get; }
+
+    /// <summary>
+    /// Gets the optional ordered list of transformers applied to the loaded catalog.
+    /// </summary>
     public IReadOnlyList<CatalogTransformer>? Transformers { get; }
 
+    /// <summary>
+    /// Gets the lazily loaded, untransformed <see cref="A2uiCatalog"/>.
+    /// </summary>
     public A2uiCatalog Catalog =>
         _catalog ??= Provider is CatalogProvider cp
             ? cp.Load()
             : A2uiCatalog.FromJson(Provider.Load(), catalogId: Name);
 
+    /// <summary>
+    /// Gets the catalog after applying all configured <see cref="Transformers"/>.
+    /// </summary>
     public A2uiCatalog TransformedCatalog
     {
         get
@@ -103,6 +133,9 @@ public sealed record CatalogConfig
         }
     }
 
+    /// <summary>
+    /// Creates a <see cref="CatalogConfig"/> by loading a catalog from <paramref name="catalogPath"/>.
+    /// </summary>
     public static CatalogConfig FromPath(
         string catalogPath,
         IReadOnlyList<CatalogTransformer>? transformers = null,
@@ -117,6 +150,9 @@ public sealed record CatalogConfig
         return new CatalogConfig(catalog, transformers, loggerFactory);
     }
 
+    /// <summary>
+    /// Creates a named <see cref="CatalogConfig"/> backed by a filesystem catalog path and optional examples path.
+    /// </summary>
     public static CatalogConfig FromPath(string name, string catalogPath, string? examplesPath = null)
     {
         if (string.IsNullOrWhiteSpace(catalogPath))
@@ -140,6 +176,9 @@ public sealed record CatalogConfig
         return new CatalogConfig(name, new FileSystemCatalogProvider(catalogPath), ResolveExamplesPath(examplesPath));
     }
 
+    /// <summary>
+    /// Resolves a filesystem path or <c>file://</c> URI for catalog examples into a local path.
+    /// </summary>
     public static string? ResolveExamplesPath(string? path)
     {
         if (string.IsNullOrWhiteSpace(path))

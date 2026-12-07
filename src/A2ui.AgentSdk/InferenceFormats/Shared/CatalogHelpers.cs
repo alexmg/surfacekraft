@@ -11,6 +11,9 @@ namespace A2ui.AgentSdk.InferenceFormats.Shared;
 /// </summary>
 public static class CatalogHelpers
 {
+    /// <summary>
+    /// Synthetic catalog identifier sentinel representing mixed-catalog mode.
+    /// </summary>
     public const string MixedCatalogsId = "mixed_catalogs";
 
     private static readonly string[] VersionedOperationKeys =
@@ -42,6 +45,8 @@ public static class CatalogHelpers
     /// Validates a non-empty catalog list and returns an immutable copy.
     /// Checks protocol version uniformity and unique catalog IDs when multiple catalogs are provided.
     /// </summary>
+    /// <param name="catalogs">The catalogs to validate.</param>
+    /// <returns>An immutable list of validated <see cref="A2uiCatalog"/> instances.</returns>
     public static IReadOnlyList<A2uiCatalog> CheckCatalogs(IEnumerable<A2uiCatalog> catalogs)
     {
         var items = catalogs?.ToList() ?? [];
@@ -79,8 +84,10 @@ public static class CatalogHelpers
     }
 
     /// <summary>
-    /// Validates that mixed-catalog mode is only used on protocol version 1.0+.
+    /// Validates that mixed-catalog mode is only used on protocol version 1.0 or later.
     /// </summary>
+    /// <param name="catalogs">The catalogs to validate.</param>
+    /// <returns>An immutable list of validated <see cref="A2uiCatalog"/> instances.</returns>
     public static IReadOnlyList<A2uiCatalog> CheckMixedCatalogs(IEnumerable<A2uiCatalog> catalogs)
     {
         var checkedCatalogs = CheckCatalogs(catalogs);
@@ -92,6 +99,11 @@ public static class CatalogHelpers
         return checkedCatalogs;
     }
 
+    /// <summary>
+    /// Returns the single surface-level catalog ID when exactly one non-empty catalog is present; otherwise <c>null</c>.
+    /// </summary>
+    /// <param name="catalogs">The active catalogs.</param>
+    /// <returns>The single catalog ID, or <c>null</c> in multi-catalog mode or when empty.</returns>
     public static string? SurfaceCatalogId(IReadOnlyList<A2uiCatalog> catalogs)
     {
         if (catalogs.Count != 1)
@@ -100,6 +112,13 @@ public static class CatalogHelpers
         return !string.IsNullOrEmpty(catId) ? catId : null;
     }
 
+    /// <summary>
+    /// Finds all catalog schema helpers that define a component or function with the given name.
+    /// </summary>
+    /// <param name="helpers">Map of catalog IDs to <see cref="CatalogSchemaHelper"/> instances.</param>
+    /// <param name="kind">The definition kind (<c>"component"</c> or function).</param>
+    /// <param name="name">The component or function name to look up.</param>
+    /// <returns>A list of helpers whose catalogs define <paramref name="name"/>.</returns>
     public static List<CatalogSchemaHelper> CatalogsDefining(
         IReadOnlyDictionary<string, CatalogSchemaHelper> helpers,
         string kind,
@@ -110,9 +129,20 @@ public static class CatalogHelpers
             .ToList();
     }
 
+    /// <summary>
+    /// Returns the wire-format protocol version string shared by <paramref name="catalogs"/>.
+    /// </summary>
+    /// <param name="catalogs">A non-empty list of validated catalogs.</param>
+    /// <returns>The wire-format protocol version string (for example, <c>"v1.0"</c>).</returns>
     public static string CatalogsProtocolVersion(IReadOnlyList<A2uiCatalog> catalogs) =>
         catalogs[0].Version.WireValue();
 
+    /// <summary>
+    /// Validates <paramref name="catalogs"/> for mixed-catalog compatibility and builds per-catalog <see cref="CatalogSchemaHelper"/> instances.
+    /// </summary>
+    /// <param name="catalogs">The catalogs to index.</param>
+    /// <param name="version">Optional protocol version override; defaults to the catalog protocol version.</param>
+    /// <returns>A tuple containing the validated catalogs, resolved wire version, and helper dictionary keyed by catalog ID.</returns>
     public static (IReadOnlyList<A2uiCatalog> Catalogs, string Version, Dictionary<string, CatalogSchemaHelper> Helpers)
         BuildCatalogHelpers(IEnumerable<A2uiCatalog> catalogs, string? version = null)
     {
@@ -127,6 +157,11 @@ public static class CatalogHelpers
         return (checkedCatalogs, resolvedVersion, helpers);
     }
 
+    /// <summary>
+    /// Collects distinct function names across v1.0+ catalogs that can be invoked directly by an agent without user activation.
+    /// </summary>
+    /// <param name="catalogs">The catalogs to inspect.</param>
+    /// <returns>An ordered list of unique agent-callable function names.</returns>
     public static List<string> GetAgentCallableFunctions(IReadOnlyList<A2uiCatalog> catalogs)
     {
         var seen = new HashSet<string>(StringComparer.Ordinal);
@@ -149,6 +184,14 @@ public static class CatalogHelpers
         return names;
     }
 
+    /// <summary>
+    /// Normalizes prompt example messages by filling in missing protocol versions, surface IDs, catalog IDs, and v1.0 function call envelopes.
+    /// </summary>
+    /// <param name="messages">The raw example messages to normalize.</param>
+    /// <param name="version">The target protocol version string.</param>
+    /// <param name="defaultCatalogId">The default catalog ID to insert when omitted, or <c>null</c>.</param>
+    /// <param name="defaultSurfaceId">The default surface ID to insert when omitted.</param>
+    /// <returns>A normalized list of canonical A2UI message objects.</returns>
     public static List<JsonObject> NormalizePromptExampleMessages(
         IEnumerable<JsonObject> messages,
         string version,

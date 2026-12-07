@@ -6,11 +6,13 @@ namespace A2ui.AgentSdk.Builder;
 [AttributeUsage(AttributeTargets.Class, AllowMultiple = false, Inherited = true)]
 public sealed class DefaultCatalogIdAttribute : Attribute
 {
+    /// <summary>Initializes a new <see cref="DefaultCatalogIdAttribute"/> with <paramref name="catalogId"/>.</summary>
     public DefaultCatalogIdAttribute(string catalogId)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(catalogId);
         CatalogId = catalogId;
     }
 
+    /// <summary>Gets the default v1.0 catalog identifier.</summary>
     public string CatalogId { get; }
 }

@@ -3,6 +3,14 @@ using System.Text.Json.Nodes;
 namespace A2ui.AgentSdk.Transformers.Macros;
 
 /// <summary>Describes a single parameter accepted by an A2UI macro.</summary>
+/// <param name="Name">Parameter property name exposed on the macro component schema.</param>
+/// <param name="Kind">Semantic parameter kind controlling JSON Schema generation and argument coercion.</param>
+/// <param name="Required">Whether the parameter must be supplied when invoking the macro.</param>
+/// <param name="DefaultValue">Default value substituted when an optional parameter is omitted.</param>
+/// <param name="Description">Optional human-readable description included in generated JSON Schema.</param>
+/// <param name="EnumValues">Allowed literal values for <see cref="MacroParameterKind.Enum"/> or constrained string parameters.</param>
+/// <param name="CustomSchema">Optional explicit JSON Schema overriding schema synthesis from <paramref name="Kind"/>.</param>
+/// <param name="ProtocolFamily">Optional protocol family tag enforced when validating macro compatibility.</param>
 public sealed record MacroParameter(
     string Name,
     MacroParameterKind Kind = MacroParameterKind.Any,
@@ -13,6 +21,7 @@ public sealed record MacroParameter(
     JsonObject? CustomSchema = null,
     MacroVersionFamily? ProtocolFamily = null)
 {
+    /// <summary>Default JSON Schema reference prefix pointing to A2UI <c>common_types.json</c> definitions.</summary>
     public const string DefaultCommonRefPrefix = "common_types.json#/$defs/";
 
     /// <summary>Synthesizes the JSON Schema property definition for this parameter.</summary>

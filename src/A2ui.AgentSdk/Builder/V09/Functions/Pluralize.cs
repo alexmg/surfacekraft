@@ -3,6 +3,15 @@ namespace A2ui.AgentSdk.Builder.V09;
 /// <summary>Returns a localized pluralized string based on CLDR plural categories.</summary>
 public sealed class Pluralize : FunctionCall
 {
+    /// <summary>Initializes a new <see cref="Pluralize"/> function call.</summary>
+    /// <param name="value">The numeric count used to determine the CLDR plural category.</param>
+    /// <param name="other">The default/fallback string used for general plural cases.</param>
+    /// <param name="zero">Optional string for the <c>zero</c> plural category.</param>
+    /// <param name="one">Optional string for the <c>one</c> plural category.</param>
+    /// <param name="two">Optional string for the <c>two</c> plural category.</param>
+    /// <param name="few">Optional string for the <c>few</c> plural category.</param>
+    /// <param name="many">Optional string for the <c>many</c> plural category.</param>
+    /// <param name="returnType">Optional expected return type override.</param>
     public Pluralize(
         DynamicNumber value,
         DynamicString other,

@@ -3,12 +3,16 @@ using A2ui.AgentSdk.Exceptions;
 
 namespace A2ui.AgentSdk.Core;
 
+/// <summary>
+/// Helpers for parsing, formatting, and comparing <see cref="A2uiVersion"/> values and SemVer strings.
+/// </summary>
 public static class A2uiVersionExtensions
 {
     private static readonly Regex SemVerPattern = new(
         @"^[vV]?(0|[1-9]\d*)\.(0|[1-9]\d*)(?:\.(0|[1-9]\d*))?(?:-((?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\.(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\+([0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*))?$",
         RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
+    /// <summary>Returns the canonical version string for <paramref name="version"/> (e.g., <c>"0.9"</c>, <c>"1.0"</c>).</summary>
     public static string Value(this A2uiVersion version) =>
         version switch
         {
@@ -41,6 +45,7 @@ public static class A2uiVersionExtensions
             _ => throw new ArgumentOutOfRangeException(nameof(version), version, null),
         };
 
+    /// <summary>Returns the server-to-client (or agent-to-renderer) schema filename for <paramref name="version"/>.</summary>
     public static string ServerToClientSchemaFile(this A2uiVersion version) =>
         version switch
         {
@@ -48,6 +53,7 @@ public static class A2uiVersionExtensions
             _ => "server_to_client.json",
         };
 
+    /// <summary>Returns the common-types schema filename for <paramref name="version"/>, or <see langword="null"/> for v0.8.</summary>
     public static string? CommonTypesSchemaFile(this A2uiVersion version) =>
         version switch
         {
@@ -58,6 +64,7 @@ public static class A2uiVersionExtensions
             _ => throw new ArgumentOutOfRangeException(nameof(version), version, null),
         };
 
+    /// <summary>Normalizes a version string by trimming whitespace, stripping leading <c>v</c>, and converting underscores to dots.</summary>
     public static string NormalizeVersionString(string? version)
     {
         if (string.IsNullOrWhiteSpace(version))
@@ -91,6 +98,7 @@ public static class A2uiVersionExtensions
         return $"{core}{text[splitIdx..]}";
     }
 
+    /// <summary>Parses a semantic version string into a <see cref="SemVer"/> record, or returns <see langword="null"/> if invalid.</summary>
     public static SemVer? ParseSemVer(string? version)
     {
         if (string.IsNullOrWhiteSpace(version))
@@ -126,6 +134,7 @@ public static class A2uiVersionExtensions
         return new SemVer(major, minor, patch, prerelease, build);
     }
 
+    /// <summary>Normalizes and parses <paramref name="version"/> into a <see cref="SemVer"/> record, or returns <see langword="null"/> if invalid.</summary>
     public static SemVer? ToSemVer(string? version)
     {
         if (string.IsNullOrWhiteSpace(version))
@@ -144,6 +153,7 @@ public static class A2uiVersionExtensions
         return ParseSemVer(NormalizeVersionString(raw));
     }
 
+    /// <summary>Attempts to map a version string to a known <see cref="A2uiVersion"/>.</summary>
     public static bool TryToProtocolVersion(string? version, out A2uiVersion result)
     {
         result = default;
@@ -172,6 +182,7 @@ public static class A2uiVersionExtensions
         }
     }
 
+    /// <summary>Maps <paramref name="version"/> to <see cref="A2uiVersion"/>, throwing <see cref="A2uiCatalogError"/> if unknown.</summary>
     public static A2uiVersion ToProtocolVersion(string? version)
     {
         if (TryToProtocolVersion(version, out var result))
@@ -182,6 +193,7 @@ public static class A2uiVersionExtensions
         throw new A2uiCatalogError($"Unknown protocol version: '{version}'");
     }
 
+    /// <summary>Formats <paramref name="version"/> as a canonical version string (omitting <c>.0</c> patch when zero).</summary>
     public static string? ToCanonicalVersion(string? version)
     {
         var parsed = ToSemVer(version);
@@ -200,9 +212,11 @@ public static class A2uiVersionExtensions
         return $"{parsed.Major}.{parsed.Minor}.{parsed.Patch}{pre}{bld}";
     }
 
+    /// <summary>Returns <see langword="true"/> if <paramref name="version"/> is greater than or equal to <paramref name="minVersion"/>.</summary>
     public static bool IsAtLeastVersion(this A2uiVersion version, A2uiVersion minVersion) =>
         version >= minVersion;
 
+    /// <summary>Compares two SemVer strings and returns <see langword="true"/> if <paramref name="version"/> is at least <paramref name="minVersion"/>.</summary>
     public static bool IsAtLeastVersion(string? version, string minVersion)
     {
         var v1 = ToSemVer(version);

@@ -19,6 +19,9 @@ public sealed partial class Skill
 
     private string _filename;
 
+    /// <summary>
+    /// Initializes a new <see cref="Skill"/> instance.
+    /// </summary>
     public Skill(
         string name,
         string description,
@@ -35,11 +38,19 @@ public sealed partial class Skill
         _filename = ValidateSkillFilename(filename ?? $"{name}/SKILL.md");
     }
 
+    /// <summary>Gets or sets the skill identifier name.</summary>
     public string Name { get; set; }
+
+    /// <summary>Gets or sets the short skill description placed in frontmatter.</summary>
     public string Description { get; set; }
+
+    /// <summary>Gets or sets the Markdown body of the skill.</summary>
     public string Content { get; set; }
+
+    /// <summary>Gets or sets optional frontmatter metadata entries.</summary>
     public Dictionary<string, object?> Metadata { get; set; }
 
+    /// <summary>Gets or sets the validated relative output filename for the skill.</summary>
     public string Filename
     {
         get => _filename;
@@ -70,6 +81,7 @@ public sealed partial class Skill
         return sb.ToString();
     }
 
+    /// <inheritdoc />
     public override string ToString() => ToMarkdown();
 
     internal static string ValidateSkillFilename(string? filename)

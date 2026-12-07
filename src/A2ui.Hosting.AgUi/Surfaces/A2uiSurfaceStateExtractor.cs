@@ -8,6 +8,9 @@ namespace A2ui.Hosting.AgUi;
 /// </summary>
 public static class A2uiSurfaceStateExtractor
 {
+    /// <summary>
+    /// Replays <paramref name="messages"/> and returns the resulting ordered component list and data model.
+    /// </summary>
     public static A2uiSurfaceState ExtractSurfaceState(IEnumerable<JsonObject> messages)
     {
         ArgumentNullException.ThrowIfNull(messages);

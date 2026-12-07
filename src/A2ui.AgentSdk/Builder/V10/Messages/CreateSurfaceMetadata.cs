@@ -8,6 +8,8 @@ public sealed class CreateSurfaceMetadata : BuilderBaseModel, ICustomPropertyDes
 {
     private Dictionary<string, JsonNode?>? _extensions;
 
+    /// <summary>Initializes a new <see cref="CreateSurfaceMetadata"/> instance.</summary>
+    /// <param name="extensions">Optional vendor extension entries keyed by valid UAX #31 Unicode identifiers.</param>
     public CreateSurfaceMetadata(IDictionary<string, JsonNode?>? extensions = null)
     {
         Extensions = extensions is not null
@@ -15,6 +17,7 @@ public sealed class CreateSurfaceMetadata : BuilderBaseModel, ICustomPropertyDes
             : null;
     }
 
+    /// <summary>Optional vendor extension map keyed by valid UAX #31 Unicode identifiers.</summary>
     [BuilderProperty("extensions", Order = 0)]
     public Dictionary<string, JsonNode?>? Extensions
     {
@@ -48,6 +51,10 @@ public sealed class CreateSurfaceMetadata : BuilderBaseModel, ICustomPropertyDes
         return false;
     }
 
+    /// <summary>Deserializes and validates a <see cref="CreateSurfaceMetadata"/> instance from JSON.</summary>
+    /// <param name="json">The wire-format JSON object.</param>
+    /// <param name="options">Optional validation settings; defaults to <see cref="BuilderValidationOptions.Strict"/>.</param>
+    /// <returns>The deserialized <see cref="CreateSurfaceMetadata"/> instance.</returns>
     public static CreateSurfaceMetadata FromJson(JsonObject json, BuilderValidationOptions? options = null) =>
         FromJson<CreateSurfaceMetadata>(json, options);
 }

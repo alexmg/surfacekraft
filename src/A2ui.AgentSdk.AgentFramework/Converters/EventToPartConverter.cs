@@ -5,6 +5,10 @@ using A2ui.AgentSdk.Schema;
 
 namespace A2ui.AgentSdk.AgentFramework;
 
+/// <summary>
+/// Converts agent framework events into <see cref="A2uiDataPart"/> instances by inspecting tool results and/or text.
+/// </summary>
+/// <typeparam name="TEvent">Type of the source agent event.</typeparam>
 public sealed class EventToPartConverter<TEvent>
 {
     private readonly TextEventExtractor<TEvent>? _textEventExtractor;
@@ -14,6 +18,9 @@ public sealed class EventToPartConverter<TEvent>
     private readonly A2uiVersion? _version;
     private readonly EventTextMode _textMode;
 
+    /// <summary>
+    /// Initializes a new <see cref="EventToPartConverter{TEvent}"/> with at least one event extractor delegate.
+    /// </summary>
     public EventToPartConverter(
         TextEventExtractor<TEvent>? textEventExtractor = null,
         ToolResultEventExtractor<TEvent>? toolResultEventExtractor = null,
@@ -36,6 +43,7 @@ public sealed class EventToPartConverter<TEvent>
         _textMode = textMode;
     }
 
+    /// <summary>Extracts all <see cref="A2uiDataPart"/> payloads found in <paramref name="event"/>.</summary>
     public IReadOnlyList<A2uiDataPart> ConvertEvent(TEvent @event)
     {
         ArgumentNullException.ThrowIfNull(@event);
@@ -67,9 +75,11 @@ public sealed class EventToPartConverter<TEvent>
         return output;
     }
 
+    /// <summary>Converts a single event into an <see cref="EventConversionResult{TEvent}"/>.</summary>
     public EventConversionResult<TEvent> Convert(TEvent @event) =>
         new(@event, ConvertEvent(@event));
 
+    /// <summary>Streams <paramref name="events"/> and yields an <see cref="EventConversionResult{TEvent}"/> for each item.</summary>
     public async IAsyncEnumerable<EventConversionResult<TEvent>> ConvertAsync(
         IAsyncEnumerable<TEvent> events,
         [EnumeratorCancellation] CancellationToken cancellationToken = default)

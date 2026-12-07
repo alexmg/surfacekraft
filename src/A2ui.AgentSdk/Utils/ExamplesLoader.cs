@@ -10,6 +10,7 @@ namespace A2ui.AgentSdk.Utils;
 /// </summary>
 public static class ExamplesLoader
 {
+    /// <summary>Resolves a relative or rooted examples directory path to an existing directory when possible.</summary>
     public static string? ResolveExamplesPath(string? examplesPath)
     {
         if (string.IsNullOrEmpty(examplesPath))
@@ -24,6 +25,7 @@ public static class ExamplesLoader
         return examplesPath;
     }
 
+    /// <summary>Loads, optionally validates, and formats all example files or directories into prompt blocks.</summary>
     public static string LoadExamples(
         IEnumerable<string>? paths,
         IReadOnlyList<A2uiCatalog> catalogs,

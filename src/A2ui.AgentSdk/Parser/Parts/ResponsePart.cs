@@ -35,6 +35,9 @@ public class ResponsePart : StreamPart
     /// </summary>
     public virtual IReadOnlyList<JsonObject> A2ui => _a2uiList ?? (IReadOnlyList<JsonObject>)[];
 
+    /// <summary>
+    /// Initializes a new <see cref="ResponsePart"/> with optional text and A2UI JSON message array.
+    /// </summary>
     public ResponsePart(string text = "", JsonArray? a2uiJson = null)
     {
         Text = text;

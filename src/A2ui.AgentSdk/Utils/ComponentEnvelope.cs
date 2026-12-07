@@ -9,9 +9,11 @@ namespace A2ui.AgentSdk.Utils;
 /// </summary>
 public static class ComponentEnvelope
 {
+    /// <summary>Canonical bare names of component envelope mixin properties.</summary>
     public static readonly IReadOnlyList<string> EnvelopeMixinNames =
         ["catalogId", "metadata", "accessibility", "checks"];
 
+    /// <summary>Prefixed v1.0 component envelope mixin property keys (<c>@catalogId</c>, <c>@metadata</c>, <c>@accessibility</c>, <c>@checks</c>).</summary>
     public static readonly IReadOnlySet<string> AtEnvelopeMixinKeys =
         new HashSet<string>(StringComparer.Ordinal)
         {
@@ -40,6 +42,7 @@ public static class ComponentEnvelope
             "@accessibility",
         };
 
+    /// <summary>Returns the wire-format property key for an envelope <paramref name="field"/> based on protocol version.</summary>
     public static string EnvelopeKey(string field, bool atLeastV10)
     {
         if (atLeastV10 && AtEnvelopeFields.Contains(field))
@@ -47,6 +50,7 @@ public static class ComponentEnvelope
         return field;
     }
 
+    /// <summary>Determines which key on <paramref name="component"/> holds the envelope <paramref name="field"/>, or <c>null</c> if absent.</summary>
     public static string? EnvelopeReadKey(
         JsonObject component,
         string field,
@@ -65,6 +69,7 @@ public static class ComponentEnvelope
         return component.ContainsKey(field) ? field : null;
     }
 
+    /// <summary>Reads an envelope property value from <paramref name="component"/>, respecting v1.0 <c>@</c>-prefix rules.</summary>
     public static JsonNode? GetEnvelopeValue(
         JsonObject component,
         string field,
@@ -75,6 +80,7 @@ public static class ComponentEnvelope
         return key is not null ? component[key] : null;
     }
 
+    /// <summary>Determines whether <paramref name="key"/> is a reserved component envelope property.</summary>
     public static bool IsEnvelopeKey(
         string key,
         IReadOnlySet<string>? customEnvelopeProperties = null)
@@ -86,6 +92,7 @@ public static class ComponentEnvelope
         return true;
     }
 
+    /// <summary>Determines whether <paramref name="key"/> is an active component envelope mixin key for the given protocol version.</summary>
     public static bool IsEnvelopeMixinKey(
         string key,
         bool atLeastV10,

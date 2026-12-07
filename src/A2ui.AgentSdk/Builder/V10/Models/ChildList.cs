@@ -10,31 +10,53 @@ namespace A2ui.AgentSdk.Builder.V10;
 [System.Runtime.CompilerServices.CollectionBuilder(typeof(ChildList), nameof(Create))]
 public sealed class ChildList : IBuilderValue, IEnumerable<A2ui.AgentSdk.Builder.ComponentBuilderNode>
 {
+    /// <summary>Fixed list of child components, if constructed from static children.</summary>
     public IReadOnlyList<A2ui.AgentSdk.Builder.ComponentBuilderNode>? StaticChildren { get; }
+
+    /// <summary>Template definition generating children dynamically from a data model array, if configured.</summary>
     public DynamicChildList? Dynamic { get; }
 
+    /// <summary>Initializes a new <see cref="ChildList"/> from a static sequence of child components.</summary>
+    /// <param name="children">The child components in display order.</param>
     public ChildList(IEnumerable<A2ui.AgentSdk.Builder.ComponentBuilderNode> children)
     {
         ArgumentNullException.ThrowIfNull(children);
         StaticChildren = children.ToList();
     }
 
+    /// <summary>Initializes a new <see cref="ChildList"/> from a <see cref="DynamicChildList"/> template.</summary>
+    /// <param name="dynamicChildren">The dynamic child template binding.</param>
     public ChildList(DynamicChildList dynamicChildren)
     {
         ArgumentNullException.ThrowIfNull(dynamicChildren);
         Dynamic = dynamicChildren;
     }
 
+    /// <summary>Collection-expression factory method creating a <see cref="ChildList"/> from a span of child components.</summary>
+    /// <param name="children">The child components.</param>
+    /// <returns>A new <see cref="ChildList"/> containing <paramref name="children"/>.</returns>
     public static ChildList Create(ReadOnlySpan<A2ui.AgentSdk.Builder.ComponentBuilderNode> children) =>
         new(children.ToArray());
 
+    /// <inheritdoc />
     public IEnumerator<A2ui.AgentSdk.Builder.ComponentBuilderNode> GetEnumerator() =>
         (StaticChildren ?? []).GetEnumerator();
 
     System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
 
+    /// <summary>Implicitly converts an array of child components to a <see cref="ChildList"/>.</summary>
+    /// <param name="children">The child component array.</param>
+    /// <returns>A <see cref="ChildList"/> wrapping <paramref name="children"/>.</returns>
     public static implicit operator ChildList(A2ui.AgentSdk.Builder.ComponentBuilderNode[] children) => new(children);
+
+    /// <summary>Implicitly converts a list of child components to a <see cref="ChildList"/>.</summary>
+    /// <param name="children">The child component list.</param>
+    /// <returns>A <see cref="ChildList"/> wrapping <paramref name="children"/>.</returns>
     public static implicit operator ChildList(List<A2ui.AgentSdk.Builder.ComponentBuilderNode> children) => new(children);
+
+    /// <summary>Implicitly converts a <see cref="DynamicChildList"/> template to a <see cref="ChildList"/>.</summary>
+    /// <param name="dynamicChildren">The dynamic child template.</param>
+    /// <returns>A <see cref="ChildList"/> wrapping <paramref name="dynamicChildren"/>.</returns>
     public static implicit operator ChildList(DynamicChildList dynamicChildren) => new(dynamicChildren);
 
     JsonNode? IBuilderValue.ToJsonNode(FlattenContext? context)
@@ -66,6 +88,10 @@ public sealed class ChildList : IBuilderValue, IEnumerable<A2ui.AgentSdk.Builder
         }
     }
 
+    /// <summary>Deserializes and validates a <see cref="ChildList"/> from a JSON array or template object.</summary>
+    /// <param name="node">The wire-format JSON array of component IDs/nodes or <see cref="DynamicChildList"/> object.</param>
+    /// <param name="options">Optional validation settings; defaults to <see cref="BuilderValidationOptions.Strict"/>.</param>
+    /// <returns>The deserialized <see cref="ChildList"/> instance.</returns>
     public static ChildList FromJson(JsonNode? node, BuilderValidationOptions? options = null)
     {
         var opts = options ?? BuilderValidationOptions.Strict;

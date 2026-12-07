@@ -4,9 +4,13 @@ namespace A2ui.AgentSdk.Exceptions;
 /// <summary>Error thrown when A2UI JSON or DSL parsing fails.</summary>
 public class A2uiParseError : A2uiError
 {
+    /// <summary>Gets the 1-based source line number where parsing failed, if known.</summary>
     public int? Line { get; }
+
+    /// <summary>Gets the 1-based source column number where parsing failed, if known.</summary>
     public int? Column { get; }
 
+    /// <summary>Initializes a new <see cref="A2uiParseError"/>.</summary>
     public A2uiParseError(
         string message,
         int? line = null,

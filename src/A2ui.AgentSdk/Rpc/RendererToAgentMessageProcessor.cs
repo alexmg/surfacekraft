@@ -5,6 +5,9 @@ using A2ui.AgentSdk.Schema;
 
 namespace A2ui.AgentSdk.Rpc;
 
+/// <summary>
+/// Routes and validates A2UI v1.0 renderer-to-agent messages (<c>action</c>, <c>callAgentFunction</c>, <c>error</c>, and <c>rendererFunctionResponse</c>).
+/// </summary>
 public sealed class RendererToAgentMessageProcessor
 {
     private static readonly HashSet<string> KnownEnvelopeKinds = new(StringComparer.Ordinal)
@@ -20,6 +23,9 @@ public sealed class RendererToAgentMessageProcessor
     private readonly RendererMessageAsyncHandler? _onError;
     private readonly RendererMessageAsyncHandler? _onRendererFunctionResponse;
 
+    /// <summary>
+    /// Initializes a new <see cref="RendererToAgentMessageProcessor"/> with asynchronous message handlers.
+    /// </summary>
     public RendererToAgentMessageProcessor(
         IEnumerable<A2uiCatalog> catalogs,
         RendererMessageAsyncHandler? onAction = null,
@@ -32,6 +38,9 @@ public sealed class RendererToAgentMessageProcessor
         _onRendererFunctionResponse = onRendererFunctionResponse;
     }
 
+    /// <summary>
+    /// Initializes a new <see cref="RendererToAgentMessageProcessor"/> with synchronous boolean-returning message handlers.
+    /// </summary>
     public RendererToAgentMessageProcessor(
         IEnumerable<A2uiCatalog> catalogs,
         Func<JsonObject, bool>? onAction,
@@ -45,6 +54,9 @@ public sealed class RendererToAgentMessageProcessor
     {
     }
 
+    /// <summary>
+    /// Initializes a new <see cref="RendererToAgentMessageProcessor"/> with synchronous void message handlers.
+    /// </summary>
     public RendererToAgentMessageProcessor(
         IEnumerable<A2uiCatalog> catalogs,
         Action<JsonObject>? onAction,
@@ -58,8 +70,12 @@ public sealed class RendererToAgentMessageProcessor
     {
     }
 
+    /// <summary>Gets the registered v1.0 catalogs handled by this processor.</summary>
     public IReadOnlyList<A2uiCatalog> Catalogs => _agentFunctions.Catalogs;
 
+    /// <summary>
+    /// Validates and dispatches a renderer-to-agent message object and returns any generated replies.
+    /// </summary>
     public async Task<ProcessResult> ProcessAsync(
         JsonNode? messageNode,
         CancellationToken cancellationToken = default)
