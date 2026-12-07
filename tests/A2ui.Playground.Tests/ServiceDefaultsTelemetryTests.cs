@@ -72,10 +72,53 @@ public sealed class ServiceDefaultsTelemetryTests
         System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
     }
 
+    private sealed class RecordingLoggerProvider : ILoggerProvider
+    {
+        public sealed record LogEntry(LogLevel Level, string Category, string Message, Exception? Exception);
+
+        private readonly Lock _gate = new();
+        private readonly List<LogEntry> _entries = [];
+
+        public ILogger CreateLogger(string categoryName) => new RecordingLogger(this, categoryName);
+
+        public List<LogEntry> Snapshot()
+        {
+            lock (_gate)
+            {
+                return [.. _entries];
+            }
+        }
+
+        public void Dispose()
+        {
+        }
+
+        private sealed class RecordingLogger(RecordingLoggerProvider owner, string category) : ILogger
+        {
+            public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+            public bool IsEnabled(LogLevel logLevel) => logLevel != LogLevel.None;
+
+            public void Log<TState>(
+                LogLevel logLevel,
+                EventId eventId,
+                TState state,
+                Exception? exception,
+                Func<TState, Exception?, string> formatter)
+            {
+                lock (owner._gate)
+                {
+                    owner._entries.Add(new LogEntry(logLevel, category, formatter(state, exception), exception));
+                }
+            }
+        }
+    }
+
     private sealed class TelemetryPlaygroundFactory(
         LockedCollection<Activity> exportedActivities,
         LockedCollection<Metric> exportedMetrics,
-        string reply) : WebApplicationFactory<A2uiPlaygroundAgent>
+        string reply,
+        RecordingLoggerProvider? loggerProvider = null) : WebApplicationFactory<A2uiPlaygroundAgent>
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
@@ -85,6 +128,11 @@ public sealed class ServiceDefaultsTelemetryTests
             builder.UseSetting("OPENAI_API_KEY", "test-key");
             builder.UseSetting("PLAYGROUND_FRONTEND_URL", "http://127.0.0.1:3199");
             builder.UseSetting("CODE_ANALYZER_ENABLED", "false");
+
+            if (loggerProvider is not null)
+            {
+                builder.ConfigureLogging(logging => logging.AddProvider(loggerProvider));
+            }
 
             builder.ConfigureServices(services =>
             {
@@ -207,5 +255,65 @@ public sealed class ServiceDefaultsTelemetryTests
         a2uiMetricNames.Should().Contain("a2ui.stream.messages");
         a2uiMetricNames.Should().Contain("a2ui.decompile.duration");
         a2uiMetricNames.Should().Contain("a2ui.decompile.requests");
+    }
+
+    [Fact]
+    public void Startup_CompletesCatalogInitializationBeforeHostReady_AndDisposesCleanly()
+    {
+        for (var i = 0; i < 10; i++)
+        {
+            var exportedActivities = new LockedCollection<Activity>();
+            var exportedMetrics = new LockedCollection<Metric>();
+            var loggerProvider = new RecordingLoggerProvider();
+
+            using (var factory = new TelemetryPlaygroundFactory(
+                exportedActivities,
+                exportedMetrics,
+                reply: "",
+                loggerProvider: loggerProvider))
+            {
+                using var _ = factory.CreateClient();
+
+                // Catalog initialization and OpenTelemetry capture must already be finished by the
+                // time CreateClient() unblocks, before the host can be torn down.
+                factory.Services.GetRequiredService<TracerProvider>().ForceFlush();
+
+                var a2uiActivityNames = exportedActivities.Snapshot()
+                    .Where(a => a.Source.Name == A2uiDiagnostics.ActivitySourceName)
+                    .Select(a => a.OperationName)
+                    .ToList();
+
+                a2uiActivityNames.Should().Contain("a2ui.catalog.load");
+
+                loggerProvider.Snapshot().Should().Contain(e =>
+                    e.Level == LogLevel.Information &&
+                    e.Message.Contains("A2UI Playground .NET host ready:", StringComparison.Ordinal));
+            }
+
+            loggerProvider.Snapshot()
+                .Where(e => e.Level >= LogLevel.Error)
+                .Should()
+                .BeEmpty("host startup and immediate disposal must not log errors or ObjectDisposedException");
+        }
+    }
+
+    [Fact]
+    public async Task CatalogStartupHostedService_StartAsync_WhenCancelled_ThrowsBeforeResolvingServices()
+    {
+        var services = new ServiceCollection().BuildServiceProvider();
+        var disposedLoggerFactory = LoggerFactory.Create(_ => { });
+        disposedLoggerFactory.Dispose();
+
+        var hostedService = new CatalogStartupHostedService(
+            services,
+            new A2ui.Playground.Configuration.PlaygroundOptions(),
+            new Microsoft.Extensions.Hosting.Internal.HostingEnvironment(),
+            disposedLoggerFactory);
+
+        using var cts = new CancellationTokenSource();
+        cts.Cancel();
+
+        var act = () => hostedService.StartAsync(cts.Token);
+        await act.Should().ThrowAsync<OperationCanceledException>();
     }
 }
