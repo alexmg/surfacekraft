@@ -9,7 +9,7 @@ using A2ui.AgentSdk.Processor;
 using A2ui.AgentSdk.Schema;
 using A2ui.Extensions.AI;
 using A2ui.Hosting.AgUi;
-using FluentAssertions;
+using AwesomeAssertions;
 using Microsoft.Agents.AI.Hosting.AGUI.AspNetCore;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;

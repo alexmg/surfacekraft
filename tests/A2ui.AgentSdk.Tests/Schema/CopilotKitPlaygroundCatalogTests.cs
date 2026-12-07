@@ -6,7 +6,7 @@ using A2ui.AgentSdk.InferenceFormats.Express;
 using A2ui.AgentSdk.Parser;
 using A2ui.AgentSdk.Processor;
 using A2ui.AgentSdk.Schema;
-using FluentAssertions;
+using AwesomeAssertions;
 
 namespace A2ui.AgentSdk.Tests;
 

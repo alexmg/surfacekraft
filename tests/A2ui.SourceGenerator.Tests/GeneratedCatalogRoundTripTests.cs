@@ -6,7 +6,7 @@ using A2ui.AgentSdk.InferenceFormats.Express;
 using A2ui.AgentSdk.Parser;
 using A2ui.AgentSdk.Processor;
 using A2ui.AgentSdk.Schema;
-using FluentAssertions;
+using AwesomeAssertions;
 
 using BasicV09 = A2ui.SourceGenerator.Tests.Generated.BasicV09;
 using BasicV10 = A2ui.SourceGenerator.Tests.Generated.BasicV10;

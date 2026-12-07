@@ -14,7 +14,7 @@ using A2ui.Playground.Catalogs;
 using A2ui.Playground.CodeAnalyzer;
 using A2ui.Playground.Configuration;
 using A2ui.Playground.Macros;
-using FluentAssertions;
+using AwesomeAssertions;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.AI;

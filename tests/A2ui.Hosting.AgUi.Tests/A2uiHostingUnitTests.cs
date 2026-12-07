@@ -4,7 +4,7 @@ using A2ui.AgentSdk.BasicCatalog;
 using A2ui.AgentSdk.Core;
 using A2ui.AgentSdk.Schema;
 using AGUI.Abstractions;
-using FluentAssertions;
+using AwesomeAssertions;
 
 namespace A2ui.Hosting.AgUi.Tests;
 
