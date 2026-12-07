@@ -18,7 +18,7 @@ function walk(node, index, parent) {
     const escaped = escapeHtml(raw);
     parent.children[index] = {
       type: 'html',
-      value: `<figure class="sw-mermaid-frame" data-mermaid-diagram><figcaption class="sw-mermaid-bar"><span class="sw-mermaid-code">SEQUENCE SCHEMATIC</span><span class="sw-mermaid-status">A2UI.NET FLOW</span></figcaption><div class="sw-mermaid-stage" data-mermaid-source="${escaped}"><pre class="sw-mermaid-fallback"><code>${escaped}</code></pre></div></figure>`,
+      value: `<figure class="sw-mermaid-frame" data-mermaid-diagram><figcaption class="sw-mermaid-bar"><span class="sw-mermaid-code">SEQUENCE SCHEMATIC</span><span class="sw-mermaid-status">SURFACEKRAFT FLOW</span></figcaption><div class="sw-mermaid-stage" data-mermaid-source="${escaped}"><pre class="sw-mermaid-fallback"><code>${escaped}</code></pre></div></figure>`,
     };
     return;
   }

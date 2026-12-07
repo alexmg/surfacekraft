@@ -1,0 +1,57 @@
+<Solution>
+  <Folder Name="/docs/">
+    <File Path="docs/README.md" />
+    <File Path="docs/getting-started.md" />
+    <File Path="docs/concepts-and-formats.md" />
+    <File Path="docs/catalogs-and-validation.md" />
+    <File Path="docs/builders-and-source-generator.md" />
+    <File Path="docs/extensions-ai.md" />
+    <File Path="docs/hosting-agui-and-copilotkit.md" />
+    <File Path="docs/agents-a2a-and-rpc.md" />
+    <File Path="docs/observability.md" />
+  </Folder>
+  <Folder Name="/samples/">
+    <File Path="samples/Directory.Build.props" />
+    <Project Path="samples/Surfacekraft.A2ui.AppHost/Surfacekraft.A2ui.AppHost.csproj" />
+    <Project Path="samples/Surfacekraft.A2ui.ServiceDefaults/Surfacekraft.A2ui.ServiceDefaults.csproj" />
+    <Project Path="samples/Surfacekraft.A2ui.Playground/Surfacekraft.A2ui.Playground.csproj" />
+  </Folder>
+  <Folder Name="/.github/workflows/">
+    <File Path=".github/workflows/ci.yml" />
+    <File Path=".github/workflows/release.yml" />
+  </Folder>
+  <Folder Name="/scripts/">
+    <File Path="scripts/Update-A2uiSubmodule.ps1" />
+    <File Path="scripts/Verify-NuGetPackages.ps1" />
+  </Folder>
+  <Folder Name="/Solution Items/">
+    <File Path=".editorconfig" />
+    <File Path=".gitattributes" />
+    <File Path=".gitignore" />
+    <File Path=".gitmodules" />
+    <File Path="Directory.Build.props" />
+    <File Path="LICENSE" />
+    <File Path="README.md" />
+  </Folder>
+  <Folder Name="/src/">
+    <File Path="src/Directory.Build.props" />
+    <Project Path="src/Surfacekraft.A2ui.AgentSdk/Surfacekraft.A2ui.AgentSdk.csproj" />
+    <Project Path="src/Surfacekraft.A2ui.AgentSdk.A2a/Surfacekraft.A2ui.AgentSdk.A2a.csproj" />
+    <Project Path="src/Surfacekraft.A2ui.AgentSdk.AgentFramework/Surfacekraft.A2ui.AgentSdk.AgentFramework.csproj" />
+    <Project Path="src/Surfacekraft.A2ui.Extensions.AI/Surfacekraft.A2ui.Extensions.AI.csproj" />
+    <Project Path="src/Surfacekraft.A2ui.Hosting.AgUi/Surfacekraft.A2ui.Hosting.AgUi.csproj" />
+    <Project Path="src/Surfacekraft.A2ui.Hosting.CopilotKit/Surfacekraft.A2ui.Hosting.CopilotKit.csproj" />
+    <Project Path="src/Surfacekraft.A2ui.SourceGenerator/Surfacekraft.A2ui.SourceGenerator.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <File Path="tests/Directory.Build.props" />
+    <Project Path="tests/Surfacekraft.A2ui.AgentSdk.Tests/Surfacekraft.A2ui.AgentSdk.Tests.csproj" />
+    <Project Path="tests/Surfacekraft.A2ui.AgentSdk.A2a.Tests/Surfacekraft.A2ui.AgentSdk.A2a.Tests.csproj" />
+    <Project Path="tests/Surfacekraft.A2ui.AgentSdk.AgentFramework.Tests/Surfacekraft.A2ui.AgentSdk.AgentFramework.Tests.csproj" />
+    <Project Path="tests/Surfacekraft.A2ui.Extensions.AI.Tests/Surfacekraft.A2ui.Extensions.AI.Tests.csproj" />
+    <Project Path="tests/Surfacekraft.A2ui.Hosting.AgUi.Tests/Surfacekraft.A2ui.Hosting.AgUi.Tests.csproj" />
+    <Project Path="tests/Surfacekraft.A2ui.Hosting.CopilotKit.Tests/Surfacekraft.A2ui.Hosting.CopilotKit.Tests.csproj" />
+    <Project Path="tests/Surfacekraft.A2ui.Playground.Tests/Surfacekraft.A2ui.Playground.Tests.csproj" />
+    <Project Path="tests/Surfacekraft.A2ui.SourceGenerator.Tests/Surfacekraft.A2ui.SourceGenerator.Tests.csproj" />
+  </Folder>
+</Solution>

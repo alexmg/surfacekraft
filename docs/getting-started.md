@@ -1,6 +1,6 @@
-# Getting Started with A2UI.NET
+# Getting Started with Surfacekraft
 
-This guide walks you through installing **A2UI.NET** and building your first generative UI workflow—starting with the standalone SDK, adding `Microsoft.Extensions.AI` middleware, and streaming live UI surfaces from an ASP.NET Core server.
+This guide walks you through installing **Surfacekraft** and building your first generative UI workflow—starting with the standalone SDK, adding `Microsoft.Extensions.AI` middleware, and streaming live UI surfaces from an ASP.NET Core server.
 
 ---
 
@@ -13,7 +13,7 @@ This guide walks you through installing **A2UI.NET** and building your first gen
 
 ## Installation
 
-Packages are published to the GitHub Packages NuGet feed for `alexmg/a2ui-dotnet`.
+Packages are published to the GitHub Packages NuGet feed for `alexmg/surfacekraft`.
 
 ### 1. Configure the NuGet Source
 
@@ -30,33 +30,33 @@ dotnet nuget add source "https://nuget.pkg.github.com/alexmg/index.json" `
 > Working from a local clone of this repository? You can pack all libraries locally into a folder feed without a GitHub token:
 > ```powershell
 > ./scripts/Update-A2uiSubmodule.ps1 -SkipRemoteUpdate
-> dotnet pack A2ui.slnx -c Release -o ./artifacts/packages
+> dotnet pack Surfacekraft.slnx -c Release -o ./artifacts/packages
 > ```
 
 ### 2. Add the Package(s) You Need
 
 ```powershell
 # Core protocol SDK (zero web/AI framework lock-in)
-dotnet add package A2ui.AgentSdk --prerelease
+dotnet add package Surfacekraft.A2ui.AgentSdk --prerelease
 
 # Optional: Microsoft.Extensions.AI delegating middleware (IChatClient)
-dotnet add package A2ui.Extensions.AI --prerelease
+dotnet add package Surfacekraft.A2ui.Extensions.AI --prerelease
 
 # Optional: ASP.NET Core AG-UI progressive streaming host
-dotnet add package A2ui.Hosting.AgUi --prerelease
+dotnet add package Surfacekraft.A2ui.Hosting.AgUi --prerelease
 
 # Optional: CopilotKit Runtime v2 endpoints & envelope conventions
-dotnet add package A2ui.Hosting.CopilotKit --prerelease
+dotnet add package Surfacekraft.A2ui.Hosting.CopilotKit --prerelease
 
 # Optional: Compile-time C# builder generator for custom catalog JSON files
-dotnet add package A2ui.SourceGenerator --prerelease
+dotnet add package Surfacekraft.A2ui.SourceGenerator --prerelease
 ```
 
 ---
 
-## Quickstart 1: Parse & Stream A2UI in a Console App (`A2ui.AgentSdk`)
+## Quickstart 1: Parse & Stream A2UI in a Console App (`Surfacekraft.A2ui.AgentSdk`)
 
-At the core of `A2ui.AgentSdk` are two types:
+At the core of `Surfacekraft.A2ui.AgentSdk` are two types:
 
 1. **`A2uiGenerator`** *(application-scoped)*: Holds your registered component catalogs and optional few-shot examples.
 2. **`A2uiRequestProcessor`** *(request-scoped)*: Negotiates the active catalog(s) against a client renderer's capabilities, generates the LLM system prompt snippet, and compiles complete or streamed LLM responses into validated A2UI JSON messages.
@@ -64,10 +64,10 @@ At the core of `A2ui.AgentSdk` are two types:
 ```csharp
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using A2ui.AgentSdk.BasicCatalog;
-using A2ui.AgentSdk.Core;
-using A2ui.AgentSdk.Parser;
-using A2ui.AgentSdk.Processor;
+using Surfacekraft.A2ui.AgentSdk.BasicCatalog;
+using Surfacekraft.A2ui.AgentSdk.Core;
+using Surfacekraft.A2ui.AgentSdk.Parser;
+using Surfacekraft.A2ui.AgentSdk.Processor;
 
 // 1. Register the bundled A2UI v1.0 Basic Catalog once at startup
 CatalogConfig basicCatalog = BasicCatalog.GetConfig(A2uiVersion.V10);
@@ -169,9 +169,9 @@ foreach (StreamPart part in stream.FinalizeStream())
 
 ---
 
-## Quickstart 2: `Microsoft.Extensions.AI` Pipeline (`A2ui.Extensions.AI`)
+## Quickstart 2: `Microsoft.Extensions.AI` Pipeline (`Surfacekraft.A2ui.Extensions.AI`)
 
-Instead of wiring prompt snippets, streaming parsers, and error recovery manually, add `A2ui.Extensions.AI` to any `IChatClient` pipeline via `.UseA2ui(...)`.
+Instead of wiring prompt snippets, streaming parsers, and error recovery manually, add `Surfacekraft.A2ui.Extensions.AI` to any `IChatClient` pipeline via `.UseA2ui(...)`.
 
 `A2uiChatClient` automatically:
 1. Injects the negotiated catalog prompt snippet into the system prompt.
@@ -180,10 +180,10 @@ Instead of wiring prompt snippets, streaming parsers, and error recovery manuall
 4. Falls back from **Express DSL** to **DirectJson** automatically if Express retries are exhausted.
 
 ```csharp
-using A2ui.AgentSdk.BasicCatalog;
-using A2ui.AgentSdk.Core;
-using A2ui.AgentSdk.Processor;
-using A2ui.Extensions.AI;
+using Surfacekraft.A2ui.AgentSdk.BasicCatalog;
+using Surfacekraft.A2ui.AgentSdk.Core;
+using Surfacekraft.A2ui.AgentSdk.Processor;
+using Surfacekraft.A2ui.Extensions.AI;
 using Microsoft.Extensions.AI;
 using OpenAI;
 
@@ -235,17 +235,17 @@ await foreach (ChatResponseUpdate update in chatClient.GetStreamingResponseAsync
 
 ---
 
-## Quickstart 3: Stream Live Surfaces from ASP.NET Core (`A2ui.Hosting.AgUi`)
+## Quickstart 3: Stream Live Surfaces from ASP.NET Core (`Surfacekraft.A2ui.Hosting.AgUi`)
 
-To serve a live web frontend using the [AG-UI protocol](https://docs.ag-ui.com/), use `A2ui.Hosting.AgUi`. It wraps `A2uiChatClient` inside a Microsoft Agent Framework `AIAgent` (`A2uiAguiAgent`) that emits `ACTIVITY_SNAPSHOT` and RFC 6902 `ACTIVITY_DELTA` events over Server-Sent Events (SSE) and automatically reconstructs prior surfaces from conversation history for follow-up edits.
+To serve a live web frontend using the [AG-UI protocol](https://docs.ag-ui.com/), use `Surfacekraft.A2ui.Hosting.AgUi`. It wraps `A2uiChatClient` inside a Microsoft Agent Framework `AIAgent` (`A2uiAguiAgent`) that emits `ACTIVITY_SNAPSHOT` and RFC 6902 `ACTIVITY_DELTA` events over Server-Sent Events (SSE) and automatically reconstructs prior surfaces from conversation history for follow-up edits.
 
 ```csharp
-using A2ui.AgentSdk.BasicCatalog;
-using A2ui.AgentSdk.Core;
-using A2ui.AgentSdk.Processor;
-using A2ui.AgentSdk.Schema;
-using A2ui.Extensions.AI;
-using A2ui.Hosting.AgUi;
+using Surfacekraft.A2ui.AgentSdk.BasicCatalog;
+using Surfacekraft.A2ui.AgentSdk.Core;
+using Surfacekraft.A2ui.AgentSdk.Processor;
+using Surfacekraft.A2ui.AgentSdk.Schema;
+using Surfacekraft.A2ui.Extensions.AI;
+using Surfacekraft.A2ui.Hosting.AgUi;
 using Microsoft.Agents.AI.Hosting.AGUI.AspNetCore;
 using Microsoft.Extensions.AI;
 using OpenAI;
@@ -302,13 +302,13 @@ app.Run();
 ```
 
 > [!NOTE]
-> Building with **CopilotKit v2**? Add `A2ui.Hosting.CopilotKit`, call `.UseCopilotKit()` on `A2uiAguiAgentOptions`, and map `app.MapCopilotKitRuntimeEndpoints()`. See [ASP.NET Core Hosting: AG-UI & CopilotKit](./hosting-agui-and-copilotkit.md) for the complete setup.
+> Building with **CopilotKit v2**? Add `Surfacekraft.A2ui.Hosting.CopilotKit`, call `.UseCopilotKit()` on `A2uiAguiAgentOptions`, and map `app.MapCopilotKitRuntimeEndpoints()`. See [ASP.NET Core Hosting: AG-UI & CopilotKit](./hosting-agui-and-copilotkit.md) for the complete setup.
 
 ---
 
 ## Try the Interactive Playground
 
-The repository includes a full-featured **A2UI.NET Playground** in `samples/A2ui.Playground` with a .NET 10 AG-UI backend, a Next.js A2UI 1.0 renderer, live Express/JSON/C# inspection tabs, OpenTelemetry pipeline spans, and a switchable **Code Analyzer** catalog powered by Roslyn MCP tools.
+The repository includes a full-featured **Surfacekraft Playground** in `samples/Surfacekraft.A2ui.Playground` with a .NET 10 AG-UI backend, a Next.js A2UI 1.0 renderer, live Express/JSON/C# inspection tabs, OpenTelemetry pipeline spans, and a switchable **Code Analyzer** catalog powered by Roslyn MCP tools.
 
 Configure your OpenAI-compatible model endpoint via environment variables or user secrets (`OPENAI_ENDPOINT`, `OPENAI_API_KEY`, `OPENAI_MODEL`), then launch with .NET Aspire:
 
@@ -320,9 +320,9 @@ aspire run
 Or build the static frontend once with `pnpm` and run the .NET host standalone:
 
 ```powershell
-pnpm --dir samples/A2ui.Playground/ClientApp install
-pnpm --dir samples/A2ui.Playground/ClientApp build:static
-dotnet run -c Release --project samples/A2ui.Playground/A2ui.Playground.csproj
+pnpm --dir samples/Surfacekraft.A2ui.Playground/ClientApp install
+pnpm --dir samples/Surfacekraft.A2ui.Playground/ClientApp build:static
+dotnet run -c Release --project samples/Surfacekraft.A2ui.Playground/Surfacekraft.A2ui.Playground.csproj
 ```
 
 ---

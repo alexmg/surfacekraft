@@ -170,67 +170,67 @@ dotnet_style_namespace_match_folder = true:suggestion
 dotnet_diagnostic.xUnit1051.severity = none
 
 # Subfolders grouped for single-class-per-file organization while preserving flat consumer namespaces (IDE0130)
-[src/A2ui.AgentSdk/Builder/{Attributes,OpenEnums,Serialization,Tree}/*.cs]
+[src/Surfacekraft.A2ui.AgentSdk/Builder/{Attributes,OpenEnums,Serialization,Tree}/*.cs]
 dotnet_style_namespace_match_folder = false:none
 dotnet_diagnostic.IDE0130.severity = none
 resharper_check_namespace_highlighting = none
 
-[src/A2ui.AgentSdk/Builder/V09/{Components,Enums,Functions,Messages,Models}/*.cs]
+[src/Surfacekraft.A2ui.AgentSdk/Builder/V09/{Components,Enums,Functions,Messages,Models}/*.cs]
 dotnet_style_namespace_match_folder = false:none
 dotnet_diagnostic.IDE0130.severity = none
 resharper_check_namespace_highlighting = none
 
-[src/A2ui.AgentSdk/Builder/V10/{Components,Enums,Functions,Messages,Models}/*.cs]
+[src/Surfacekraft.A2ui.AgentSdk/Builder/V10/{Components,Enums,Functions,Messages,Models}/*.cs]
 dotnet_style_namespace_match_folder = false:none
 dotnet_diagnostic.IDE0130.severity = none
 resharper_check_namespace_highlighting = none
 
-[src/A2ui.AgentSdk/InferenceFormats/Express/{Ast,Errors,Streaming}/*.cs]
+[src/Surfacekraft.A2ui.AgentSdk/InferenceFormats/Express/{Ast,Errors,Streaming}/*.cs]
 dotnet_style_namespace_match_folder = false:none
 dotnet_diagnostic.IDE0130.severity = none
 resharper_check_namespace_highlighting = none
 
-[src/A2ui.AgentSdk/Parser/{Lexing,Parts,Streaming}/*.cs]
+[src/Surfacekraft.A2ui.AgentSdk/Parser/{Lexing,Parts,Streaming}/*.cs]
 dotnet_style_namespace_match_folder = false:none
 dotnet_diagnostic.IDE0130.severity = none
 resharper_check_namespace_highlighting = none
 
-[src/A2ui.AgentSdk/Schema/{Providers,Validation}/*.cs]
+[src/Surfacekraft.A2ui.AgentSdk/Schema/{Providers,Validation}/*.cs]
 dotnet_style_namespace_match_folder = false:none
 dotnet_diagnostic.IDE0130.severity = none
 resharper_check_namespace_highlighting = none
 
-[src/A2ui.AgentSdk/Transformers/Macros/{Nodes,Parameters,Protocol}/*.cs]
+[src/Surfacekraft.A2ui.AgentSdk/Transformers/Macros/{Nodes,Parameters,Protocol}/*.cs]
 dotnet_style_namespace_match_folder = false:none
 dotnet_diagnostic.IDE0130.severity = none
 resharper_check_namespace_highlighting = none
 
-[src/A2ui.AgentSdk/Utils/State/*.cs]
+[src/Surfacekraft.A2ui.AgentSdk/Utils/State/*.cs]
 dotnet_style_namespace_match_folder = false:none
 dotnet_diagnostic.IDE0130.severity = none
 resharper_check_namespace_highlighting = none
 
-[src/A2ui.AgentSdk.AgentFramework/{Converters,Subagents}/*.cs]
+[src/Surfacekraft.A2ui.AgentSdk.AgentFramework/{Converters,Subagents}/*.cs]
 dotnet_style_namespace_match_folder = false:none
 dotnet_diagnostic.IDE0130.severity = none
 resharper_check_namespace_highlighting = none
 
-[src/A2ui.Extensions.AI/{Content,Diagnostics,Options}/*.cs]
+[src/Surfacekraft.A2ui.Extensions.AI/{Content,Diagnostics,Options}/*.cs]
 dotnet_style_namespace_match_folder = false:none
 dotnet_diagnostic.IDE0130.severity = none
 resharper_check_namespace_highlighting = none
 
-[src/A2ui.Hosting.AgUi/{Express,Runs,Surfaces}/*.cs]
+[src/Surfacekraft.A2ui.Hosting.AgUi/{Express,Runs,Surfaces}/*.cs]
 dotnet_style_namespace_match_folder = false:none
 dotnet_diagnostic.IDE0130.severity = none
 resharper_check_namespace_highlighting = none
 
-[src/A2ui.SourceGenerator/Polyfills/*.cs]
+[src/Surfacekraft.A2ui.SourceGenerator/Polyfills/*.cs]
 dotnet_style_namespace_match_folder = false:none
 dotnet_diagnostic.IDE0130.severity = none
 resharper_check_namespace_highlighting = none
 
-[tests/A2ui.AgentSdk.Tests/{Builder,Diagnostics,Exceptions,Parser,Schema}/*.cs]
+[tests/Surfacekraft.A2ui.AgentSdk.Tests/{Builder,Diagnostics,Exceptions,Parser,Schema}/*.cs]
 dotnet_style_namespace_match_folder = false:none
 dotnet_diagnostic.IDE0130.severity = none
 resharper_check_namespace_highlighting = none

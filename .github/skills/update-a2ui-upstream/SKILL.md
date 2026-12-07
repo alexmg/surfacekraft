@@ -70,7 +70,7 @@ This step is complete when every upstream conformance case is automatically acco
 Run the complete solution tests:
 
 ```powershell
-dotnet test ./A2ui.slnx
+dotnet test ./Surfacekraft.slnx
 ```
 
 If failures expose upstream drift, fix the implementation or harness and rerun the full suite. Inspect the final parent-repository diff, including the `A2UI` gitlink, and remove only artifacts created by this update.

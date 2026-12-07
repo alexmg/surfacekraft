@@ -1,0 +1,18 @@
+<Project Sdk="Aspire.AppHost.Sdk/13.6.5">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <UserSecretsId>surfacekraft-apphost</UserSecretsId>
+    <!-- Keep NuGet-bundled Dashboard/DCP packages so both `dotnet run` and `aspire run` work out of the box. -->
+    <NoWarn>$(NoWarn);ASPIRE010</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Aspire.Hosting.JavaScript" Version="13.6.5" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Surfacekraft.A2ui.Playground\Surfacekraft.A2ui.Playground.csproj" />
+  </ItemGroup>
+
+</Project>

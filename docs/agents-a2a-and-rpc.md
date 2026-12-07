@@ -1,19 +1,19 @@
 # Agent Orchestration, A2A, Skills & Bidirectional RPC
 
-Beyond single-agent chat streaming, **A2UI.NET** supports multi-agent orchestration (`A2ui.AgentSdk.AgentFramework`), Agent-to-Agent (**A2A**) capability negotiation (`A2ui.AgentSdk.A2a`), portable `SKILL.md` generation (`A2ui.AgentSdk.Skill`), and A2UI `v1.0` bidirectional function calls (`A2ui.AgentSdk.Rpc`).
+Beyond single-agent chat streaming, **Surfacekraft** supports multi-agent orchestration (`Surfacekraft.A2ui.AgentSdk.AgentFramework`), Agent-to-Agent (**A2A**) capability negotiation (`Surfacekraft.A2ui.AgentSdk.A2a`), portable `SKILL.md` generation (`Surfacekraft.A2ui.AgentSdk.Skill`), and A2UI `v1.0` bidirectional function calls (`Surfacekraft.A2ui.AgentSdk.Rpc`).
 
 ---
 
-## Agent Orchestration (`A2ui.AgentSdk.AgentFramework`)
+## Agent Orchestration (`Surfacekraft.A2ui.AgentSdk.AgentFramework`)
 
 ### 1. Fluent System Prompts (`A2uiAgentBuilder`)
 
 When building custom agent loops or tool-driven workflows, `A2uiAgentBuilder` composes role, workflow, UI instructions, schema modifiers, component/message pruning, and validated examples into a single system prompt:
 
 ```csharp
-using A2ui.AgentSdk.AgentFramework;
-using A2ui.AgentSdk.BasicCatalog;
-using A2ui.AgentSdk.Core;
+using Surfacekraft.A2ui.AgentSdk.AgentFramework;
+using Surfacekraft.A2ui.AgentSdk.BasicCatalog;
+using Surfacekraft.A2ui.AgentSdk.Core;
 
 string systemPrompt = new A2uiAgentBuilder()
     .WithA2uiVersion(A2uiVersion.V10)
@@ -30,9 +30,9 @@ string systemPrompt = new A2uiAgentBuilder()
 If your agent architecture emits UI via an explicit LLM tool call rather than inline `<a2ui>` text blocks, `SendA2uiToClientToolset` provides the standard `send_a2ui_json_to_client` tool handler with automatic `PayloadFixer` repair and catalog schema validation:
 
 ```csharp
-using A2ui.AgentSdk.AgentFramework;
-using A2ui.AgentSdk.BasicCatalog;
-using A2ui.AgentSdk.Core;
+using Surfacekraft.A2ui.AgentSdk.AgentFramework;
+using Surfacekraft.A2ui.AgentSdk.BasicCatalog;
+using Surfacekraft.A2ui.AgentSdk.Core;
 
 var catalog = BasicCatalog.GetCatalog(A2uiVersion.V10);
 
@@ -57,7 +57,7 @@ In a multi-agent coordinator system where specialized sub-agents (e.g., `"flight
 - **Data-model privacy/scoping:** `StripUnownedSurfacesFromDataModel(subagentName, clientDataModel, state)` filters client data-model snapshots so each sub-agent only sees state for surfaces it owns.
 
 ```csharp
-using A2ui.AgentSdk.AgentFramework;
+using Surfacekraft.A2ui.AgentSdk.AgentFramework;
 
 var sessionState = new Dictionary<string, object?>();
 
@@ -94,9 +94,9 @@ await foreach (var converted in converter.ConvertAsync(agentEventStream))
 
 ---
 
-## Agent-to-Agent Protocol (`A2ui.AgentSdk.A2a`)
+## Agent-to-Agent Protocol (`Surfacekraft.A2ui.AgentSdk.A2a`)
 
-`A2ui.AgentSdk.A2a` implements capability advertisement, semantic version negotiation, and `A2uiDataPart` MIME metadata for [A2A](https://google.github.io/A2A/) agent cards and messages:
+`Surfacekraft.A2ui.AgentSdk.A2a` implements capability advertisement, semantic version negotiation, and `A2uiDataPart` MIME metadata for [A2A](https://google.github.io/A2A/) agent cards and messages:
 
 - **MIME types:** Automatically selects `"application/a2ui+json"` for `v0.9.1` and `v1.0` (`A2uiA2a.A2uiMimeType`) and `"application/json+a2ui"` for legacy `v0.8` / `v0.9` (`A2uiA2a.LegacyA2uiMimeType`).
 - **Extension advertisement:** `A2uiA2a.GetA2uiAgentExtension(...)` builds the `https://a2ui.org/a2a-extension/a2ui/v1.0` descriptor with `supportedCatalogIds` and `acceptsInlineCatalogs`.
@@ -104,8 +104,8 @@ await foreach (var converted in converter.ConvertAsync(agentEventStream))
 
 ```csharp
 using System.Text.Json.Nodes;
-using A2ui.AgentSdk.A2a;
-using A2ui.AgentSdk.Core;
+using Surfacekraft.A2ui.AgentSdk.A2a;
+using Surfacekraft.A2ui.AgentSdk.Core;
 
 // 1. Advertise v1.0 support in your A2A AgentCard
 A2uiAgentExtension extension = A2uiA2a.GetA2uiAgentExtension(
@@ -125,7 +125,7 @@ bool isUi = A2uiA2a.IsA2uiPart(part); // true
 
 ---
 
-## A2UI v1.0 Bidirectional RPC (`A2ui.AgentSdk.Rpc`)
+## A2UI v1.0 Bidirectional RPC (`Surfacekraft.A2ui.AgentSdk.Rpc`)
 
 A2UI `v1.0` introduces structured, schema-validated RPC in **both directions**:
 1. **Renderer → Agent (`callAgentFunction`):** Interactive UI components invoke backend C# handlers directly (for example, live autocomplete, tax calculation, or validation checks) without triggering a full LLM turn.
@@ -137,8 +137,8 @@ Attach `AgentFunction` handlers to a `v1.0` catalog using `A2uiCatalog.FromJson(
 
 ```csharp
 using System.Text.Json.Nodes;
-using A2ui.AgentSdk.Rpc;
-using A2ui.AgentSdk.Schema;
+using Surfacekraft.A2ui.AgentSdk.Rpc;
+using Surfacekraft.A2ui.AgentSdk.Schema;
 
 // 1. Define a server-side AgentFunction handler
 var lookupZip = new AgentFunction(
@@ -192,7 +192,7 @@ Use `RendererFunctionCalls` to send `callRendererFunction` envelopes, track pend
 
 ```csharp
 using System.Text.Json.Nodes;
-using A2ui.AgentSdk.Rpc;
+using Surfacekraft.A2ui.AgentSdk.Rpc;
 
 using var rendererCalls = new RendererFunctionCalls(
     send: (msg, ct) => SendToRendererAsync(msg, ct),
@@ -213,15 +213,15 @@ JsonNode? clipboardResult = await rendererCalls.CallAsync(
 
 ---
 
-## Generating Portable Agent Skills (`A2ui.AgentSdk.Skill`)
+## Generating Portable Agent Skills (`Surfacekraft.A2ui.AgentSdk.Skill`)
 
 If you use skill-based agents (agents that dynamically load `SKILL.md` files with YAML frontmatter on demand rather than keeping every catalog schema in the base system prompt), `SkillGenerator` compiles any `InferenceFormat` and catalog set into ready-to-use skills:
 
 ```csharp
-using A2ui.AgentSdk.BasicCatalog;
-using A2ui.AgentSdk.Core;
-using A2ui.AgentSdk.InferenceFormats.Express;
-using A2ui.AgentSdk.Skill;
+using Surfacekraft.A2ui.AgentSdk.BasicCatalog;
+using Surfacekraft.A2ui.AgentSdk.Core;
+using Surfacekraft.A2ui.AgentSdk.InferenceFormats.Express;
+using Surfacekraft.A2ui.AgentSdk.Skill;
 
 var catalog = BasicCatalog.GetCatalog(A2uiVersion.V10);
 var format = new ExpressFormatFactory().CreateFormat([catalog]);

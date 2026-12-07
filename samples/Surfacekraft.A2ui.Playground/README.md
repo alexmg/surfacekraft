@@ -1,0 +1,219 @@
+# Surfacekraft Playground (.NET Backend via MAF AG-UI)
+
+This sample runs the [Surfacekraft Playground](ClientApp) frontend against a .NET backend powered by:
+
+- **`Surfacekraft.A2ui.Extensions.AI`** (`A2uiChatClient` / `ChatClientBuilderExtensions.UseA2ui(...)` delegating `IChatClient` middleware for prompt snippet injection, streaming parsing, macro expansion, compile retries, Express-to-DirectJson fallback, and OpenTelemetry diagnostics)
+- **`Surfacekraft.A2ui.Hosting.AgUi`** (generic AG-UI hosting: `A2uiAguiAgent` with per-run `CatalogResolver` & `ConfigureChatOptions`, `A2uiSurfaceEmitter`, `A2uiPendingChildFrameBuilder`, `A2uiProgressiveSurfaceSession`, `AguiActivityMessageMiddleware`, `ActiveRunRegistry`, `IA2uiAguiRunObserver`, and `MapA2uiExpressEndpoint`)
+- **`Surfacekraft.A2ui.AgentSdk`** (`FileSystemCatalogProvider`, `CatalogConfig`, multi-catalog `A2uiGenerator`, `ExpressFormatFactory`, `DirectJsonFormatFactory`, `MacroExpander`, and `ExpressDecompiler`)
+- **[`Glider` Roslyn MCP](https://glidermcp.com/)** (`glider@*` invoked via `dotnet tool exec` over stdio using `ModelContextProtocol`, verified incrementally during build when `VerifyGliderTool != 'false'` and active when **Code Analyzer v1** is selected)
+- **`Yarp.ReverseProxy` development proxy or Static Export** forwarding non-API browser traffic and Next.js HMR WebSockets to the Next.js dev server during development, or serving the pre-built Next.js static export (`samples/Surfacekraft.A2ui.Playground/ClientApp/out` / `wwwroot`) outside development. YARP is not registered in non-development environments.
+
+## Architecture
+
+```
+Browser (http://localhost:5100)
+   │
+   ├── POST /api/agui/agent/default/run             ──▶ MapAGUIServer (A2uiPlaygroundAgent : A2uiAguiAgent)
+   ├── GET  /api/agui/info                          ──▶ Minimal API (AG-UI agent metadata)
+   ├── POST /api/agui/agent/{id}/connect            ──▶ Minimal API (idle SSE stream)
+   ├── POST /api/agui/agent/{id}/stop/{tid}         ──▶ Minimal API (ActiveRunRegistry cancellation)
+   ├── GET  /api/models                             ──▶ Minimal API (real configured OPENAI_MODEL availability)
+   ├── GET  /api/catalog                            ──▶ Minimal API (Playground + Code Analyzer + Basic catalogs & PromptSnippets)
+   ├── GET  /api/code-analyzer/workspace            ──▶ Minimal API (MCP connection readiness, active workspace, file watcher status)
+   ├── POST /api/code-analyzer/workspace/load       ──▶ Minimal API (SSE A2UI OperationProgress + Glider load)
+   ├── POST /api/code-analyzer/workspace/reload     ──▶ Minimal API (SSE A2UI OperationProgress + Glider reload)
+   ├── POST /api/code-analyzer/workspace/unload     ──▶ Minimal API (unload active workspace)
+   ├── POST /api/csharp                             ──▶ Minimal API (A2UI 1.0 JSON -> PlaygroundCatalog / CodeAnalyzerCatalog C#)
+   ├── POST /api/express                            ──▶ MapA2uiExpressEndpoint (catalog-aware ExpressDecompiler)
+   └── /{**catch-all}                               ──▶ Static export (non-development) or YARP development proxy ──▶ Next.js (:3100)
+```
+
+### How the Libraries Are Exercised
+
+- **Multi-catalog loading & server-side macros (`CatalogService`, `PlaygroundMacros`, `CodeAnalyzerMacros`):** Loads both `inference-catalog.json` (`playground/v1`, 121 primitives + `FlightCard`/`ProductCard` macros) and `code-analyzer-inference-catalog.json` (`code-analyzer/v1`, 116 primitives including `SymbolCard`, `DependencyGraph`, `DiagnosticList`, `HierarchyTree`, `ApiDiffList` + 7 Code Analyzer macros: `OperationProgress`, `McpErrorNotice`, `ProjectHealthCard`, `ComplexityHotspot`, `PackageDriftCard`, `SemanticQueryBuilder`, `DiffPreviewCard`) onto a single `A2uiGenerator`. Per-run negotiation uses `A2uiAguiAgentOptions.CatalogResolver`, `RendererCapabilitiesResolver`, and `ConfigureChatOptions`.
+- **Switchable Code Analyzer MCP mode backed by Glider (`ICodeAnalyzerMcpService` / `GliderMcpService`):** Verifies `glider@*` during build via the incremental MSBuild target `VerifyGliderMcpTool` (`dotnet tool exec "glider@*" --no-http-cache --verbosity quiet -- --version`, producing `$(IntermediateOutputPath)glider-tool.stamp`; skip with `-p:VerifyGliderTool=false` or force refresh with `-p:ForceVerifyGliderTool=true`). At runtime, launches `dotnet tool exec "glider@*"` over stdio targeting `Surfacekraft.slnx` (`.sln`/`.slnx`/`.csproj`) and attaches strictly **read-only** `AIFunction` tools plus `ReadOnlyDiffPreviewMcpTool` wrappers for `organize_usings` and `format_document` (enforcing `applyChanges: false`, `includeDiff: true`) to `ChatOptions.Tools` only when `code-analyzer/v1` is selected (`FunctionInvokingChatClient` sits inside `A2uiChatClient`). Mutating refactoring, package-write, workspace lifecycle, and `batch` tools are excluded. Workspace loading/reloading (`/api/code-analyzer/workspace/load` and `/reload`) and active tool calls stream reactive `@path`-bound `OperationProgress` A2UI surfaces.
+- **Dual inference formats, retry & fallback (`A2uiChatClient`):** Switches between `ExpressFormatFactory` (`express` mode) and `DirectJsonFormatFactory` (`json` mode) per request via `ChatOptions.WithA2ui(...)`, feeds token deltas into `processor.OpenStream(wrapped: true, afterRejectedBlock: "continue")`, re-parses errors via `processor.ParseResponse(...)` for exact diagnostics, retries once, and falls back to DirectJson if Express fails a second time.
+- **Progressive streaming & telemetry (`A2uiAguiAgent` + `A2uiProgressiveSurfaceSession`):** Emits AG-UI `ACTIVITY_SNAPSHOT` / `ACTIVITY_DELTA` JSON patches using the standard `a2ui-surface` activity envelope (`A2uiSurfaceEnvelopeOptions.Default`); the sample configures `PendingChildPlaceholderFactory` for Playground's `Blueprint` placeholders and `PlaygroundPipelineObserver` (`IA2uiAguiRunObserver`, including `OnToolCall` / `OnToolResult` for `data:start` / `data:done` Run-tab telemetry and `Surfacekraft.A2ui.Playground.Mcp` spans).
+- **Decompilation (`MapA2uiExpressEndpoint`):** Resolves the catalog from `?catalogId=` or `createSurface.catalogId`, renames non-identifier IDs using `ExpressIdentifierNormalizer` and `A2uiCatalog.ComponentRefMap`, and decompiles A2UI 1.0 operations back to Express via `A2uiExpressDecompilerService`.
+
+## Prerequisites
+
+1. .NET 10 SDK+ (and optionally the [.NET Aspire CLI](https://aspire.dev/) for `aspire run`). **Glider** requires .NET 10 SDK+ (`dotnet tool exec` downloads/verifies `glider@*` on build unless `-p:VerifyGliderTool=false` is passed); note that Glider is free for OSS/non-commercial use and Glider NuGet packages expire 90 days after release (the incremental stamp can be refreshed with `-p:ForceVerifyGliderTool=true`).
+2. Node.js >= 22 and `pnpm` (`pnpm@10`) *(not needed at runtime once built in static mode)*
+3. OpenAI-compatible model credentials:
+   ```powershell
+   $env:OPENAI_ENDPOINT = "https://api.openai.com/v1"
+   $env:OPENAI_MODEL    = "gpt-4o"
+   $env:OPENAI_API_KEY  = "<your-api-key>"
+   ```
+
+Optional environment variables:
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `PLAYGROUND_FRONTEND_URL` | `http://localhost:3100` (injected automatically by Aspire) | Upstream URL for the Next.js Playground frontend when proxying |
+| `PLAYGROUND_FRONTEND_MODE` | `auto` (`auto` \| `proxy` \| `static`) | Select frontend hosting during development; `proxy` uses the Next.js dev server and `static` uses a pre-built export. Non-development environments always use static hosting. |
+| `PLAYGROUND_STATIC_PATH` | `wwwroot/` or `samples/Surfacekraft.A2ui.Playground/ClientApp/out/` | Override directory containing the Next.js static export (`pnpm build:static`) |
+| `PLAYGROUND_CATALOG_PATH` | `samples/Surfacekraft.A2ui.Playground/ClientApp` `inference-catalog.json` | Override path to the Playground A2UI 1.0 catalog JSON |
+| `CODE_ANALYZER_ENABLED` | `true` | Enable or disable the stdio Glider Roslyn MCP integration |
+| `CODE_ANALYZER_SOLUTION_PATH` | Auto-discovers `Surfacekraft.slnx` | Override default `.sln`/`.slnx`/`.csproj` workspace opened when Glider starts |
+| `CODE_ANALYZER_CATALOG_PATH` | `samples/Surfacekraft.A2ui.Playground/ClientApp` `code-analyzer-inference-catalog.json` | Override path to the Code Analyzer A2UI 1.0 catalog JSON |
+| `CODE_ANALYZER_MCP_COMMAND` | `dotnet tool exec "glider@*"` (flags added dynamically) | Custom command to launch the Code Analyzer MCP server |
+| `CODE_ANALYZER_NO_WATCH` | `false` | Set to `true` to disable Glider's background file watcher (`--no-watch`) |
+| `ASPIRE_DASHBOARD_URL` | Derived from `Surfacekraft.A2ui.AppHost` `ASPNETCORE_URLS` when running via Aspire | Base URL for the Aspire Dashboard so the Playground **Run** tab links `TraceId` directly to `/traces/detail/{traceId}` (overridable with `PLAYGROUND_ASPIRE_DASHBOARD_URL`) |
+| `OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT` | `false` | Set to `true` to include LLM prompt and completion payloads in `Microsoft.Extensions.AI` OpenTelemetry spans |
+
+## Running the Playground
+
+### With .NET Aspire (recommended — includes OpenTelemetry Dashboard)
+
+The repository includes `samples/Surfacekraft.A2ui.AppHost` and `samples/Surfacekraft.A2ui.ServiceDefaults`, which orchestrate both `Surfacekraft.A2ui.Playground` and the `samples/Surfacekraft.A2ui.Playground/ClientApp` Next.js frontend (installing `pnpm` dependencies on first run) and stream OpenTelemetry traces, metrics, and structured logs into the Aspire Dashboard.
+
+From the repository root, launch with the Aspire CLI (`aspire.config.json` points to `samples/Surfacekraft.A2ui.AppHost/Surfacekraft.A2ui.AppHost.csproj`):
+
+```powershell
+aspire run
+```
+
+Or with `dotnet run` (no Aspire CLI required):
+
+```powershell
+dotnet run --project samples/Surfacekraft.A2ui.AppHost/Surfacekraft.A2ui.AppHost.csproj
+```
+
+Then:
+
+1. Open the **Aspire Dashboard** URL printed in the console (default `http://localhost:15100`, or opens automatically on `F5` in Visual Studio).
+2. If `OPENAI_ENDPOINT`, `OPENAI_MODEL`, and `OPENAI_API_KEY` are not already configured, the dashboard prompts for them (with the API key masked). Enter your values and check **Save to user secrets** so they persist locally outside source control (never put API keys in `launchSettings.json`).
+3. Click the **A2UI Playground** endpoint on the `playground` resource to open the Playground UI.
+4. Inspect **Traces**, **Metrics**, and **Structured Logs** in the dashboard to see end-to-end spans (`POST /api/agui/agent/default/run` → `a2ui.chat` → `Microsoft.Extensions.AI` LLM stream → `a2ui.stream` → `a2ui.parse` → `a2ui.validate` → `a2ui.macro.expand` → `a2ui.decompile`), latency histograms, and retry/rejected-block counters.
+
+Values already set as shell environment variables (`OPENAI_ENDPOINT`, `OPENAI_MODEL`, `OPENAI_API_KEY`) or pre-configured via `Surfacekraft.A2ui.AppHost` user secrets are resolved automatically without prompting:
+
+```powershell
+dotnet user-secrets --project samples/Surfacekraft.A2ui.AppHost set OPENAI_ENDPOINT "https://api.openai.com/v1"
+dotnet user-secrets --project samples/Surfacekraft.A2ui.AppHost set OPENAI_MODEL "gpt-4o"
+dotnet user-secrets --project samples/Surfacekraft.A2ui.AppHost set OPENAI_API_KEY "<your-api-key>"
+```
+
+### Static Hosting Mode (no Node/`pnpm` needed at runtime)
+
+Build the static Next.js export once (either into `samples/Surfacekraft.A2ui.Playground/ClientApp/out` or add `-- --wwwroot` to copy into `samples/Surfacekraft.A2ui.Playground/wwwroot`):
+
+```powershell
+pnpm --dir samples/Surfacekraft.A2ui.Playground/ClientApp build:static
+```
+
+Then run the .NET backend alone (automatically uses static export in Release/Production, or via `--launch-profile static`):
+
+```powershell
+dotnet run -c Release --project samples/Surfacekraft.A2ui.Playground/Surfacekraft.A2ui.Playground.csproj
+# or:
+.\samples\Surfacekraft.A2ui.Playground\Start-Playground.ps1 -Static
+```
+
+### Single-command PowerShell launcher (HMR dev mode, without Aspire)
+
+From the repository root:
+
+```powershell
+.\samples\Surfacekraft.A2ui.Playground\Start-Playground.ps1
+```
+
+Then open **http://localhost:5100** in your browser. The launcher installs frontend dependencies on first run if needed, starts the Next.js dev server on `:3100`, starts the .NET host on `:5100`, and stops both on `Ctrl+C`.
+
+### Running in two terminals (HMR dev mode)
+
+Terminal 1 (Next.js frontend):
+
+```powershell
+cd samples\Surfacekraft.A2ui.Playground\ClientApp
+pnpm install
+pnpm exec next dev --port 3100
+```
+
+Terminal 2 (.NET backend with the development proxy):
+
+```powershell
+dotnet run --project samples/Surfacekraft.A2ui.Playground/Surfacekraft.A2ui.Playground.csproj
+```
+
+Open **http://localhost:5100**.
+
+## Example Prompts
+
+Copy and paste any of these prompts into the Playground to exercise the catalog's charts, maps, interactive forms, flashcards, math, timelines, and streaming Express compilation:
+
+### Data Viz & Dashboards
+
+1. **Cloud Incident War Room** (`PulseIndicator`, `StatGroup`, `LineChart`, `Heatmap`, `Timeline`, `Alert`)
+   > Build a live Kubernetes production incident war room dashboard for a `payments-api` latency spike: an error callout banner with a live pulse indicator, 4 KPI stats (p99 latency, error rate, pods restarting, requests/sec), a 60-minute latency line chart, a region-by-AZ error heatmap, and an incident response timeline with a "Trigger Rollback" button.
+
+2. **Personal Finance & Cash-Flow Breakdown** (`SankeyChart`, `Gauge`, `AreaChart`, `ReceiptCard`, `DataTable`)
+   > Create a monthly personal finance overview with a Sankey diagram showing $8,500 net income flowing into housing, taxes, food, investments, and savings; a savings-rate gauge; a 6-month net worth area chart; and a searchable table of recent transactions plus a highlighted receipt card for a $142.80 grocery run.
+
+3. **Crypto / Equities Trading Terminal** (`StockTicker`, `CandlestickChart`, `Treemap`, `RadialProgress`, `SegmentedControl`, `Form`)
+   > Design a compact trading desk view for NVDA, MSFT, and AAPL with live stock tickers, a 14-day OHLC candlestick chart, a portfolio allocation treemap, a risk-score radial progress meter, and an interactive Buy/Sell order form with a quantity slider and limit-price toggle.
+
+### Interactive Apps & Tools
+
+4. **Interactive Cloud Cost Calculator** (`Form`, `Slider`, `SegmentedControl`, `Switch`, `StatGroup`, `BarChart`)
+   > Build an interactive LLM API cost estimator where I can pick a model tier with a segmented control, adjust monthly input/output token sliders, toggle prompt caching and batch API switches, and see estimated monthly spend, cost-per-request stats, and a provider comparison bar chart.
+
+5. **Spaced-Repetition Study Deck** (`FlashcardFlip`, `Math`, `CodeBlock`, `Progress`, `Rating`, `Kbd`)
+   > Create a C# & Algorithms study session card: show session progress at the top, a flippable flashcard explaining Big-O amortized complexity with a LaTeX math formula on the front and a C# `List<T>` growth code block on the back, keyboard shortcut badges (`Space` to flip, `1`–`4` to rate), and a difficulty rating control.
+
+6. **Interactive Feature Comparison Matrix** (`ComparisonTable`, `Tabs`, `Badge`, `RadarChart`, `Accordion`)
+   > Build a comparison guide for .NET AI Agent frameworks (Microsoft Agent Framework, Semantic Kernel, LangChain, CrewAI) with tabs for "Overview", "Benchmarks", and "FAQ": include a feature comparison table with status badges, a 5-axis capability radar chart (Streaming, Tool Calling, Observability, Type Safety, Ecosystem), and an FAQ accordion.
+
+### Maps, Travel & Lifestyle
+
+7. **Tokyo 3-Day Food & Architecture Itinerary** (`RouteMap`, `Agenda`, `PlaceList`, `LocationCard`, `WeatherCard`, `Tabs`)
+   > Plan a 3-day Tokyo itinerary in tabbed days with a route map connecting Shibuya, Yanaka, and Tsukiji, a Tokyo weather card, a time-slotted daily agenda, and a curated place list with ratings and location cards for coffee, ramen, and museums.
+
+8. **Interactive Sourdough Recipe Workbench** (`RecipeCard`, `Slider`, `CheckBox`, `Timeline`, `Callout`, `TagList`)
+   > Create an interactive artisan sourdough bread guide with a recipe summary card, a hydration percentage slider (65%–85%) and loaf count selector, a checkable ingredients list, a fermentation timeline from autolyse to bake, and a chef's tip callout.
+
+### Stress-Testing Streaming & Express DSL
+
+9. **Multi-Surface Dense Analytics Report** *(great for watching progressive `Blueprint` frames and Express compilation logs)*
+   > Build a comprehensive SaaS Q3 board deck with 4 tabs: Executive Summary (KPI stat group + revenue area chart + cohort heatmap), Sales Funnel (Sankey chart + deal stage bar chart), Product Health (NPS gauge + feature usage scatter plot + top accounts data table), and Risks & Next Steps (callouts + timeline + follow-up action chips).
+
+10. **Follow-Up Mutation Test** *(run right after any prompt above to test incremental updates)*
+    > Add a dark-mode alert callout at the top summarizing the key takeaway, convert the main table into a compact key-value summary, and add 3 follow-up suggestion chips at the bottom.
+
+### Code Analyzer (.NET Workspace Analysis powered by Glider)
+
+Switch the Composer's catalog picker to **Code Analyzer v1** (using `Surfacekraft.slnx` by default, or load/reload/unload any `.sln`/`.slnx`/`.csproj` via the **Workspace** pill with live `OperationProgress` streaming and file-watcher status), then run prompts such as:
+
+11. **Codebase Health & Project Footprint** (`ProjectHealthCard`, `Treemap`, `ScatterChart`)
+    > Give me a codebase health dashboard across all projects: complexity hotspots, unused symbols, analyzer warnings, and a Treemap of project size plus a complexity vs lines-of-code scatter chart
+
+12. **Diagnostic Matrix & Rule Hotspots** (`diagnostic_hotspots`, `get_diagnostics`, `Heatmap`, `DiagnosticList`)
+    > Analyze compiler and analyzer diagnostics across the solution, show a project-by-severity or rule Heatmap, KPI stats, and the top diagnostic findings
+
+13. **NuGet Package Drift & Unused References** (`find_package_consolidation_candidates`, `PackageDriftCard`, `DataTable`)
+    > Audit NuGet package version drift across projects, list consolidation candidates with PackageDriftCard, and check for unused project references
+
+14. **Semantic Query Builder & Dry-Run Diff Preview** (`SemanticQueryBuilder`, `DiffPreviewCard`)
+    > Open a SemanticQueryBuilder preloaded with the solution's projects so I can search symbols, and also preview a dry-run organize_usings or format_document diff on a file with diagnostics
+
+15. **Async CancellationToken Audit & Complexity Hotspots** (`semantic_query`, `analyze_complexity`, `ComplexityHotspot`, `BarChart`)
+    > Find async methods missing a CancellationToken parameter alongside the top cyclomatic complexity hotspots, ranked with ComplexityHotspot cards and a chart
+
+16. **Project Graph, Hierarchy & Git Change Impact** (`get_project_graph`, `get_type_hierarchy`, `changed_symbols`, `analyze_change_impact`, `DependencyGraph`, `HierarchyTree`, `ApiDiffList`)
+    > Show the solution project dependency graph, check for cycles, inspect A2uiChatClient's hierarchy, and analyze Git worktree changed symbols and their change impact
+
+## Observability
+
+- **Aspire Dashboard (`samples/Surfacekraft.A2ui.ServiceDefaults` + `samples/Surfacekraft.A2ui.AppHost`):** `Surfacekraft.A2ui.Playground` calls `builder.AddServiceDefaults()`, `app.MapDefaultEndpoints()`, and wraps its `IChatClient` with `.AsBuilder().UseOpenTelemetry(...)`. `Surfacekraft.A2ui.ServiceDefaults` subscribes OpenTelemetry tracing and metrics to `A2uiDiagnostics.ActivitySourceName`, `A2uiDiagnostics.MeterName` (`"Surfacekraft.A2ui.AgentSdk"`), `GliderMcpService.McpActivitySourceName` (`"Surfacekraft.A2ui.Playground.Mcp"`), and `Microsoft.Extensions.AI` (`"*Microsoft.Extensions.AI"`), exporting traces, histograms, counters, and structured logs over OTLP to the Aspire Dashboard whenever `OTEL_EXPORTER_OTLP_ENDPOINT` is configured.
+- **Structured console logging:** `CatalogService` passes `ILoggerFactory` into `CatalogConfig`, `A2uiGenerator`, and `ExpressDecompiler`. `appsettings.Development.json` sets `Surfacekraft.A2ui.AgentSdk` and `Surfacekraft.A2ui.Playground` to `Debug` (and the development proxy / `Microsoft.AspNetCore` categories to `Warning`), so the console clearly shows catalog loading, processor creation (`express` vs `direct_json`), streaming parser open/close stats, compile retries/fallbacks, and `/api/express` decompilations.
+- **Zero-dependency library instrumentation:** `Surfacekraft.A2ui.AgentSdk` itself emits `System.Diagnostics.ActivitySource` spans and `System.Diagnostics.Metrics.Meter` instruments with zero OpenTelemetry package dependencies; any host can subscribe via `.AddSource(A2uiDiagnostics.ActivitySourceName)` and `.AddMeter(A2uiDiagnostics.MeterName)`.
+
+## Automated Tests
+
+```powershell
+dotnet test tests/Surfacekraft.A2ui.Playground.Tests/Surfacekraft.A2ui.Playground.Tests.csproj
+dotnet test tests/Surfacekraft.A2ui.Hosting.AgUi.Tests/Surfacekraft.A2ui.Hosting.AgUi.Tests.csproj
+dotnet test tests/Surfacekraft.A2ui.AgentSdk.Tests/Surfacekraft.A2ui.AgentSdk.Tests.csproj --filter CopilotKitPlaygroundCatalogTests
+```

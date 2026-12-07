@@ -1,6 +1,6 @@
 # Catalogs, Validation & Macros
 
-`A2ui.AgentSdk` gives you fine-grained control over what components and functions an LLM is allowed to generate, validates every structural and schema invariant before messages reach the client, and lets you define reusable server-side **Macros** that expand into standard UI primitives.
+`Surfacekraft.A2ui.AgentSdk` gives you fine-grained control over what components and functions an LLM is allowed to generate, validates every structural and schema invariant before messages reach the client, and lets you define reusable server-side **Macros** that expand into standard UI primitives.
 
 ---
 
@@ -8,12 +8,12 @@
 
 ### 1. Bundled Basic Catalog
 
-Every protocol version (`V08`, `V09`, `V091`, `V10`) ships with the official A2UI Basic Catalog embedded directly in `A2ui.AgentSdk`—no external files required:
+Every protocol version (`V08`, `V09`, `V091`, `V10`) ships with the official A2UI Basic Catalog embedded directly in `Surfacekraft.A2ui.AgentSdk`—no external files required:
 
 ```csharp
-using A2ui.AgentSdk.BasicCatalog;
-using A2ui.AgentSdk.Core;
-using A2ui.AgentSdk.Schema;
+using Surfacekraft.A2ui.AgentSdk.BasicCatalog;
+using Surfacekraft.A2ui.AgentSdk.Core;
+using Surfacekraft.A2ui.AgentSdk.Schema;
 
 // Load as an A2uiCatalog instance
 A2uiCatalog v10Catalog = BasicCatalog.GetCatalog(A2uiVersion.V10);
@@ -35,7 +35,7 @@ Load your own custom catalog JSON Schema from disk or an in-memory `JsonObject`:
 
 ```csharp
 using System.Text.Json.Nodes;
-using A2ui.AgentSdk.Schema;
+using Surfacekraft.A2ui.AgentSdk.Schema;
 
 // Load from a file path into a CatalogConfig
 CatalogConfig customConfig = CatalogConfig.FromPath(
@@ -55,8 +55,8 @@ A2uiCatalog customCatalog = A2uiCatalog.FromJson(
 Large catalogs increase prompt token usage and give models unnecessary choices. You can prune a catalog to a focused subset of components and functions without editing the underlying JSON file:
 
 ```csharp
-using A2ui.AgentSdk.CatalogTransformers;
-using A2ui.AgentSdk.Schema;
+using Surfacekraft.A2ui.AgentSdk.CatalogTransformers;
+using Surfacekraft.A2ui.AgentSdk.Schema;
 
 // Option A: Attach CatalogTransformers to CatalogConfig
 var prunedConfig = new CatalogConfig(
@@ -104,7 +104,7 @@ var processor = generator.CreateProcessor(clientCapabilities);
 
 ## Validation, Stateful Surfaces & Payload Repair
 
-LLMs occasionally hallucinate component names, omit required properties, create orphan components unreachable from `root`, introduce reference cycles, or output smart quotes and trailing commas in JSON. **A2UI.NET** catches and handles these automatically.
+LLMs occasionally hallucinate component names, omit required properties, create orphan components unreachable from `root`, introduce reference cycles, or output smart quotes and trailing commas in JSON. **Surfacekraft** catches and handles these automatically.
 
 ### `A2uiValidator` & `ValidationConfig`
 
@@ -115,8 +115,8 @@ Every `A2uiCatalog` exposes a `Validator` (`A2uiValidator`) that checks:
 - **Recursion & path bounds:** Maximum component/expression nesting depth and valid JSON Pointer data-binding syntax.
 
 ```csharp
-using A2ui.AgentSdk.Exceptions;
-using A2ui.AgentSdk.Schema;
+using Surfacekraft.A2ui.AgentSdk.Exceptions;
+using Surfacekraft.A2ui.AgentSdk.Schema;
 
 try
 {
@@ -142,7 +142,7 @@ When an agent updates an existing surface on Turn 2 (emitting only `updateCompon
 `RendererState` tracks active surfaces, their negotiated `catalogId`, component graphs, and data models across turns:
 
 ```csharp
-using A2ui.AgentSdk.Utils;
+using Surfacekraft.A2ui.AgentSdk.Utils;
 
 // Create a state tracker bound to the processor's active catalogs
 RendererState state = processor.CreateState();
@@ -163,7 +163,7 @@ When accepting raw JSON strings from LLM tool calls (such as `SendA2uiToClientTo
 
 ```csharp
 using System.Text.Json.Nodes;
-using A2ui.AgentSdk.Parser;
+using Surfacekraft.A2ui.AgentSdk.Parser;
 
 JsonArray repairedMessages = PayloadFixer.ParseAndFix(rawModelJson);
 ```
@@ -183,10 +183,10 @@ JsonArray repairedMessages = PayloadFixer.ParseAndFix(rawModelJson);
 
 ```csharp
 using System.Text.Json.Nodes;
-using A2ui.AgentSdk.BasicCatalog;
-using A2ui.AgentSdk.Core;
-using A2ui.AgentSdk.Schema;
-using A2ui.AgentSdk.Transformers.Macros;
+using Surfacekraft.A2ui.AgentSdk.BasicCatalog;
+using Surfacekraft.A2ui.AgentSdk.Core;
+using Surfacekraft.A2ui.AgentSdk.Schema;
+using Surfacekraft.A2ui.AgentSdk.Transformers.Macros;
 
 // 1. Define a v1.0 composite macro
 var metricCardMacro = new MacroDefinition(
@@ -253,4 +253,4 @@ IReadOnlyList<JsonObject> transportMessages = expander.TransformToTransport(comp
 ```
 
 > [!TIP]
-> Using `A2ui.Extensions.AI`? Pass `MacroExpander = expander` directly on `A2uiChatClientOptions` and `A2uiChatClient` will automatically expand every streamed and batch message batch before emitting `A2uiMessagesContent`!
+> Using `Surfacekraft.A2ui.Extensions.AI`? Pass `MacroExpander = expander` directly on `A2uiChatClientOptions` and `A2uiChatClient` will automatically expand every streamed and batch message batch before emitting `A2uiMessagesContent`!

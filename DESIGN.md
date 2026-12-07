@@ -1,5 +1,5 @@
 ---
-name: A2UI.NET Public Site
+name: Surfacekraft Public Site
 description: Obsidian Signal Compiler Workbench — a dark-ground compiler workbench where .NET 10 Express and C# operations compile through Expose, Bind, and Hydrate onto an architectural-grid renderer stage.
 colors:
   obsidian-ground: "#0b0e14"
@@ -155,10 +155,10 @@ components:
     padding: "0.42rem 0.65rem"
 ---
 
-# Design System: A2UI.NET Public Site
+# Design System: Surfacekraft Public Site
 
 <!-- impeccable:design-map -->
-Name: A2UI.NET Public Site
+Name: Surfacekraft Public Site
 Colors: primary: pure-white #ffffff; secondary: signal-indigo #6366f1; tertiary: signal-emerald #10b981; neutral: obsidian-ground #0b0e14; primary: signal-cyan #38bdf8; primary: doc-sky-ink #0369a1 (+19 more in the sidecar)
 Fonts: Miranda Sans (display, headline, title); Source Sans 3 Variable (body); Chivo Mono Variable (label, code)
 Spacing: xs 4px, sm 10px, md 16px, lg 24px, grid 26px, xl 40px, 2xl 60px
@@ -179,6 +179,6 @@ Don't:
 - Don't use glyph icons or external icon-font packages; render all brand marks, arrows, and controls as inline SVGs.
 - Don't import unused fonts (such as `@fontsource/barlow-semi-condensed`) or introduce warm sepia/darkroom tokens into `site/`.
 Map: site/
-Map: samples/A2ui.Playground/ClientApp/DESIGN.md
+Map: samples/Surfacekraft.A2ui.Playground/ClientApp/DESIGN.md
 Map: PRODUCT.md
 Full: .impeccable/design-full.md (read a section when you need its detail)

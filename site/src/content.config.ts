@@ -13,14 +13,14 @@ const GUIDE_META: Record<
     order: 0,
     station: '00',
     description:
-      'Overview of the A2UI.NET .NET 10 SDK, Microsoft.Extensions.AI middleware, ASP.NET Core hosting, Roslyn source generator, and protocol support.',
+      'Overview of Surfacekraft: the idiomatic .NET 10 SDK, Microsoft.Extensions.AI middleware, ASP.NET Core hosting, and Roslyn source generator for the A2UI protocol.',
   },
   'getting-started.md': {
     id: 'docs/getting-started',
     order: 1,
     station: '01',
     description:
-      'Install A2UI.NET packages, run a 5-minute console quickstart, connect Microsoft.Extensions.AI, and stream progressive surfaces over ASP.NET Core AG-UI.',
+      'Install Surfacekraft packages, run a 5-minute console quickstart, connect Microsoft.Extensions.AI, and stream progressive surfaces over ASP.NET Core AG-UI.',
   },
   'concepts-and-formats.md': {
     id: 'docs/concepts-and-formats',
@@ -69,7 +69,7 @@ const GUIDE_META: Record<
     order: 8,
     station: '08',
     description:
-      'Instrument A2UI.NET pipelines with OpenTelemetry ActivitySource traces, Meter histograms/counters, structured logging, and typed A2uiError exceptions.',
+      'Instrument Surfacekraft pipelines with OpenTelemetry ActivitySource traces, Meter histograms/counters, structured logging, and typed A2uiError exceptions.',
   },
 };
 
@@ -130,7 +130,7 @@ function extractTitleAndBody(raw: string, fallbackTitle: string): { title: strin
 }
 
 const repoDocsLoader = {
-  name: 'a2ui-repo-docs-loader',
+  name: 'surfacekraft-repo-docs-loader',
   load: async (context: any) => {
     const docsDirUrl = new URL('../docs/', context.config.root);
     const docsDir = fileURLToPath(docsDirUrl);
@@ -155,7 +155,7 @@ const repoDocsLoader = {
         data: {
           title,
           description: meta.description,
-          editUrl: `https://github.com/alexmg/a2ui-dotnet/edit/main/docs/${fileName}`,
+          editUrl: `https://github.com/alexmg/surfacekraft/edit/main/docs/${fileName}`,
           sidebar: {
             order: meta.order,
           },

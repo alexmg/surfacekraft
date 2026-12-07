@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <PackageId>Surfacekraft.A2ui.AgentSdk.A2a</PackageId>
+    <RootNamespace>Surfacekraft.A2ui.AgentSdk.A2a</RootNamespace>
+    <AssemblyName>Surfacekraft.A2ui.AgentSdk.A2a</AssemblyName>
+    <Description>Surfacekraft: Agent-to-Agent (A2A) protocol extension negotiation, version activation, and A2UI data part helpers for .NET.</Description>
+    <PackageTags>$(PackageTags);A2A;AgentToAgent</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Surfacekraft.A2ui.AgentSdk\Surfacekraft.A2ui.AgentSdk.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="$(AssemblyName).Tests" />
+  </ItemGroup>
+</Project>

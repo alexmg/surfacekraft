@@ -41,16 +41,16 @@ jobs:
           dotnet-version: 10.0.x
 
       - name: Restore dependencies
-        run: dotnet restore A2ui.slnx
+        run: dotnet restore Surfacekraft.slnx
 
       - name: Build solution (Release)
-        run: dotnet build A2ui.slnx -c Release --no-restore -p:VerifyGliderTool=false -p:ContinuousIntegrationBuild=true
+        run: dotnet build Surfacekraft.slnx -c Release --no-restore -p:VerifyGliderTool=false -p:ContinuousIntegrationBuild=true
 
       - name: Run unit and conformance test suites
-        run: dotnet test A2ui.slnx -c Release --no-build --verbosity normal
+        run: dotnet test Surfacekraft.slnx -c Release --no-build --verbosity normal
 
       - name: Pack NuGet packages
-        run: dotnet pack A2ui.slnx -c Release --no-build -o ./artifacts/packages -p:ContinuousIntegrationBuild=true
+        run: dotnet pack Surfacekraft.slnx -c Release --no-build -o ./artifacts/packages -p:ContinuousIntegrationBuild=true
 
       - name: Verify NuGet packages and run consumer smoke test
         shell: pwsh

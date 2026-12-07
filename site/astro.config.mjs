@@ -7,16 +7,16 @@ const normalizedBase =
   rawBase && rawBase !== '/' ? `/${rawBase.replace(/^\/+|\/+$/g, '')}` : undefined;
 
 export default defineConfig({
-  site: process.env.PUBLIC_SITE_URL || 'https://a2ui.net',
+  site: process.env.PUBLIC_SITE_URL || 'https://surfacekraft.dev',
   ...(normalizedBase ? { base: normalizedBase } : {}),
   markdown: {
     remarkPlugins: [remarkSignalMermaid],
   },
   integrations: [
     starlight({
-      title: 'A2UI.NET',
+      title: 'Surfacekraft',
       description:
-        'Modular .NET 10 SDK, Microsoft.Extensions.AI middleware, ASP.NET Core AG-UI & CopilotKit hosting, and Roslyn source generator for the A2UI protocol.',
+        'Surfacekraft: The idiomatic .NET 10 SDK, Microsoft.Extensions.AI middleware, ASP.NET Core AG-UI & CopilotKit hosting, and Roslyn source generator for the A2UI generative UI protocol.',
       favicon: '/favicon.svg',
       // Starlight's built-in hook spawns `npx pagefind` inside `.pnpm/@astrojs+starlight...`, which
       // fails path resolution under pnpm v11 on Windows; `pnpm --dir site build` runs `pagefind --site dist`
@@ -26,7 +26,7 @@ export default defineConfig({
         {
           icon: 'github',
           label: 'GitHub',
-          href: 'https://github.com/alexmg/a2ui-dotnet',
+          href: 'https://github.com/alexmg/surfacekraft',
         },
       ],
       expressiveCode: {

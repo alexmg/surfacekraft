@@ -23,15 +23,15 @@
     <IsPackable>true</IsPackable>
     <VersionPrefix Condition="'$(VersionPrefix)' == ''">0.1.0</VersionPrefix>
     <VersionSuffix Condition="'$(VersionSuffix)' == ''">preview.1</VersionSuffix>
-    <Authors>A2UI.NET</Authors>
-    <Copyright>Copyright (c) A2UI.NET</Copyright>
+    <Authors>Surfacekraft</Authors>
+    <Copyright>Copyright (c) Surfacekraft</Copyright>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
-    <PackageProjectUrl>https://github.com/alexmg/a2ui-dotnet</PackageProjectUrl>
-    <RepositoryUrl>https://github.com/alexmg/a2ui-dotnet.git</RepositoryUrl>
+    <PackageProjectUrl>https://surfacekraft.dev</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/alexmg/surfacekraft.git</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageIcon>icon.png</PackageIcon>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <PackageTags>A2UI;AI;Agent;GenerativeUI;DotNet</PackageTags>
+    <PackageTags>a2ui;surfacekraft;agent;generative-ui;ai;microsoft-extensions-ai;dotnet</PackageTags>
   </PropertyGroup>
 
   <ItemGroup>

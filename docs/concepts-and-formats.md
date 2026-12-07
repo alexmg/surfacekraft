@@ -1,6 +1,6 @@
 # Core Concepts & Inference Formats
 
-Understanding a few core **A2UI** concepts makes every package in **A2UI.NET** intuitive to use—whether an LLM is generating UI on the fly or you are constructing surfaces in C#.
+Understanding a few core **A2UI** concepts makes every package in **Surfacekraft** intuitive to use—whether an LLM is generating UI on the fly or you are constructing surfaces in C#.
 
 ---
 
@@ -51,7 +51,7 @@ On the wire, A2UI represents component trees as a **flat list of JSON objects** 
 **Why a flat graph?**
 - **Progressive streaming:** Components can arrive and render one by one without waiting for deeply nested closing braces (`}}]}]}`).
 - **Targeted updates:** Updating a single button or label in a 50-component dashboard only requires sending one updated component entry with the same `id`, not regenerating the entire tree.
-- **Easy authoring in A2UI.NET:** You rarely have to write flat component IDs by hand—both the **Express DSL** (for LLMs) and **Fluent C# Builders** (`ComponentTreeFlattener`) let you write natural nested trees and compile them into flat, depth-first post-order A2UI messages automatically.
+- **Easy authoring in Surfacekraft:** You rarely have to write flat component IDs by hand—both the **Express DSL** (for LLMs) and **Fluent C# Builders** (`ComponentTreeFlattener`) let you write natural nested trees and compile them into flat, depth-first post-order A2UI messages automatically.
 
 ### 3. Data Model & Reactive Bindings
 
@@ -77,7 +77,7 @@ When a client connects, it sends its `rendererCapabilities` (listing supported p
 
 ## Inference Formats: Express DSL vs DirectJson
 
-When an LLM generates A2UI, **A2UI.NET** supports two first-class inference formats that compile to the **exact same wire JSON**:
+When an LLM generates A2UI, **Surfacekraft** supports two first-class inference formats that compile to the **exact same wire JSON**:
 
 | Feature | **Express DSL** (`ExpressFormat`) | **DirectJson** (`DirectJsonFormat`) |
 |---|---|---|
@@ -149,11 +149,11 @@ root = Card(
 ### Using Express or DirectJson Explicitly
 
 ```csharp
-using A2ui.AgentSdk.BasicCatalog;
-using A2ui.AgentSdk.Core;
-using A2ui.AgentSdk.InferenceFormats.DirectJson;
-using A2ui.AgentSdk.InferenceFormats.Express;
-using A2ui.AgentSdk.Processor;
+using Surfacekraft.A2ui.AgentSdk.BasicCatalog;
+using Surfacekraft.A2ui.AgentSdk.Core;
+using Surfacekraft.A2ui.AgentSdk.InferenceFormats.DirectJson;
+using Surfacekraft.A2ui.AgentSdk.InferenceFormats.Express;
+using Surfacekraft.A2ui.AgentSdk.Processor;
 
 var catalogConfig = BasicCatalog.GetConfig(A2uiVersion.V10);
 var generator = new A2uiGenerator([catalogConfig]);
@@ -171,15 +171,15 @@ A2uiRequestProcessor jsonProcessor = generator.CreateProcessor(
 
 ### Decompiling Wire JSON Back to Express DSL
 
-`A2ui.AgentSdk` includes full bidirectional decompilation (`ExpressDecompiler` and `DirectJsonDecompiler`). This is especially useful for:
+`Surfacekraft.A2ui.AgentSdk` includes full bidirectional decompilation (`ExpressDecompiler` and `DirectJsonDecompiler`). This is especially useful for:
 - **Multi-turn editing:** Converting an existing surface from conversation history back into compact `<a2ui>` Express DSL so the LLM can read and update it cleanly.
 - **Few-shot examples:** Authoring canonical JSON examples once and automatically rendering them as Express DSL inside `ExpressPromptGenerator`.
-- **Developer tooling:** Powering live JSON ↔ Express inspector tabs (see `MapA2uiExpressEndpoint` in `A2ui.Hosting.AgUi`).
+- **Developer tooling:** Powering live JSON ↔ Express inspector tabs (see `MapA2uiExpressEndpoint` in `Surfacekraft.A2ui.Hosting.AgUi`).
 
 ```csharp
-using A2ui.AgentSdk.BasicCatalog;
-using A2ui.AgentSdk.Core;
-using A2ui.AgentSdk.InferenceFormats.Express;
+using Surfacekraft.A2ui.AgentSdk.BasicCatalog;
+using Surfacekraft.A2ui.AgentSdk.Core;
+using Surfacekraft.A2ui.AgentSdk.InferenceFormats.Express;
 
 var catalog = BasicCatalog.GetCatalog(A2uiVersion.V10);
 var decompiler = new ExpressDecompiler([catalog], version: "1.0");
