@@ -23,7 +23,7 @@ var catalogConfig = BasicCatalog.GetConfig(A2uiVersion.V10);
 var generator = new A2uiGenerator([catalogConfig]);
 var capabilities = new JsonObject
 {
-    ["v1.0"] = new JsonObject
+    ["1.0"] = new JsonObject
     {
         ["supportedCatalogIds"] = new JsonArray(catalogConfig.Catalog.CatalogId),
     },

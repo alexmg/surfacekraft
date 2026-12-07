@@ -15,11 +15,11 @@ export const DOTNET_PACKAGES = [
 ] as const;
 
 export const DOTNET_INSTALL = DOTNET_PACKAGES.map(
-  (pkg) => `dotnet add package ${pkg}`,
+  (pkg) => `dotnet add package ${pkg} --prerelease`,
 ).join(" && ");
 
 /** Optional Roslyn source generator for strongly-typed catalog helpers. */
-export const DOTNET_SOURCEGEN_INSTALL = "dotnet add package A2ui.SourceGenerator";
+export const DOTNET_SOURCEGEN_INSTALL = "dotnet add package A2ui.SourceGenerator --prerelease";
 
 export const DOTNET_USER_SECRETS = `dotnet user-secrets set "OPENAI_ENDPOINT" "https://api.openai.com/v1"
 dotnet user-secrets set "OPENAI_MODEL" "gpt-4o-mini"

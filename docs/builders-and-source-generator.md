@@ -24,8 +24,10 @@ using static A2ui.AgentSdk.Builder.V10.ComponentBuilderNodeExtensions;
 var root = new Card(
     new Column(
     [
-        new Text("Account Settings", variant: TextVariant.H2)
-            .WithAccessibility(new AccessibilityAttributes(label: "Account Settings Heading")),
+        new Text(
+            "Account Settings",
+            variant: TextVariant.Body,
+            accessibility: new AccessibilityAttributes(label: "Account Settings Heading")),
 
         new Text(new FormatString("Signed in as ${/user/email}")),
 
@@ -104,8 +106,9 @@ Reference both `A2ui.AgentSdk` and `A2ui.SourceGenerator`, then add your catalog
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="A2ui.AgentSdk" Version="0.1.0" />
-    <PackageReference Include="A2ui.SourceGenerator" Version="0.1.0"
+    <PackageReference Include="A2ui.AgentSdk" Version="0.1.0-preview.1" />
+    <PackageReference Include="A2ui.SourceGenerator" Version="0.1.0-preview.1"
+                      PrivateAssets="all"
                       OutputItemType="Analyzer"
                       ReferenceOutputAssembly="false" />
   </ItemGroup>
