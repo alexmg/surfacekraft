@@ -29,6 +29,7 @@ if (useStaticFrontend && string.IsNullOrEmpty(staticRootPath))
 builder.Services.AddSingleton(playgroundOptions);
 builder.Services.AddSingleton<PlaygroundSpanTracker>();
 builder.Services.AddSingleton<CatalogService>();
+builder.Services.AddHostedService<CatalogStartupHostedService>();
 builder.Services.AddSingleton<GliderMcpService>();
 builder.Services.AddSingleton<ICodeAnalyzerMcpService>(sp => sp.GetRequiredService<GliderMcpService>());
 builder.Services.AddHostedService(sp => sp.GetRequiredService<GliderMcpService>());
@@ -526,19 +527,6 @@ else
     // Forward everything else (Playground UI, /components, /watch, /_next/**, HMR WebSockets) to Next.js.
     app.MapReverseProxy();
 }
-
-// Initialize CatalogService eagerly once the host has started (so OpenTelemetry listeners
-// registered by AddServiceDefaults are already active) so catalog load diagnostics are captured.
-app.Lifetime.ApplicationStarted.Register(() =>
-{
-    var startupCatalog = app.Services.GetRequiredService<CatalogService>();
-    app.Logger.LogInformation(
-        "A2UI Playground .NET host ready: catalog={CatalogId} ({ComponentCount} components), model={Model}, frontend={FrontendTarget}",
-        startupCatalog.CatalogId,
-        startupCatalog.Catalog.Components.Count,
-        playgroundOptions.EffectiveModelName,
-        useStaticFrontend ? $"static:{staticRootPath}" : playgroundOptions.FrontendUrl);
-});
 
 app.Run();
 
