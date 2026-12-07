@@ -1,13 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
   <defs>
-    <linearGradient id="a2ui-bg" x1="0" y1="0" x2="0" y2="64" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#111622"/>
+    <linearGradient id="sk-bg" x1="0" y1="0" x2="0" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#131926"/>
       <stop offset="1" stop-color="#080b10"/>
     </linearGradient>
   </defs>
-  <rect x="1" y="1" width="62" height="62" rx="14" fill="url(#a2ui-bg)" stroke="#2b374e" stroke-width="2"/>
-  <path d="M13.5 21.5L23.5 32L13.5 42.5" stroke="#38bdf8" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-  <rect x="30" y="16" width="21.5" height="32" rx="4.5" fill="#121722" stroke="#818cf8" stroke-width="3"/>
-  <rect x="34.75" y="22.5" width="12" height="5" rx="1.5" fill="#f8fafc"/>
-  <rect x="34.75" y="31.5" width="12" height="10" rx="2" fill="#34d399"/>
+  <rect x="1" y="1" width="62" height="62" rx="14" fill="url(#sk-bg)" stroke="#2b374e" stroke-width="2"/>
+  <path d="M50 11V19.5H22.5V27.75H33.25L24.75 36.25H19L14 31.25V16L19 11H50Z" fill="#38bdf8"/>
+  <path d="M14 53V44.5H41.5V36.25H30.75L39.25 27.75H45L50 32.75V48L45 53H14Z" fill="#818cf8"/>
 </svg>
