@@ -85,16 +85,19 @@ public sealed partial class GliderMcpService : ICodeAnalyzerMcpService, IHostedS
     private readonly ILoggerFactory _loggerFactory;
     private readonly ILogger<GliderMcpService> _logger;
     private readonly SemaphoreSlim _connectLock = new(1, 1);
+    private readonly Lock _shutdownLock = new();
 
     private McpClient? _client;
     private Task? _backgroundConnectTask;
     private CancellationTokenSource? _hostCts;
+    private Task? _shutdownTask;
     private IReadOnlyList<AIFunction> _analysisTools = [];
     private volatile CodeAnalyzerConnectionStatus _status = CodeAnalyzerConnectionStatus.Starting;
     private volatile string? _statusMessage;
     private volatile string? _activeWorkspacePath;
     private string? _defaultSolutionPath;
     private string? _repoRoot;
+    private int _stopping;
     private int _disposed;
 
     public GliderMcpService(
@@ -125,25 +128,29 @@ public sealed partial class GliderMcpService : ICodeAnalyzerMcpService, IHostedS
 
     public Task StartAsync(CancellationToken cancellationToken)
     {
-        if (!_options.CodeAnalyzer.Enabled)
+        lock (_shutdownLock)
         {
+            if (!_options.CodeAnalyzer.Enabled ||
+                Volatile.Read(ref _stopping) != 0 ||
+                Volatile.Read(ref _disposed) != 0 ||
+                _shutdownTask is not null)
+            {
+                return Task.CompletedTask;
+            }
+
+            var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            _hostCts = cts;
+            // Connect in the background so host HTTP startup is immediate while Glider warms the workspace.
+            var connectTask = Task.Run(() => EnsureConnectedCoreAsync(cts.Token), CancellationToken.None);
+            Volatile.Write(ref _backgroundConnectTask, connectTask);
             return Task.CompletedTask;
         }
-
-        _hostCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        // Connect in the background so host HTTP startup is immediate while Glider warms the workspace.
-        _backgroundConnectTask = Task.Run(() => EnsureConnectedCoreAsync(_hostCts.Token), CancellationToken.None);
-        return Task.CompletedTask;
     }
 
     public async Task StopAsync(CancellationToken cancellationToken)
     {
-        if (_hostCts is not null)
-        {
-            await _hostCts.CancelAsync().ConfigureAwait(false);
-        }
-
-        await DisposeClientAsync().ConfigureAwait(false);
+        Interlocked.Exchange(ref _stopping, 1);
+        await ShutdownAsync().WaitAsync(cancellationToken).ConfigureAwait(false);
     }
 
     public async Task EnsureConnectedAsync(CancellationToken cancellationToken = default)
@@ -395,7 +402,9 @@ public sealed partial class GliderMcpService : ICodeAnalyzerMcpService, IHostedS
 
     private async Task EnsureConnectedCoreAsync(CancellationToken cancellationToken)
     {
-        if (Volatile.Read(ref _disposed) != 0 || !_options.CodeAnalyzer.Enabled)
+        if (Volatile.Read(ref _stopping) != 0 ||
+            Volatile.Read(ref _disposed) != 0 ||
+            !_options.CodeAnalyzer.Enabled)
         {
             return;
         }
@@ -403,7 +412,9 @@ public sealed partial class GliderMcpService : ICodeAnalyzerMcpService, IHostedS
         await _connectLock.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            if (_client is not null && _status == CodeAnalyzerConnectionStatus.Ready)
+            if (Volatile.Read(ref _stopping) != 0 ||
+                Volatile.Read(ref _disposed) != 0 ||
+                (_client is not null && _status == CodeAnalyzerConnectionStatus.Ready))
             {
                 return;
             }
@@ -785,14 +796,46 @@ public sealed partial class GliderMcpService : ICodeAnalyzerMcpService, IHostedS
             return;
         }
 
-        if (_hostCts is not null)
+        Interlocked.Exchange(ref _stopping, 1);
+        await ShutdownAsync().ConfigureAwait(false);
+    }
+
+    private Task ShutdownAsync()
+    {
+        lock (_shutdownLock)
         {
-            await _hostCts.CancelAsync().ConfigureAwait(false);
-            _hostCts.Dispose();
+            return _shutdownTask ??= ShutdownCoreAsync();
+        }
+    }
+
+    private async Task ShutdownCoreAsync()
+    {
+        var cts = Interlocked.Exchange(ref _hostCts, null);
+        if (cts is not null)
+        {
+            await cts.CancelAsync().ConfigureAwait(false);
         }
 
-        await DisposeClientAsync().ConfigureAwait(false);
-        _connectLock.Dispose();
+        if (Volatile.Read(ref _backgroundConnectTask) is { } bg)
+        {
+            try
+            {
+                await bg.ConfigureAwait(false);
+            }
+            catch
+            {
+                // Ignore background startup cancellation or failure during shutdown.
+            }
+        }
+
+        try
+        {
+            await DisposeClientAsync().ConfigureAwait(false);
+        }
+        finally
+        {
+            cts?.Dispose();
+        }
     }
 
     private sealed class TracedMcpTool(McpClientTool inner) : DelegatingAIFunction(inner)

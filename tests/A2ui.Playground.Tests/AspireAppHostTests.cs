@@ -4,21 +4,37 @@ using Aspire.Hosting.JavaScript;
 using Aspire.Hosting.Testing;
 using AwesomeAssertions;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 
 namespace A2ui.Playground.Tests;
 
 public sealed class AspireAppHostTests
 {
+    private static async Task<DistributedApplication> BuildAppForModelInspectionAsync(params string[] args)
+    {
+        var appHost = await DistributedApplicationTestingBuilder.CreateAsync<Projects.A2ui_AppHost>(args);
+
+        // These tests inspect DistributedApplicationModel without starting resources or DCP.
+        // Removing hosted services prevents AppHost's Program.Main Run() from starting DcpHost
+        // (and `dcp info`) only to cancel it during immediate disposal.
+        for (var i = appHost.Services.Count - 1; i >= 0; i--)
+        {
+            if (appHost.Services[i].ServiceType == typeof(IHostedService))
+            {
+                appHost.Services.RemoveAt(i);
+            }
+        }
+
+        return await appHost.BuildAsync();
+    }
+
     [Fact]
     public async Task AppHost_ConfiguresPlaygroundBackendAndForkedFrontendResources()
     {
-        var appHost = await DistributedApplicationTestingBuilder.CreateAsync<Projects.A2ui_AppHost>([
+        await using var app = await BuildAppForModelInspectionAsync(
             "OPENAI_ENDPOINT=https://example.invalid/v1",
             "OPENAI_MODEL=gpt-test",
-            "OPENAI_API_KEY=test-secret",
-        ]);
-
-        await using var app = await appHost.BuildAsync();
+            "OPENAI_API_KEY=test-secret");
         var model = app.Services.GetRequiredService<DistributedApplicationModel>();
 
         var frontend = model.Resources.OfType<JavaScriptAppResource>()
@@ -99,9 +115,7 @@ public sealed class AspireAppHostTests
     [Fact]
     public async Task AppHost_BuildsCleanlyWhenOpenAiParametersAreUnset_ForDashboardPrompting()
     {
-        var appHost = await DistributedApplicationTestingBuilder.CreateAsync<Projects.A2ui_AppHost>();
-
-        await using var app = await appHost.BuildAsync();
+        await using var app = await BuildAppForModelInspectionAsync();
         var model = app.Services.GetRequiredService<DistributedApplicationModel>();
 
         var parameters = model.Resources.OfType<ParameterResource>().ToDictionary(r => r.Name);
@@ -115,14 +129,11 @@ public sealed class AspireAppHostTests
     [InlineData("ASPNETCORE_URLS=https://localhost:17100;http://localhost:15100", "https://localhost:17100")]
     public async Task AppHost_ForwardsAspireDashboardUrlToPlayground(string arg, string expectedDashboardUrl)
     {
-        var appHost = await DistributedApplicationTestingBuilder.CreateAsync<Projects.A2ui_AppHost>([
+        await using var app = await BuildAppForModelInspectionAsync(
             "OPENAI_ENDPOINT=https://example.invalid/v1",
             "OPENAI_MODEL=gpt-test",
             "OPENAI_API_KEY=test-secret",
-            arg,
-        ]);
-
-        await using var app = await appHost.BuildAsync();
+            arg);
         var model = app.Services.GetRequiredService<DistributedApplicationModel>();
         var backend = model.Resources.OfType<ProjectResource>()
             .Should().ContainSingle(r => r.Name == "playground").Subject;
