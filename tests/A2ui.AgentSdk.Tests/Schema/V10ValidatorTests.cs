@@ -2,7 +2,6 @@ using System.Text.Json.Nodes;
 using A2ui.AgentSdk.Core;
 using A2ui.AgentSdk.Exceptions;
 using A2ui.AgentSdk.Schema;
-using Xunit.Abstractions;
 
 namespace A2ui.AgentSdk.Tests;
 
