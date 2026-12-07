@@ -19,7 +19,7 @@ import "@/app/site.css";
 import { setTheme, useTheme } from "@/lib/theme";
 import { cn, focusRing } from "@/lib/utils";
 import { SOURCE_URL } from "@/components/start/links";
-import { A2UIMark } from "./brand";
+import { SurfacekraftMark } from "./brand";
 import { CODE_ANALYZER_NAMES, GROUPS } from "@/components/docs/catalog-index";
 import { useStandardNames } from "@/components/docs/use-standard-names";
 
@@ -67,7 +67,7 @@ export function SiteHeader({ active }: { active?: Active }) {
             data-site-mark
             className="flex size-8 flex-none items-center justify-center rounded-[6px] border border-[#c7d2fe] bg-[#eef2ff] text-[#4338ca] dark:border-[#6366f1]/35 dark:bg-[#6366f1]/15 dark:text-[#38bdf8]"
           >
-            <A2UIMark className="size-[19px] flex-none" />
+            <SurfacekraftMark className="size-[19px] flex-none" />
           </span>
           <span className="flex min-w-0 flex-col gap-0.5 whitespace-nowrap">
             <span className="font-display text-[16px] font-bold leading-none tracking-[-0.015em]">
@@ -212,7 +212,7 @@ function MenuSheet({ active }: { active?: Active }) {
           <div className="flex h-16 flex-none items-center justify-between border-b border-border bg-[#ffffff] pl-5 pr-4 dark:bg-[#080b10]">
             <DialogPrimitive.Title className="flex items-center gap-2.5 font-display text-[15px] font-bold tracking-[-0.015em]">
               <span className="flex size-7 flex-none items-center justify-center rounded-[6px] border border-[#c7d2fe] bg-[#eef2ff] text-[#4338ca] dark:border-[#6366f1]/35 dark:bg-[#6366f1]/15 dark:text-[#38bdf8]">
-                <A2UIMark className="size-[17px] flex-none" />
+                <SurfacekraftMark className="size-[17px] flex-none" />
               </span>
               Surfacekraft Playground
             </DialogPrimitive.Title>
