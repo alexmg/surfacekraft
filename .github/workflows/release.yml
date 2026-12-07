@@ -117,20 +117,19 @@ jobs:
           path: artifacts/packages/*.nupkg
           if-no-files-found: error
 
-      - name: Create GitHub Release
+      - name: Upload NuGet packages to GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG_NAME: ${{ github.ref_name }}
-          IS_PRERELEASE: ${{ steps.version.outputs.is_prerelease }}
         run: |
-          $releaseArgs = @("release", "create", $env:TAG_NAME, "--generate-notes", "--verify-tag")
-          if ($env:IS_PRERELEASE -eq "true") {
-              $releaseArgs += "--prerelease"
+          $nupkgs = @(Get-ChildItem -Path "./artifacts/packages" -Filter "*.nupkg" | Select-Object -ExpandProperty FullName)
+          if ($nupkgs.Count -eq 0) {
+              throw "No .nupkg files found to upload."
           }
-          $nupkgs = Get-ChildItem -Path "./artifacts/packages" -Filter "*.nupkg" | Select-Object -ExpandProperty FullName
-          & gh @releaseArgs @nupkgs
+
+          & gh release upload $env:TAG_NAME @nupkgs --clobber
           if ($LASTEXITCODE -ne 0) {
-              throw "gh release create failed."
+              throw "gh release upload failed for tag '$env:TAG_NAME'."
           }
