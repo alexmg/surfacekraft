@@ -9,6 +9,7 @@ const normalizedBase =
 export default defineConfig({
   site: process.env.PUBLIC_SITE_URL || 'https://surfacekraft.dev',
   ...(normalizedBase ? { base: normalizedBase } : {}),
+  prefetch: true,
   markdown: {
     remarkPlugins: [remarkSignalMermaid],
   },
@@ -33,16 +34,16 @@ export default defineConfig({
         themes: ['github-dark-default', 'github-light'],
         styleOverrides: {
           borderRadius: '6px',
-          codeFontFamily: "'Chivo Mono Variable', 'Chivo Mono', ui-monospace, SFMono-Regular, Consolas, monospace",
-          uiFontFamily: "'Source Sans 3 Variable', 'Source Sans 3', ui-sans-serif, system-ui, sans-serif",
+          codeFontFamily: "'Chivo Mono Variable', 'Chivo Mono', 'Chivo Mono Fallback', ui-monospace, SFMono-Regular, Consolas, monospace",
+          uiFontFamily: "'Source Sans 3 Variable', 'Source Sans 3', 'Source Sans 3 Fallback', ui-sans-serif, system-ui, sans-serif",
         },
       },
       customCss: [
-        '@fontsource-variable/source-sans-3',
-        '@fontsource-variable/chivo-mono',
+        './src/styles/fonts.css',
         './src/styles/signal-workbench.css',
       ],
       components: {
+        Head: './src/components/starlight/Head.astro',
         Header: './src/components/starlight/Header.astro',
         Footer: './src/components/starlight/Footer.astro',
       },
