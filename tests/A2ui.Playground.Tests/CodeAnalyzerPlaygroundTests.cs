@@ -1278,6 +1278,93 @@ public sealed class CodeAnalyzerPlaygroundTests
         inputArgs["applyChanges"].Should().Be(true);
     }
 
+    [Fact]
+    public async Task GliderMcpService_ConcurrentStopAndDispose_DoesNotThrowObjectDisposedException()
+    {
+        var repoRoot = LocateRepoRoot();
+        var env = new FakeHostEnvironment(Path.Combine(repoRoot, "samples", "A2ui.Playground"));
+
+        for (var i = 0; i < 25; i++)
+        {
+            await using var disabledService = new GliderMcpService(
+                new PlaygroundOptions
+                {
+                    CodeAnalyzer = new CodeAnalyzerOptions { Enabled = false },
+                },
+                env,
+                NullLoggerFactory.Instance);
+
+            await disabledService.StartAsync(CancellationToken.None);
+
+            var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var stop1 = Task.Run(async () =>
+            {
+                await gate.Task;
+                await disabledService.StopAsync(CancellationToken.None);
+            });
+            var stop2 = Task.Run(async () =>
+            {
+                await gate.Task;
+                await disabledService.StopAsync(CancellationToken.None);
+            });
+            var dispose = Task.Run(async () =>
+            {
+                await gate.Task;
+                await disabledService.DisposeAsync();
+            });
+
+            gate.SetResult();
+            await Task.WhenAll(stop1, stop2, dispose);
+        }
+
+        for (var i = 0; i < 10; i++)
+        {
+            await using var enabledService = new GliderMcpService(
+                new PlaygroundOptions
+                {
+                    CodeAnalyzer = new CodeAnalyzerOptions
+                    {
+                        Enabled = true,
+                        McpCommand = Path.Combine(Path.GetTempPath(), $"nonexistent-glider-{Guid.NewGuid():N}"),
+                    },
+                },
+                env,
+                NullLoggerFactory.Instance);
+
+            using var startCts = new CancellationTokenSource();
+            var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+            var start = Task.Run(async () =>
+            {
+                await gate.Task;
+                await enabledService.StartAsync(startCts.Token);
+            });
+            var ensure = Task.Run(async () =>
+            {
+                await gate.Task;
+                await enabledService.EnsureConnectedAsync(CancellationToken.None);
+            });
+            var stop1 = Task.Run(async () =>
+            {
+                await gate.Task;
+                await enabledService.StopAsync(CancellationToken.None);
+            });
+            var stop2 = Task.Run(async () =>
+            {
+                await gate.Task;
+                await enabledService.StopAsync(CancellationToken.None);
+            });
+            var dispose = Task.Run(async () =>
+            {
+                await gate.Task;
+                await enabledService.DisposeAsync();
+            });
+
+            gate.SetResult();
+            await Task.WhenAll(start, ensure, stop1, stop2, dispose);
+        }
+    }
+
     private static string LocateRepoRoot()
     {
         var current = new DirectoryInfo(AppContext.BaseDirectory);
