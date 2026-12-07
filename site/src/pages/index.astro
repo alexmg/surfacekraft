@@ -8,6 +8,7 @@ import FontPreloads from '../components/FontPreloads.astro';
 import { withBase } from '../lib/paths';
 import {
   COMPILATION_STAGES,
+  FAULT_SUMMARY,
   AGENT_LINES,
   EXPRESS_LINES,
   JSON_LINES,
@@ -15,13 +16,16 @@ import {
   PACKAGE_STATIONS,
   PROTOCOL_VERSIONS,
   QUICKSTART_TABS,
+  type PipelineStageId,
 } from '../data/compilation-sequence';
 
 const docsOverviewHref = withBase('/docs/');
 const getStartedHref = withBase('/docs/getting-started/');
 const playgroundGuideHref = withBase('/docs/getting-started/#try-the-interactive-playground');
 const faviconHref = withBase('/favicon.svg');
-const initialStage = COMPILATION_STAGES[2];
+const stageOrder: PipelineStageId[] = ['expose', 'bind', 'hydrate'];
+const initialStageIndex = 2;
+const initialStage = COMPILATION_STAGES[initialStageIndex];
 
 function escapeHtml(value: string): string {
   return value
@@ -31,7 +35,8 @@ function escapeHtml(value: string): string {
     .replace(/"/g, '&quot;');
 }
 
-function renderCodeHtml(lines: typeof EXPRESS_LINES): string {
+function renderCodeHtml(lines: typeof EXPRESS_LINES, activeStageId: PipelineStageId): string {
+  const activeRank = stageOrder.indexOf(activeStageId);
   return lines
     .map((line) => {
       const inner =
@@ -44,12 +49,19 @@ function renderCodeHtml(lines: typeof EXPRESS_LINES): string {
                   : escapeHtml(s.text)
               )
               .join('');
-      return `<span class="sw-code-line" data-line-stage="${line.stage}">${inner}</span>`;
+      let stateClass = '';
+      if (line.stage === activeStageId) {
+        stateClass = ' is-active';
+      } else if (line.stage !== 'all') {
+        const lineRank = stageOrder.indexOf(line.stage);
+        stateClass = lineRank < activeRank ? ' is-emitted' : ' is-pending';
+      }
+      return `<span class="sw-code-line${stateClass}" data-line-stage="${line.stage}">${inner}</span>`;
     })
     .join('');
 }
 
-const initialExpressHtml = renderCodeHtml(EXPRESS_LINES);
+const initialExpressHtml = renderCodeHtml(EXPRESS_LINES, initialStage.id);
 ---
 
 <!doctype html>
@@ -158,21 +170,41 @@ const initialExpressHtml = renderCodeHtml(EXPRESS_LINES);
               aria-labelledby={`stage-tab-${initialStage.id}`}
             >
               <div class="sw-code-toolbar">
-                <div class="sw-wire-tabs" role="group" aria-label="Operation format">
-                  <button type="button" class="sw-wire-tab is-active" data-wire-view="express">
+                <div class="sw-wire-tabs" role="group" aria-label="Stream view">
+                  <button
+                    type="button"
+                    class="sw-wire-tab is-active"
+                    data-wire-view="express"
+                    aria-pressed="true"
+                  >
                     Express
                   </button>
-                  <button type="button" class="sw-wire-tab" data-wire-view="json">
+                  <button
+                    type="button"
+                    class="sw-wire-tab"
+                    data-wire-view="json"
+                    aria-pressed="false"
+                  >
                     v1.0 JSON
                   </button>
-                  <button type="button" class="sw-wire-tab" data-wire-view="agent">
+                  <button
+                    type="button"
+                    class="sw-wire-tab"
+                    data-wire-view="agent"
+                    aria-pressed="false"
+                  >
                     C# Agent
                   </button>
-                  <button type="button" class="sw-wire-tab" data-wire-view="fault">
+                  <button
+                    type="button"
+                    class="sw-wire-tab"
+                    data-wire-view="fault"
+                    aria-pressed="false"
+                  >
                     Retry
                   </button>
                 </div>
-                <span class="sw-schema-badge" id="sw-schema-badge">SCHEMA VALID</span>
+                <span class="sw-schema-badge" id="sw-schema-badge">{initialStage.badgeLabel}</span>
               </div>
 
               <pre class="sw-code-pre" id="sw-ops-code" set:html={initialExpressHtml}></pre>
@@ -184,40 +216,124 @@ const initialExpressHtml = renderCodeHtml(EXPRESS_LINES);
 
             <!-- Middle Spine: 3-Stage Compilation Sequence -->
             <div class="sw-pipeline-col">
-              <div class="sw-pipeline-list" role="tablist" aria-label="Compilation pipeline stages">
-                {COMPILATION_STAGES.map((stage) => (
-                  <button
-                    type="button"
-                    role="tab"
-                    class="sw-stage-btn"
-                    id={`stage-tab-${stage.id}`}
-                    aria-controls="sw-ops-panel"
-                    aria-selected={stage.id === initialStage.id ? 'true' : 'false'}
-                    tabindex={stage.id === initialStage.id ? 0 : -1}
-                    data-stage={stage.id}
-                    data-op={stage.op}
-                    data-summary={stage.summary}
-                    data-preferred-wire={stage.preferredWire}
-                  >
-                    <span class="sw-stage-step">{stage.step}</span>
-                    <span class="sw-stage-label">{stage.label}</span>
-                  </button>
-                ))}
+              <div class="sw-pipeline-bar">
+                <span class="sw-pipeline-heading">PIPELINE · 3 OPS</span>
+                <span class="sw-pipeline-progress" id="sw-pipeline-progress">3 / 3</span>
               </div>
 
-              <div class="sw-pipeline-footer">
-                <span class="sw-bytes-metric" id="sw-bytes-metric">0 BYTES CHANGED</span>
-                <button
-                  type="button"
-                  class="sw-replay-btn"
-                  id="sw-replay-btn"
-                  aria-label="Replay compilation sequence from stage 01 to 03"
+              <div class="sw-pipeline-body">
+                <div
+                  class="sw-pipeline-list"
+                  role="tablist"
+                  aria-label="Compilation pipeline stages"
+                  aria-orientation="vertical"
                 >
-                  <svg width="10" height="10" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true">
-                    <path d="M2.5 1.8v8.4L10 6 2.5 1.8Z" />
-                  </svg>
-                  <span id="sw-replay-label">Replay</span>
-                </button>
+                  {COMPILATION_STAGES.map((stage, index) => {
+                    const state =
+                      index < initialStageIndex
+                        ? 'complete'
+                        : index === initialStageIndex
+                          ? 'active'
+                          : 'pending';
+                    return (
+                      <>
+                        <button
+                          type="button"
+                          role="tab"
+                          class="sw-stage-btn"
+                          id={`stage-tab-${stage.id}`}
+                          aria-controls="sw-ops-panel"
+                          aria-selected={state === 'active' ? 'true' : 'false'}
+                          tabindex={state === 'active' ? 0 : -1}
+                          data-stage={stage.id}
+                          data-stage-state={state}
+                          data-op={stage.op}
+                        >
+                          <span class="sw-stage-head">
+                            <span class="sw-stage-step">{stage.step}</span>
+                            <span class="sw-stage-status" aria-hidden="true">
+                              <svg
+                                class="sw-stage-check"
+                                width="12"
+                                height="12"
+                                viewBox="0 0 12 12"
+                                fill="none"
+                              >
+                                <path
+                                  d="M2.5 6.3 5 8.8 9.7 3.5"
+                                  stroke="currentColor"
+                                  stroke-width="1.8"
+                                  stroke-linecap="round"
+                                  stroke-linejoin="round"
+                                />
+                              </svg>
+                              <span class="sw-stage-state-text">
+                                {state === 'complete'
+                                  ? 'DONE'
+                                  : state === 'active'
+                                    ? 'ACTIVE'
+                                    : 'NEXT'}
+                              </span>
+                            </span>
+                          </span>
+                          <span class="sw-stage-label">{stage.label}</span>
+                        </button>
+                        {index < COMPILATION_STAGES.length - 1 && (
+                          <div
+                            class="sw-stage-connector"
+                            role="presentation"
+                            aria-hidden="true"
+                            data-connector-index={index}
+                            data-connector-state={index < initialStageIndex ? 'complete' : 'pending'}
+                          >
+                            <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                              <path
+                                d="M6 1.5v7.5M3.5 6.8 6 9.5l2.5-2.7"
+                                stroke="currentColor"
+                                stroke-width="1.4"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                              />
+                            </svg>
+                          </div>
+                        )}
+                      </>
+                    );
+                  })}
+                </div>
+
+                <div class="sw-pipeline-footer">
+                  <span class="sw-bytes-metric" id="sw-bytes-metric">0 BYTES CHANGED</span>
+                  <button
+                    type="button"
+                    class="sw-replay-btn"
+                    id="sw-replay-btn"
+                    aria-pressed="false"
+                    aria-label="Replay compilation sequence from stage 01 to 03"
+                  >
+                    <svg
+                      class="sw-icon-play"
+                      width="10"
+                      height="10"
+                      viewBox="0 0 12 12"
+                      fill="currentColor"
+                      aria-hidden="true"
+                    >
+                      <path d="M2.5 1.8v8.4L10 6 2.5 1.8Z" />
+                    </svg>
+                    <svg
+                      class="sw-icon-stop"
+                      width="10"
+                      height="10"
+                      viewBox="0 0 12 12"
+                      fill="currentColor"
+                      aria-hidden="true"
+                    >
+                      <rect x="2.5" y="2.5" width="7" height="7" rx="1" />
+                    </svg>
+                    <span id="sw-replay-label">Replay</span>
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -244,19 +360,19 @@ const initialExpressHtml = renderCodeHtml(EXPRESS_LINES);
                 <div class="sw-preview-card" id="sw-preview-card" data-ds="a2ui">
                   <div class="sw-card-head">
                     <p class="sw-card-title">Surfacekraft.A2ui.Extensions.AI</p>
-                    <span class="sw-card-badge">READY</span>
+                    <span class="sw-card-badge" id="sw-card-badge">{initialStage.cardBadge}</span>
                   </div>
                   <p class="sw-card-sub">net10.0 · Native AOT</p>
                   <hr class="sw-card-divider" />
                   <p class="sw-card-body">Validated (v0.8 – v1.0)</p>
                   <button type="button" class="sw-card-cta" id="sw-card-action-btn">
-                    Approve rollout
+                    {initialStage.cardCta}
                   </button>
                 </div>
               </div>
 
               <div class="sw-preview-log" id="sw-preview-log" aria-live="polite">
-                Synthetic surface · switch skins above or trigger Approve rollout.
+                {initialStage.previewLog}
               </div>
             </div>
           </div>
@@ -446,6 +562,8 @@ const initialExpressHtml = renderCodeHtml(EXPRESS_LINES);
     <script
       is:inline
       define:vars={{
+        COMPILATION_STAGES,
+        FAULT_SUMMARY,
         AGENT_LINES,
         EXPRESS_LINES,
         JSON_LINES,
@@ -478,23 +596,32 @@ const initialExpressHtml = renderCodeHtml(EXPRESS_LINES);
 
         var workbench = document.getElementById('compilation-workbench');
         var stageBtns = Array.from(document.querySelectorAll('[data-stage]'));
+        var connectors = Array.from(document.querySelectorAll('[data-connector-index]'));
         var wireBtns = Array.from(document.querySelectorAll('[data-wire-view]'));
         var opsCodeEl = document.getElementById('sw-ops-code');
         var opsPanel = document.getElementById('sw-ops-panel');
         var schemaBadgeEl = document.getElementById('sw-schema-badge');
+        var progressEl = document.getElementById('sw-pipeline-progress');
         var bytesMetricEl = document.getElementById('sw-bytes-metric');
         var summaryEl = document.getElementById('sw-stage-summary');
         var previewLogEl = document.getElementById('sw-preview-log');
         var previewCard = document.getElementById('sw-preview-card');
+        var cardBadgeEl = document.getElementById('sw-card-badge');
         var previewCta = document.getElementById('sw-card-action-btn');
         var replayBtn = document.getElementById('sw-replay-btn');
         var replayLabel = document.getElementById('sw-replay-label');
 
         var stageOrder = ['expose', 'bind', 'hydrate'];
+        var stageMap = {};
+        COMPILATION_STAGES.forEach(function (s) {
+          stageMap[s.id] = s;
+        });
+
         var activeStage = 'hydrate';
         var activeWire = 'express';
         var activeSkin = 'a2ui';
         var replayTimer = null;
+        var bytesFlashTimer = null;
 
         var dsLabels = {
           a2ui: 'A2UI STANDARD',
@@ -515,6 +642,9 @@ const initialExpressHtml = renderCodeHtml(EXPRESS_LINES);
             clearInterval(replayTimer);
             replayTimer = null;
           }
+          if (replayBtn) {
+            replayBtn.setAttribute('aria-pressed', 'false');
+          }
           if (replayLabel) {
             replayLabel.textContent = 'Replay';
           }
@@ -530,7 +660,11 @@ const initialExpressHtml = renderCodeHtml(EXPRESS_LINES);
             var lineEl = document.createElement('span');
             lineEl.className = 'sw-code-line';
 
-            if (!entry.spans || entry.spans.length === 0 || (entry.spans.length === 1 && entry.spans[0].text === '')) {
+            if (
+              !entry.spans ||
+              entry.spans.length === 0 ||
+              (entry.spans.length === 1 && entry.spans[0].text === '')
+            ) {
               lineEl.textContent = ' ';
             } else {
               entry.spans.forEach(function (tok) {
@@ -541,76 +675,103 @@ const initialExpressHtml = renderCodeHtml(EXPRESS_LINES);
               });
             }
 
-            if (activeStage !== 'hydrate') {
-              if (entry.stage === activeStage) {
-                lineEl.classList.add('is-active');
-              } else if (entry.stage !== 'all') {
-                var lineRank = stageOrder.indexOf(entry.stage);
-                if (lineRank > activeRank) {
-                  lineEl.classList.add('is-pending');
-                }
+            if (entry.stage === activeStage) {
+              lineEl.classList.add('is-active');
+            } else if (entry.stage !== 'all' && activeWire !== 'fault') {
+              var lineRank = stageOrder.indexOf(entry.stage);
+              if (lineRank < activeRank) {
+                lineEl.classList.add('is-emitted');
+              } else if (lineRank > activeRank) {
+                lineEl.classList.add('is-pending');
               }
             }
             opsCodeEl.appendChild(lineEl);
           });
         }
 
-        function updateValidationBadge() {
-          if (!schemaBadgeEl) return;
-          if (activeWire === 'fault') {
-            schemaBadgeEl.textContent = 'RETRY · RECOVERED';
-          } else if (activeStage === 'expose') {
-            schemaBadgeEl.textContent = 'STREAMING OP 01';
-          } else if (activeStage === 'bind') {
-            schemaBadgeEl.textContent = 'BOUND $/build/*';
-          } else {
-            schemaBadgeEl.textContent = 'SCHEMA VALID';
+        function updateBadgeAndCaption() {
+          var stage = stageMap[activeStage] || COMPILATION_STAGES[2];
+          if (schemaBadgeEl) {
+            schemaBadgeEl.textContent =
+              activeWire === 'fault' ? 'RETRY · RECOVERED' : stage.badgeLabel;
+          }
+          if (summaryEl) {
+            summaryEl.textContent = activeWire === 'fault' ? FAULT_SUMMARY : stage.summary;
+          }
+        }
+
+        function updatePreviewStage(customLog) {
+          var stage = stageMap[activeStage] || COMPILATION_STAGES[2];
+          if (cardBadgeEl) {
+            cardBadgeEl.textContent = stage.cardBadge;
+          }
+          if (previewCta) {
+            previewCta.textContent = stage.cardCta;
+            previewCta.disabled = activeStage !== 'hydrate';
+          }
+          if (previewLogEl) {
+            if (customLog) {
+              previewLogEl.textContent = customLog;
+            } else if (activeStage === 'hydrate') {
+              previewLogEl.textContent =
+                'Hydrated via ' +
+                (dsLabels[activeSkin] || activeSkin.toUpperCase()) +
+                ' · switch skins or click Approve rollout.';
+            } else {
+              previewLogEl.textContent = stage.previewLog;
+            }
           }
         }
 
         function setWireView(view) {
           activeWire = view;
           wireBtns.forEach(function (b) {
-            b.classList.toggle('is-active', b.getAttribute('data-wire-view') === view);
+            var isSelected = b.getAttribute('data-wire-view') === view;
+            b.classList.toggle('is-active', isSelected);
+            b.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
           });
-          updateValidationBadge();
+          updateBadgeAndCaption();
           renderOpsLines();
         }
 
-        function selectStage(btn, fromUser) {
+        function selectStage(btn, fromUser, customLog) {
           if (fromUser) stopReplay();
           var stageId = btn.getAttribute('data-stage') || 'hydrate';
+          var activeRank = stageOrder.indexOf(stageId);
           activeStage = stageId;
 
           if (workbench) {
             workbench.setAttribute('data-active-stage', stageId);
           }
 
-          stageBtns.forEach(function (b) {
-            var isSelected = b === btn;
+          if (progressEl) {
+            progressEl.textContent = activeRank + 1 + ' / ' + stageOrder.length;
+          }
+
+          stageBtns.forEach(function (b, idx) {
+            var state = idx < activeRank ? 'complete' : idx === activeRank ? 'active' : 'pending';
+            var isSelected = state === 'active';
             b.setAttribute('aria-selected', isSelected ? 'true' : 'false');
             b.setAttribute('tabindex', isSelected ? '0' : -1);
+            b.setAttribute('data-stage-state', state);
+            var textEl = b.querySelector('.sw-stage-state-text');
+            if (textEl) {
+              textEl.textContent =
+                state === 'complete' ? 'DONE' : state === 'active' ? 'ACTIVE' : 'NEXT';
+            }
+          });
+
+          connectors.forEach(function (conn, idx) {
+            conn.setAttribute('data-connector-state', idx < activeRank ? 'complete' : 'pending');
           });
 
           if (opsPanel && btn.id) {
             opsPanel.setAttribute('aria-labelledby', btn.id);
           }
-          if (summaryEl) {
-            summaryEl.textContent = btn.getAttribute('data-summary') || '';
-          }
 
-          if (stageId === 'expose') {
-            setWireView('agent');
-          } else if (activeWire === 'agent') {
-            setWireView('express');
-          } else {
-            updateValidationBadge();
-            renderOpsLines();
-          }
-
-          if (previewCta) {
-            previewCta.disabled = stageId !== 'hydrate';
-          }
+          updateBadgeAndCaption();
+          renderOpsLines();
+          updatePreviewStage(customLog);
         }
 
         stageBtns.forEach(function (btn) {
@@ -624,17 +785,7 @@ const initialExpressHtml = renderCodeHtml(EXPRESS_LINES);
 
         wireBtns.forEach(function (btn) {
           btn.addEventListener('click', function () {
-            stopReplay();
             var view = btn.getAttribute('data-wire-view') || 'express';
-            if (view === 'agent' && activeStage !== 'expose') {
-              var exposeBtn = document.querySelector('[data-stage="expose"]');
-              if (exposeBtn) selectStage(exposeBtn, true);
-              return;
-            }
-            if (view !== 'agent' && activeStage === 'expose') {
-              var hydrateBtn = document.querySelector('[data-stage="hydrate"]');
-              if (hydrateBtn) selectStage(hydrateBtn, true);
-            }
             setWireView(view);
           });
         });
@@ -646,15 +797,8 @@ const initialExpressHtml = renderCodeHtml(EXPRESS_LINES);
               return;
             }
 
-            var reducedMotion =
-              window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-            if (reducedMotion) {
-              var hydrateBtn = document.querySelector('[data-stage="hydrate"]');
-              if (hydrateBtn) selectStage(hydrateBtn, true);
-              return;
-            }
-
             var stepIndex = 0;
+            replayBtn.setAttribute('aria-pressed', 'true');
             if (replayLabel) replayLabel.textContent = 'Stop';
             selectStage(stageBtns[stepIndex], false);
 
@@ -665,7 +809,7 @@ const initialExpressHtml = renderCodeHtml(EXPRESS_LINES);
                 return;
               }
               selectStage(stageBtns[stepIndex], false);
-            }, 1150);
+            }, 1350);
           });
         }
 
@@ -685,17 +829,26 @@ const initialExpressHtml = renderCodeHtml(EXPRESS_LINES);
               previewCard.setAttribute('data-ds', skin);
             }
 
+            var skinLog =
+              'Rendered via ' +
+              (dsLabels[skin] || skin.toUpperCase()) +
+              ' · identical server operations (0 bytes changed).';
+
             if (activeStage !== 'hydrate') {
               var hydrateBtn = document.querySelector('[data-stage="hydrate"]');
-              if (hydrateBtn) selectStage(hydrateBtn, true);
+              if (hydrateBtn) {
+                selectStage(hydrateBtn, true, skinLog);
+              }
+            } else {
+              updatePreviewStage(skinLog);
             }
 
             if (bytesMetricEl) {
-              bytesMetricEl.textContent = '0 BYTES CHANGED · ' + (dsLabels[skin] || skin.toUpperCase());
-            }
-            if (previewLogEl) {
-              previewLogEl.textContent =
-                'Rendered via ' + (dsLabels[skin] || skin) + ' with identical server operations.';
+              bytesMetricEl.classList.add('is-confirmed');
+              if (bytesFlashTimer) clearTimeout(bytesFlashTimer);
+              bytesFlashTimer = setTimeout(function () {
+                bytesMetricEl.classList.remove('is-confirmed');
+              }, 1600);
             }
           });
         });
