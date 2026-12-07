@@ -15,6 +15,7 @@ public sealed class RendererFunctionCalls : IDisposable
     private readonly Dictionary<string, A2uiCatalog>? _catalogs;
     private readonly TimeSpan _defaultTimeout;
     private readonly int _maxPending;
+    private readonly bool _enableRealTimeouts;
     private readonly Dictionary<string, PendingCall> _pending = new(StringComparer.Ordinal);
     private readonly Lock _gate = new();
     private bool _disposed;
@@ -25,6 +26,16 @@ public sealed class RendererFunctionCalls : IDisposable
         IEnumerable<A2uiCatalog>? catalogs = null,
         TimeSpan? defaultTimeout = null,
         int maxPending = DefaultMaxPending)
+        : this(send, catalogs, defaultTimeout, maxPending, enableRealTimeouts: true)
+    {
+    }
+
+    internal RendererFunctionCalls(
+        OutboundMessageAsyncSender send,
+        IEnumerable<A2uiCatalog>? catalogs,
+        TimeSpan? defaultTimeout,
+        int maxPending,
+        bool enableRealTimeouts)
     {
         _send = send ?? throw new ArgumentNullException(nameof(send));
         var timeout = defaultTimeout ?? DefaultTimeout;
@@ -39,6 +50,7 @@ public sealed class RendererFunctionCalls : IDisposable
 
         _defaultTimeout = timeout;
         _maxPending = maxPending;
+        _enableRealTimeouts = enableRealTimeouts;
 
         if (catalogs is not null)
         {
@@ -222,7 +234,9 @@ public sealed class RendererFunctionCalls : IDisposable
             }
 
             var deadlineMs = _virtualNowMs + (long)Math.Ceiling(effectiveTimeout.TotalMilliseconds);
-            var timer = new Timer(OnRealTimerExpired, callId, effectiveTimeout, Timeout.InfiniteTimeSpan);
+            var timer = _enableRealTimeouts
+                ? new Timer(OnRealTimerExpired, callId, effectiveTimeout, Timeout.InfiniteTimeSpan)
+                : null;
             pendingCall = new PendingCall(callId, tcs, deadlineMs, effectiveTimeout, timer);
             _pending[callId] = pendingCall;
         }
@@ -234,7 +248,7 @@ public sealed class RendererFunctionCalls : IDisposable
             {
                 if (_pending.Remove(callId, out removed))
                 {
-                    removed.Timer.Dispose();
+                    removed.Timer?.Dispose();
                 }
             }
 
@@ -251,7 +265,7 @@ public sealed class RendererFunctionCalls : IDisposable
             {
                 if (_pending.Remove(callId, out var removed))
                 {
-                    removed.Timer.Dispose();
+                    removed.Timer?.Dispose();
                 }
             }
 
@@ -280,7 +294,7 @@ public sealed class RendererFunctionCalls : IDisposable
                 return false;
             }
 
-            pending.Timer.Dispose();
+            pending.Timer?.Dispose();
         }
 
         if (body["error"] is JsonObject errObj)
@@ -311,7 +325,7 @@ public sealed class RendererFunctionCalls : IDisposable
                 if (_virtualNowMs >= kv.Value.DeadlineMs)
                 {
                     _pending.Remove(kv.Key);
-                    kv.Value.Timer.Dispose();
+                    kv.Value.Timer?.Dispose();
                     expired.Add(kv.Value);
                 }
             }
@@ -343,7 +357,7 @@ public sealed class RendererFunctionCalls : IDisposable
             _pending.Clear();
             foreach (var call in remaining)
             {
-                call.Timer.Dispose();
+                call.Timer?.Dispose();
             }
         }
 
@@ -372,7 +386,7 @@ public sealed class RendererFunctionCalls : IDisposable
                 return;
             }
 
-            expired.Timer.Dispose();
+            expired.Timer?.Dispose();
         }
 
         expired.Completion.TrySetException(new A2uiRpcError(
@@ -634,5 +648,5 @@ public sealed class RendererFunctionCalls : IDisposable
         TaskCompletionSource<JsonNode?> Completion,
         long DeadlineMs,
         TimeSpan Timeout,
-        Timer Timer);
+        Timer? Timer);
 }
