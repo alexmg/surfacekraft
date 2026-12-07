@@ -9,16 +9,23 @@ export function A2UIMark(props: SVGProps<SVGSVGElement>) {
   return (
     <svg viewBox="0 0 64 64" fill="none" aria-hidden="true" {...props}>
       <path
-        d="M14 48 27 16h10l13 32M19 36h26"
+        d="M10.25 19.5L22.75 32L10.25 44.5"
         stroke="currentColor"
-        strokeWidth="5"
+        strokeWidth="6"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      <circle cx="27" cy="16" r="4" fill="currentColor" />
-      <circle cx="14" cy="48" r="4" fill="currentColor" />
-      <circle cx="50" cy="48" r="4" fill="currentColor" />
-      <path d="M39 16h7M42.5 12.5v7" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+      <rect
+        x="30.25"
+        y="14"
+        width="24"
+        height="36"
+        rx="5"
+        stroke="currentColor"
+        strokeWidth="5"
+      />
+      <rect x="35.75" y="21.5" width="13" height="5.5" rx="1.5" fill="currentColor" />
+      <rect x="35.75" y="31.5" width="13" height="11" rx="2" fill="currentColor" />
     </svg>
   );
 }
