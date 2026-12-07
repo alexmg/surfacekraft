@@ -11,7 +11,7 @@ using A2ui.AgentSdk.Exceptions;
 using A2ui.AgentSdk.Schema;
 using A2ui.AgentSdk.Transformers.Macros;
 using A2ui.AgentSdk.Utils;
-using FluentAssertions;
+using AwesomeAssertions;
 using Microsoft.Extensions.Logging;
 
 namespace A2ui.AgentSdk.Tests.Conformance;

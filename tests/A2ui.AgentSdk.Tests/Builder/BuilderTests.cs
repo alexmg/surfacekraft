@@ -1,7 +1,7 @@
 using System.Text.Json.Nodes;
 using A2ui.AgentSdk.Builder;
 using A2ui.AgentSdk.Exceptions;
-using FluentAssertions;
+using AwesomeAssertions;
 using static A2ui.AgentSdk.Builder.V10.ComponentBuilderNodeExtensions;
 using V09 = A2ui.AgentSdk.Builder.V09;
 using V10 = A2ui.AgentSdk.Builder.V10;

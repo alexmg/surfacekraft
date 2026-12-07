@@ -1,7 +1,7 @@
 using System.Text.Json.Nodes;
 using A2ui.AgentSdk.InferenceFormats.Express;
 using A2ui.AgentSdk.Schema;
-using FluentAssertions;
+using AwesomeAssertions;
 
 namespace A2ui.AgentSdk.Tests;
 

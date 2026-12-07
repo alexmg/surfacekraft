@@ -8,7 +8,7 @@ using A2ui.AgentSdk.Core;
 using A2ui.AgentSdk.Diagnostics;
 using A2ui.AgentSdk.Processor;
 using A2ui.AgentSdk.Schema;
-using FluentAssertions;
+using AwesomeAssertions;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
