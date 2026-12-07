@@ -64,10 +64,15 @@ public sealed class RendererFunctionCallsConformanceTests
         JsonObject? lastSentMessage = null;
 
         RendererFunctionCalls CreateCalls() => new(
-            send: msg => lastSentMessage = msg,
+            send: (msg, _) =>
+            {
+                lastSentMessage = msg;
+                return Task.CompletedTask;
+            },
             catalogs: catalogs,
             defaultTimeout: defaultTimeout,
-            maxPending: maxPending);
+            maxPending: maxPending,
+            enableRealTimeouts: false);
 
         if (testCase.TryGetPropertyValue("expect_error", out var buildErrNode) && buildErrNode is not null)
         {
@@ -118,8 +123,7 @@ public sealed class RendererFunctionCallsConformanceTests
                         timeout: callTimeout,
                         functionCallId: callIdOverride,
                         surfaceId: surfaceId);
-                    var completed = await Task.WhenAny(callTask, Task.Delay(500));
-                    Assert.Same(callTask, completed);
+                    await WaitForSettleAsync(callTask, $"{where}: expected immediate error, but call remained pending.");
                     var rpcErr = await Assert.ThrowsAsync<A2uiRpcError>(async () => await callTask);
                     AssertCallErrorMatches(rpcErr, stepErrNode, where);
                     Assert.Null(lastSentMessage);
@@ -302,6 +306,30 @@ public sealed class RendererFunctionCallsConformanceTests
         }
     }
 
+    private static readonly TimeSpan SettleTimeout = TimeSpan.FromSeconds(5);
+
+    private static async Task WaitForSettleAsync(Task task, string failureMessage)
+    {
+        if (task.IsCompleted)
+        {
+            return;
+        }
+
+        using var cts = new CancellationTokenSource(SettleTimeout);
+        try
+        {
+            await task.WaitAsync(cts.Token);
+        }
+        catch (OperationCanceledException) when (cts.IsCancellationRequested && !task.IsCanceled)
+        {
+            Assert.Fail(failureMessage);
+        }
+        catch when (task.IsCompleted)
+        {
+            // Faulted or externally canceled tasks have settled; callers inspect the outcome.
+        }
+    }
+
     private static async Task AssertCallStateAsync(string label, Task<JsonNode?> task, JsonNode? expected, string where)
     {
         if (expected is JsonValue ev && ev.TryGetValue<string>(out var str) && str == "pending")
@@ -311,8 +339,8 @@ public sealed class RendererFunctionCallsConformanceTests
             return;
         }
 
-        var completed = await Task.WhenAny(task, Task.Delay(500));
-        Assert.True(ReferenceEquals(completed, task) && task.IsCompleted, $"{where}: call '{label}' expected settled, but still pending.");
+        await WaitForSettleAsync(task, $"{where}: call '{label}' expected settled, but still pending.");
+        Assert.True(task.IsCompleted, $"{where}: call '{label}' expected settled, but still pending.");
         var expObj = ConformanceTestHelper.AsObject(expected)!;
 
         if (expObj.ContainsKey("value"))
