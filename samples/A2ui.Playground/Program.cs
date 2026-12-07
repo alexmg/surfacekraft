@@ -145,40 +145,68 @@ app.MapPost("/api/agui/agent/{agentId}/stop/{threadId}", async (
         return Results.NotFound(new { error = $"Agent '{agentId}' not found." });
     }
 
-    string? runId = null;
-    using (var reader = new StreamReader(request.Body))
+    const int MaxBodyBytes = 16 * 1024;
+    if (request.ContentLength > MaxBodyBytes)
     {
-        var raw = (await reader.ReadToEndAsync(request.HttpContext.RequestAborted)).Trim();
-        if (raw.Length > 0)
+        return Results.Json(
+            new { error = "Stop request body too large." },
+            statusCode: StatusCodes.Status413PayloadTooLarge);
+    }
+
+    string? runId = null;
+    string raw;
+    using (var ms = new MemoryStream())
+    {
+        var buffer = new byte[4096];
+        var totalRead = 0;
+        int read;
+        while ((read = await request.Body.ReadAsync(buffer, request.HttpContext.RequestAborted)) > 0)
         {
-            try
+            totalRead += read;
+            if (totalRead > MaxBodyBytes)
             {
-                using var doc = JsonDocument.Parse(raw);
-                if (doc.RootElement.ValueKind != JsonValueKind.Object)
+                return Results.Json(
+                    new { error = "Stop request body too large." },
+                    statusCode: StatusCodes.Status413PayloadTooLarge);
+            }
+
+            ms.Write(buffer, 0, read);
+        }
+
+        ms.Position = 0;
+        using var reader = new StreamReader(ms);
+        raw = (await reader.ReadToEndAsync(request.HttpContext.RequestAborted)).Trim();
+    }
+
+    if (raw.Length > 0)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(raw);
+            if (doc.RootElement.ValueKind != JsonValueKind.Object)
+            {
+                return Results.BadRequest(new { error = "Invalid stop request" });
+            }
+
+            foreach (var prop in doc.RootElement.EnumerateObject())
+            {
+                if (!string.Equals(prop.Name, "runId", StringComparison.Ordinal))
                 {
                     return Results.BadRequest(new { error = "Invalid stop request" });
                 }
 
-                foreach (var prop in doc.RootElement.EnumerateObject())
+                if (prop.Value.ValueKind != JsonValueKind.String ||
+                    string.IsNullOrWhiteSpace(prop.Value.GetString()))
                 {
-                    if (!string.Equals(prop.Name, "runId", StringComparison.Ordinal))
-                    {
-                        return Results.BadRequest(new { error = "Invalid stop request" });
-                    }
-
-                    if (prop.Value.ValueKind != JsonValueKind.String ||
-                        string.IsNullOrWhiteSpace(prop.Value.GetString()))
-                    {
-                        return Results.BadRequest(new { error = "Invalid runId" });
-                    }
-
-                    runId = prop.Value.GetString();
+                    return Results.BadRequest(new { error = "Invalid runId" });
                 }
+
+                runId = prop.Value.GetString();
             }
-            catch (JsonException)
-            {
-                return Results.BadRequest(new { error = "Invalid stop request" });
-            }
+        }
+        catch (JsonException)
+        {
+            return Results.BadRequest(new { error = "Invalid stop request" });
         }
     }
 

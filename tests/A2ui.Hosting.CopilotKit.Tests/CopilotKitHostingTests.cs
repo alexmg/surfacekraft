@@ -379,4 +379,71 @@ public sealed class CopilotKitHostingTests
         using var runResp = await runTask.WaitAsync(TimeSpan.FromSeconds(5));
         runResp.StatusCode.Should().Be(HttpStatusCode.OK);
     }
+
+    private sealed class UnboundedLengthJsonContent : HttpContent
+    {
+        private readonly byte[] _utf8Bytes;
+
+        public UnboundedLengthJsonContent(string json)
+        {
+            _utf8Bytes = Encoding.UTF8.GetBytes(json);
+            Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/json")
+            {
+                CharSet = "utf-8",
+            };
+        }
+
+        protected override Task SerializeToStreamAsync(Stream stream, TransportContext? context) =>
+            stream.WriteAsync(_utf8Bytes, 0, _utf8Bytes.Length);
+
+        protected override bool TryComputeLength(out long length)
+        {
+            length = 0;
+            return false;
+        }
+    }
+
+    [Fact]
+    public async Task CopilotKitHost_StopEndpoint_EnforcesMaxBodyBytesAndAllowsEmptyAndValidBodies()
+    {
+        var fake = new FakeStreamingChatClient();
+        var (app, client, _) = await CreateCopilotKitHostAsync(fake);
+        await using var _ = app;
+        using var __ = client;
+
+        // Empty body -> 200 OK
+        var emptyResp = await client.PostAsync(
+            "/api/copilotkit/agent/default/stop/t-idle",
+            new StringContent(string.Empty, Encoding.UTF8, "application/json"));
+        emptyResp.StatusCode.Should().Be(HttpStatusCode.OK);
+        var emptyJson = JsonNode.Parse(await emptyResp.Content.ReadAsStringAsync())!.AsObject();
+        emptyJson["stopped"]!.GetValue<bool>().Should().BeFalse();
+
+        // Exactly 16 KiB valid {"runId":"..."} -> 200 OK
+        const int maxBytes = 16 * 1024;
+        const string prefix = "{\"runId\":\"";
+        const string suffix = "\"}";
+        var exactBody = prefix + new string('a', maxBytes - prefix.Length - suffix.Length) + suffix;
+        Encoding.UTF8.GetByteCount(exactBody).Should().Be(maxBytes);
+
+        var exactResp = await client.PostAsync(
+            "/api/copilotkit/agent/default/stop/t-idle",
+            new StringContent(exactBody, Encoding.UTF8, "application/json"));
+        exactResp.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        // Oversized with Content-Length (16 KiB + 1 byte) -> 413 Payload Too Large
+        var overBody = prefix + new string('a', maxBytes + 1 - prefix.Length - suffix.Length) + suffix;
+        Encoding.UTF8.GetByteCount(overBody).Should().Be(maxBytes + 1);
+
+        var overLengthResp = await client.PostAsync(
+            "/api/copilotkit/agent/default/stop/t-idle",
+            new StringContent(overBody, Encoding.UTF8, "application/json"));
+        overLengthResp.StatusCode.Should().Be(HttpStatusCode.RequestEntityTooLarge);
+
+        // Oversized without Content-Length (streamed bytes exceed limit) -> 413 Payload Too Large
+        var overStreamResp = await client.PostAsync(
+            "/api/copilotkit/agent/default/stop/t-idle",
+            new UnboundedLengthJsonContent(overBody));
+        overStreamResp.StatusCode.Should().Be(HttpStatusCode.RequestEntityTooLarge);
+    }
 }
