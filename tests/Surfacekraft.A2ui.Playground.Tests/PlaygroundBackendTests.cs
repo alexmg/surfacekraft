@@ -90,6 +90,7 @@ public sealed class PlaygroundBackendTests
             builder.UseSetting("OPENAI_API_KEY", configureModel ? "test-key" : "");
             builder.UseSetting("PLAYGROUND_FRONTEND_URL", "http://127.0.0.1:3199");
             builder.UseSetting("CODE_ANALYZER_ENABLED", "false");
+            builder.UseSetting("PLAYGROUND_MCP_CONFIG_PATH", Path.Combine(Path.GetTempPath(), $"a2ui-pg-test-{Guid.NewGuid():N}", "mcp.json"));
             if (aspireDashboardUrl is not null)
             {
                 builder.UseSetting("ASPIRE_DASHBOARD_URL", aspireDashboardUrl);

@@ -22,6 +22,7 @@ public sealed class PlaygroundOptions
     public string? CatalogPath { get; set; }
     public string? AspireDashboardUrl { get; set; }
     public CodeAnalyzerOptions CodeAnalyzer { get; set; } = new();
+    public McpOptions Mcp { get; set; } = new();
 
     public bool IsModelConfigured =>
         !string.IsNullOrWhiteSpace(OpenAiEndpoint) &&
@@ -161,7 +162,53 @@ public sealed class PlaygroundOptions
                     FirstNonEmpty(configuration["CODE_ANALYZER_NO_WATCH"], Environment.GetEnvironmentVariable("CODE_ANALYZER_NO_WATCH")),
                     defaultValue: false),
             },
+            Mcp = BuildMcpOptions(configuration),
         };
+    }
+
+    private static McpOptions BuildMcpOptions(IConfiguration configuration)
+    {
+        var seeded = new List<SeededMcpServerOptions>();
+        configuration.GetSection("Mcp:Servers").Bind(seeded);
+
+        return new McpOptions
+        {
+            ConfigPath = FirstNonEmpty(
+                configuration["PLAYGROUND_MCP_CONFIG_PATH"],
+                Environment.GetEnvironmentVariable("PLAYGROUND_MCP_CONFIG_PATH"),
+                configuration["Mcp:ConfigPath"]),
+            AllowStdio = ParseBool(
+                FirstNonEmpty(
+                    configuration["PLAYGROUND_MCP_ALLOW_STDIO"],
+                    Environment.GetEnvironmentVariable("PLAYGROUND_MCP_ALLOW_STDIO"),
+                    configuration["Mcp:AllowStdio"]),
+                defaultValue: true),
+            ConnectTimeoutSeconds = ParsePositiveInt(
+                FirstNonEmpty(
+                    configuration["PLAYGROUND_MCP_CONNECT_TIMEOUT_SECONDS"],
+                    Environment.GetEnvironmentVariable("PLAYGROUND_MCP_CONNECT_TIMEOUT_SECONDS"),
+                    configuration["Mcp:ConnectTimeoutSeconds"]),
+                defaultValue: McpOptions.DefaultConnectTimeoutSeconds),
+            ToolTimeoutSeconds = ParsePositiveInt(
+                FirstNonEmpty(
+                    configuration["PLAYGROUND_MCP_TOOL_TIMEOUT_SECONDS"],
+                    Environment.GetEnvironmentVariable("PLAYGROUND_MCP_TOOL_TIMEOUT_SECONDS"),
+                    configuration["Mcp:ToolTimeoutSeconds"]),
+                defaultValue: McpOptions.DefaultToolTimeoutSeconds),
+            Servers = seeded,
+        };
+    }
+
+    private static int ParsePositiveInt(string? value, int defaultValue)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return defaultValue;
+        }
+
+        return int.TryParse(value.Trim(), out var parsed) && parsed > 0
+            ? parsed
+            : defaultValue;
     }
 
     private static bool ParseBool(string? value, bool defaultValue)

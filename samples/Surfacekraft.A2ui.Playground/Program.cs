@@ -6,6 +6,7 @@ using Surfacekraft.A2ui.Playground.Agent;
 using Surfacekraft.A2ui.Playground.Catalogs;
 using Surfacekraft.A2ui.Playground.CodeAnalyzer;
 using Surfacekraft.A2ui.Playground.Configuration;
+using Surfacekraft.A2ui.Playground.Mcp;
 using Surfacekraft.A2ui.Playground.Telemetry;
 using Surfacekraft.A2ui.ServiceDefaults;
 using Microsoft.Agents.AI.Hosting.AGUI.AspNetCore;
@@ -33,6 +34,10 @@ builder.Services.AddHostedService<CatalogStartupHostedService>();
 builder.Services.AddSingleton<GliderMcpService>();
 builder.Services.AddSingleton<ICodeAnalyzerMcpService>(sp => sp.GetRequiredService<GliderMcpService>());
 builder.Services.AddHostedService(sp => sp.GetRequiredService<GliderMcpService>());
+builder.Services.AddSingleton<IMcpClientFactory, McpClientFactory>();
+builder.Services.AddSingleton<McpServerRegistryService>();
+builder.Services.AddSingleton<IMcpServerRegistry>(sp => sp.GetRequiredService<McpServerRegistryService>());
+builder.Services.AddHostedService(sp => sp.GetRequiredService<McpServerRegistryService>());
 builder.Services.AddA2uiAguiHosting();
 
 builder.Services.ConfigureHttpJsonOptions(options =>
@@ -268,6 +273,9 @@ app.MapGet("/api/catalog", (CatalogService catalogService, HttpResponse response
     response.Headers.CacheControl = "no-store";
     return Results.Json(catalogService.GetCatalogInspection());
 });
+
+// Unified MCP server configuration, discovery, testing, and import endpoints.
+app.MapMcpServerEndpoints();
 
 // Code Analyzer MCP single-workspace inspection & lifecycle endpoints.
 app.MapGet("/api/code-analyzer/workspace", async (

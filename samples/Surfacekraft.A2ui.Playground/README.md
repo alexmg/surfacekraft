@@ -19,6 +19,8 @@ Browser (http://localhost:5100)
    ├── POST /api/agui/agent/{id}/stop/{tid}         ──▶ Minimal API (ActiveRunRegistry cancellation)
    ├── GET  /api/models                             ──▶ Minimal API (real configured OPENAI_MODEL availability)
    ├── GET  /api/catalog                            ──▶ Minimal API (Playground + Code Analyzer + Basic catalogs & PromptSnippets)
+   ├── GET  /api/mcp/servers                          ──▶ Minimal API (unified MCP server registry: Glider, seeded, and user stdio/HTTP servers)
+   ├── POST /api/mcp/servers                          ──▶ Minimal API (add, test, reconnect, patch, delete, and import JSON MCP servers)
    ├── GET  /api/code-analyzer/workspace            ──▶ Minimal API (MCP connection readiness, active workspace, file watcher status)
    ├── POST /api/code-analyzer/workspace/load       ──▶ Minimal API (SSE A2UI OperationProgress + Glider load)
    ├── POST /api/code-analyzer/workspace/reload     ──▶ Minimal API (SSE A2UI OperationProgress + Glider reload)
@@ -31,7 +33,7 @@ Browser (http://localhost:5100)
 ### How the Libraries Are Exercised
 
 - **Multi-catalog loading & server-side macros (`CatalogService`, `PlaygroundMacros`, `CodeAnalyzerMacros`):** Loads both `inference-catalog.json` (`playground/v1`, 121 primitives + `FlightCard`/`ProductCard` macros) and `code-analyzer-inference-catalog.json` (`code-analyzer/v1`, 116 primitives including `SymbolCard`, `DependencyGraph`, `DiagnosticList`, `HierarchyTree`, `ApiDiffList` + 7 Code Analyzer macros: `OperationProgress`, `McpErrorNotice`, `ProjectHealthCard`, `ComplexityHotspot`, `PackageDriftCard`, `SemanticQueryBuilder`, `DiffPreviewCard`) onto a single `A2uiGenerator`. Per-run negotiation uses `A2uiAguiAgentOptions.CatalogResolver`, `RendererCapabilitiesResolver`, and `ConfigureChatOptions`.
-- **Switchable Code Analyzer MCP mode backed by Glider (`ICodeAnalyzerMcpService` / `GliderMcpService`):** Verifies `glider@*` during build via the incremental MSBuild target `VerifyGliderMcpTool` (`dotnet tool exec "glider@*" --no-http-cache --verbosity quiet -- --version`, producing `$(IntermediateOutputPath)glider-tool.stamp`; skip with `-p:VerifyGliderTool=false` or force refresh with `-p:ForceVerifyGliderTool=true`). At runtime, launches `dotnet tool exec "glider@*"` over stdio targeting `Surfacekraft.slnx` (`.sln`/`.slnx`/`.csproj`) and attaches strictly **read-only** `AIFunction` tools plus `ReadOnlyDiffPreviewMcpTool` wrappers for `organize_usings` and `format_document` (enforcing `applyChanges: false`, `includeDiff: true`) to `ChatOptions.Tools` only when `code-analyzer/v1` is selected (`FunctionInvokingChatClient` sits inside `A2uiChatClient`). Mutating refactoring, package-write, workspace lifecycle, and `batch` tools are excluded. Workspace loading/reloading (`/api/code-analyzer/workspace/load` and `/reload`) and active tool calls stream reactive `@path`-bound `OperationProgress` A2UI surfaces.
+- **Unified MCP server registry (`IMcpServerRegistry` / `McpServerRegistryService`) & built-in Glider (`ICodeAnalyzerMcpService` / `GliderMcpService`):** Manages the built-in Glider Roslyn MCP (verified incrementally via `VerifyGliderMcpTool`, strict read-only allowlist + `ReadOnlyDiffPreviewMcpTool` wrappers for `organize_usings` and `format_document`, defaulting to `code-analyzer/v1`), optional `appsettings.json` seeded servers (`Mcp:Servers`), and user-configured local `stdio` and remote `Streamable HTTP` / `SSE` MCP servers persisted to the user profile (`playground-mcp.json`). Supports per-server catalog scoping (`all`, `playground`, `code-analyzer`), per-tool enable/disable denylists, MCP tool annotation badges, optional per-server system prompt instructions, automatic `{serverId}__{toolName}` collision disambiguation, `${ENV_VAR}` expansion with masked secret API responses, live `OperationProgress` A2UI streaming during tool calls in both catalogs, and `Surfacekraft.A2ui.Playground.Mcp` OpenTelemetry spans.
 - **Dual inference formats, retry & fallback (`A2uiChatClient`):** Switches between `ExpressFormatFactory` (`express` mode) and `DirectJsonFormatFactory` (`json` mode) per request via `ChatOptions.WithA2ui(...)`, feeds token deltas into `processor.OpenStream(wrapped: true, afterRejectedBlock: "continue")`, re-parses errors via `processor.ParseResponse(...)` for exact diagnostics, retries once, and falls back to DirectJson if Express fails a second time.
 - **Progressive streaming & telemetry (`A2uiAguiAgent` + `A2uiProgressiveSurfaceSession`):** Emits AG-UI `ACTIVITY_SNAPSHOT` / `ACTIVITY_DELTA` JSON patches using the standard `a2ui-surface` activity envelope (`A2uiSurfaceEnvelopeOptions.Default`); the sample configures `PendingChildPlaceholderFactory` for Playground's `Blueprint` placeholders and `PlaygroundPipelineObserver` (`IA2uiAguiRunObserver`, including `OnToolCall` / `OnToolResult` for `data:start` / `data:done` Run-tab telemetry and `Surfacekraft.A2ui.Playground.Mcp` spans).
 - **Decompilation (`MapA2uiExpressEndpoint`):** Resolves the catalog from `?catalogId=` or `createSurface.catalogId`, renames non-identifier IDs using `ExpressIdentifierNormalizer` and `A2uiCatalog.ComponentRefMap`, and decompiles A2UI 1.0 operations back to Express via `A2uiExpressDecompilerService`.
@@ -60,8 +62,38 @@ Optional environment variables:
 | `CODE_ANALYZER_CATALOG_PATH` | `samples/Surfacekraft.A2ui.Playground/ClientApp` `code-analyzer-inference-catalog.json` | Override path to the Code Analyzer A2UI 1.0 catalog JSON |
 | `CODE_ANALYZER_MCP_COMMAND` | `dotnet tool exec "glider@*"` (flags added dynamically) | Custom command to launch the Code Analyzer MCP server |
 | `CODE_ANALYZER_NO_WATCH` | `false` | Set to `true` to disable Glider's background file watcher (`--no-watch`) |
+| `PLAYGROUND_MCP_CONFIG_PATH` | `%LOCALAPPDATA%/Surfacekraft/playground-mcp.json` (Windows) / `~/.config/surfacekraft/playground-mcp.json` (Unix) | Override path for persisted user MCP server definitions and local Glider/seeded overrides |
+| `PLAYGROUND_MCP_ALLOW_STDIO` | `true` | Set to `false` to disable spawning user-configured local `stdio` MCP servers (remote HTTP/SSE servers remain enabled) |
+| `PLAYGROUND_MCP_CONNECT_TIMEOUT_SECONDS` | `30` | Timeout in seconds for connecting to a custom MCP server and discovering tools |
+| `PLAYGROUND_MCP_TOOL_TIMEOUT_SECONDS` | `60` | Per-invocation timeout in seconds for custom MCP tool calls |
 | `ASPIRE_DASHBOARD_URL` | Derived from `Surfacekraft.A2ui.AppHost` `ASPNETCORE_URLS` when running via Aspire | Base URL for the Aspire Dashboard so the Playground **Run** tab links `TraceId` directly to `/traces/detail/{traceId}` (overridable with `PLAYGROUND_ASPIRE_DASHBOARD_URL`) |
 | `OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT` | `false` | Set to `true` to include LLM prompt and completion payloads in `Microsoft.Extensions.AI` OpenTelemetry spans |
+
+### Configuring Custom MCP Servers
+
+Click the **MCP** pill in the Playground hero/header (or **Design → MCP servers** in the composer) to open the MCP Servers drawer:
+
+- **Add local `stdio` or remote `HTTP` / `SSE` servers** with custom arguments, working directory, environment variables, HTTP headers (e.g., `Authorization: Bearer ${MY_TOKEN}`), catalog scope (`All catalogs`, `UI Playground`, or `Code Analyzer`), optional per-server agent instructions, and **Test connection** before saving.
+- **Import JSON** accepts standard `{ "mcpServers": { ... } }` (Claude Desktop / Cursor) or `{ "servers": { ... } }` (VS Code) snippets with a parsed preview and skip/overwrite conflict control.
+- **Per-tool control & annotations:** Expand any server (including built-in Glider) to enable/disable individual tools and inspect MCP tool annotations (`read-only`, `destructive`, `idempotent`, `open-world`). Colliding tool names across active servers are automatically prefixed as `{serverId}__{toolName}`.
+- **Secret handling:** Sensitive env/header keys (`Authorization`, `*Token*`, `*Key*`, `*Secret*`, `*Password*`) are masked as `••••` in API responses and preserved across edits; `${ENV_VAR}` references are expanded from the backend process environment at connect time.
+- **Optional `appsettings.json` seeding:** Pre-configure read-only team servers under `Mcp:Servers`:
+  ```json
+  {
+    "Mcp": {
+      "Servers": [
+        {
+          "Id": "context7",
+          "Name": "Context7 Docs",
+          "Transport": "http",
+          "Url": "https://mcp.context7.com/mcp",
+          "CatalogScope": "all",
+          "Enabled": true
+        }
+      ]
+    }
+  }
+  ```
 
 ## Running the Playground
 

@@ -259,6 +259,18 @@ export function AgentTap() {
                   : Array.isArray(v.tools)
                     ? (v.tools as string[]).join(", ")
                     : "";
+              const rawTool =
+                typeof v.rawTool === "string" && v.rawTool
+                  ? v.rawTool
+                  : undefined;
+              const serverId =
+                typeof v.serverId === "string" && v.serverId
+                  ? v.serverId
+                  : undefined;
+              const serverName =
+                typeof v.serverName === "string" && v.serverName
+                  ? v.serverName
+                  : undefined;
               const callId =
                 typeof v.callId === "string" && v.callId
                   ? v.callId
@@ -276,6 +288,9 @@ export function AgentTap() {
                     {
                       callId,
                       tool: toolName,
+                      ...(rawTool ? { rawTool } : {}),
+                      ...(serverId ? { serverId } : {}),
+                      ...(serverName ? { serverName } : {}),
                       ...(argsText ? { args: argsText } : {}),
                       status: "running",
                       tStart:
@@ -288,7 +303,11 @@ export function AgentTap() {
               }
               runStore.addEvent({
                 kind: "data",
-                label: toolName ? `Running ${toolName}` : "Fetching data",
+                label: toolName
+                  ? serverName
+                    ? `Running ${serverName} · ${toolName}`
+                    : `Running ${toolName}`
+                  : "Fetching data",
                 detail: argsText ? argsText : toolName,
                 tone: "data",
               });
@@ -297,6 +316,14 @@ export function AgentTap() {
             case "data:done": {
               const toolName =
                 typeof v.tool === "string" && v.tool ? v.tool : "";
+              const serverId =
+                typeof v.serverId === "string" && v.serverId
+                  ? v.serverId
+                  : undefined;
+              const serverName =
+                typeof v.serverName === "string" && v.serverName
+                  ? v.serverName
+                  : undefined;
               const callId =
                 typeof v.callId === "string" && v.callId ? v.callId : "";
               const ok = v.ok !== false;
@@ -321,6 +348,8 @@ export function AgentTap() {
                   list[idx] = {
                     ...list[idx],
                     status: ok ? "succeeded" : "failed",
+                    ...(serverId ? { serverId } : {}),
+                    ...(serverName ? { serverName } : {}),
                     ...(durationMs != null ? { durationMs } : {}),
                     ...(errMsg ? { error: errMsg } : {}),
                     tEnd:

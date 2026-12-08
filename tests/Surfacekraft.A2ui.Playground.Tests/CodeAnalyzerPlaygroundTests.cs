@@ -240,6 +240,7 @@ public sealed class CodeAnalyzerPlaygroundTests
             builder.UseSetting("OPENAI_API_KEY", "test-key");
             builder.UseSetting("PLAYGROUND_FRONTEND_URL", "http://127.0.0.1:3199");
             builder.UseSetting("CODE_ANALYZER_ENABLED", "false");
+            builder.UseSetting("PLAYGROUND_MCP_CONFIG_PATH", Path.Combine(Path.GetTempPath(), $"a2ui-ca-test-{Guid.NewGuid():N}", "mcp.json"));
 
             builder.ConfigureServices(services =>
             {
