@@ -956,8 +956,15 @@ function ToolCallsCard({ run }: { run: RunRecord }) {
               )}
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="truncate font-semibold text-foreground">
-                  {c.tool}
+                <span className="flex min-w-0 items-center gap-1.5">
+                  <span className="truncate font-semibold text-foreground">
+                    {c.tool}
+                  </span>
+                  {c.serverName ? (
+                    <span className="flex-none rounded-[4px] border border-[var(--pg-line)] bg-[var(--pg-panel)] px-1.5 py-0 text-[10px] font-normal text-[var(--pg-dim)]">
+                      {c.serverName}
+                    </span>
+                  ) : null}
                 </span>
                 <span
                   className={cn(

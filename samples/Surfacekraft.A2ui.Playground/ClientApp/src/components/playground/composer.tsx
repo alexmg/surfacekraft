@@ -23,6 +23,7 @@ import {
   CodeXml,
   Cpu,
   Lightbulb,
+  Plug,
   Square,
   SwatchBook,
 } from "lucide-react";
@@ -306,6 +307,7 @@ export function Composer({
   onSent,
   onStartWithoutAI,
   onOpenCatalog,
+  onOpenMcp,
 }: {
   /** The empty chat's landing: starter cards above the box, centered, instead of the chips. */
   landing?: boolean;
@@ -315,6 +317,7 @@ export function Composer({
   onSent: () => void;
   onStartWithoutAI: () => void;
   onOpenCatalog?: () => void;
+  onOpenMcp?: () => void;
 }) {
   const { model, setModel, format, setFormat, models, catalogId } =
     useMode();
@@ -934,6 +937,18 @@ export function Composer({
                         >
                           <BookOpen aria-hidden />
                           Inspect catalog &amp; prompt
+                        </DropdownMenu.Item>
+                      ) : null}
+                      {onOpenMcp ? (
+                        <DropdownMenu.Item
+                          data-configure-mcp
+                          onSelect={() => {
+                            onOpenMcp();
+                          }}
+                          className={menuItem}
+                        >
+                          <Plug aria-hidden />
+                          MCP servers
                         </DropdownMenu.Item>
                       ) : null}
                     </>

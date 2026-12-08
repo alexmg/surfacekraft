@@ -13,6 +13,8 @@ import { PanelRightOpen } from "lucide-react";
 import { AgentTap } from "@/components/app/agent-tap";
 import { useMode } from "@/components/app/providers";
 import { modelLabel } from "@/lib/model-options";
+import { fetchMcpRegistry } from "@/lib/mcp-api";
+import type { McpRegistrySnapshot } from "@/lib/mcp-api";
 import { runStore, useRunStore } from "@/lib/run-store";
 import { cn } from "@/lib/utils";
 import { CatalogDrawer } from "./catalog-drawer";
@@ -21,6 +23,8 @@ import { Composer, focusRing } from "./composer";
 import { editorMemory } from "./json-editor";
 import { LinkContext, useLinkState, useShownLines } from "./lines";
 import type { LineViewMode } from "./lines";
+import { McpDrawer } from "./mcp-drawer";
+import { McpTrigger } from "./mcp-trigger";
 import { WorkspaceSwitcher } from "./workspace-switcher";
 import { LinesBeside, Thread, useAgentPulse } from "./thread";
 import type { OnSelect, Selection } from "./thread";
@@ -74,6 +78,36 @@ export function Workbench() {
 
   const [lineView, setLineView] = useState<LineViewMode>("authored");
   const [catalogOpen, setCatalogOpen] = useState(false);
+  const [mcpOpen, setMcpOpen] = useState(false);
+  const [mcpRegistry, setMcpRegistry] = useState<McpRegistrySnapshot | null>(
+    null,
+  );
+
+  const refreshMcp = useCallback(async () => {
+    try {
+      const data = await fetchMcpRegistry();
+      setMcpRegistry(data);
+    } catch {
+      // Non-fatal: MCP endpoints may not be reachable in static preview mode.
+    }
+  }, []);
+
+  useEffect(() => {
+    void refreshMcp();
+  }, [refreshMcp]);
+
+  useEffect(() => {
+    if (mcpOpen) void refreshMcp();
+  }, [mcpOpen, refreshMcp]);
+
+  const anyMcpConnecting =
+    mcpRegistry?.servers.some((s) => s.enabled && s.status === "connecting") ??
+    false;
+  useEffect(() => {
+    if (!anyMcpConnecting) return;
+    const timer = window.setTimeout(() => void refreshMcp(), 2500);
+    return () => window.clearTimeout(timer);
+  }, [anyMcpConnecting, mcpRegistry, refreshMcp]);
 
   const shown = useShownLines({
     run,
@@ -341,15 +375,21 @@ export function Workbench() {
                         </>
                       )}
                     </p>
-                    {catalogId === "code-analyzer" ? (
-                      <div
-                        data-wb-solution-wrap
-                        style={{ "--rise": 3 } as React.CSSProperties}
-                        className="wb-rise mt-3.5 flex justify-center"
-                      >
+                    <div
+                      data-wb-solution-wrap
+                      style={{ "--rise": 3 } as React.CSSProperties}
+                      className="wb-rise mt-3.5 flex flex-wrap items-center justify-center gap-2"
+                    >
+                      {catalogId === "code-analyzer" ? (
                         <WorkspaceSwitcher portal={portal} variant="landing" />
-                      </div>
-                    ) : null}
+                      ) : null}
+                      <McpTrigger
+                        registry={mcpRegistry}
+                        catalogId={catalogId}
+                        variant="landing"
+                        onClick={() => setMcpOpen(true)}
+                      />
+                    </div>
                   </header>
                 ) : (
                   <>
@@ -358,9 +398,17 @@ export function Workbench() {
                       className="@container flex h-[52px] min-w-0 flex-none items-center justify-between gap-2 border-b border-[var(--pg-line)] bg-[var(--pg-bg)] px-5 max-[899px]:px-4"
                     >
                       <CatalogSwitcher size="compact" />
-                      {catalogId === "code-analyzer" ? (
-                        <WorkspaceSwitcher portal={portal} variant="header" />
-                      ) : null}
+                      <div className="flex min-w-0 items-center gap-1.5">
+                        {catalogId === "code-analyzer" ? (
+                          <WorkspaceSwitcher portal={portal} variant="header" />
+                        ) : null}
+                        <McpTrigger
+                          registry={mcpRegistry}
+                          catalogId={catalogId}
+                          variant="header"
+                          onClick={() => setMcpOpen(true)}
+                        />
+                      </div>
                     </div>
                     <Thread
                       turns={turns}
@@ -376,6 +424,7 @@ export function Workbench() {
                   onSent={onSent}
                   onStartWithoutAI={startWithoutAI}
                   onOpenCatalog={() => setCatalogOpen(true)}
+                  onOpenMcp={() => setMcpOpen(true)}
                 />
               </div>
             </div>
@@ -441,6 +490,13 @@ export function Workbench() {
           )}
         </main>
         <CatalogDrawer open={catalogOpen} onOpenChange={setCatalogOpen} />
+        <McpDrawer
+          open={mcpOpen}
+          onOpenChange={setMcpOpen}
+          registry={mcpRegistry}
+          onRegistryChange={setMcpRegistry}
+          onRefreshRegistry={refreshMcp}
+        />
       </LinesBeside.Provider>
     </LinkContext.Provider>
   );

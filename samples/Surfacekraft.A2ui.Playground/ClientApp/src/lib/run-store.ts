@@ -101,6 +101,9 @@ export type SpanStageSummary = {
 export type ToolCallRecord = {
   callId: string;
   tool: string;
+  rawTool?: string;
+  serverId?: string;
+  serverName?: string;
   args?: string;
   status: "running" | "succeeded" | "failed";
   durationMs?: number;

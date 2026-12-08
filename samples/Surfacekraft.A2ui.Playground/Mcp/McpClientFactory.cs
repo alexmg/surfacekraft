@@ -1,0 +1,218 @@
+using ModelContextProtocol.Client;
+
+namespace Surfacekraft.A2ui.Playground.Mcp;
+
+/// <summary>
+/// Default <see cref="IMcpClientFactory"/> using <see cref="ModelContextProtocol"/>
+/// <see cref="StdioClientTransport"/> and <see cref="HttpClientTransport"/> (Streamable HTTP / SSE).
+/// </summary>
+public sealed class McpClientFactory(ILoggerFactory loggerFactory) : IMcpClientFactory
+{
+    private readonly ILoggerFactory _loggerFactory = loggerFactory;
+    private readonly ILogger<McpClientFactory> _logger = loggerFactory.CreateLogger<McpClientFactory>();
+
+    public async Task<IMcpClientHandle> ConnectAsync(
+        McpServerDefinition definition,
+        TimeSpan connectTimeout,
+        TimeSpan toolTimeout,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(definition);
+
+        var warnings = new List<string>();
+        var unresolvedVars = new HashSet<string>(StringComparer.Ordinal);
+        var effectiveConnectTimeout = connectTimeout > TimeSpan.Zero ? connectTimeout : TimeSpan.FromSeconds(30);
+
+        IClientTransport transport = definition.Transport switch
+        {
+            McpTransportKind.Stdio => BuildStdioTransport(definition, unresolvedVars),
+            McpTransportKind.Http => BuildHttpTransport(definition, effectiveConnectTimeout, unresolvedVars),
+            _ => throw new InvalidOperationException($"Unsupported MCP transport '{definition.Transport}'."),
+        };
+
+        if (unresolvedVars.Count > 0)
+        {
+            var list = string.Join(", ", unresolvedVars.OrderBy(v => v, StringComparer.Ordinal).Select(v => $"${{{v}}}"));
+            warnings.Add($"Unresolved environment variable(s): {list}.");
+        }
+
+        using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeoutCts.CancelAfter(effectiveConnectTimeout);
+
+        McpClient? client = null;
+        try
+        {
+            client = await McpClient.CreateAsync(transport, loggerFactory: _loggerFactory, cancellationToken: timeoutCts.Token)
+                .ConfigureAwait(false);
+            var tools = await client.ListToolsAsync(cancellationToken: timeoutCts.Token).ConfigureAwait(false);
+
+            var discovered = new List<McpDiscoveredTool>(tools.Count);
+            foreach (var tool in tools.OrderBy(t => t.Name, StringComparer.Ordinal))
+            {
+                var annotations = tool.ProtocolTool?.Annotations;
+                var wrapped = new TracedCustomMcpTool(
+                    innerFunction: tool,
+                    serverId: definition.Id,
+                    serverName: definition.Name,
+                    rawToolName: tool.Name,
+                    exposedName: tool.Name,
+                    toolTimeout: toolTimeout);
+
+                discovered.Add(new McpDiscoveredTool(
+                    Function: wrapped,
+                    Name: tool.Name,
+                    Title: tool.Title ?? annotations?.Title,
+                    Description: tool.Description,
+                    ReadOnlyHint: annotations?.ReadOnlyHint,
+                    DestructiveHint: annotations?.DestructiveHint,
+                    IdempotentHint: annotations?.IdempotentHint,
+                    OpenWorldHint: annotations?.OpenWorldHint));
+            }
+
+            return new McpClientHandle(client, discovered, warnings);
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested && timeoutCts.IsCancellationRequested)
+        {
+            if (client is not null)
+            {
+                await DisposeQuietlyAsync(client).ConfigureAwait(false);
+            }
+
+            throw new TimeoutException(
+                $"Timed out connecting to MCP server '{definition.Name}' after {(int)effectiveConnectTimeout.TotalSeconds}s.");
+        }
+        catch
+        {
+            if (client is not null)
+            {
+                await DisposeQuietlyAsync(client).ConfigureAwait(false);
+            }
+
+            throw;
+        }
+    }
+
+    private StdioClientTransport BuildStdioTransport(
+        McpServerDefinition definition,
+        HashSet<string> unresolvedVars)
+    {
+        if (string.IsNullOrWhiteSpace(definition.Command))
+        {
+            throw new InvalidOperationException("Stdio MCP server requires a non-empty command.");
+        }
+
+        var expandedArgs = definition.Args
+            .Select(arg => McpSecretHelper.ExpandEnvironmentVariables(arg, unresolvedVars))
+            .ToList();
+
+        var envVars = new Dictionary<string, string?>(StringComparer.Ordinal);
+        foreach (var (key, rawVal) in definition.Env)
+        {
+            if (string.IsNullOrWhiteSpace(key))
+            {
+                continue;
+            }
+
+            envVars[key] = McpSecretHelper.ExpandEnvironmentVariables(rawVal, unresolvedVars);
+        }
+
+        var workingDir = string.IsNullOrWhiteSpace(definition.WorkingDirectory)
+            ? null
+            : McpSecretHelper.ExpandEnvironmentVariables(definition.WorkingDirectory.Trim(), unresolvedVars);
+
+        if (!string.IsNullOrWhiteSpace(workingDir) && !Directory.Exists(workingDir))
+        {
+            throw new DirectoryNotFoundException($"Working directory not found: {workingDir}");
+        }
+
+        var serverName = definition.Name;
+        var options = new StdioClientTransportOptions
+        {
+            Name = $"mcp-{definition.Id}",
+            Command = McpSecretHelper.ExpandEnvironmentVariables(definition.Command.Trim(), unresolvedVars),
+            Arguments = expandedArgs,
+            WorkingDirectory = workingDir,
+            InheritEnvironmentVariables = true,
+            EnvironmentVariables = envVars.Count > 0 ? envVars : null,
+            StandardErrorLines = line =>
+            {
+                if (!string.IsNullOrWhiteSpace(line))
+                {
+                    _logger.LogDebug("[mcp:{Server}] {Line}", serverName, line);
+                }
+            },
+        };
+
+        return new StdioClientTransport(options, _loggerFactory);
+    }
+
+    private HttpClientTransport BuildHttpTransport(
+        McpServerDefinition definition,
+        TimeSpan connectTimeout,
+        HashSet<string> unresolvedVars)
+    {
+        if (string.IsNullOrWhiteSpace(definition.Url))
+        {
+            throw new InvalidOperationException("HTTP MCP server requires a non-empty URL.");
+        }
+
+        var expandedUrl = McpSecretHelper.ExpandEnvironmentVariables(definition.Url.Trim(), unresolvedVars);
+        if (!Uri.TryCreate(expandedUrl, UriKind.Absolute, out var endpoint) ||
+            (endpoint.Scheme != Uri.UriSchemeHttp && endpoint.Scheme != Uri.UriSchemeHttps))
+        {
+            throw new InvalidOperationException($"Invalid MCP server URL '{definition.Url}'. Expected an absolute http:// or https:// URL.");
+        }
+
+        var headers = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (key, rawVal) in definition.Headers)
+        {
+            if (string.IsNullOrWhiteSpace(key))
+            {
+                continue;
+            }
+
+            headers[key.Trim()] = McpSecretHelper.ExpandEnvironmentVariables(rawVal, unresolvedVars);
+        }
+
+        var transportMode = definition.HttpMode switch
+        {
+            McpHttpMode.StreamableHttp => HttpTransportMode.StreamableHttp,
+            McpHttpMode.Sse => HttpTransportMode.Sse,
+            _ => HttpTransportMode.AutoDetect,
+        };
+
+        var options = new HttpClientTransportOptions
+        {
+            Name = $"mcp-{definition.Id}",
+            Endpoint = endpoint,
+            TransportMode = transportMode,
+            ConnectionTimeout = connectTimeout,
+            AdditionalHeaders = headers.Count > 0 ? headers : null,
+        };
+
+        return new HttpClientTransport(options, _loggerFactory);
+    }
+
+    private async Task DisposeQuietlyAsync(McpClient client)
+    {
+        try
+        {
+            await client.DisposeAsync().ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogDebug(ex, "Error disposing McpClient after connection failure.");
+        }
+    }
+
+    private sealed class McpClientHandle(
+        McpClient client,
+        IReadOnlyList<McpDiscoveredTool> tools,
+        IReadOnlyList<string> warnings) : IMcpClientHandle
+    {
+        public IReadOnlyList<McpDiscoveredTool> Tools { get; } = tools;
+        public IReadOnlyList<string> Warnings { get; } = warnings;
+
+        public ValueTask DisposeAsync() => client.DisposeAsync();
+    }
+}

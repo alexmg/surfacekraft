@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Surfacekraft.A2ui.Extensions.AI;
@@ -5,6 +6,7 @@ using Surfacekraft.A2ui.Hosting.AgUi;
 using Surfacekraft.A2ui.Playground.Catalogs;
 using Surfacekraft.A2ui.Playground.CodeAnalyzer;
 using Surfacekraft.A2ui.Playground.Configuration;
+using Surfacekraft.A2ui.Playground.Mcp;
 using Surfacekraft.A2ui.Playground.Telemetry;
 using AGUI.Abstractions;
 using Microsoft.Extensions.AI;
@@ -15,7 +17,8 @@ namespace Surfacekraft.A2ui.Playground.Agent;
 /// A2UI Playground agent backed by <see cref="A2uiAguiAgent"/> and <see cref="A2uiChatClient"/>.
 /// Configures Playground-specific conventions (<c>Blueprint</c> placeholders,
 /// <c>a2ui.pipeline</c> observer, <c>forwardedProps.format</c>, <c>forwardedProps.a2ui.action</c>,
-/// and <c>edited-*</c> hand-edited surface resolution) inside the sample rather than in the shared libraries.
+/// unified MCP tool resolution, and <c>edited-*</c> hand-edited surface resolution) inside the sample
+/// rather than in the shared libraries.
 /// </summary>
 public sealed class A2uiPlaygroundAgent : A2uiAguiAgent
 {
@@ -23,13 +26,14 @@ public sealed class A2uiPlaygroundAgent : A2uiAguiAgent
         IChatClient chatClient,
         CatalogService catalogService,
         ICodeAnalyzerMcpService analyzerService,
+        IMcpServerRegistry mcpRegistry,
         PlaygroundOptions options,
         PlaygroundSpanTracker spanTracker,
         ActiveRunRegistry runRegistry,
         ILoggerFactory loggerFactory)
         : base(
             chatClient,
-            CreateAgentOptions(catalogService, analyzerService, options, spanTracker, loggerFactory),
+            CreateAgentOptions(catalogService, analyzerService, mcpRegistry, options, spanTracker, loggerFactory),
             runRegistry,
             loggerFactory)
     {
@@ -38,6 +42,7 @@ public sealed class A2uiPlaygroundAgent : A2uiAguiAgent
     private static A2uiAguiAgentOptions CreateAgentOptions(
         CatalogService catalogService,
         ICodeAnalyzerMcpService analyzerService,
+        IMcpServerRegistry mcpRegistry,
         PlaygroundOptions options,
         PlaygroundSpanTracker spanTracker,
         ILoggerFactory loggerFactory) => new()
@@ -60,11 +65,11 @@ public sealed class A2uiPlaygroundAgent : A2uiAguiAgent
         EmitRawTextDeltas = true,
         ConfigureChatOptions = (runContext, chatOptions) =>
         {
-            if (string.Equals(runContext.CatalogId, CatalogService.CodeAnalyzerCatalogId, StringComparison.Ordinal) &&
-                analyzerService.AnalysisTools.Count > 0)
+            var toolset = mcpRegistry.GetActiveToolset(runContext.CatalogId);
+            if (toolset.Tools.Count > 0)
             {
                 chatOptions.Tools ??= [];
-                foreach (var tool in analyzerService.AnalysisTools)
+                foreach (var tool in toolset.Tools)
                 {
                     chatOptions.Tools.Add(tool);
                 }
@@ -74,7 +79,8 @@ public sealed class A2uiPlaygroundAgent : A2uiAguiAgent
             options.EffectiveModelName,
             catalogService,
             options,
-            spanTracker),
+            spanTracker,
+            mcpRegistry),
         ChatClientOptions = new A2uiChatClientOptions
         {
             Generator = catalogService.Generator,
@@ -82,7 +88,7 @@ public sealed class A2uiPlaygroundAgent : A2uiAguiAgent
             MacroExpander = null,
             MessagePostProcessor = catalogService.ExpandMacros,
             LoggerFactory = loggerFactory,
-            SystemPromptBuilder = ctx => BuildSystemPrompt(ctx, analyzerService),
+            SystemPromptBuilder = ctx => BuildSystemPrompt(ctx, analyzerService, mcpRegistry),
         },
     };
 
@@ -217,10 +223,14 @@ public sealed class A2uiPlaygroundAgent : A2uiAguiAgent
         return null;
     }
 
-    private static string BuildSystemPrompt(A2uiPromptContext ctx, ICodeAnalyzerMcpService analyzerService)
+    private static string BuildSystemPrompt(
+        A2uiPromptContext ctx,
+        ICodeAnalyzerMcpService analyzerService,
+        IMcpServerRegistry mcpRegistry)
     {
         var activeCatalogId = ctx.Processor.ActiveCatalogs.FirstOrDefault()?.CatalogId
             ?? CatalogService.PlaygroundCatalogId;
+        var activeToolset = mcpRegistry.GetActiveToolset(activeCatalogId);
 
         if (string.Equals(activeCatalogId, CatalogService.CodeAnalyzerCatalogId, StringComparison.Ordinal))
         {
@@ -240,6 +250,13 @@ public sealed class A2uiPlaygroundAgent : A2uiAguiAgent
                   6. Interactive `SemanticQueryBuilder`: populate `projects` from `server_status(includeProjects: true)` when rendering a query builder form, and when receiving a submitted `run_semantic_query` UI action, translate non-empty fields (`"all"` means omit filter) into `semantic_query` arguments and show candidate files with actions to preview `organize_usings` / `format_document` diffs.
                 - If no workspace is loaded or a tool reports an error (`NoSolutionLoaded`, `WorkspaceLoading`, `SymbolNotFound`, `FileNotFound`), render an `McpErrorNotice` macro explaining what to load or retry via the Workspace switcher. Never claim you modified files on disk.
                 """;
+
+            var extraMcpGuidance = BuildConnectedMcpGuidance(
+                activeToolset.ActiveServers.Where(s => !string.Equals(s.Id, McpServerRegistryService.BuiltInGliderId, StringComparison.OrdinalIgnoreCase)).ToList());
+            if (!string.IsNullOrEmpty(extraMcpGuidance))
+            {
+                toolGuidance = $"{toolGuidance}\n\n{extraMcpGuidance}";
+            }
 
             if (ctx.Format == A2uiInferenceFormat.DirectJson)
             {
@@ -277,11 +294,14 @@ public sealed class A2uiPlaygroundAgent : A2uiAguiAgent
                 """";
         }
 
+        var customMcpGuidance = BuildConnectedMcpGuidance(activeToolset.ActiveServers);
+        var mcpBlock = string.IsNullOrEmpty(customMcpGuidance) ? string.Empty : $"\n\n{customMcpGuidance}";
+
         if (ctx.Format == A2uiInferenceFormat.DirectJson)
         {
             return $$"""
                 You compose A2UI 1.0 surfaces for a chat app from the A2UI Playground catalog.
-                Reply with exactly one <a2ui-json>...</a2ui-json> block and nothing else.
+                Reply with exactly one <a2ui-json>...</a2ui-json> block and nothing else.{{mcpBlock}}
 
                 WRITING ORDER & RULES
                 - Use surfaceId "{{ctx.SurfaceId}}" and catalogId "{{activeCatalogId}}".
@@ -296,7 +316,7 @@ public sealed class A2uiPlaygroundAgent : A2uiAguiAgent
 
         return $"""
             You compose A2UI surfaces for a chat app from the A2UI Playground catalog.
-            Reply with exactly one <a2ui>...</a2ui> block and nothing else.
+            Reply with exactly one <a2ui>...</a2ui> block and nothing else.{mcpBlock}
 
             WRITING ORDER
             - First line: root = ... . Then each parent before its children, in reading order: the surface paints line by line while you write.
@@ -307,5 +327,35 @@ public sealed class A2uiPlaygroundAgent : A2uiAguiAgent
 
             {ctx.PromptSnippet}
             """;
+    }
+
+    private static string BuildConnectedMcpGuidance(IReadOnlyList<McpActiveServerSummary> servers)
+    {
+        if (servers.Count == 0)
+        {
+            return string.Empty;
+        }
+
+        var sb = new StringBuilder();
+        sb.AppendLine("CONNECTED MCP SERVERS & TOOLS");
+        sb.AppendLine("- Call the attached MCP tools BEFORE composing your A2UI surface whenever the user asks for live data, external records, or operations covered by these tools.");
+        sb.AppendLine("- Ground every metric, row, chart value, and status in actual tool results. Never fabricate tool output; if a tool fails, display the error clearly in the surface (for example with Alert or Callout).");
+
+        foreach (var server in servers)
+        {
+            var previewTools = server.ExposedToolNames.Take(16).ToList();
+            var suffix = server.ExposedToolNames.Count > previewTools.Count
+                ? $", ... (+{server.ExposedToolNames.Count - previewTools.Count} more)"
+                : string.Empty;
+            sb.Append($"- Server \"{server.Name}\" ({server.Id}): tools [{string.Join(", ", previewTools)}{suffix}]");
+            if (!string.IsNullOrWhiteSpace(server.Instructions))
+            {
+                sb.Append($" — Instructions: {server.Instructions}");
+            }
+
+            sb.AppendLine();
+        }
+
+        return sb.ToString().TrimEnd();
     }
 }

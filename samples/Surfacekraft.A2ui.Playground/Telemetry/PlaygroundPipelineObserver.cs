@@ -9,6 +9,7 @@ using Surfacekraft.A2ui.Hosting.AgUi;
 using Surfacekraft.A2ui.Playground.Catalogs;
 using Surfacekraft.A2ui.Playground.Configuration;
 using Surfacekraft.A2ui.Playground.Macros;
+using Surfacekraft.A2ui.Playground.Mcp;
 using Microsoft.Agents.AI;
 using Microsoft.Extensions.AI;
 
@@ -26,13 +27,15 @@ internal sealed partial class PlaygroundPipelineObserver : IA2uiAguiRunObserver
     private readonly CatalogService _catalogService;
     private readonly PlaygroundOptions _options;
     private readonly PlaygroundSpanTracker _spanTracker;
+    private readonly IMcpServerRegistry _mcpRegistry;
     private readonly Stopwatch _composeStopwatch = new();
     private readonly StringBuilder _attemptRawText = new();
     private readonly HashSet<string> _announcedJsonComponentIds = new(StringComparer.Ordinal);
     private readonly List<(string Id, string Macro)> _authoredMacros = [];
     private readonly HashSet<string> _recordedMacroIds = new(StringComparer.Ordinal);
-    private readonly Dictionary<string, (string Tool, Stopwatch Timer)> _activeToolCalls = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, (string Tool, McpToolAttribution? Attribution, Stopwatch Timer)> _activeToolCalls = new(StringComparer.Ordinal);
     private readonly List<(string Title, string Status, string? Time, string? Description)> _toolSteps = [];
+    private readonly HashSet<string> _seenServerNames = new(StringComparer.OrdinalIgnoreCase);
     private PlaygroundSpanTracker.RunScope? _spanScope;
     private int _announcedExpressCount;
     private int _completedToolCount;
@@ -43,12 +46,14 @@ internal sealed partial class PlaygroundPipelineObserver : IA2uiAguiRunObserver
         string modelName,
         CatalogService catalogService,
         PlaygroundOptions options,
-        PlaygroundSpanTracker spanTracker)
+        PlaygroundSpanTracker spanTracker,
+        IMcpServerRegistry mcpRegistry)
     {
         _modelName = modelName;
         _catalogService = catalogService;
         _options = options;
         _spanTracker = spanTracker;
+        _mcpRegistry = mcpRegistry;
     }
 
     private static bool IsExpandedMacro(string name) =>
@@ -59,13 +64,26 @@ internal sealed partial class PlaygroundPipelineObserver : IA2uiAguiRunObserver
     {
         var toolName = string.IsNullOrWhiteSpace(call.Name) ? "tool" : call.Name;
         var callId = string.IsNullOrWhiteSpace(call.CallId) ? Guid.NewGuid().ToString("N")[..8] : call.CallId;
-        _activeToolCalls[callId] = (toolName, Stopwatch.StartNew());
+        var attribution = _mcpRegistry.ResolveToolAttribution(context.CatalogId, toolName);
+        if (!string.IsNullOrWhiteSpace(attribution?.ServerName))
+        {
+            _seenServerNames.Add(attribution.ServerName);
+        }
+
+        _activeToolCalls[callId] = (toolName, attribution, Stopwatch.StartNew());
 
         var payload = new JsonObject
         {
             ["tool"] = toolName,
             ["callId"] = callId,
         };
+        if (attribution is not null)
+        {
+            payload["serverId"] = attribution.ServerId;
+            payload["serverName"] = attribution.ServerName;
+            payload["rawTool"] = attribution.RawToolName;
+        }
+
         if (call.Arguments is { Count: > 0 })
         {
             try
@@ -80,12 +98,13 @@ internal sealed partial class PlaygroundPipelineObserver : IA2uiAguiRunObserver
 
         yield return Pipeline(context.RunStopwatch, "data:start", payload);
 
-        if (!context.IsUpdate &&
-            !_surfacePaintingStarted &&
-            string.Equals(context.CatalogId, CatalogService.CodeAnalyzerCatalogId, StringComparison.Ordinal))
+        if (!context.IsUpdate && !_surfacePaintingStarted)
         {
-            _toolSteps.Add((toolName, "current", $"{context.RunStopwatch.ElapsedMilliseconds}ms", null));
-            foreach (var ev in EmitPreCompositionProgress(context, $"Running {toolName}"))
+            var stepTitle = attribution is not null && !string.Equals(attribution.ServerId, McpServerRegistryService.BuiltInGliderId, StringComparison.OrdinalIgnoreCase)
+                ? $"{attribution.ServerName}: {attribution.RawToolName}"
+                : toolName;
+            _toolSteps.Add((stepTitle, "current", $"{context.RunStopwatch.ElapsedMilliseconds}ms", null));
+            foreach (var ev in EmitPreCompositionProgress(context, $"Running {stepTitle}"))
             {
                 yield return ev;
             }
@@ -96,12 +115,14 @@ internal sealed partial class PlaygroundPipelineObserver : IA2uiAguiRunObserver
     {
         var callId = result.CallId ?? string.Empty;
         string toolName = "tool";
+        McpToolAttribution? attribution = null;
         long durationMs = 0;
 
         if (!string.IsNullOrEmpty(callId) && _activeToolCalls.TryGetValue(callId, out var active))
         {
             _activeToolCalls.Remove(callId);
             toolName = active.Tool;
+            attribution = active.Attribution;
             active.Timer.Stop();
             durationMs = active.Timer.ElapsedMilliseconds;
         }
@@ -110,6 +131,7 @@ internal sealed partial class PlaygroundPipelineObserver : IA2uiAguiRunObserver
             var first = _activeToolCalls.First();
             _activeToolCalls.Remove(first.Key);
             toolName = first.Value.Tool;
+            attribution = first.Value.Attribution;
             first.Value.Timer.Stop();
             durationMs = first.Value.Timer.ElapsedMilliseconds;
         }
@@ -124,6 +146,13 @@ internal sealed partial class PlaygroundPipelineObserver : IA2uiAguiRunObserver
             ["durationMs"] = durationMs,
             ["ok"] = ok,
         };
+        if (attribution is not null)
+        {
+            payload["serverId"] = attribution.ServerId;
+            payload["serverName"] = attribution.ServerName;
+            payload["rawTool"] = attribution.RawToolName;
+        }
+
         if (!ok && result.Exception is not null)
         {
             payload["error"] = result.Exception.Message;
@@ -133,17 +162,22 @@ internal sealed partial class PlaygroundPipelineObserver : IA2uiAguiRunObserver
 
         if (_preCompositionProgressEmitted && !_surfacePaintingStarted)
         {
+            var stepTitle = attribution is not null && !string.Equals(attribution.ServerId, McpServerRegistryService.BuiltInGliderId, StringComparison.OrdinalIgnoreCase)
+                ? $"{attribution.ServerName}: {attribution.RawToolName}"
+                : toolName;
+
             for (var i = _toolSteps.Count - 1; i >= 0; i--)
             {
-                if (string.Equals(_toolSteps[i].Title, toolName, StringComparison.Ordinal) &&
+                if ((string.Equals(_toolSteps[i].Title, stepTitle, StringComparison.Ordinal) ||
+                     string.Equals(_toolSteps[i].Title, toolName, StringComparison.Ordinal)) &&
                     string.Equals(_toolSteps[i].Status, "current", StringComparison.Ordinal))
                 {
-                    _toolSteps[i] = (toolName, "done", $"{durationMs}ms", ok ? null : result.Exception?.Message);
+                    _toolSteps[i] = (_toolSteps[i].Title, "done", $"{durationMs}ms", ok ? null : result.Exception?.Message);
                     break;
                 }
             }
 
-            foreach (var ev in EmitPreCompositionProgress(context, $"Completed {toolName}"))
+            foreach (var ev in EmitPreCompositionProgress(context, $"Completed {stepTitle}"))
             {
                 yield return ev;
             }
@@ -155,20 +189,29 @@ internal sealed partial class PlaygroundPipelineObserver : IA2uiAguiRunObserver
     private IEnumerable<AgentResponseUpdate> EmitPreCompositionProgress(A2uiAguiRunContext context, string phase)
     {
         var elapsed = $"{context.RunStopwatch.Elapsed.TotalSeconds:0.0}s";
+        var isCodeAnalyzer = string.Equals(context.CatalogId, CatalogService.CodeAnalyzerCatalogId, StringComparison.Ordinal);
+        var catalogLabel = isCodeAnalyzer ? "Code Analyzer v1" : "Playground v1.0";
         var details = new (string Label, object Value, string? Hint)[]
         {
             ("Tools run", $"{_completedToolCount} done", _activeToolCalls.Count > 0 ? $"{_activeToolCalls.Count} active" : null),
-            ("Catalog", "Code Analyzer v1", null),
+            ("Catalog", catalogLabel, null),
         };
 
         if (!_preCompositionProgressEmitted)
         {
             _preCompositionProgressEmitted = true;
+            var title = isCodeAnalyzer && (_seenServerNames.Count == 0 || (_seenServerNames.Count == 1 && _seenServerNames.Contains(CodeAnalyzer.GliderMcpService.ProviderDisplayName)))
+                ? "Analyzing .NET workspace"
+                : "Querying MCP tools";
+            var subtitle = _seenServerNames.Count > 0
+                ? string.Join(", ", _seenServerNames)
+                : (isCodeAnalyzer ? "Code Analyzer MCP" : "Connected MCP");
+
             var (components, dataModel) = _catalogService.BuildOperationProgressSurface(
                 surfaceId: context.SurfaceId,
-                title: "Analyzing .NET workspace",
-                subtitle: "Code Analyzer MCP",
-                status: "Analyzing",
+                title: title,
+                subtitle: subtitle,
+                status: isCodeAnalyzer ? "Analyzing" : "Running",
                 percent: null,
                 phase: phase,
                 elapsed: elapsed,
@@ -185,7 +228,7 @@ internal sealed partial class PlaygroundPipelineObserver : IA2uiAguiRunObserver
         else
         {
             var dataModel = CatalogService.BuildOperationProgressDataModel(
-                status: "Analyzing",
+                status: isCodeAnalyzer ? "Analyzing" : "Running",
                 percent: null,
                 phase: phase,
                 elapsed: elapsed,
