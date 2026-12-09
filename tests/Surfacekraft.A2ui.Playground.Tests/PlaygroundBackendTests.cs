@@ -1266,6 +1266,8 @@ public sealed class PlaygroundBackendTests
             builder.UseSetting("PLAYGROUND_FRONTEND_MODE", "proxy");
             builder.UseSetting("PLAYGROUND_STATIC_PATH", staticRootPath);
             builder.UseSetting("CODE_ANALYZER_ENABLED", "false");
+            builder.UseSetting("PLAYGROUND_MCP_CONFIG_PATH", Path.Combine(Path.GetTempPath(), $"a2ui-pg-prod-test-{Guid.NewGuid():N}", "mcp.json"));
+            builder.UseSetting("PLAYGROUND_MCP_ALLOW_STDIO", "false");
         }
     }
 
