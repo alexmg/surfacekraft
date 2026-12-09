@@ -233,23 +233,41 @@ public sealed class CatalogSchemaHelper
 
     private void LoadSchemas()
     {
-        var commonData = SchemaPruning.LoadCommonTypesSchema(ProtocolVersion);
-        var defs = commonData?["$defs"] as JsonObject ?? commonData?["definitions"] as JsonObject;
-        if (defs is not null)
-        {
-            foreach (var (k, v) in defs)
-            {
-                if (v is JsonObject defObj)
-                {
-                    _commonDefs[k] = (JsonObject)defObj.DeepClone();
-                }
-            }
+        LoadCommonDefinitions();
+        LoadSystemFunctions();
+        PopulateCatalogEntries();
 
-            CommonTypesLoaded = _commonDefs.Count > 0;
+        foreach (var (name, schema) in Components)
+        {
+            IndexComponent(name, schema);
         }
 
-        LoadSystemFunctions();
+        IndexFunctions(Functions, FunctionPropOrder, FunctionRequired);
+        IndexFunctions(SystemFunctions, SystemFunctionPropOrder, SystemFunctionRequired);
+    }
 
+    private void LoadCommonDefinitions()
+    {
+        var commonData = SchemaPruning.LoadCommonTypesSchema(ProtocolVersion);
+        var defs = commonData?["$defs"] as JsonObject ?? commonData?["definitions"] as JsonObject;
+        if (defs is null)
+        {
+            return;
+        }
+
+        foreach (var (k, v) in defs)
+        {
+            if (v is JsonObject defObj)
+            {
+                _commonDefs[k] = (JsonObject)defObj.DeepClone();
+            }
+        }
+
+        CommonTypesLoaded = _commonDefs.Count > 0;
+    }
+
+    private void PopulateCatalogEntries()
+    {
         var rawCatDoc = _catalog.ToJson();
         Catalog = InlineLocalRefs(rawCatDoc, rawCatDoc) as JsonObject ?? rawCatDoc;
 
@@ -284,129 +302,161 @@ public sealed class CatalogSchemaHelper
                 }
             }
         }
+    }
 
-        foreach (var (name, schema) in Components)
+    private void IndexComponent(string name, JsonObject schema)
+    {
+        var (props, propOrder, reqs, isCheckable) = CollectComponentSchemaMembers(schema);
+        var customEnvelope = ResolveCustomEnvelopeProperties(props);
+        var excluded = BuildExcludedComponentKeys(customEnvelope, isCheckable);
+
+        var orderedKeys = propOrder.Where(k => !excluded.Contains(k)).ToList();
+        IndexComponentPropertyEnums(name, orderedKeys);
+
+        if (isCheckable && !customEnvelope.Contains("checks"))
         {
-            var props = new Dictionary<string, JsonObject>(StringComparer.Ordinal);
-            var propOrder = new List<string>();
-            var reqs = new List<string>();
-            var isCheckable = false;
+            orderedKeys.Add("checks");
+        }
 
-            foreach (var sub in OrderedComponentSubSchemas(schema))
-            {
-                if (sub["$ref"] is JsonValue rv && rv.TryGetValue<string>(out var refStr) &&
-                    refStr.Contains("Checkable", StringComparison.Ordinal))
-                {
-                    isCheckable = true;
-                }
+        ComponentPropOrder[name] = orderedKeys;
+        ComponentRequired[name] = reqs.Where(k => !excluded.Contains(k)).ToList();
+        ComponentIsCheckable[name] = isCheckable;
+        CustomEnvelopeProperties[name] = customEnvelope;
+    }
 
-                if (sub["properties"] is JsonObject subProps)
-                {
-                    foreach (var (pk, pv) in subProps)
-                    {
-                        if (!props.ContainsKey(pk) && pv is JsonObject pvObj)
-                        {
-                            props[pk] = pvObj;
-                            propOrder.Add(pk);
-                        }
-                    }
-                }
+    private (Dictionary<string, JsonObject> Props, List<string> PropOrder, List<string> Required, bool IsCheckable)
+        CollectComponentSchemaMembers(JsonObject schema)
+    {
+        var props = new Dictionary<string, JsonObject>(StringComparer.Ordinal);
+        var propOrder = new List<string>();
+        var reqs = new List<string>();
+        var isCheckable = false;
 
-                if (sub["required"] is JsonArray subReqs)
-                {
-                    foreach (var r in subReqs)
-                    {
-                        if (r is JsonValue reqVal && reqVal.TryGetValue<string>(out var rs) && !reqs.Contains(rs, StringComparer.Ordinal))
-                        {
-                            reqs.Add(rs);
-                        }
-                    }
-                }
-            }
-
-            if (props.ContainsKey("@checks") ||
-                (props.TryGetValue("checks", out var checksProp) && IsStandardChecksSchema(checksProp)))
+        foreach (var sub in OrderedComponentSubSchemas(schema))
+        {
+            if (sub["$ref"] is JsonValue rv && rv.TryGetValue<string>(out var refStr) &&
+                refStr.Contains("Checkable", StringComparison.Ordinal))
             {
                 isCheckable = true;
             }
 
-            var customEnvelope = EnvelopeMixinNames.Where(k => props.ContainsKey(k)).ToHashSet(StringComparer.Ordinal);
-            if (customEnvelope.Contains("checks") && IsStandardChecksSchema(props["checks"]))
-            {
-                customEnvelope.Remove("checks");
-            }
-
-            if (customEnvelope.Contains("catalogId") && IsStandardCatalogIdSchema(props["catalogId"]))
-            {
-                customEnvelope.Remove("catalogId");
-            }
-
-            if (customEnvelope.Contains("metadata") && IsStandardMetadataSchema(props["metadata"]))
-            {
-                customEnvelope.Remove("metadata");
-            }
-
-            if (customEnvelope.Contains("accessibility") && IsStandardAccessibilitySchema(props["accessibility"]))
-            {
-                customEnvelope.Remove("accessibility");
-            }
-
-            var excluded = new HashSet<string>(AtEnvelopeMixinKeys, StringComparer.Ordinal)
-            {
-                "component",
-                "id",
-            };
-            foreach (var envKey in new[] { "catalogId", "metadata", "accessibility" })
-            {
-                if (!customEnvelope.Contains(envKey))
-                {
-                    excluded.Add(envKey);
-                }
-            }
-
-            if (isCheckable && !customEnvelope.Contains("checks"))
-            {
-                excluded.Add("checks");
-            }
-
-            var orderedKeys = propOrder.Where(k => !excluded.Contains(k)).ToList();
-
-            foreach (var k in orderedKeys)
-            {
-                var enumVal = FindEnum(GetPropertySchema(name, k));
-                if (enumVal is { Count: > 0 })
-                {
-                    ComponentPropertyEnums[(name, k)] = enumVal;
-                }
-            }
-
-            if (isCheckable && !customEnvelope.Contains("checks"))
-            {
-                orderedKeys.Add("checks");
-            }
-
-            ComponentPropOrder[name] = orderedKeys;
-            ComponentRequired[name] = reqs.Where(k => !excluded.Contains(k)).ToList();
-            ComponentIsCheckable[name] = isCheckable;
-            CustomEnvelopeProperties[name] = customEnvelope;
+            CollectSubSchemaProperties(sub, props, propOrder);
+            CollectSubSchemaRequired(sub, reqs);
         }
 
-        foreach (var (fnName, fnSchema) in Functions)
+        if (props.ContainsKey("@checks") ||
+            (props.TryGetValue("checks", out var checksProp) && IsStandardChecksSchema(checksProp)))
+        {
+            isCheckable = true;
+        }
+
+        return (props, propOrder, reqs, isCheckable);
+    }
+
+    private static void CollectSubSchemaProperties(
+        JsonObject sub,
+        Dictionary<string, JsonObject> props,
+        List<string> propOrder)
+    {
+        if (sub["properties"] is not JsonObject subProps)
+        {
+            return;
+        }
+
+        foreach (var (pk, pv) in subProps)
+        {
+            if (!props.ContainsKey(pk) && pv is JsonObject pvObj)
+            {
+                props[pk] = pvObj;
+                propOrder.Add(pk);
+            }
+        }
+    }
+
+    private static void CollectSubSchemaRequired(JsonObject sub, List<string> reqs)
+    {
+        if (sub["required"] is not JsonArray subReqs)
+        {
+            return;
+        }
+
+        foreach (var r in subReqs)
+        {
+            if (r is JsonValue reqVal && reqVal.TryGetValue<string>(out var rs) && !reqs.Contains(rs, StringComparer.Ordinal))
+            {
+                reqs.Add(rs);
+            }
+        }
+    }
+
+    private HashSet<string> ResolveCustomEnvelopeProperties(Dictionary<string, JsonObject> props)
+    {
+        var customEnvelope = EnvelopeMixinNames.Where(props.ContainsKey).ToHashSet(StringComparer.Ordinal);
+        RemoveIfStandardEnvelope(customEnvelope, props, "checks", IsStandardChecksSchema);
+        RemoveIfStandardEnvelope(customEnvelope, props, "catalogId", IsStandardCatalogIdSchema);
+        RemoveIfStandardEnvelope(customEnvelope, props, "metadata", IsStandardMetadataSchema);
+        RemoveIfStandardEnvelope(customEnvelope, props, "accessibility", IsStandardAccessibilitySchema);
+        return customEnvelope;
+    }
+
+    private static void RemoveIfStandardEnvelope(
+        HashSet<string> customEnvelope,
+        Dictionary<string, JsonObject> props,
+        string key,
+        Func<JsonObject, bool> isStandard)
+    {
+        if (customEnvelope.Contains(key) && isStandard(props[key]))
+        {
+            customEnvelope.Remove(key);
+        }
+    }
+
+    private static HashSet<string> BuildExcludedComponentKeys(HashSet<string> customEnvelope, bool isCheckable)
+    {
+        var excluded = new HashSet<string>(AtEnvelopeMixinKeys, StringComparer.Ordinal)
+        {
+            "component",
+            "id",
+        };
+        foreach (var envKey in new[] { "catalogId", "metadata", "accessibility" })
+        {
+            if (!customEnvelope.Contains(envKey))
+            {
+                excluded.Add(envKey);
+            }
+        }
+
+        if (isCheckable && !customEnvelope.Contains("checks"))
+        {
+            excluded.Add("checks");
+        }
+
+        return excluded;
+    }
+
+    private void IndexComponentPropertyEnums(string componentName, List<string> orderedKeys)
+    {
+        foreach (var k in orderedKeys)
+        {
+            var enumVal = FindEnum(GetPropertySchema(componentName, k));
+            if (enumVal is { Count: > 0 })
+            {
+                ComponentPropertyEnums[(componentName, k)] = enumVal;
+            }
+        }
+    }
+
+    private void IndexFunctions(
+        Dictionary<string, JsonObject> source,
+        Dictionary<string, List<string>> propOrderTarget,
+        Dictionary<string, List<string>> requiredTarget)
+    {
+        foreach (var (fnName, fnSchema) in source)
         {
             var (propsList, reqs) = ExtractFunctionSignature(fnSchema);
-            FunctionPropOrder[fnName] = propsList;
-            FunctionRequired[fnName] = reqs;
+            propOrderTarget[fnName] = propsList;
+            requiredTarget[fnName] = reqs;
             FunctionReturnTypes[fnName] = fnSchema["returnType"] is JsonValue rtv && rtv.TryGetValue<string>(out var rt)
-                ? rt
-                : "any";
-        }
-
-        foreach (var (sysName, sysSchema) in SystemFunctions)
-        {
-            var (propsList, reqs) = ExtractFunctionSignature(sysSchema);
-            SystemFunctionPropOrder[sysName] = propsList;
-            SystemFunctionRequired[sysName] = reqs;
-            FunctionReturnTypes[sysName] = sysSchema["returnType"] is JsonValue rtv && rtv.TryGetValue<string>(out var rt)
                 ? rt
                 : "any";
         }
@@ -1171,15 +1221,9 @@ public sealed class CatalogSchemaHelper
 
         try
         {
-            if (propSchema["$ref"] is JsonValue refVal &&
-                refVal.TryGetValue<string>(out var refValStr) &&
-                refValStr.Contains("#/$defs/", StringComparison.Ordinal))
+            if (TryFormatMappedRefType(propSchema) is { } mappedRef)
             {
-                var defName = refValStr.Split("#/$defs/")[1];
-                if (RefToTypeMap.TryGetValue(defName, out var mapped))
-                {
-                    return mapped;
-                }
+                return mappedRef;
             }
 
             var resolved = ResolveRef(propSchema);
@@ -1190,68 +1234,7 @@ public sealed class CatalogSchemaHelper
 
             try
             {
-                if (resolved["enum"] is JsonArray enumArr)
-                {
-                    var items = enumArr.Select(e => e is JsonValue jv && jv.TryGetValue<string>(out var s) ? $"\"{s}\"" : e?.ToJsonString() ?? "null");
-                    return string.Join("|", items);
-                }
-
-                foreach (var key in new[] { "oneOf", "anyOf" })
-                {
-                    if (resolved[key] is JsonArray branches)
-                    {
-                        foreach (var sub in branches)
-                        {
-                            if (sub is JsonObject subObj && subObj["enum"] is JsonArray subEnum)
-                            {
-                                var items = subEnum.Select(e => e is JsonValue jv && jv.TryGetValue<string>(out var s) ? $"\"{s}\"" : e?.ToJsonString() ?? "null");
-                                return string.Join("|", items);
-                            }
-                        }
-                    }
-                }
-
-                string? t = null;
-                if (resolved["type"] is JsonValue tv && tv.TryGetValue<string>(out var ts))
-                {
-                    t = ts;
-                }
-                else if (resolved["type"] is JsonArray typeArr)
-                {
-                    var typeNames = typeArr
-                        .OfType<JsonValue>()
-                        .Select(item => item.TryGetValue<string>(out var itemStr) ? itemStr : null)
-                        .Where(s => !string.IsNullOrEmpty(s))
-                        .ToList();
-                    if (typeNames.Count > 0)
-                    {
-                        return string.Join("|", typeNames);
-                    }
-                }
-
-                if (t == "array")
-                {
-                    if (resolved["items"] is JsonObject itemsObj)
-                    {
-                        var itemType = FormatTypeCore(itemsObj, visited);
-                        return $"{itemType}[]";
-                    }
-
-                    return "array";
-                }
-
-                if (t == "object")
-                {
-                    if (resolved["properties"] is JsonObject objProps && objProps.Count > 0)
-                    {
-                        var parts = objProps.Select(kv => $"{kv.Key}: {(kv.Value is JsonObject vo ? FormatTypeCore(vo, visited) : "any")}");
-                        return "{" + string.Join(", ", parts) + "}";
-                    }
-
-                    return "object";
-                }
-
-                return t ?? "any";
+                return FormatResolvedType(resolved, visited);
             }
             finally
             {
@@ -1265,6 +1248,110 @@ public sealed class CatalogSchemaHelper
         {
             visited.Remove(propSchema);
         }
+    }
+
+    private static string? TryFormatMappedRefType(JsonObject propSchema)
+    {
+        if (propSchema["$ref"] is JsonValue refVal &&
+            refVal.TryGetValue<string>(out var refValStr) &&
+            refValStr.Contains("#/$defs/", StringComparison.Ordinal))
+        {
+            var defName = refValStr.Split("#/$defs/")[1];
+            if (RefToTypeMap.TryGetValue(defName, out var mapped))
+            {
+                return mapped;
+            }
+        }
+
+        return null;
+    }
+
+    private string FormatResolvedType(JsonObject resolved, HashSet<JsonObject> visited)
+    {
+        if (TryFormatEnumType(resolved) is { } enumType)
+        {
+            return enumType;
+        }
+
+        string? typeName = null;
+        if (resolved["type"] is JsonValue tv && tv.TryGetValue<string>(out var ts))
+        {
+            typeName = ts;
+        }
+        else if (resolved["type"] is JsonArray typeArr && TryFormatTypeArray(typeArr) is { } unionType)
+        {
+            return unionType;
+        }
+
+        return typeName switch
+        {
+            "array" => FormatArrayType(resolved, visited),
+            "object" => FormatObjectType(resolved, visited),
+            _ => typeName ?? "any",
+        };
+    }
+
+    private static string? TryFormatEnumType(JsonObject resolved)
+    {
+        if (resolved["enum"] is JsonArray enumArr)
+        {
+            return FormatEnumValues(enumArr);
+        }
+
+        foreach (var key in new[] { "oneOf", "anyOf" })
+        {
+            if (resolved[key] is JsonArray branches)
+            {
+                foreach (var sub in branches)
+                {
+                    if (sub is JsonObject subObj && subObj["enum"] is JsonArray subEnum)
+                    {
+                        return FormatEnumValues(subEnum);
+                    }
+                }
+            }
+        }
+
+        return null;
+    }
+
+    private static string FormatEnumValues(JsonArray enumArr)
+    {
+        var items = enumArr.Select(e =>
+            e is JsonValue jv && jv.TryGetValue<string>(out var s) ? $"\"{s}\"" : e?.ToJsonString() ?? "null");
+        return string.Join("|", items);
+    }
+
+    private static string? TryFormatTypeArray(JsonArray typeArr)
+    {
+        var typeNames = typeArr
+            .OfType<JsonValue>()
+            .Select(item => item.TryGetValue<string>(out var itemStr) ? itemStr : null)
+            .Where(s => !string.IsNullOrEmpty(s))
+            .ToList();
+        return typeNames.Count > 0 ? string.Join("|", typeNames) : null;
+    }
+
+    private string FormatArrayType(JsonObject resolved, HashSet<JsonObject> visited)
+    {
+        if (resolved["items"] is JsonObject itemsObj)
+        {
+            var itemType = FormatTypeCore(itemsObj, visited);
+            return $"{itemType}[]";
+        }
+
+        return "array";
+    }
+
+    private string FormatObjectType(JsonObject resolved, HashSet<JsonObject> visited)
+    {
+        if (resolved["properties"] is JsonObject objProps && objProps.Count > 0)
+        {
+            var parts = objProps.Select(kv => $"{kv.Key}: {(kv.Value is JsonObject vo ? FormatTypeCore(vo, visited) : "any")}");
+            return "{" + string.Join(", ", parts) + "}";
+        }
+
+        return "object";
     }
 
     internal static bool IsObjectOrRefSchema(JsonNode? node)

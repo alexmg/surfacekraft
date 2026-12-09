@@ -33,167 +33,228 @@ public static class SurfaceMessageCoalescer
 
             if (msg["createSurface"] is JsonObject cs)
             {
-                var sid = cs["surfaceId"]?.GetValue<string>() ?? "default";
-                var catId = cs.ContainsKey("catalogId")
-                    ? cs["catalogId"]?.GetValue<string>()
-                    : defaultSurfaceCatalogId;
-                var sendDm = cs["sendDataModel"] is JsonValue sdmVal && sdmVal.TryGetValue<bool>(out var b) ? (bool?)b : null;
-                var comps = cs["components"] is JsonArray compArr
-                    ? compArr.OfType<JsonObject>().Select(c => (JsonObject)c.DeepClone()).ToList()
-                    : new List<JsonObject>();
-                var dm = cs["dataModel"] is JsonObject dmObj
-                    ? (JsonObject)dmObj.DeepClone()
-                    : new JsonObject();
-                var ext = ReadMetadataExtensions(cs);
-                var compExts = new Dictionary<string, JsonObject>(StringComparer.Ordinal);
-                foreach (var c in comps)
-                {
-                    if (ReadComponentExtensions(c, v1) is { } ce && c["id"]?.GetValue<string>() is { } cid)
-                        compExts[cid] = ce;
-                }
-
-                surfaceCatalog[sid] = catId;
-                coalesced.Add(new CoalescedMessage(
-                    Kind: "create",
-                    SurfaceId: sid,
-                    CatalogId: catId,
-                    SendDataModel: sendDm,
-                    Components: comps,
-                    Data: dm,
-                    Extensions: ext,
-                    ComponentExtensions: compExts));
+                HandleCreateSurface(cs, v1, defaultSurfaceCatalogId, coalesced, surfaceCatalog);
             }
             else if (msg["updateComponents"] is JsonObject uc)
             {
-                var sid = uc["surfaceId"]?.GetValue<string>() ?? "default";
-                var comps = uc["components"] is JsonArray compArr
-                    ? compArr.OfType<JsonObject>().Select(c => (JsonObject)c.DeepClone()).ToList()
-                    : new List<JsonObject>();
-                var surfCat = surfaceCatalog.TryGetValue(sid, out var sc) ? sc : defaultSurfaceCatalogId;
-                var compExts = new Dictionary<string, JsonObject>(StringComparer.Ordinal);
-                foreach (var c in comps)
-                {
-                    if (ReadComponentExtensions(c, v1) is { } ce && c["id"]?.GetValue<string>() is { } cid)
-                        compExts[cid] = ce;
-                }
-
-                if (coalesced.Count > 0 &&
-                    coalesced[^1].SurfaceId == sid &&
-                    coalesced[^1].Kind is "create" or "update" &&
-                    (coalesced[^1].Kind != "create" || coalesced[^1].Components!.Count == 0))
-                {
-                    coalesced[^1].Components!.AddRange(comps);
-                    if (compExts.Count > 0)
-                    {
-                        var merged = coalesced[^1].ComponentExtensions is not null
-                            ? new Dictionary<string, JsonObject>(coalesced[^1].ComponentExtensions!, StringComparer.Ordinal)
-                            : new Dictionary<string, JsonObject>(StringComparer.Ordinal);
-                        foreach (var kv in compExts)
-                            merged[kv.Key] = kv.Value;
-                        coalesced[^1] = coalesced[^1] with { ComponentExtensions = merged };
-                    }
-                }
-                else
-                {
-                    var hasRoot = comps.Any(c => c["id"]?.GetValue<string>() == "root");
-                    if (hasRoot && !surfaceCatalog.ContainsKey(sid))
-                    {
-                        string? catId = null;
-                        if (componentCatalogOverride is not null)
-                        {
-                            var overrides = new List<string>();
-                            foreach (var c in comps)
-                            {
-                                var ov = componentCatalogOverride(c, null);
-                                if (ov is not null && !overrides.Contains(ov, StringComparer.Ordinal))
-                                    overrides.Add(ov);
-                            }
-                            catId = overrides.Count > 1 ? null : defaultSurfaceCatalogId;
-                        }
-                        else
-                        {
-                            catId = defaultSurfaceCatalogId;
-                        }
-
-                        surfaceCatalog[sid] = catId;
-                        coalesced.Add(new CoalescedMessage(
-                            Kind: "create",
-                            SurfaceId: sid,
-                            CatalogId: catId,
-                            Components: comps,
-                            Data: new JsonObject(),
-                            ComponentExtensions: compExts));
-                    }
-                    else
-                    {
-                        coalesced.Add(new CoalescedMessage(
-                            Kind: "update",
-                            SurfaceId: sid,
-                            CatalogId: surfCat,
-                            Components: comps,
-                            DataUpdates: [],
-                            ComponentExtensions: compExts));
-                    }
-                }
+                HandleUpdateComponents(uc, v1, defaultSurfaceCatalogId, componentCatalogOverride, coalesced, surfaceCatalog);
             }
             else if (msg["updateDataModel"] is JsonObject udm)
             {
-                var sid = udm["surfaceId"]?.GetValue<string>() ?? "default";
-                var path = udm["path"]?.GetValue<string>() ?? "/";
-                var val = udm["value"]?.DeepClone();
-                var surfCat = surfaceCatalog.TryGetValue(sid, out var sc) ? sc : defaultSurfaceCatalogId;
-
-                if (coalesced.Count > 0 && coalesced[^1].SurfaceId == sid && coalesced[^1].Kind == "create")
-                {
-                    var prev = coalesced[^1];
-                    if (path is "/" or "")
-                    {
-                        if (val is JsonObject valObj)
-                        {
-                            var newData = prev.Data ?? new JsonObject();
-                            foreach (var (k, v) in valObj)
-                                newData[k] = v?.DeepClone();
-                            coalesced[^1] = prev with { Data = newData };
-                        }
-                    }
-                    else
-                    {
-                        var newData = prev.Data ?? new JsonObject();
-                        ApplyPointer(newData, path, val);
-                        coalesced[^1] = prev with { Data = newData };
-                    }
-                }
-                else if (coalesced.Count > 0 && coalesced[^1].SurfaceId == sid && coalesced[^1].Kind == "update")
-                {
-                    coalesced[^1].DataUpdates!.Add((path, val));
-                }
-                else
-                {
-                    coalesced.Add(new CoalescedMessage(
-                        Kind: "update",
-                        SurfaceId: sid,
-                        CatalogId: surfCat,
-                        Components: [],
-                        DataUpdates: [(path, val)]));
-                }
+                HandleUpdateDataModel(udm, defaultSurfaceCatalogId, coalesced, surfaceCatalog);
             }
             else if (msg["deleteSurface"] is JsonObject ds)
             {
-                var sid = ds["surfaceId"]?.GetValue<string>() ?? "default";
-                surfaceCatalog.Remove(sid);
-                coalesced.Add(new CoalescedMessage(Kind: "delete", SurfaceId: sid));
+                HandleDeleteSurface(ds, coalesced, surfaceCatalog);
             }
             else if (msg["callRendererFunction"] is JsonObject crf)
             {
-                coalesced.Add(new CoalescedMessage(
-                    Kind: "call",
-                    SurfaceId: "",
-                    FunctionCallId: crf["functionCallId"]?.GetValue<string>() ?? "",
-                    CallFunction: crf["callFunction"] as JsonObject ?? new JsonObject()));
+                HandleCallRendererFunction(crf, coalesced);
             }
         }
 
         return coalesced;
+    }
+
+    private static void HandleCreateSurface(
+        JsonObject cs,
+        bool v1,
+        string? defaultSurfaceCatalogId,
+        List<CoalescedMessage> coalesced,
+        Dictionary<string, string?> surfaceCatalog)
+    {
+        var sid = cs["surfaceId"]?.GetValue<string>() ?? "default";
+        var catId = cs.ContainsKey("catalogId")
+            ? cs["catalogId"]?.GetValue<string>()
+            : defaultSurfaceCatalogId;
+        var sendDm = cs["sendDataModel"] is JsonValue sdmVal && sdmVal.TryGetValue<bool>(out var b) ? (bool?)b : null;
+        var comps = CloneComponents(cs);
+        var dm = cs["dataModel"] is JsonObject dmObj
+            ? (JsonObject)dmObj.DeepClone()
+            : new JsonObject();
+        var ext = ReadMetadataExtensions(cs);
+        var compExts = ExtractComponentExtensions(comps, v1);
+
+        surfaceCatalog[sid] = catId;
+        coalesced.Add(new CoalescedMessage(
+            Kind: "create",
+            SurfaceId: sid,
+            CatalogId: catId,
+            SendDataModel: sendDm,
+            Components: comps,
+            Data: dm,
+            Extensions: ext,
+            ComponentExtensions: compExts));
+    }
+
+    private static void HandleUpdateComponents(
+        JsonObject uc,
+        bool v1,
+        string? defaultSurfaceCatalogId,
+        Func<JsonObject, string?, string?>? componentCatalogOverride,
+        List<CoalescedMessage> coalesced,
+        Dictionary<string, string?> surfaceCatalog)
+    {
+        var sid = uc["surfaceId"]?.GetValue<string>() ?? "default";
+        var comps = CloneComponents(uc);
+        var surfCat = surfaceCatalog.TryGetValue(sid, out var sc) ? sc : defaultSurfaceCatalogId;
+        var compExts = ExtractComponentExtensions(comps, v1);
+
+        if (CanAppendComponents(coalesced, sid))
+        {
+            coalesced[^1].Components!.AddRange(comps);
+            if (compExts.Count > 0)
+            {
+                var merged = MergeComponentExtensions(coalesced[^1].ComponentExtensions, compExts);
+                coalesced[^1] = coalesced[^1] with { ComponentExtensions = merged };
+            }
+
+            return;
+        }
+
+        var hasRoot = comps.Any(c => c["id"]?.GetValue<string>() == "root");
+        if (hasRoot && !surfaceCatalog.ContainsKey(sid))
+        {
+            var catId = ResolveInferredCatalogId(comps, defaultSurfaceCatalogId, componentCatalogOverride);
+            surfaceCatalog[sid] = catId;
+            coalesced.Add(new CoalescedMessage(
+                Kind: "create",
+                SurfaceId: sid,
+                CatalogId: catId,
+                Components: comps,
+                Data: new JsonObject(),
+                ComponentExtensions: compExts));
+            return;
+        }
+
+        coalesced.Add(new CoalescedMessage(
+            Kind: "update",
+            SurfaceId: sid,
+            CatalogId: surfCat,
+            Components: comps,
+            DataUpdates: [],
+            ComponentExtensions: compExts));
+    }
+
+    private static void HandleUpdateDataModel(
+        JsonObject udm,
+        string? defaultSurfaceCatalogId,
+        List<CoalescedMessage> coalesced,
+        Dictionary<string, string?> surfaceCatalog)
+    {
+        var sid = udm["surfaceId"]?.GetValue<string>() ?? "default";
+        var path = udm["path"]?.GetValue<string>() ?? "/";
+        var val = udm["value"]?.DeepClone();
+        var surfCat = surfaceCatalog.TryGetValue(sid, out var sc) ? sc : defaultSurfaceCatalogId;
+
+        if (coalesced.Count > 0 && coalesced[^1].SurfaceId == sid && coalesced[^1].Kind == "create")
+        {
+            coalesced[^1] = ApplyDataModelToCreate(coalesced[^1], path, val);
+        }
+        else if (coalesced.Count > 0 && coalesced[^1].SurfaceId == sid && coalesced[^1].Kind == "update")
+        {
+            coalesced[^1].DataUpdates!.Add((path, val));
+        }
+        else
+        {
+            coalesced.Add(new CoalescedMessage(
+                Kind: "update",
+                SurfaceId: sid,
+                CatalogId: surfCat,
+                Components: [],
+                DataUpdates: [(path, val)]));
+        }
+    }
+
+    private static void HandleDeleteSurface(
+        JsonObject ds,
+        List<CoalescedMessage> coalesced,
+        Dictionary<string, string?> surfaceCatalog)
+    {
+        var sid = ds["surfaceId"]?.GetValue<string>() ?? "default";
+        surfaceCatalog.Remove(sid);
+        coalesced.Add(new CoalescedMessage(Kind: "delete", SurfaceId: sid));
+    }
+
+    private static void HandleCallRendererFunction(JsonObject crf, List<CoalescedMessage> coalesced)
+    {
+        coalesced.Add(new CoalescedMessage(
+            Kind: "call",
+            SurfaceId: "",
+            FunctionCallId: crf["functionCallId"]?.GetValue<string>() ?? "",
+            CallFunction: crf["callFunction"] as JsonObject ?? new JsonObject()));
+    }
+
+    private static List<JsonObject> CloneComponents(JsonObject container) =>
+        container["components"] is JsonArray compArr
+            ? compArr.OfType<JsonObject>().Select(c => (JsonObject)c.DeepClone()).ToList()
+            : new List<JsonObject>();
+
+    private static Dictionary<string, JsonObject> ExtractComponentExtensions(List<JsonObject> comps, bool v1)
+    {
+        var compExts = new Dictionary<string, JsonObject>(StringComparer.Ordinal);
+        foreach (var c in comps)
+        {
+            if (ReadComponentExtensions(c, v1) is { } ce && c["id"]?.GetValue<string>() is { } cid)
+                compExts[cid] = ce;
+        }
+
+        return compExts;
+    }
+
+    private static bool CanAppendComponents(List<CoalescedMessage> coalesced, string sid) =>
+        coalesced.Count > 0 &&
+        coalesced[^1].SurfaceId == sid &&
+        coalesced[^1].Kind is "create" or "update" &&
+        (coalesced[^1].Kind != "create" || coalesced[^1].Components!.Count == 0);
+
+    private static Dictionary<string, JsonObject> MergeComponentExtensions(
+        IReadOnlyDictionary<string, JsonObject>? existing,
+        Dictionary<string, JsonObject> additions)
+    {
+        var merged = existing is not null
+            ? new Dictionary<string, JsonObject>(existing, StringComparer.Ordinal)
+            : new Dictionary<string, JsonObject>(StringComparer.Ordinal);
+        foreach (var kv in additions)
+            merged[kv.Key] = kv.Value;
+        return merged;
+    }
+
+    private static string? ResolveInferredCatalogId(
+        List<JsonObject> comps,
+        string? defaultSurfaceCatalogId,
+        Func<JsonObject, string?, string?>? componentCatalogOverride)
+    {
+        if (componentCatalogOverride is null)
+            return defaultSurfaceCatalogId;
+
+        var overrides = new List<string>();
+        foreach (var c in comps)
+        {
+            var ov = componentCatalogOverride(c, null);
+            if (ov is not null && !overrides.Contains(ov, StringComparer.Ordinal))
+                overrides.Add(ov);
+        }
+
+        return overrides.Count > 1 ? null : defaultSurfaceCatalogId;
+    }
+
+    private static CoalescedMessage ApplyDataModelToCreate(CoalescedMessage prev, string path, JsonNode? val)
+    {
+        if (path is "/" or "")
+        {
+            if (val is not JsonObject valObj)
+                return prev;
+
+            var mergedData = prev.Data ?? new JsonObject();
+            foreach (var (k, v) in valObj)
+                mergedData[k] = v?.DeepClone();
+            return prev with { Data = mergedData };
+        }
+
+        var newData = prev.Data ?? new JsonObject();
+        ApplyPointer(newData, path, val);
+        return prev with { Data = newData };
     }
 
     private static JsonObject? ReadMetadataExtensions(JsonObject container)
