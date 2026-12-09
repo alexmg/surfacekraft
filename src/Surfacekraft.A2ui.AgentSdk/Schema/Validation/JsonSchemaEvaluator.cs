@@ -18,7 +18,12 @@ internal static class JsonSchemaEvaluator
     {
         var errors = new List<A2uiErrorDetail>();
         var evaluatedProps = new HashSet<string>(StringComparer.Ordinal);
-        ValidateNode(instance, schema, rootSchema, pathPrefix, allowUnknownExtra, errors, evaluatedProps, new HashSet<string>(StringComparer.Ordinal));
+        var context = new ValidationContext(
+            rootSchema,
+            allowUnknownExtra,
+            errors,
+            new HashSet<string>(StringComparer.Ordinal));
+        ValidateNode(instance, schema, pathPrefix, context, evaluatedProps);
         if (errors.Count == 0 && instance is not null)
         {
             ApplyDefaults(instance, schema, rootSchema, new HashSet<string>(StringComparer.Ordinal));
@@ -104,354 +109,460 @@ internal static class JsonSchemaEvaluator
     private static bool ValidateNode(
         JsonNode? instance,
         JsonObject schema,
-        JsonObject rootSchema,
         string path,
-        bool allowUnknownExtra,
-        List<A2uiErrorDetail> errors,
-        HashSet<string>? parentEvaluatedProps,
-        HashSet<string> visitedRefs)
+        ValidationContext context,
+        HashSet<string>? parentEvaluatedProps)
     {
-        var startErrorCount = errors.Count;
+        var startErrorCount = context.Errors.Count;
         var localEvaluatedProps = new HashSet<string>(StringComparer.Ordinal);
 
-        if (schema["$ref"] is JsonValue refVal && refVal.TryGetValue<string>(out var refStr))
+        if (TryValidateRef(instance, schema, path, context, localEvaluatedProps, out var isRefOnly) && isRefOnly)
         {
-            var refKey = $"{path}::{refStr}";
-            if (visitedRefs.Add(refKey))
-            {
-                var target = ResolveRef(rootSchema, refStr);
-                if (target is not null)
-                {
-                    ValidateNode(instance, target, rootSchema, path, allowUnknownExtra, errors, localEvaluatedProps, visitedRefs);
-                }
-                else
-                {
-                    errors.Add(new A2uiErrorDetail(path, "invalid_reference", $"Unresolvable reference '{refStr}'."));
-                }
-
-                visitedRefs.Remove(refKey);
-            }
-
-            if (schema.Count == 1)
-            {
-                if (parentEvaluatedProps is not null)
-                {
-                    foreach (var p in localEvaluatedProps)
-                    {
-                        parentEvaluatedProps.Add(p);
-                    }
-                }
-
-                return errors.Count == startErrorCount;
-            }
+            MergeEvaluatedProps(parentEvaluatedProps, localEvaluatedProps);
+            return context.Errors.Count == startErrorCount;
         }
 
-        if (schema.TryGetPropertyValue("const", out var constNode))
+        if (!ValidateImmediateAssertions(instance, schema, path, context))
         {
-            if (!JsonNode.DeepEquals(instance, constNode))
-            {
-                var expStr = constNode?.ToJsonString() ?? "null";
-                errors.Add(new A2uiErrorDetail(path, "invalid_value", $"'{expStr}' was expected"));
-                return false;
-            }
+            return false;
         }
 
-        if (schema["enum"] is JsonArray enumArr)
+        ValidateCombinators(instance, schema, path, context, localEvaluatedProps);
+        ValidateTypedKeywords(instance, schema, path, context, localEvaluatedProps);
+
+        MergeEvaluatedProps(parentEvaluatedProps, localEvaluatedProps);
+        return context.Errors.Count == startErrorCount;
+    }
+
+    private static bool TryValidateRef(
+        JsonNode? instance,
+        JsonObject schema,
+        string path,
+        ValidationContext context,
+        HashSet<string> localEvaluatedProps,
+        out bool isRefOnly)
+    {
+        if (schema["$ref"] is not JsonValue refVal || !refVal.TryGetValue<string>(out var refStr))
         {
-            var matched = enumArr.Any(e => JsonNode.DeepEquals(instance, e));
-            if (!matched)
-            {
-                errors.Add(new A2uiErrorDetail(path, "type_mismatch", $"'{instance?.ToJsonString() ?? "null"}' is not one of [{string.Join(", ", enumArr.Select(e => e?.ToJsonString() ?? "null"))}]"));
-                return false;
-            }
+            isRefOnly = false;
+            return false;
         }
 
-        if (schema["type"] is JsonNode typeNode)
+        var refKey = $"{path}::{refStr}";
+        if (context.VisitedRefs.Add(refKey))
         {
-            if (!MatchesType(instance, typeNode, out var expectedTypeDesc))
+            var target = ResolveRef(context.RootSchema, refStr);
+            if (target is not null)
             {
-                errors.Add(new A2uiErrorDetail(path, "type_mismatch", $"'{instance?.ToJsonString() ?? "null"}' is not of type '{expectedTypeDesc}'"));
-                return false;
+                ValidateNode(instance, target, path, context, localEvaluatedProps);
             }
+            else
+            {
+                context.Errors.Add(new A2uiErrorDetail(path, "invalid_reference", $"Unresolvable reference '{refStr}'."));
+            }
+
+            context.VisitedRefs.Remove(refKey);
+        }
+
+        isRefOnly = schema.Count == 1;
+        return true;
+    }
+
+    private static bool ValidateImmediateAssertions(
+        JsonNode? instance,
+        JsonObject schema,
+        string path,
+        ValidationContext context)
+    {
+        if (schema.TryGetPropertyValue("const", out var constNode) && !JsonNode.DeepEquals(instance, constNode))
+        {
+            var expStr = constNode?.ToJsonString() ?? "null";
+            context.Errors.Add(new A2uiErrorDetail(path, "invalid_value", $"'{expStr}' was expected"));
+            return false;
+        }
+
+        if (schema["enum"] is JsonArray enumArr && !enumArr.Any(e => JsonNode.DeepEquals(instance, e)))
+        {
+            context.Errors.Add(new A2uiErrorDetail(
+                path,
+                "type_mismatch",
+                $"'{instance?.ToJsonString() ?? "null"}' is not one of [{string.Join(", ", enumArr.Select(e => e?.ToJsonString() ?? "null"))}]"));
+            return false;
+        }
+
+        if (schema["type"] is JsonNode typeNode && !MatchesType(instance, typeNode, out var expectedTypeDesc))
+        {
+            context.Errors.Add(new A2uiErrorDetail(
+                path,
+                "type_mismatch",
+                $"'{instance?.ToJsonString() ?? "null"}' is not of type '{expectedTypeDesc}'"));
+            return false;
         }
 
         if (schema["not"] is JsonObject notSchema)
         {
-            var tempErrors = new List<A2uiErrorDetail>();
-            if (ValidateNode(instance, notSchema, rootSchema, path, allowUnknownExtra, tempErrors, null, new HashSet<string>(visitedRefs, StringComparer.Ordinal)))
+            var branchContext = context.CreateIsolatedBranchContext([]);
+            if (ValidateNode(instance, notSchema, path, branchContext, null))
             {
-                errors.Add(new A2uiErrorDetail(path, "invalid_value", "Value matched excluded 'not' schema."));
+                context.Errors.Add(new A2uiErrorDetail(path, "invalid_value", "Value matched excluded 'not' schema."));
                 return false;
             }
         }
 
+        return true;
+    }
+
+    private static void ValidateCombinators(
+        JsonNode? instance,
+        JsonObject schema,
+        string path,
+        ValidationContext context,
+        HashSet<string> localEvaluatedProps)
+    {
         if (schema["allOf"] is JsonArray allOfArr)
         {
             foreach (var sub in allOfArr)
             {
                 if (sub is JsonObject subObj)
                 {
-                    ValidateNode(instance, subObj, rootSchema, path, allowUnknownExtra, errors, localEvaluatedProps, visitedRefs);
+                    ValidateNode(instance, subObj, path, context, localEvaluatedProps);
                 }
             }
         }
 
         if (schema["anyOf"] is JsonArray anyOfArr)
         {
-            var anyPassed = false;
-            List<A2uiErrorDetail>? bestBranchErrors = null;
-            foreach (var sub in anyOfArr)
-            {
-                if (sub is not JsonObject subObj)
-                {
-                    continue;
-                }
-
-                var branchErrors = new List<A2uiErrorDetail>();
-                var branchProps = new HashSet<string>(StringComparer.Ordinal);
-                if (ValidateNode(instance, subObj, rootSchema, path, allowUnknownExtra, branchErrors, branchProps, new HashSet<string>(visitedRefs, StringComparer.Ordinal)))
-                {
-                    anyPassed = true;
-                    foreach (var p in branchProps)
-                    {
-                        localEvaluatedProps.Add(p);
-                    }
-                }
-                else if (bestBranchErrors is null || IsBetterFailureBranch(branchErrors, bestBranchErrors, path))
-                {
-                    bestBranchErrors = branchErrors;
-                }
-            }
-
-            if (!anyPassed)
-            {
-                if (bestBranchErrors is { Count: > 0 })
-                {
-                    errors.AddRange(bestBranchErrors);
-                }
-                else
-                {
-                    errors.Add(new A2uiErrorDetail(path, "invalid_value", "Value did not match any branch of 'anyOf'."));
-                }
-            }
+            ValidateAnyOf(instance, anyOfArr, path, context, localEvaluatedProps);
         }
 
         if (schema["oneOf"] is JsonArray oneOfArr)
         {
-            var passedCount = 0;
-            List<A2uiErrorDetail>? bestBranchErrors = null;
-            foreach (var sub in oneOfArr)
+            ValidateOneOf(instance, oneOfArr, path, context, localEvaluatedProps);
+        }
+    }
+
+    private static void ValidateAnyOf(
+        JsonNode? instance,
+        JsonArray anyOfArr,
+        string path,
+        ValidationContext context,
+        HashSet<string> localEvaluatedProps)
+    {
+        var (passedCount, bestBranchErrors) = EvaluateUnionBranches(instance, anyOfArr, path, context, localEvaluatedProps);
+        if (passedCount > 0)
+        {
+            return;
+        }
+
+        if (bestBranchErrors is { Count: > 0 })
+        {
+            context.Errors.AddRange(bestBranchErrors);
+        }
+        else
+        {
+            context.Errors.Add(new A2uiErrorDetail(path, "invalid_value", "Value did not match any branch of 'anyOf'."));
+        }
+    }
+
+    private static void ValidateOneOf(
+        JsonNode? instance,
+        JsonArray oneOfArr,
+        string path,
+        ValidationContext context,
+        HashSet<string> localEvaluatedProps)
+    {
+        var (passedCount, bestBranchErrors) = EvaluateUnionBranches(instance, oneOfArr, path, context, localEvaluatedProps);
+        if (passedCount > 0)
+        {
+            return;
+        }
+
+        if (bestBranchErrors is { Count: > 0 } && (oneOfArr.Count == 1 || !IsShallowTypeMismatch(bestBranchErrors, path)))
+        {
+            context.Errors.AddRange(bestBranchErrors);
+            return;
+        }
+
+        var expectedTypes = ExtractUnionExpectedTypes(oneOfArr, context.RootSchema);
+        if (expectedTypes is not null)
+        {
+            context.Errors.Add(new A2uiErrorDetail(
+                path,
+                "type_mismatch",
+                $"'{instance?.ToJsonString() ?? "null"}' is not of type {expectedTypes}"));
+        }
+        else if (bestBranchErrors is { Count: > 0 })
+        {
+            context.Errors.AddRange(bestBranchErrors);
+        }
+        else
+        {
+            context.Errors.Add(new A2uiErrorDetail(path, "invalid_value", "Value did not match any branch of 'oneOf'."));
+        }
+    }
+
+    private static (int PassedCount, List<A2uiErrorDetail>? BestBranchErrors) EvaluateUnionBranches(
+        JsonNode? instance,
+        JsonArray branches,
+        string path,
+        ValidationContext context,
+        HashSet<string> localEvaluatedProps)
+    {
+        var passedCount = 0;
+        List<A2uiErrorDetail>? bestBranchErrors = null;
+
+        foreach (var sub in branches)
+        {
+            if (sub is not JsonObject subObj)
             {
-                if (sub is not JsonObject subObj)
+                continue;
+            }
+
+            var branchErrors = new List<A2uiErrorDetail>();
+            var branchProps = new HashSet<string>(StringComparer.Ordinal);
+            var branchContext = context.CreateIsolatedBranchContext(branchErrors);
+            if (ValidateNode(instance, subObj, path, branchContext, branchProps))
+            {
+                passedCount++;
+                MergeEvaluatedProps(localEvaluatedProps, branchProps);
+            }
+            else if (bestBranchErrors is null || IsBetterFailureBranch(branchErrors, bestBranchErrors, path))
+            {
+                bestBranchErrors = branchErrors;
+            }
+        }
+
+        return (passedCount, bestBranchErrors);
+    }
+
+    private static void ValidateTypedKeywords(
+        JsonNode? instance,
+        JsonObject schema,
+        string path,
+        ValidationContext context,
+        HashSet<string> localEvaluatedProps)
+    {
+        if (instance is JsonValue val && val.TryGetValue<string>(out var strVal))
+        {
+            ValidateStringKeywords(strVal, schema, path, context.Errors);
+        }
+        else if (instance is JsonValue numVal && TryGetDouble(numVal, out var dVal))
+        {
+            ValidateNumberKeywords(dVal, schema, path, context.Errors);
+        }
+        else if (instance is JsonArray arr)
+        {
+            ValidateArrayKeywords(arr, schema, path, context);
+        }
+        else if (instance is JsonObject obj)
+        {
+            ValidateObjectKeywords(obj, schema, path, context, localEvaluatedProps);
+        }
+    }
+
+    private static void ValidateStringKeywords(
+        string strVal,
+        JsonObject schema,
+        string path,
+        List<A2uiErrorDetail> errors)
+    {
+        if (schema["pattern"] is JsonValue patVal && patVal.TryGetValue<string>(out var pattern) && !Regex.IsMatch(strVal, pattern))
+        {
+            errors.Add(new A2uiErrorDetail(path, "type_mismatch", $"'{strVal}' does not match '{pattern}'"));
+        }
+
+        if (schema["minLength"] is JsonValue minLenVal && TryGetInt(minLenVal, out var minLen) && strVal.Length < minLen)
+        {
+            errors.Add(new A2uiErrorDetail(path, "invalid_value", $"'{strVal}' is too short (minLength {minLen})"));
+        }
+
+        if (schema["maxLength"] is JsonValue maxLenVal && TryGetInt(maxLenVal, out var maxLen) && strVal.Length > maxLen)
+        {
+            errors.Add(new A2uiErrorDetail(path, "invalid_value", $"'{strVal}' is too long (maxLength {maxLen})"));
+        }
+    }
+
+    private static void ValidateNumberKeywords(
+        double dVal,
+        JsonObject schema,
+        string path,
+        List<A2uiErrorDetail> errors)
+    {
+        if (schema["minimum"] is JsonValue minVal && TryGetDouble(minVal, out var min) && dVal < min)
+        {
+            errors.Add(new A2uiErrorDetail(path, "invalid_value", $"{dVal} is less than the minimum of {min}"));
+        }
+
+        if (schema["maximum"] is JsonValue maxVal && TryGetDouble(maxVal, out var max) && dVal > max)
+        {
+            errors.Add(new A2uiErrorDetail(path, "invalid_value", $"{dVal} is greater than the maximum of {max}"));
+        }
+
+        if (schema["exclusiveMinimum"] is JsonValue exMinVal && TryGetDouble(exMinVal, out var exMin) && dVal <= exMin)
+        {
+            errors.Add(new A2uiErrorDetail(path, "invalid_value", $"{dVal} is less than or equal to the exclusiveMinimum of {exMin}"));
+        }
+
+        if (schema["exclusiveMaximum"] is JsonValue exMaxVal && TryGetDouble(exMaxVal, out var exMax) && dVal >= exMax)
+        {
+            errors.Add(new A2uiErrorDetail(path, "invalid_value", $"{dVal} is greater than or equal to the exclusiveMaximum of {exMax}"));
+        }
+    }
+
+    private static void ValidateArrayKeywords(
+        JsonArray arr,
+        JsonObject schema,
+        string path,
+        ValidationContext context)
+    {
+        if (schema["minItems"] is JsonValue minItemsVal && TryGetInt(minItemsVal, out var minItems) && arr.Count < minItems)
+        {
+            context.Errors.Add(new A2uiErrorDetail(path, "invalid_value", $"Array has too few items (minItems {minItems})"));
+        }
+
+        if (schema["maxItems"] is JsonValue maxItemsVal && TryGetInt(maxItemsVal, out var maxItems) && arr.Count > maxItems)
+        {
+            context.Errors.Add(new A2uiErrorDetail(path, "invalid_value", $"Array has too many items (maxItems {maxItems})"));
+        }
+
+        if (schema["items"] is JsonObject itemSchema)
+        {
+            for (var i = 0; i < arr.Count; i++)
+            {
+                var itemPath = string.IsNullOrEmpty(path) ? i.ToString() : $"{path}.{i}";
+                ValidateNode(arr[i], itemSchema, itemPath, context, null);
+            }
+        }
+    }
+
+    private static void ValidateObjectKeywords(
+        JsonObject obj,
+        JsonObject schema,
+        string path,
+        ValidationContext context,
+        HashSet<string> localEvaluatedProps)
+    {
+        if (schema["minProperties"] is JsonValue minPropsVal && TryGetInt(minPropsVal, out var minProps) && obj.Count < minProps)
+        {
+            context.Errors.Add(new A2uiErrorDetail(path, "missing_field", $"Object does not have enough properties (minProperties {minProps})"));
+        }
+
+        if (schema["maxProperties"] is JsonValue maxPropsVal && TryGetInt(maxPropsVal, out var maxProps) && obj.Count > maxProps)
+        {
+            context.Errors.Add(new A2uiErrorDetail(path, "invalid_value", $"Object has too many properties (maxProperties {maxProps})"));
+        }
+
+        ValidateRequiredProperties(obj, schema, path, context.Errors);
+        ValidateDeclaredProperties(obj, schema, path, context, localEvaluatedProps);
+        var hasPatternProps = ValidatePatternProperties(obj, schema, path, context, localEvaluatedProps);
+
+        if (schema["propertyNames"] is JsonObject propNamesSchema)
+        {
+            foreach (var kv in obj)
+            {
+                ValidateNode(JsonValue.Create(kv.Key), propNamesSchema, path, context, null);
+            }
+        }
+
+        CheckAdditionalOrUnevaluatedProperties(obj, schema, path, context, hasPatternProps, localEvaluatedProps);
+    }
+
+    private static void ValidateRequiredProperties(
+        JsonObject obj,
+        JsonObject schema,
+        string path,
+        List<A2uiErrorDetail> errors)
+    {
+        if (schema["required"] is not JsonArray reqArr)
+        {
+            return;
+        }
+
+        foreach (var reqNode in reqArr)
+        {
+            if (reqNode is JsonValue rv && rv.TryGetValue<string>(out var reqProp) && !obj.ContainsKey(reqProp))
+            {
+                errors.Add(new A2uiErrorDetail(path, "missing_field", $"'{reqProp}' is a required property"));
+            }
+        }
+    }
+
+    private static void ValidateDeclaredProperties(
+        JsonObject obj,
+        JsonObject schema,
+        string path,
+        ValidationContext context,
+        HashSet<string> localEvaluatedProps)
+    {
+        if (schema["properties"] is not JsonObject propsSchema)
+        {
+            return;
+        }
+
+        foreach (var kv in propsSchema)
+        {
+            localEvaluatedProps.Add(kv.Key);
+            if (obj.TryGetPropertyValue(kv.Key, out var propVal) && kv.Value is JsonObject propSubSchema)
+            {
+                var propPath = string.IsNullOrEmpty(path) ? kv.Key : $"{path}.{kv.Key}";
+                ValidateNode(propVal, propSubSchema, propPath, context, null);
+            }
+        }
+    }
+
+    private static bool ValidatePatternProperties(
+        JsonObject obj,
+        JsonObject schema,
+        string path,
+        ValidationContext context,
+        HashSet<string> localEvaluatedProps)
+    {
+        if (schema["patternProperties"] is not JsonObject patternProps)
+        {
+            return false;
+        }
+
+        foreach (var kv in obj)
+        {
+            foreach (var patKv in patternProps)
+            {
+                if (!Regex.IsMatch(kv.Key, patKv.Key))
                 {
                     continue;
                 }
 
-                var branchErrors = new List<A2uiErrorDetail>();
-                var branchProps = new HashSet<string>(StringComparer.Ordinal);
-                if (ValidateNode(instance, subObj, rootSchema, path, allowUnknownExtra, branchErrors, branchProps, new HashSet<string>(visitedRefs, StringComparer.Ordinal)))
+                localEvaluatedProps.Add(kv.Key);
+                if (patKv.Value is JsonObject patSubSchema)
                 {
-                    passedCount++;
-                    foreach (var p in branchProps)
-                    {
-                        localEvaluatedProps.Add(p);
-                    }
-                }
-                else if (bestBranchErrors is null || IsBetterFailureBranch(branchErrors, bestBranchErrors, path))
-                {
-                    bestBranchErrors = branchErrors;
-                }
-            }
-
-            if (passedCount == 0)
-            {
-                if (bestBranchErrors is { Count: > 0 } && (oneOfArr.Count == 1 || !IsShallowTypeMismatch(bestBranchErrors, path)))
-                {
-                    errors.AddRange(bestBranchErrors);
-                }
-                else
-                {
-                    var expectedTypes = ExtractUnionExpectedTypes(oneOfArr, rootSchema);
-                    if (expectedTypes is not null)
-                    {
-                        errors.Add(new A2uiErrorDetail(path, "type_mismatch", $"'{instance?.ToJsonString() ?? "null"}' is not of type {expectedTypes}"));
-                    }
-                    else if (bestBranchErrors is { Count: > 0 })
-                    {
-                        errors.AddRange(bestBranchErrors);
-                    }
-                    else
-                    {
-                        errors.Add(new A2uiErrorDetail(path, "invalid_value", "Value did not match any branch of 'oneOf'."));
-                    }
+                    var propPath = string.IsNullOrEmpty(path) ? kv.Key : $"{path}.{kv.Key}";
+                    ValidateNode(kv.Value, patSubSchema, propPath, context, null);
                 }
             }
         }
 
-        if (instance is JsonValue val && val.TryGetValue<string>(out var strVal))
+        return true;
+    }
+
+    private static void MergeEvaluatedProps(HashSet<string>? target, HashSet<string> source)
+    {
+        if (target is null)
         {
-            if (schema["pattern"] is JsonValue patVal && patVal.TryGetValue<string>(out var pattern))
-            {
-                if (!Regex.IsMatch(strVal, pattern))
-                {
-                    errors.Add(new A2uiErrorDetail(path, "type_mismatch", $"'{strVal}' does not match '{pattern}'"));
-                }
-            }
-
-            if (schema["minLength"] is JsonValue minLenVal && TryGetInt(minLenVal, out var minLen) && strVal.Length < minLen)
-            {
-                errors.Add(new A2uiErrorDetail(path, "invalid_value", $"'{strVal}' is too short (minLength {minLen})"));
-            }
-
-            if (schema["maxLength"] is JsonValue maxLenVal && TryGetInt(maxLenVal, out var maxLen) && strVal.Length > maxLen)
-            {
-                errors.Add(new A2uiErrorDetail(path, "invalid_value", $"'{strVal}' is too long (maxLength {maxLen})"));
-            }
+            return;
         }
-        else if (instance is JsonValue numVal && TryGetDouble(numVal, out var dVal))
+
+        foreach (var prop in source)
         {
-            if (schema["minimum"] is JsonValue minVal && TryGetDouble(minVal, out var min) && dVal < min)
-            {
-                errors.Add(new A2uiErrorDetail(path, "invalid_value", $"{dVal} is less than the minimum of {min}"));
-            }
-
-            if (schema["maximum"] is JsonValue maxVal && TryGetDouble(maxVal, out var max) && dVal > max)
-            {
-                errors.Add(new A2uiErrorDetail(path, "invalid_value", $"{dVal} is greater than the maximum of {max}"));
-            }
-
-            if (schema["exclusiveMinimum"] is JsonValue exMinVal && TryGetDouble(exMinVal, out var exMin) && dVal <= exMin)
-            {
-                errors.Add(new A2uiErrorDetail(path, "invalid_value", $"{dVal} is less than or equal to the exclusiveMinimum of {exMin}"));
-            }
-
-            if (schema["exclusiveMaximum"] is JsonValue exMaxVal && TryGetDouble(exMaxVal, out var exMax) && dVal >= exMax)
-            {
-                errors.Add(new A2uiErrorDetail(path, "invalid_value", $"{dVal} is greater than or equal to the exclusiveMaximum of {exMax}"));
-            }
+            target.Add(prop);
         }
-        else if (instance is JsonArray arr)
-        {
-            if (schema["minItems"] is JsonValue minItemsVal && TryGetInt(minItemsVal, out var minItems) && arr.Count < minItems)
-            {
-                errors.Add(new A2uiErrorDetail(path, "invalid_value", $"Array has too few items (minItems {minItems})"));
-            }
-
-            if (schema["maxItems"] is JsonValue maxItemsVal && TryGetInt(maxItemsVal, out var maxItems) && arr.Count > maxItems)
-            {
-                errors.Add(new A2uiErrorDetail(path, "invalid_value", $"Array has too many items (maxItems {maxItems})"));
-            }
-
-            if (schema["items"] is JsonObject itemSchema)
-            {
-                for (var i = 0; i < arr.Count; i++)
-                {
-                    var itemPath = string.IsNullOrEmpty(path) ? i.ToString() : $"{path}.{i}";
-                    ValidateNode(arr[i], itemSchema, rootSchema, itemPath, allowUnknownExtra, errors, null, visitedRefs);
-                }
-            }
-        }
-        else if (instance is JsonObject obj)
-        {
-            if (schema["minProperties"] is JsonValue minPropsVal && TryGetInt(minPropsVal, out var minProps) && obj.Count < minProps)
-            {
-                errors.Add(new A2uiErrorDetail(path, "missing_field", $"Object does not have enough properties (minProperties {minProps})"));
-            }
-
-            if (schema["maxProperties"] is JsonValue maxPropsVal && TryGetInt(maxPropsVal, out var maxProps) && obj.Count > maxProps)
-            {
-                errors.Add(new A2uiErrorDetail(path, "invalid_value", $"Object has too many properties (maxProperties {maxProps})"));
-            }
-
-            if (schema["required"] is JsonArray reqArr)
-            {
-                foreach (var reqNode in reqArr)
-                {
-                    if (reqNode is JsonValue rv && rv.TryGetValue<string>(out var reqProp))
-                    {
-                        if (!obj.ContainsKey(reqProp))
-                        {
-                            errors.Add(new A2uiErrorDetail(path, "missing_field", $"'{reqProp}' is a required property"));
-                        }
-                    }
-                }
-            }
-
-            if (schema["properties"] is JsonObject propsSchema)
-            {
-                foreach (var kv in propsSchema)
-                {
-                    localEvaluatedProps.Add(kv.Key);
-                    if (obj.TryGetPropertyValue(kv.Key, out var propVal) && kv.Value is JsonObject propSubSchema)
-                    {
-                        var propPath = string.IsNullOrEmpty(path) ? kv.Key : $"{path}.{kv.Key}";
-                        ValidateNode(propVal, propSubSchema, rootSchema, propPath, allowUnknownExtra, errors, null, visitedRefs);
-                    }
-                }
-            }
-
-            var hasPatternProps = false;
-            if (schema["patternProperties"] is JsonObject patternProps)
-            {
-                hasPatternProps = true;
-                foreach (var kv in obj)
-                {
-                    foreach (var patKv in patternProps)
-                    {
-                        if (Regex.IsMatch(kv.Key, patKv.Key))
-                        {
-                            localEvaluatedProps.Add(kv.Key);
-                            if (patKv.Value is JsonObject patSubSchema)
-                            {
-                                var propPath = string.IsNullOrEmpty(path) ? kv.Key : $"{path}.{kv.Key}";
-                                ValidateNode(kv.Value, patSubSchema, rootSchema, propPath, allowUnknownExtra, errors, null, visitedRefs);
-                            }
-                        }
-                    }
-                }
-            }
-
-            if (schema["propertyNames"] is JsonObject propNamesSchema)
-            {
-                foreach (var kv in obj)
-                {
-                    ValidateNode(JsonValue.Create(kv.Key), propNamesSchema, rootSchema, path, allowUnknownExtra, errors, null, visitedRefs);
-                }
-            }
-
-            CheckAdditionalOrUnevaluatedProperties(
-                obj,
-                schema,
-                rootSchema,
-                path,
-                allowUnknownExtra,
-                hasPatternProps,
-                localEvaluatedProps,
-                errors,
-                visitedRefs);
-        }
-
-        if (parentEvaluatedProps is not null)
-        {
-            foreach (var p in localEvaluatedProps)
-            {
-                parentEvaluatedProps.Add(p);
-            }
-        }
-
-        return errors.Count == startErrorCount;
     }
 
     private static void CheckAdditionalOrUnevaluatedProperties(
         JsonObject obj,
         JsonObject schema,
-        JsonObject rootSchema,
         string path,
-        bool allowUnknownExtra,
+        ValidationContext context,
         bool hasPatternProps,
-        HashSet<string> localEvaluatedProps,
-        List<A2uiErrorDetail> errors,
-        HashSet<string> visitedRefs)
+        HashSet<string> localEvaluatedProps)
     {
         foreach (var keyword in new[] { "additionalProperties", "unevaluatedProperties" })
         {
@@ -464,18 +575,14 @@ internal static class JsonSchemaEvaluator
             {
                 if (!allow)
                 {
-                    if (allowUnknownExtra && !hasPatternProps)
+                    if (context.AllowUnknownExtra && !hasPatternProps)
                     {
                         continue;
                     }
 
-                    var unexpected = obj
-                        .Select(kv => kv.Key)
-                        .Where(k => !localEvaluatedProps.Contains(k))
-                        .ToList();
-                    foreach (var extraKey in unexpected)
+                    foreach (var extraKey in obj.Select(kv => kv.Key).Where(k => !localEvaluatedProps.Contains(k)))
                     {
-                        errors.Add(new A2uiErrorDetail(
+                        context.Errors.Add(new A2uiErrorDetail(
                             path,
                             "extra_field",
                             $"Additional properties are not allowed ('{extraKey}' was unexpected)"));
@@ -497,11 +604,26 @@ internal static class JsonSchemaEvaluator
                     {
                         localEvaluatedProps.Add(kv.Key);
                         var propPath = string.IsNullOrEmpty(path) ? kv.Key : $"{path}.{kv.Key}";
-                        ValidateNode(kv.Value, closureSchema, rootSchema, propPath, allowUnknownExtra, errors, null, visitedRefs);
+                        ValidateNode(kv.Value, closureSchema, propPath, context, null);
                     }
                 }
             }
         }
+    }
+
+    private sealed class ValidationContext(
+        JsonObject rootSchema,
+        bool allowUnknownExtra,
+        List<A2uiErrorDetail> errors,
+        HashSet<string> visitedRefs)
+    {
+        public JsonObject RootSchema { get; } = rootSchema;
+        public bool AllowUnknownExtra { get; } = allowUnknownExtra;
+        public List<A2uiErrorDetail> Errors { get; } = errors;
+        public HashSet<string> VisitedRefs { get; } = visitedRefs;
+
+        public ValidationContext CreateIsolatedBranchContext(List<A2uiErrorDetail> branchErrors) =>
+            new(RootSchema, AllowUnknownExtra, branchErrors, new HashSet<string>(VisitedRefs, StringComparer.Ordinal));
     }
 
     private static bool IsShallowTypeMismatch(List<A2uiErrorDetail> branchErrors, string unionPath) =>
