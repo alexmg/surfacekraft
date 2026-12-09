@@ -148,6 +148,14 @@ const PROP_HINTS: Record<string, string> = {
   sample: "Shows a Sample data badge when the numbers are illustrative.",
   links: "Flows as { source, target, value }.",
   currency: "ISO currency code used for formatting.",
+  nodes: "Graph nodes with id, label, and optional subtitle, group, tone, weight, and shape.",
+  edges: "Graph edges with source, target, and optional label, weight, style, tone, and bidirectional.",
+  layout: "Graph layout algorithm: layered, force, radial, or grid.",
+  direction: "Flow direction for layered graphs: LR, TB, RL, or BT.",
+  directed: "Draw directional arrowheads on edges (defaults to true).",
+  interactive: "Enable pan, zoom, node dragging, and click-to-inspect (defaults to true).",
+  selectedNode: "Selected node id; bind to a @path to sync clicks into the surface data model.",
+  actionLabel: "Label for the optional action button in the graph inspector bar.",
 };
 
 function C({ children }: { children: React.ReactNode }) {

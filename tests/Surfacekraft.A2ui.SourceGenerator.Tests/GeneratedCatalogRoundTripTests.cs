@@ -244,16 +244,17 @@ public sealed class GeneratedCatalogRoundTripTests
     }
 
     [Fact]
-    public void CopilotKitPlayground_121ComponentCatalog_ValidatesAndRoundTripsThroughExpressAndFromJson()
+    public void CopilotKitPlayground_122ComponentCatalog_ValidatesAndRoundTripsThroughExpressAndFromJson()
     {
         Playground.PlaygroundCatalog.CatalogId.Should().Be("https://surfacekraft.dev/a2ui/catalogs/playground/v1");
         Playground.PlaygroundCatalog.ProtocolVersion.Should().Be("1.0");
-        Playground.PlaygroundCatalog.ComponentNames.Should().HaveCount(121);
+        Playground.PlaygroundCatalog.ComponentNames.Should().HaveCount(122);
         Playground.PlaygroundCatalog.ComponentNames.Should().NotContain(PlaygroundServerOnlyMacros);
         Playground.PlaygroundCatalog.TryGetComponentType("FlightCard").Should().BeNull();
         Playground.PlaygroundCatalog.TryGetComponentType("ProductCard").Should().BeNull();
         Playground.PlaygroundCatalog.TryGetComponentType("WeatherReport").Should().BeNull();
         Playground.PlaygroundCatalog.TryGetComponentType("Stat").Should().Be<Playground.Stat>();
+        Playground.PlaygroundCatalog.TryGetComponentType("GraphView").Should().Be<Playground.GraphView>();
 
         var root = Playground.PlaygroundCatalog.Column(
             Playground.PlaygroundCatalog.Heading(
@@ -296,7 +297,7 @@ public sealed class GeneratedCatalogRoundTripTests
         var messages = Playground.PlaygroundCatalog.BuildSurfaceMessages("playground-1", root, dataModel: dataModel);
         messages.Should().ContainSingle();
 
-        // Validate against pruned 121-component CopilotKit catalog
+        // Validate against pruned 122-component Playground catalog
         var config = LoadPrunedPlaygroundCatalogConfig();
         var catalog = config.TransformedCatalog;
         var validator = new A2uiValidator(catalog);
@@ -327,6 +328,107 @@ public sealed class GeneratedCatalogRoundTripTests
         nodes.Should().Contain(n => n is Playground.Stat);
         nodes.Should().ContainSingle(n => n is Playground.Tabs);
         nodes.Should().ContainSingle(n => n is Playground.Button);
+    }
+
+    [Fact]
+    public void CopilotKitPlayground_GraphView_StronglyTypedModelsValidateAndRoundTrip()
+    {
+        var graph = Playground.PlaygroundCatalog.GraphView(
+            nodes:
+            [
+                new Playground.GraphViewNodeItem(
+                    id: "api",
+                    label: "API Gateway",
+                    subtitle: "Rate limit",
+                    group: "Edge",
+                    shape: Playground.GraphViewNodeItemShape.Pill),
+                new Playground.GraphViewNodeItem(
+                    id: "bus",
+                    label: "Event Bus",
+                    subtitle: "Kafka",
+                    group: "Infra",
+                    tone: Playground.GraphViewNodeItemTone.Info,
+                    weight: 1.5,
+                    shape: Playground.GraphViewNodeItemShape.Diamond),
+                new Playground.GraphViewNodeItem(
+                    id: "billing",
+                    label: "Billing Worker",
+                    group: "Workers",
+                    shape: Playground.GraphViewNodeItemShape.Box),
+            ],
+            edges:
+            [
+                new Playground.GraphViewEdgeItem(
+                    source: "api",
+                    target: "bus",
+                    label: "OrderPlaced",
+                    weight: 2),
+                new Playground.GraphViewEdgeItem(
+                    source: "bus",
+                    target: "billing",
+                    label: "charge",
+                    style: Playground.GraphViewEdgeItemStyle.Dashed,
+                    tone: Playground.GraphViewEdgeItemTone.Positive,
+                    bidirectional: false),
+            ],
+            title: "Order Pipeline",
+            subtitle: "Event-driven topology",
+            layout: Playground.GraphViewLayout.Layered,
+            direction: Playground.GraphViewDirection.Lr,
+            directed: true,
+            interactive: true,
+            highlight: "bus",
+            selectedNode: Playground.PlaygroundCatalog.Path("/graph/selected"),
+            actionLabel: "Inspect service",
+            height: 380,
+            onAction: Playground.PlaygroundCatalog.Event(
+                "inspect_service",
+                new Dictionary<string, Surfacekraft.A2ui.AgentSdk.Builder.V10.DynamicValue>
+                {
+                    ["nodeId"] = Playground.PlaygroundCatalog.Path("/graph/selected"),
+                }))
+            .WithId("root");
+
+        var dataModel = new JsonObject
+        {
+            ["graph"] = new JsonObject { ["selected"] = "bus" },
+        };
+
+        var messages = Playground.PlaygroundCatalog.BuildSurfaceMessages("graph-1", graph, dataModel: dataModel);
+        messages.Should().ContainSingle();
+
+        // Validate against Playground catalog
+        var config = LoadPrunedPlaygroundCatalogConfig();
+        var catalog = config.TransformedCatalog;
+        var validator = new A2uiValidator(catalog);
+        var payload = new JsonArray(messages.Select(m => (JsonNode?)m.DeepClone()).ToArray());
+        validator.Validate(payload);
+
+        // Decompile to Express and re-parse
+        var decompiler = new ExpressDecompiler([catalog], version: "1.0");
+        var express = decompiler.Decompile(messages, includeTags: true);
+        express.Should().Contain("GraphView(");
+        express.Should().Contain("Order Pipeline");
+        express.Should().Contain("Event(\"inspect_service\"");
+
+        var generator = new A2uiGenerator([config]);
+        var capabilities = new JsonObject
+        {
+            ["1.0"] = new JsonObject { ["supportedCatalogIds"] = new JsonArray(catalog.CatalogId) },
+        };
+        var processor = generator.CreateProcessor(capabilities, new ExpressFormatFactory(surfaceId: "graph-1"));
+        var reparsed = processor.ParseResponse(express);
+        reparsed.OfType<A2uiPart>().SelectMany(p => p.A2ui).Should().Contain(m => m.ContainsKey("createSurface"));
+
+        // Deserialize back via generated FromJson
+        var flat = messages[0]["createSurface"]!["components"]!.AsArray();
+        var parsed = Playground.PlaygroundCatalog.FromJson(flat[0]!.AsObject());
+        var parsedGraph = parsed.Should().BeOfType<Playground.GraphView>().Subject;
+        parsedGraph.Layout!.Literal!.Value.KnownValue.Should().Be(Playground.GraphViewLayout.Layered);
+        parsedGraph.Direction!.Literal!.Value.KnownValue.Should().Be(Playground.GraphViewDirection.Lr);
+        parsedGraph.SelectedNode!.Binding!.Path.Should().Be("/graph/selected");
+        parsedGraph.Nodes.Literal.Should().HaveCount(3);
+        parsedGraph.Edges.Literal.Should().HaveCount(2);
     }
 
     [Fact]

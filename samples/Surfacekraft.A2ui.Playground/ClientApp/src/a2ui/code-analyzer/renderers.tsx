@@ -31,6 +31,7 @@ import { contentRenderers } from "../catalog/renderers/content";
 import { dataRenderers, TONE } from "../catalog/renderers/data";
 import { feedbackRenderers } from "../catalog/renderers/feedback";
 import { asArray } from "../catalog/renderers/format";
+import { graphRenderers } from "../catalog/renderers/graphs";
 import { inputRenderers } from "../catalog/renderers/inputs";
 import { layoutRenderers } from "../catalog/renderers/layout";
 import type {
@@ -805,6 +806,9 @@ export const codeAnalyzerRenderers: {
   }),
   ...(chartRenderers as unknown as {
     [K in keyof typeof chartRenderers]: CodeAnalyzerRenderer<K>;
+  }),
+  ...(graphRenderers as unknown as {
+    [K in keyof typeof graphRenderers]: CodeAnalyzerRenderer<K>;
   }),
   ...(inputRenderers as unknown as {
     [K in keyof typeof inputRenderers]: CodeAnalyzerRenderer<K>;

@@ -32,7 +32,7 @@ Browser (http://localhost:5100)
 
 ### How the Libraries Are Exercised
 
-- **Multi-catalog loading & server-side macros (`CatalogService`, `PlaygroundMacros`, `CodeAnalyzerMacros`):** Loads both `inference-catalog.json` (`playground/v1`, 121 primitives + `FlightCard`/`ProductCard` macros) and `code-analyzer-inference-catalog.json` (`code-analyzer/v1`, 116 primitives including `SymbolCard`, `DependencyGraph`, `DiagnosticList`, `HierarchyTree`, `ApiDiffList` + 7 Code Analyzer macros: `OperationProgress`, `McpErrorNotice`, `ProjectHealthCard`, `ComplexityHotspot`, `PackageDriftCard`, `SemanticQueryBuilder`, `DiffPreviewCard`) onto a single `A2uiGenerator`. Per-run negotiation uses `A2uiAguiAgentOptions.CatalogResolver`, `RendererCapabilitiesResolver`, and `ConfigureChatOptions`.
+- **Multi-catalog loading & server-side macros (`CatalogService`, `PlaygroundMacros`, `CodeAnalyzerMacros`):** Loads both `inference-catalog.json` (`playground/v1`, 122 primitives + `FlightCard`/`ProductCard` macros) and `code-analyzer-inference-catalog.json` (`code-analyzer/v1`, 117 primitives including `GraphView`, `SymbolCard`, `DependencyGraph`, `DiagnosticList`, `HierarchyTree`, `ApiDiffList` + 7 Code Analyzer macros: `OperationProgress`, `McpErrorNotice`, `ProjectHealthCard`, `ComplexityHotspot`, `PackageDriftCard`, `SemanticQueryBuilder`, `DiffPreviewCard`) onto a single `A2uiGenerator`. Per-run negotiation uses `A2uiAguiAgentOptions.CatalogResolver`, `RendererCapabilitiesResolver`, and `ConfigureChatOptions`.
 - **Unified MCP server registry (`IMcpServerRegistry` / `McpServerRegistryService`) & built-in Glider (`ICodeAnalyzerMcpService` / `GliderMcpService`):** Manages the built-in Glider Roslyn MCP (verified incrementally via `VerifyGliderMcpTool`, strict read-only allowlist + `ReadOnlyDiffPreviewMcpTool` wrappers for `organize_usings` and `format_document`, defaulting to `code-analyzer/v1`), optional `appsettings.json` seeded servers (`Mcp:Servers`), and user-configured local `stdio` and remote `Streamable HTTP` / `SSE` MCP servers persisted to the user profile (`playground-mcp.json`). Supports per-server catalog scoping (`all`, `playground`, `code-analyzer`), per-tool enable/disable denylists, MCP tool annotation badges, optional per-server system prompt instructions, automatic `{serverId}__{toolName}` collision disambiguation, `${ENV_VAR}` expansion with masked secret API responses, live `OperationProgress` A2UI streaming during tool calls in both catalogs, and `Surfacekraft.A2ui.Playground.Mcp` OpenTelemetry spans.
 - **Dual inference formats, retry & fallback (`A2uiChatClient`):** Switches between `ExpressFormatFactory` (`express` mode) and `DirectJsonFormatFactory` (`json` mode) per request via `ChatOptions.WithA2ui(...)`, feeds token deltas into `processor.OpenStream(wrapped: true, afterRejectedBlock: "continue")`, re-parses errors via `processor.ParseResponse(...)` for exact diagnostics, retries once, and falls back to DirectJson if Express fails a second time.
 - **Progressive streaming & telemetry (`A2uiAguiAgent` + `A2uiProgressiveSurfaceSession`):** Emits AG-UI `ACTIVITY_SNAPSHOT` / `ACTIVITY_DELTA` JSON patches using the standard `a2ui-surface` activity envelope (`A2uiSurfaceEnvelopeOptions.Default`); the sample configures `PendingChildPlaceholderFactory` for Playground's `Blueprint` placeholders and `PlaygroundPipelineObserver` (`IA2uiAguiRunObserver`, including `OnToolCall` / `OnToolResult` for `data:start` / `data:done` Run-tab telemetry and `Surfacekraft.A2ui.Playground.Mcp` spans).
@@ -187,53 +187,56 @@ Copy and paste any of these prompts into the Playground to exercise the catalog'
 3. **Crypto / Equities Trading Terminal** (`StockTicker`, `CandlestickChart`, `Treemap`, `RadialProgress`, `SegmentedControl`, `Form`)
    > Design a compact trading desk view for NVDA, MSFT, and AAPL with live stock tickers, a 14-day OHLC candlestick chart, a portfolio allocation treemap, a risk-score radial progress meter, and an interactive Buy/Sell order form with a quantity slider and limit-price toggle.
 
+4. **Microservices Architecture & Failure Topology** (`GraphView`, `StatGroup`, `Callout`)
+   > Visualize a cloud e-commerce microservices architecture as an interactive layered GraphView (API Gateway, Auth, Orders, Inventory, Event Bus, Billing Worker, Notifier, Audit Ledger) with grouped nodes, labeled sync and dashed async edges, a highlighted Event Bus bottleneck, plus 3 service health KPI stats and an incident callout.
+
 ### Interactive Apps & Tools
 
-4. **Interactive Cloud Cost Calculator** (`Form`, `Slider`, `SegmentedControl`, `Switch`, `StatGroup`, `BarChart`)
+5. **Interactive Cloud Cost Calculator** (`Form`, `Slider`, `SegmentedControl`, `Switch`, `StatGroup`, `BarChart`)
    > Build an interactive LLM API cost estimator where I can pick a model tier with a segmented control, adjust monthly input/output token sliders, toggle prompt caching and batch API switches, and see estimated monthly spend, cost-per-request stats, and a provider comparison bar chart.
 
-5. **Spaced-Repetition Study Deck** (`FlashcardFlip`, `Math`, `CodeBlock`, `Progress`, `Rating`, `Kbd`)
+6. **Spaced-Repetition Study Deck** (`FlashcardFlip`, `Math`, `CodeBlock`, `Progress`, `Rating`, `Kbd`)
    > Create a C# & Algorithms study session card: show session progress at the top, a flippable flashcard explaining Big-O amortized complexity with a LaTeX math formula on the front and a C# `List<T>` growth code block on the back, keyboard shortcut badges (`Space` to flip, `1`–`4` to rate), and a difficulty rating control.
 
-6. **Interactive Feature Comparison Matrix** (`ComparisonTable`, `Tabs`, `Badge`, `RadarChart`, `Accordion`)
+7. **Interactive Feature Comparison Matrix** (`ComparisonTable`, `Tabs`, `Badge`, `RadarChart`, `Accordion`)
    > Build a comparison guide for .NET AI Agent frameworks (Microsoft Agent Framework, Semantic Kernel, LangChain, CrewAI) with tabs for "Overview", "Benchmarks", and "FAQ": include a feature comparison table with status badges, a 5-axis capability radar chart (Streaming, Tool Calling, Observability, Type Safety, Ecosystem), and an FAQ accordion.
 
 ### Maps, Travel & Lifestyle
 
-7. **Tokyo 3-Day Food & Architecture Itinerary** (`RouteMap`, `Agenda`, `PlaceList`, `LocationCard`, `WeatherCard`, `Tabs`)
+8. **Tokyo 3-Day Food & Architecture Itinerary** (`RouteMap`, `Agenda`, `PlaceList`, `LocationCard`, `WeatherCard`, `Tabs`)
    > Plan a 3-day Tokyo itinerary in tabbed days with a route map connecting Shibuya, Yanaka, and Tsukiji, a Tokyo weather card, a time-slotted daily agenda, and a curated place list with ratings and location cards for coffee, ramen, and museums.
 
-8. **Interactive Sourdough Recipe Workbench** (`RecipeCard`, `Slider`, `CheckBox`, `Timeline`, `Callout`, `TagList`)
+9. **Interactive Sourdough Recipe Workbench** (`RecipeCard`, `Slider`, `CheckBox`, `Timeline`, `Callout`, `TagList`)
    > Create an interactive artisan sourdough bread guide with a recipe summary card, a hydration percentage slider (65%–85%) and loaf count selector, a checkable ingredients list, a fermentation timeline from autolyse to bake, and a chef's tip callout.
 
 ### Stress-Testing Streaming & Express DSL
 
-9. **Multi-Surface Dense Analytics Report** *(great for watching progressive `Blueprint` frames and Express compilation logs)*
-   > Build a comprehensive SaaS Q3 board deck with 4 tabs: Executive Summary (KPI stat group + revenue area chart + cohort heatmap), Sales Funnel (Sankey chart + deal stage bar chart), Product Health (NPS gauge + feature usage scatter plot + top accounts data table), and Risks & Next Steps (callouts + timeline + follow-up action chips).
+10. **Multi-Surface Dense Analytics Report** *(great for watching progressive `Blueprint` frames and Express compilation logs)*
+    > Build a comprehensive SaaS Q3 board deck with 4 tabs: Executive Summary (KPI stat group + revenue area chart + cohort heatmap), Sales Funnel (Sankey chart + deal stage bar chart), Product Health (NPS gauge + feature usage scatter plot + top accounts data table), and Risks & Next Steps (callouts + timeline + follow-up action chips).
 
-10. **Follow-Up Mutation Test** *(run right after any prompt above to test incremental updates)*
+11. **Follow-Up Mutation Test** *(run right after any prompt above to test incremental updates)*
     > Add a dark-mode alert callout at the top summarizing the key takeaway, convert the main table into a compact key-value summary, and add 3 follow-up suggestion chips at the bottom.
 
 ### Code Analyzer (.NET Workspace Analysis powered by Glider)
 
 Switch the Composer's catalog picker to **Code Analyzer v1** (using `Surfacekraft.slnx` by default, or load/reload/unload any `.sln`/`.slnx`/`.csproj` via the **Workspace** pill with live `OperationProgress` streaming and file-watcher status), then run prompts such as:
 
-11. **Codebase Health & Project Footprint** (`ProjectHealthCard`, `Treemap`, `ScatterChart`)
+12. **Codebase Health & Project Footprint** (`ProjectHealthCard`, `Treemap`, `ScatterChart`)
     > Give me a codebase health dashboard across all projects: complexity hotspots, unused symbols, analyzer warnings, and a Treemap of project size plus a complexity vs lines-of-code scatter chart
 
-12. **Diagnostic Matrix & Rule Hotspots** (`diagnostic_hotspots`, `get_diagnostics`, `Heatmap`, `DiagnosticList`)
+13. **Diagnostic Matrix & Rule Hotspots** (`diagnostic_hotspots`, `get_diagnostics`, `Heatmap`, `DiagnosticList`)
     > Analyze compiler and analyzer diagnostics across the solution, show a project-by-severity or rule Heatmap, KPI stats, and the top diagnostic findings
 
-13. **NuGet Package Drift & Unused References** (`find_package_consolidation_candidates`, `PackageDriftCard`, `DataTable`)
+14. **NuGet Package Drift & Unused References** (`find_package_consolidation_candidates`, `PackageDriftCard`, `DataTable`)
     > Audit NuGet package version drift across projects, list consolidation candidates with PackageDriftCard, and check for unused project references
 
-14. **Semantic Query Builder & Dry-Run Diff Preview** (`SemanticQueryBuilder`, `DiffPreviewCard`)
+15. **Semantic Query Builder & Dry-Run Diff Preview** (`SemanticQueryBuilder`, `DiffPreviewCard`)
     > Open a SemanticQueryBuilder preloaded with the solution's projects so I can search symbols, and also preview a dry-run organize_usings or format_document diff on a file with diagnostics
 
-15. **Async CancellationToken Audit & Complexity Hotspots** (`semantic_query`, `analyze_complexity`, `ComplexityHotspot`, `BarChart`)
+16. **Async CancellationToken Audit & Complexity Hotspots** (`semantic_query`, `analyze_complexity`, `ComplexityHotspot`, `BarChart`)
     > Find async methods missing a CancellationToken parameter alongside the top cyclomatic complexity hotspots, ranked with ComplexityHotspot cards and a chart
 
-16. **Project Graph, Hierarchy & Git Change Impact** (`get_project_graph`, `get_type_hierarchy`, `changed_symbols`, `analyze_change_impact`, `DependencyGraph`, `HierarchyTree`, `ApiDiffList`)
+17. **Project Graph, Hierarchy & Git Change Impact** (`get_project_graph`, `get_type_hierarchy`, `changed_symbols`, `analyze_change_impact`, `DependencyGraph`, `HierarchyTree`, `ApiDiffList`)
     > Show the solution project dependency graph, check for cycles, inspect A2uiChatClient's hierarchy, and analyze Git worktree changed symbols and their change impact
 
 ## Observability

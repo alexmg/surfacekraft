@@ -4,7 +4,7 @@
  "catalogId": "https://surfacekraft.dev/a2ui/catalogs/code-analyzer/v1",
  "title": "Code Analyzer v1 catalog",
  "description": "A2UI 1.0 .NET static analysis catalog combining Gen UI 2.0 primitives, charts, inputs, and Code Analyzer components and macros powered by Glider Roslyn MCP.",
- "instructions": "## Design rules\n\n- Inspect the live loaded .NET workspace via the Code Analyzer MCP tools (Glider) before answering any question about projects, types, diagnostics, metrics, packages, Git changes, or refactoring diffs. Never fabricate file paths, symbol names, diagnostic codes, or counts.\n- Respect the opaque symbolKey workflow: obtain symbolKey from find_code, semantic_query, get_structure, or get_symbol_at_position before calling get_symbol_info, get_source, find_references, find_callers, get_outgoing_calls, find_implementations, find_overrides, get_type_hierarchy, or analyze_change_impact.\n- Lead with a Heading summarizing the active workspace and analysis scope, then pick the best Code Analyzer component or macro: ProjectHealthCard, ComplexityHotspot, PackageDriftCard, SemanticQueryBuilder, DiffPreviewCard, McpErrorNotice, DependencyGraph, DiagnosticList, SymbolCard, HierarchyTree, ApiDiffList, Treemap, Heatmap, ScatterChart, BarChart, or StatGroup.\n- Layout with Column, Row, and Grid. Aim for 6 to 16 components and show each fact once without repeating the same data in both a table and cards.\n- Use organize_usings and format_document only as read-only dry-run previews (applyChanges is forced to false on the server) and render results with DiffPreviewCard; never claim files were modified on disk.\n- If a tool fails because no workspace is loaded or an operation times out, render an McpErrorNotice macro guiding the user to the Workspace switcher.\n- Use short clear technical copy and omit em dashes everywhere.",
+ "instructions": "## Design rules\n\n- Inspect the live loaded .NET workspace via the Code Analyzer MCP tools (Glider) before answering any question about projects, types, diagnostics, metrics, packages, Git changes, or refactoring diffs. Never fabricate file paths, symbol names, diagnostic codes, or counts.\n- Respect the opaque symbolKey workflow: obtain symbolKey from find_code, semantic_query, get_structure, or get_symbol_at_position before calling get_symbol_info, get_source, find_references, find_callers, get_outgoing_calls, find_implementations, find_overrides, get_type_hierarchy, or analyze_change_impact.\n- Lead with a Heading summarizing the active workspace and analysis scope, then pick the best Code Analyzer component or macro: ProjectHealthCard, ComplexityHotspot, PackageDriftCard, SemanticQueryBuilder, DiffPreviewCard, McpErrorNotice, DependencyGraph, GraphView, DiagnosticList, SymbolCard, HierarchyTree, ApiDiffList, Treemap, Heatmap, ScatterChart, BarChart, or StatGroup. Use DependencyGraph for layered project/package dependency cycles and GraphView for interactive call graphs, event flows, or architecture topologies.\n- Layout with Column, Row, and Grid. Aim for 6 to 16 components and show each fact once without repeating the same data in both a table and cards.\n- Use organize_usings and format_document only as read-only dry-run previews (applyChanges is forced to false on the server) and render results with DiffPreviewCard; never claim files were modified on disk.\n- If a tool fails because no workspace is loaded or an operation times out, render an McpErrorNotice macro guiding the user to the Workspace switcher.\n- Use short clear technical copy and omit em dashes everywhere.",
  "components": {
   "Box": {
    "type": "object",
@@ -12305,6 +12305,462 @@
     "value"
    ]
   },
+  "GraphView": {
+   "type": "object",
+   "description": "Interactive node-and-edge graph visualization (architectures, workflows, knowledge graphs, state machines, networks). nodes [{id,label,subtitle?,group?,tone?,weight?,shape?}], edges [{source,target,label?,weight?,style?,tone?,bidirectional?}].",
+   "properties": {
+    "component": {
+     "const": "GraphView"
+    },
+    "title": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "$ref": "common_types.json#/$defs/DataBinding"
+      },
+      {
+       "$ref": "common_types.json#/$defs/FunctionCall"
+      }
+     ]
+    },
+    "subtitle": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "$ref": "common_types.json#/$defs/DataBinding"
+      },
+      {
+       "$ref": "common_types.json#/$defs/FunctionCall"
+      }
+     ]
+    },
+    "nodes": {
+     "anyOf": [
+      {
+       "type": "array",
+       "items": {
+        "anyOf": [
+         {
+          "type": "object",
+          "properties": {
+           "id": {
+            "description": "Unique node identifier referenced by edges.",
+            "anyOf": [
+             {
+              "type": "string"
+             },
+             {
+              "$ref": "common_types.json#/$defs/DataBinding"
+             },
+             {
+              "$ref": "common_types.json#/$defs/FunctionCall"
+             }
+            ]
+           },
+           "label": {
+            "description": "Primary label shown on the node.",
+            "anyOf": [
+             {
+              "type": "string"
+             },
+             {
+              "$ref": "common_types.json#/$defs/DataBinding"
+             },
+             {
+              "$ref": "common_types.json#/$defs/FunctionCall"
+             }
+            ]
+           },
+           "subtitle": {
+            "description": "Short secondary detail (role, type, or metric).",
+            "anyOf": [
+             {
+              "type": "string"
+             },
+             {
+              "$ref": "common_types.json#/$defs/DataBinding"
+             },
+             {
+              "$ref": "common_types.json#/$defs/FunctionCall"
+             }
+            ]
+           },
+           "group": {
+            "description": "Cluster or category name used for color grouping and legend.",
+            "anyOf": [
+             {
+              "type": "string"
+             },
+             {
+              "$ref": "common_types.json#/$defs/DataBinding"
+             },
+             {
+              "$ref": "common_types.json#/$defs/FunctionCall"
+             }
+            ]
+           },
+           "tone": {
+            "description": "Semantic color override (default, positive, negative, warning, info, accent).",
+            "anyOf": [
+             {
+              "type": "string",
+              "enum": [
+               "default",
+               "positive",
+               "negative",
+               "warning",
+               "info",
+               "accent"
+              ]
+             },
+             {
+              "$ref": "common_types.json#/$defs/DataBinding"
+             },
+             {
+              "$ref": "common_types.json#/$defs/FunctionCall"
+             }
+            ]
+           },
+           "weight": {
+            "description": "Relative numeric importance used to scale node size.",
+            "anyOf": [
+             {
+              "type": "number"
+             },
+             {
+              "$ref": "common_types.json#/$defs/DataBinding"
+             },
+             {
+              "$ref": "common_types.json#/$defs/FunctionCall"
+             }
+            ]
+           },
+           "shape": {
+            "description": "Node geometry; defaults to pill for layered/grid and circle for force/radial.",
+            "anyOf": [
+             {
+              "type": "string",
+              "enum": [
+               "circle",
+               "pill",
+               "box",
+               "diamond"
+              ]
+             },
+             {
+              "$ref": "common_types.json#/$defs/DataBinding"
+             },
+             {
+              "$ref": "common_types.json#/$defs/FunctionCall"
+             }
+            ]
+           }
+          },
+          "required": [
+           "id",
+           "label"
+          ],
+          "additionalProperties": false
+         },
+         {
+          "$ref": "common_types.json#/$defs/DataBinding"
+         },
+         {
+          "$ref": "common_types.json#/$defs/FunctionCall"
+         }
+        ]
+       }
+      },
+      {
+       "$ref": "common_types.json#/$defs/DataBinding"
+      },
+      {
+       "$ref": "common_types.json#/$defs/FunctionCall"
+      }
+     ]
+    },
+    "edges": {
+     "anyOf": [
+      {
+       "type": "array",
+       "items": {
+        "anyOf": [
+         {
+          "type": "object",
+          "properties": {
+           "source": {
+            "description": "Origin node id.",
+            "anyOf": [
+             {
+              "type": "string"
+             },
+             {
+              "$ref": "common_types.json#/$defs/DataBinding"
+             },
+             {
+              "$ref": "common_types.json#/$defs/FunctionCall"
+             }
+            ]
+           },
+           "target": {
+            "description": "Destination node id.",
+            "anyOf": [
+             {
+              "type": "string"
+             },
+             {
+              "$ref": "common_types.json#/$defs/DataBinding"
+             },
+             {
+              "$ref": "common_types.json#/$defs/FunctionCall"
+             }
+            ]
+           },
+           "label": {
+            "description": "Short relationship label rendered along the edge.",
+            "anyOf": [
+             {
+              "type": "string"
+             },
+             {
+              "$ref": "common_types.json#/$defs/DataBinding"
+             },
+             {
+              "$ref": "common_types.json#/$defs/FunctionCall"
+             }
+            ]
+           },
+           "weight": {
+            "description": "Relative numeric strength used to scale stroke width.",
+            "anyOf": [
+             {
+              "type": "number"
+             },
+             {
+              "$ref": "common_types.json#/$defs/DataBinding"
+             },
+             {
+              "$ref": "common_types.json#/$defs/FunctionCall"
+             }
+            ]
+           },
+           "style": {
+            "description": "Edge stroke style.",
+            "anyOf": [
+             {
+              "type": "string",
+              "enum": [
+               "solid",
+               "dashed",
+               "dotted"
+              ]
+             },
+             {
+              "$ref": "common_types.json#/$defs/DataBinding"
+             },
+             {
+              "$ref": "common_types.json#/$defs/FunctionCall"
+             }
+            ]
+           },
+           "tone": {
+            "description": "Semantic highlight tone for the edge.",
+            "anyOf": [
+             {
+              "type": "string",
+              "enum": [
+               "default",
+               "positive",
+               "negative",
+               "warning",
+               "info",
+               "accent"
+              ]
+             },
+             {
+              "$ref": "common_types.json#/$defs/DataBinding"
+             },
+             {
+              "$ref": "common_types.json#/$defs/FunctionCall"
+             }
+            ]
+           },
+           "bidirectional": {
+            "description": "Draw arrowheads on both ends when directed is true.",
+            "anyOf": [
+             {
+              "type": "boolean"
+             },
+             {
+              "$ref": "common_types.json#/$defs/DataBinding"
+             },
+             {
+              "$ref": "common_types.json#/$defs/FunctionCall"
+             }
+            ]
+           }
+          },
+          "required": [
+           "source",
+           "target"
+          ],
+          "additionalProperties": false
+         },
+         {
+          "$ref": "common_types.json#/$defs/DataBinding"
+         },
+         {
+          "$ref": "common_types.json#/$defs/FunctionCall"
+         }
+        ]
+       }
+      },
+      {
+       "$ref": "common_types.json#/$defs/DataBinding"
+      },
+      {
+       "$ref": "common_types.json#/$defs/FunctionCall"
+      }
+     ]
+    },
+    "layout": {
+     "description": "Layout algorithm: layered (DAGs/pipelines/architectures), force (general networks), radial (hub-and-spoke), or grid.",
+     "anyOf": [
+      {
+       "type": "string",
+       "enum": [
+        "force",
+        "layered",
+        "radial",
+        "grid"
+       ]
+      },
+      {
+       "$ref": "common_types.json#/$defs/DataBinding"
+      },
+      {
+       "$ref": "common_types.json#/$defs/FunctionCall"
+      }
+     ]
+    },
+    "direction": {
+     "description": "Flow direction for layered layout; defaults to LR.",
+     "anyOf": [
+      {
+       "type": "string",
+       "enum": [
+        "LR",
+        "TB",
+        "RL",
+        "BT"
+       ]
+      },
+      {
+       "$ref": "common_types.json#/$defs/DataBinding"
+      },
+      {
+       "$ref": "common_types.json#/$defs/FunctionCall"
+      }
+     ]
+    },
+    "directed": {
+     "description": "Show directional arrowheads on edges; defaults to true.",
+     "anyOf": [
+      {
+       "type": "boolean"
+      },
+      {
+       "$ref": "common_types.json#/$defs/DataBinding"
+      },
+      {
+       "$ref": "common_types.json#/$defs/FunctionCall"
+      }
+     ]
+    },
+    "interactive": {
+     "description": "Enable pan, zoom, node dragging, and click-to-inspect; defaults to true.",
+     "anyOf": [
+      {
+       "type": "boolean"
+      },
+      {
+       "$ref": "common_types.json#/$defs/DataBinding"
+      },
+      {
+       "$ref": "common_types.json#/$defs/FunctionCall"
+      }
+     ]
+    },
+    "highlight": {
+     "description": "Node id to pre-select and spotlight with its immediate neighborhood.",
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "$ref": "common_types.json#/$defs/DataBinding"
+      },
+      {
+       "$ref": "common_types.json#/$defs/FunctionCall"
+      }
+     ]
+    },
+    "selectedNode": {
+     "description": "Currently selected node id; bind to a @path to read selection in actions.",
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "$ref": "common_types.json#/$defs/DataBinding"
+      },
+      {
+       "$ref": "common_types.json#/$defs/FunctionCall"
+      }
+     ]
+    },
+    "actionLabel": {
+     "description": "Label for the optional action button shown in the inspector bar when onAction is bound.",
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "$ref": "common_types.json#/$defs/DataBinding"
+      },
+      {
+       "$ref": "common_types.json#/$defs/FunctionCall"
+      }
+     ]
+    },
+    "height": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "$ref": "common_types.json#/$defs/DataBinding"
+      },
+      {
+       "$ref": "common_types.json#/$defs/FunctionCall"
+      }
+     ]
+    },
+    "onAction": {
+     "$ref": "common_types.json#/$defs/Action",
+     "description": "Fires when the user clicks the graph inspector action button."
+    }
+   },
+   "required": [
+    "component",
+    "nodes",
+    "edges"
+   ]
+  },
   "Combobox": {
    "type": "object",
    "description": "Searchable dropdown for long option lists (countries, cities, timezones).",
@@ -16171,6 +16627,9 @@
     },
     {
      "$ref": "#/components/Gauge"
+    },
+    {
+     "$ref": "#/components/GraphView"
     },
     {
      "$ref": "#/components/Combobox"

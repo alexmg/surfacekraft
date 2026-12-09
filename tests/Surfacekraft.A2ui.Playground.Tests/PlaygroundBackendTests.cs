@@ -1020,15 +1020,16 @@ public sealed class PlaygroundBackendTests
         catalogs.Should().HaveCount(5);
 
         var inference = catalogs.Single(c => c["id"]!.GetValue<string>() == "playground-inference");
-        inference["componentCount"]!.GetValue<int>().Should().Be(123);
+        inference["componentCount"]!.GetValue<int>().Should().Be(124);
         inference["macroCount"]!.GetValue<int>().Should().Be(2);
         inference["prunedComponents"]!.AsArray().Select(n => n!.GetValue<string>()).Should().Contain("WeatherReport");
         inference["prompts"]?["express"]?["chars"]?.GetValue<int>().Should().BeGreaterThan(100);
         inference["prompts"]?["express"]?["snippet"]?.GetValue<string>().Should().Contain("FlightCard");
+        inference["prompts"]?["express"]?["snippet"]?.GetValue<string>().Should().Contain("GraphView");
         inference["prompts"]?["json"]?["chars"]?.GetValue<int>().Should().BeGreaterThan(100);
 
         var transport = catalogs.Single(c => c["id"]!.GetValue<string>() == "playground-transport");
-        transport["componentCount"]!.GetValue<int>().Should().Be(121);
+        transport["componentCount"]!.GetValue<int>().Should().Be(122);
         transport["macroCount"]!.GetValue<int>().Should().Be(0);
 
         catalogs.Should().Contain(c => c["id"]!.GetValue<string>() == "code-analyzer-inference");
@@ -1036,6 +1037,87 @@ public sealed class PlaygroundBackendTests
 
         var basic = catalogs.Single(c => c["id"]!.GetValue<string>() == "basic-v10");
         basic["componentCount"]!.GetValue<int>().Should().BeGreaterThan(10);
+    }
+
+    [Fact]
+    public async Task GraphViewSurface_DecompilesViaExpressAndFormatsViaCSharpEndpoints()
+    {
+        var fakeLlm = new FakeStreamingChatClient();
+        using var factory = new PlaygroundFactory(fakeLlm);
+        using var client = factory.CreateClient();
+
+        var payload = new JsonObject
+        {
+            ["ops"] = new JsonArray
+            {
+                new JsonObject
+                {
+                    ["version"] = "1.0",
+                    ["createSurface"] = new JsonObject
+                    {
+                        ["surfaceId"] = "graph-demo",
+                        ["catalogId"] = PlaygroundCatalogId,
+                        ["dataModel"] = new JsonObject
+                        {
+                            ["graph"] = new JsonObject { ["selected"] = "bus" },
+                        },
+                        ["components"] = new JsonArray
+                        {
+                            new JsonObject
+                            {
+                                ["id"] = "root",
+                                ["component"] = "GraphView",
+                                ["title"] = "Service Topology",
+                                ["layout"] = "layered",
+                                ["direction"] = "LR",
+                                ["selectedNode"] = new JsonObject { ["@path"] = "/graph/selected" },
+                                ["actionLabel"] = "Inspect service",
+                                ["nodes"] = new JsonArray
+                                {
+                                    new JsonObject { ["id"] = "api", ["label"] = "API Gateway", ["group"] = "Edge", ["shape"] = "pill" },
+                                    new JsonObject { ["id"] = "bus", ["label"] = "Event Bus", ["group"] = "Infra", ["shape"] = "diamond" },
+                                },
+                                ["edges"] = new JsonArray
+                                {
+                                    new JsonObject { ["source"] = "api", ["target"] = "bus", ["label"] = "OrderPlaced" },
+                                },
+                                ["onAction"] = new JsonObject
+                                {
+                                    ["event"] = new JsonObject
+                                    {
+                                        ["name"] = "inspect_service",
+                                        ["context"] = new JsonObject
+                                        {
+                                            ["nodeId"] = new JsonObject { ["@path"] = "/graph/selected" },
+                                        },
+                                    },
+                                },
+                            },
+                        },
+                    },
+                },
+            },
+        };
+
+        var expressResp = await client.PostAsync(
+            "/api/express",
+            new StringContent(payload.ToJsonString(), Encoding.UTF8, "application/json"));
+        expressResp.StatusCode.Should().Be(HttpStatusCode.OK);
+        var expressBody = JsonNode.Parse(await expressResp.Content.ReadAsStringAsync())!.AsObject();
+        var express = expressBody["express"]!.GetValue<string>();
+        express.Should().Contain("GraphView(");
+        express.Should().Contain("Service Topology");
+        express.Should().Contain("Event(\"inspect_service\"");
+
+        var csharpResp = await client.PostAsync(
+            "/api/csharp",
+            new StringContent(payload.ToJsonString(), Encoding.UTF8, "application/json"));
+        csharpResp.StatusCode.Should().Be(HttpStatusCode.OK);
+        var csharpBody = JsonNode.Parse(await csharpResp.Content.ReadAsStringAsync())!.AsObject();
+        var code = csharpBody["code"]!.GetValue<string>();
+        code.Should().Contain("PlaygroundCatalog.GraphView(");
+        code.Should().Contain("PlaygroundCatalog.Path(\"/graph/selected\")");
+        code.Should().Contain("PlaygroundCatalog.Event(\"inspect_service\"");
     }
 
     [Fact]

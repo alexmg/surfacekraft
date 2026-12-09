@@ -37,6 +37,7 @@ const SLOT: Record<string, number> = {
   Treemap: 260,
   SankeyChart: 300,
   Gauge: 160,
+  GraphView: 360,
   MapView: 320,
   RouteMap: 360,
   LocationCard: 260,

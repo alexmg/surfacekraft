@@ -310,7 +310,7 @@ public sealed class CodeAnalyzerPlaygroundTests
         var caInference = catalogs.Single(c => c["id"]!.GetValue<string>() == "code-analyzer-inference");
         caInference["catalogId"]!.GetValue<string>().Should().Be(CodeAnalyzerCatalogId);
         caInference["macroCount"]!.GetValue<int>().Should().Be(7);
-        caInference["componentCount"]!.GetValue<int>().Should().Be(123);
+        caInference["componentCount"]!.GetValue<int>().Should().Be(124);
         caInference["prompts"]?["express"]?["chars"]?.GetValue<int>().Should().BeGreaterThan(100);
         caInference["prompts"]?["express"]?["snippet"]?.GetValue<string>().Should().Contain("ProjectHealthCard");
         caInference["prompts"]?["express"]?["snippet"]?.GetValue<string>().Should().Contain("PackageDriftCard");
@@ -322,7 +322,7 @@ public sealed class CodeAnalyzerPlaygroundTests
             .OfType<JsonObject>()
             .Select(c => c["name"]!.GetValue<string>())
             .ToHashSet(StringComparer.Ordinal);
-        caComponents.Should().Contain(["SymbolCard", "DependencyGraph", "DiagnosticList", "HierarchyTree", "ApiDiffList"]);
+        caComponents.Should().Contain(["GraphView", "SymbolCard", "DependencyGraph", "DiagnosticList", "HierarchyTree", "ApiDiffList"]);
         caComponents.Should().Contain([
             "OperationProgress",
             "McpErrorNotice",
@@ -335,7 +335,7 @@ public sealed class CodeAnalyzerPlaygroundTests
         caComponents.Should().NotContain(["FlightCard", "ProductCard", "WeatherReport", "RouteMap"]);
 
         var caTransport = catalogs.Single(c => c["id"]!.GetValue<string>() == "code-analyzer-transport");
-        caTransport["componentCount"]!.GetValue<int>().Should().Be(116);
+        caTransport["componentCount"]!.GetValue<int>().Should().Be(117);
         caTransport["macroCount"]!.GetValue<int>().Should().Be(0);
         caTransport["prunedComponents"]!.AsArray().Select(n => n!.GetValue<string>())
             .Should().Contain([

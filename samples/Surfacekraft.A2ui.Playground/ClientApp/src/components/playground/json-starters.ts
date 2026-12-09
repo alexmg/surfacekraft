@@ -228,6 +228,32 @@ function build(): Starter[] {
     sample("KeyValueList", "order"),
   ]);
 
+  const graphSample = sample("GraphView", "topology");
+  if (graphSample?.nodes[0]) {
+    graphSample.nodes[0] = {
+      ...graphSample.nodes[0],
+      selectedNode: { "@path": "/graph/selected" },
+      actionLabel: "Inspect service",
+      onAction: {
+        event: {
+          name: "inspect_service",
+          context: { nodeId: { "@path": "/graph/selected" } },
+        },
+      },
+    };
+  }
+  const graph = container("root", "Column", { gap: 4 }, [
+    container("header", "Column", { gap: 1 }, [
+      node("title", "Title", { text: "Service topology", size: "lg" }),
+      node("subtitle", "Text", {
+        text: "Click any node to spotlight its neighborhood, drag to reposition, or edit nodes and edges in JSON.",
+        size: "sm",
+        color: "secondary",
+      }),
+    ]),
+    graphSample,
+  ]);
+
   return [
     {
       id: "dashboard",
@@ -238,6 +264,13 @@ function build(): Starter[] {
       id: "charts",
       label: "Chart wall",
       ops: surface("starter-charts", charts),
+    },
+    {
+      id: "graph",
+      label: "Architecture graph",
+      ops: surface("starter-graph", graph, {
+        graph: { selected: "bus" },
+      }),
     },
     {
       id: "form",
