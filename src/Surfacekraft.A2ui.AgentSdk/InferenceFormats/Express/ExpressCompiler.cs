@@ -791,7 +791,6 @@ public sealed partial class ExpressCompiler
             return null;
 
         var compName = call.Name;
-        var args = call.Args;
         var kwargs = new Dictionary<string, object?>(call.Kwargs, StringComparer.Ordinal);
 
         if (compName.StartsWith('@'))
@@ -800,40 +799,75 @@ public sealed partial class ExpressCompiler
             return null;
         }
 
-        string? compCatId = null;
-        if (kwargs.TryGetValue("catalogId", out var catIdObj))
-        {
-            kwargs.Remove("catalogId");
-            if (catIdObj is not string cidStr || string.IsNullOrEmpty(cidStr))
-                throw new ExpressValidationError($"Component '{compName}' catalogId must be a non-empty string.");
-            compCatId = cidStr;
-        }
-
-        if (!DefinesComponent(compName, compCatId) &&
-            ((compName is "Event" or "_template" && compCatId is null) || DefinesFunction(compName, compCatId)))
-        {
+        var compCatId = ExtractComponentCatalogId(compName, kwargs);
+        if (IsNonComponentCall(compName, compCatId))
             return null;
-        }
 
         var (compHelper, writeCatId) = Resolve("component", compName, compCatId, ctx, $"Component '{compName}'", "component");
         var properties = compHelper.GetComponentProperties(compName);
         var compId = ResolveComponentId(varName, call, ctx.AtLeastV10);
         kwargs.Remove(IdKey);
 
-        object? rawExtensions = null;
+        var rawExtensions = ExtractEnvelopeExtensions(properties, kwargs);
+        var compDict = CreateComponentDictionary(compId, compName, writeCatId, rawExtensions, rawSymbols, ctx);
+
+        var customEnvelope = compHelper.GetCustomEnvelopeProperties(compName);
+        var (propArgPairs, rawChecks) = CollectComponentPropertyArguments(
+            compId, compName, compHelper, properties, customEnvelope, call.Args, kwargs);
+
+        var siblingValuePath = CompileComponentProperties(
+            compDict, compId, compName, compHelper, properties, propArgPairs, rawSymbols, ctx);
+
+        CompileComponentChecks(compDict, compName, compHelper, properties, rawChecks, siblingValuePath, rawSymbols, ctx);
+        ValidateRequiredComponentProperties(compDict, compName, compHelper, customEnvelope);
+
+        return compDict;
+    }
+
+    private static string? ExtractComponentCatalogId(string compName, Dictionary<string, object?> kwargs)
+    {
+        if (!kwargs.TryGetValue("catalogId", out var catIdObj))
+            return null;
+
+        kwargs.Remove("catalogId");
+        if (catIdObj is not string cidStr || string.IsNullOrEmpty(cidStr))
+            throw new ExpressValidationError($"Component '{compName}' catalogId must be a non-empty string.");
+
+        return cidStr;
+    }
+
+    private bool IsNonComponentCall(string compName, string? compCatId) =>
+        !DefinesComponent(compName, compCatId) &&
+        ((compName is "Event" or "_template" && compCatId is null) || DefinesFunction(compName, compCatId));
+
+    private static object? ExtractEnvelopeExtensions(IReadOnlyList<string> properties, Dictionary<string, object?> kwargs)
+    {
         if (!properties.Contains(ExtensionsKey, StringComparer.Ordinal) && kwargs.TryGetValue(ExtensionsKey, out var extObj))
         {
             kwargs.Remove(ExtensionsKey);
-            rawExtensions = extObj;
+            return extObj;
         }
 
+        return null;
+    }
+
+    private JsonObject CreateComponentDictionary(
+        string compId,
+        string compName,
+        string? writeCatId,
+        object? rawExtensions,
+        Dictionary<string, object?> rawSymbols,
+        CompileContext ctx)
+    {
         var compDict = new JsonObject
         {
             ["id"] = compId,
             ["component"] = compName
         };
+
         if (writeCatId is not null)
             compDict[ComponentEnvelope.EnvelopeKey("catalogId", ctx.AtLeastV10)] = writeCatId;
+
         if (rawExtensions is not null)
         {
             var compiledExt = CompileExtensions(rawExtensions, rawSymbols, $"Component '{compName}'", ctx);
@@ -843,15 +877,24 @@ public sealed partial class ExpressCompiler
             };
         }
 
-        JsonObject? siblingValuePath = null;
-        var customEnvelope = compHelper.GetCustomEnvelopeProperties(compName);
+        return compDict;
+    }
+
+    private static (List<(string PropName, object? ArgVal)> PropArgPairs, List<CheckNode> RawChecks) CollectComponentPropertyArguments(
+        string compId,
+        string compName,
+        CatalogSchemaHelper compHelper,
+        IReadOnlyList<string> properties,
+        IReadOnlySet<string> customEnvelope,
+        List<object?> args,
+        Dictionary<string, object?> kwargs)
+    {
         var nonCheckProperties = customEnvelope.Contains("checks")
             ? properties.ToList()
             : properties.Where(p => p != "checks").ToList();
         var rawChecks = new List<CheckNode>();
-
-        var propArgPairs = new List<(string PropName, object? ArgVal)>();
         var posArgs = new List<object?>();
+
         foreach (var arg in args)
         {
             if (IsCheckExpression(arg, out var extractedChecks))
@@ -862,61 +905,8 @@ public sealed partial class ExpressCompiler
             posArgs.Add(arg);
         }
 
-        var requiredProps = new HashSet<string>(compHelper.GetComponentRequired(compName), StringComparer.Ordinal);
-        int propIdx = 0;
-        for (int argIdx = 0; argIdx < posArgs.Count; argIdx++)
-        {
-            var arg = posArgs[argIdx];
-            if (propIdx >= nonCheckProperties.Count)
-            {
-                throw new ExpressValidationError(
-                    $"{compName} takes at most {nonCheckProperties.Count} positional arguments ({string.Join(", ", nonCheckProperties)}), but component '{compId}' passes {posArgs.Count}.");
-            }
-            if (arg is long or double or int &&
-                !compHelper.AcceptsNumber(compHelper.GetPropertySchema(compName, nonCheckProperties[propIdx])))
-            {
-                bool moved = false;
-                if (argIdx == posArgs.Count - 1)
-                {
-                    var numericLater = new List<int>();
-                    for (int laterIdx = propIdx + 1; laterIdx < nonCheckProperties.Count; laterIdx++)
-                    {
-                        var laterProp = nonCheckProperties[laterIdx];
-                        if (!kwargs.ContainsKey(laterProp) &&
-                            compHelper.AcceptsNumber(compHelper.GetPropertySchema(compName, laterProp)))
-                        {
-                            numericLater.Add(laterIdx);
-                        }
-                    }
-                    if (numericLater.Count == 1)
-                    {
-                        int targetIdx = numericLater[0];
-                        bool allOptionalEnum = true;
-                        for (int idx = propIdx; idx < targetIdx; idx++)
-                        {
-                            if (requiredProps.Contains(nonCheckProperties[idx]) ||
-                                compHelper.GetPropertyEnum(compName, nonCheckProperties[idx]).Count == 0)
-                            {
-                                allOptionalEnum = false;
-                                break;
-                            }
-                        }
-                        if (allOptionalEnum)
-                        {
-                            propIdx = targetIdx;
-                            moved = true;
-                        }
-                    }
-                }
-                if (!moved && !requiredProps.Contains(nonCheckProperties[propIdx]) && compHelper.CommonTypesLoaded)
-                {
-                    throw new ExpressValidationError(
-                        $"Positional argument {argIdx + 1} for component '{compName}' is a number, which is not valid for optional property '{nonCheckProperties[propIdx]}'.");
-                }
-            }
-            propArgPairs.Add((nonCheckProperties[propIdx], arg));
-            propIdx++;
-        }
+        var propArgPairs = BindPositionalArguments(
+            compId, compName, compHelper, posArgs, nonCheckProperties, kwargs);
 
         foreach (var (k, v) in kwargs)
         {
@@ -928,7 +918,123 @@ public sealed partial class ExpressCompiler
             propArgPairs.Add((k, v));
         }
 
+        return (propArgPairs, rawChecks);
+    }
+
+    private static List<(string PropName, object? ArgVal)> BindPositionalArguments(
+        string compId,
+        string compName,
+        CatalogSchemaHelper compHelper,
+        List<object?> posArgs,
+        List<string> nonCheckProperties,
+        Dictionary<string, object?> kwargs)
+    {
+        var requiredProps = new HashSet<string>(compHelper.GetComponentRequired(compName), StringComparer.Ordinal);
+        var propArgPairs = new List<(string PropName, object? ArgVal)>(posArgs.Count + kwargs.Count);
+        int propIdx = 0;
+
+        for (int argIdx = 0; argIdx < posArgs.Count; argIdx++)
+        {
+            var arg = posArgs[argIdx];
+            if (propIdx >= nonCheckProperties.Count)
+            {
+                throw new ExpressValidationError(
+                    $"{compName} takes at most {nonCheckProperties.Count} positional arguments ({string.Join(", ", nonCheckProperties)}), but component '{compId}' passes {posArgs.Count}.");
+            }
+
+            propIdx = ResolvePositionalPropertyIndex(
+                compName, compHelper, arg, argIdx, posArgs.Count, propIdx, nonCheckProperties, kwargs, requiredProps);
+
+            propArgPairs.Add((nonCheckProperties[propIdx], arg));
+            propIdx++;
+        }
+
+        return propArgPairs;
+    }
+
+    private static int ResolvePositionalPropertyIndex(
+        string compName,
+        CatalogSchemaHelper compHelper,
+        object? arg,
+        int argIdx,
+        int posArgCount,
+        int propIdx,
+        List<string> nonCheckProperties,
+        Dictionary<string, object?> kwargs,
+        HashSet<string> requiredProps)
+    {
+        if (arg is not (long or double or int) ||
+            compHelper.AcceptsNumber(compHelper.GetPropertySchema(compName, nonCheckProperties[propIdx])))
+        {
+            return propIdx;
+        }
+
+        if (argIdx == posArgCount - 1 &&
+            TryFindSingleNumericSkipTarget(compName, compHelper, propIdx, nonCheckProperties, kwargs, requiredProps, out int targetIdx))
+        {
+            return targetIdx;
+        }
+
+        if (!requiredProps.Contains(nonCheckProperties[propIdx]) && compHelper.CommonTypesLoaded)
+        {
+            throw new ExpressValidationError(
+                $"Positional argument {argIdx + 1} for component '{compName}' is a number, which is not valid for optional property '{nonCheckProperties[propIdx]}'.");
+        }
+
+        return propIdx;
+    }
+
+    private static bool TryFindSingleNumericSkipTarget(
+        string compName,
+        CatalogSchemaHelper compHelper,
+        int propIdx,
+        List<string> nonCheckProperties,
+        Dictionary<string, object?> kwargs,
+        HashSet<string> requiredProps,
+        out int targetIdx)
+    {
+        targetIdx = -1;
+        int matchCount = 0;
+
+        for (int laterIdx = propIdx + 1; laterIdx < nonCheckProperties.Count; laterIdx++)
+        {
+            var laterProp = nonCheckProperties[laterIdx];
+            if (!kwargs.ContainsKey(laterProp) &&
+                compHelper.AcceptsNumber(compHelper.GetPropertySchema(compName, laterProp)))
+            {
+                targetIdx = laterIdx;
+                matchCount++;
+            }
+        }
+
+        if (matchCount != 1)
+            return false;
+
+        for (int idx = propIdx; idx < targetIdx; idx++)
+        {
+            if (requiredProps.Contains(nonCheckProperties[idx]) ||
+                compHelper.GetPropertyEnum(compName, nonCheckProperties[idx]).Count == 0)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private JsonObject? CompileComponentProperties(
+        JsonObject compDict,
+        string compId,
+        string compName,
+        CatalogSchemaHelper compHelper,
+        IReadOnlyList<string> properties,
+        List<(string PropName, object? ArgVal)> propArgPairs,
+        Dictionary<string, object?> rawSymbols,
+        CompileContext ctx)
+    {
+        JsonObject? siblingValuePath = null;
         var seenProperties = new HashSet<string>(StringComparer.Ordinal);
+
         foreach (var (propName, arg) in propArgPairs)
         {
             if (!properties.Contains(propName, StringComparer.Ordinal))
@@ -938,59 +1044,8 @@ public sealed partial class ExpressCompiler
             if (arg is SkippedNode)
                 continue;
 
-            var propSchema = compHelper.GetPropertySchema(compName, propName);
-            var propType = compHelper.GetPropertyType(compName, propName);
-            if (propType is null && !compHelper.CommonTypesLoaded)
-            {
-                if (propName == "child") propType = "Child";
-                else if (propName == "children") propType = "ChildList";
-            }
-
-            var mappedVal = CompileValue(
-                arg,
-                rawSymbols,
-                ctx,
-                isAction: CatalogSchemaHelper.IsActionSlot(propSchema),
-                parentId: compId,
-                parentProp: propName,
-                allowComponentRef: propType == "Child",
-                allowListComponentRefs: propType == "ChildList" && arg is List<object?>,
-                slot: propSchema is not null ? new ValueSlot(propSchema, compHelper) : null);
-
-            if (propSchema is not null &&
-                HasDatabinding(arg, rawSymbols) &&
-                !AllowsDatabindingAtAst(arg, propSchema, compHelper, rawSymbols, ctx.PathKey))
-            {
-                throw new ExpressForbiddenDatabindingError(compName, propName);
-            }
-
-            if (propSchema is not null &&
-                mappedVal is JsonArray mappedArr &&
-                SchemaExpectsOptionObjects(propSchema))
-            {
-                var convertedArr = new JsonArray();
-                foreach (var opt in mappedArr)
-                {
-                    if (opt is JsonValue jv && jv.TryGetValue<string>(out var optStr))
-                        convertedArr.Add((JsonNode)new JsonObject { ["label"] = optStr, ["value"] = optStr });
-                    else
-                        convertedArr.Add(opt?.DeepClone());
-                }
-                mappedVal = convertedArr;
-            }
-
-            var enumVals = compHelper.GetPropertyEnum(compName, propName);
-            if (enumVals.Count > 0 && mappedVal is JsonValue mappedJv)
-            {
-                bool found = enumVals.Any(ev => JsonNode.DeepEquals(ev, mappedJv));
-                if (!found)
-                {
-                    var allowedStr = "[" + string.Join(", ", enumVals.Select(e => e is JsonValue ejv && ejv.TryGetValue<string>(out var es) ? $"'{es}'" : e?.ToJsonString() ?? "null")) + "]";
-                    var valStr = mappedJv.TryGetValue<string>(out var ms) ? ms : mappedJv.ToJsonString();
-                    throw new ExpressValidationError(
-                        $"Value '{valStr}' is not a valid enum choice for property '{propName}' of component '{compName}'. Allowed values are: {allowedStr}");
-                }
-            }
+            var mappedVal = CompileSingleComponentProperty(
+                compId, compName, propName, arg, compHelper, rawSymbols, ctx);
 
             if (mappedVal is not null)
                 compDict[propName] = mappedVal;
@@ -999,8 +1054,113 @@ public sealed partial class ExpressCompiler
                 siblingValuePath = pathObj;
         }
 
-        if (rawChecks.Count > 0 &&
-            !properties.Contains("checks", StringComparer.Ordinal) &&
+        return siblingValuePath;
+    }
+
+    private JsonNode? CompileSingleComponentProperty(
+        string compId,
+        string compName,
+        string propName,
+        object? arg,
+        CatalogSchemaHelper compHelper,
+        Dictionary<string, object?> rawSymbols,
+        CompileContext ctx)
+    {
+        var propSchema = compHelper.GetPropertySchema(compName, propName);
+        var propType = ResolvePropertyType(compHelper, compName, propName);
+
+        var mappedVal = CompileValue(
+            arg,
+            rawSymbols,
+            ctx,
+            isAction: CatalogSchemaHelper.IsActionSlot(propSchema),
+            parentId: compId,
+            parentProp: propName,
+            allowComponentRef: propType == "Child",
+            allowListComponentRefs: propType == "ChildList" && arg is List<object?>,
+            slot: propSchema is not null ? new ValueSlot(propSchema, compHelper) : null);
+
+        if (propSchema is not null &&
+            HasDatabinding(arg, rawSymbols) &&
+            !AllowsDatabindingAtAst(arg, propSchema, compHelper, rawSymbols, ctx.PathKey))
+        {
+            throw new ExpressForbiddenDatabindingError(compName, propName);
+        }
+
+        if (propSchema is not null &&
+            mappedVal is JsonArray mappedArr &&
+            SchemaExpectsOptionObjects(propSchema))
+        {
+            mappedVal = ExpandShorthandOptionObjects(mappedArr);
+        }
+
+        ValidatePropertyEnumValue(compName, propName, mappedVal, compHelper);
+        return mappedVal;
+    }
+
+    private static string? ResolvePropertyType(CatalogSchemaHelper compHelper, string compName, string propName)
+    {
+        var propType = compHelper.GetPropertyType(compName, propName);
+        if (propType is null && !compHelper.CommonTypesLoaded)
+        {
+            return propName switch
+            {
+                "child" => "Child",
+                "children" => "ChildList",
+                _ => null
+            };
+        }
+
+        return propType;
+    }
+
+    private static JsonArray ExpandShorthandOptionObjects(JsonArray mappedArr)
+    {
+        var convertedArr = new JsonArray();
+        foreach (var opt in mappedArr)
+        {
+            if (opt is JsonValue jv && jv.TryGetValue<string>(out var optStr))
+                convertedArr.Add((JsonNode)new JsonObject { ["label"] = optStr, ["value"] = optStr });
+            else
+                convertedArr.Add(opt?.DeepClone());
+        }
+
+        return convertedArr;
+    }
+
+    private static void ValidatePropertyEnumValue(
+        string compName,
+        string propName,
+        JsonNode? mappedVal,
+        CatalogSchemaHelper compHelper)
+    {
+        var enumVals = compHelper.GetPropertyEnum(compName, propName);
+        if (enumVals.Count == 0 || mappedVal is not JsonValue mappedJv)
+            return;
+
+        if (enumVals.Any(ev => JsonNode.DeepEquals(ev, mappedJv)))
+            return;
+
+        var allowedStr = "[" + string.Join(", ", enumVals.Select(e => e is JsonValue ejv && ejv.TryGetValue<string>(out var es) ? $"'{es}'" : e?.ToJsonString() ?? "null")) + "]";
+        var valStr = mappedJv.TryGetValue<string>(out var ms) ? ms : mappedJv.ToJsonString();
+        throw new ExpressValidationError(
+            $"Value '{valStr}' is not a valid enum choice for property '{propName}' of component '{compName}'. Allowed values are: {allowedStr}");
+    }
+
+    private void CompileComponentChecks(
+        JsonObject compDict,
+        string compName,
+        CatalogSchemaHelper compHelper,
+        IReadOnlyList<string> properties,
+        List<CheckNode> rawChecks,
+        JsonObject? siblingValuePath,
+        Dictionary<string, object?> rawSymbols,
+        CompileContext ctx)
+    {
+        if (rawChecks.Count == 0)
+            return;
+
+        if (!properties.Contains("checks", StringComparer.Ordinal) &&
             !compHelper.ComponentIsCheckable.GetValueOrDefault(compName))
         {
             throw new ExpressValidationError(
@@ -1008,7 +1168,7 @@ public sealed partial class ExpressCompiler
         }
 
         ctx.ActiveValuePath = siblingValuePath;
-        if (rawChecks.Count > 0)
+        try
         {
             var compiledChecks = new JsonArray();
             foreach (var rc in rawChecks)
@@ -1020,11 +1180,22 @@ public sealed partial class ExpressCompiler
                     ["message"] = message
                 });
             }
+
             if (compiledChecks.Count > 0)
                 compDict[ComponentEnvelope.EnvelopeKey("checks", ctx.AtLeastV10)] = compiledChecks;
         }
-        ctx.ActiveValuePath = null;
+        finally
+        {
+            ctx.ActiveValuePath = null;
+        }
+    }
 
+    private static void ValidateRequiredComponentProperties(
+        JsonObject compDict,
+        string compName,
+        CatalogSchemaHelper compHelper,
+        IReadOnlySet<string> customEnvelope)
+    {
         foreach (var reqProp in compHelper.GetComponentRequired(compName))
         {
             if (!compDict.ContainsKey(reqProp) &&
@@ -1034,8 +1205,6 @@ public sealed partial class ExpressCompiler
                     $"Component '{compName}' missing required property '{reqProp}'.");
             }
         }
-
-        return compDict;
     }
 
     private (JsonObject Condition, string Message) CompileCheck(

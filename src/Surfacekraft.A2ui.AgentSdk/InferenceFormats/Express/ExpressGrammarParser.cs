@@ -54,386 +54,404 @@ public static class ExpressGrammarParser
 
     private static List<Token> Tokenize(string text)
     {
-        var tokens = new List<Token>();
-        int i = 0;
-        int line = 1;
-        int col = 0;
-        int n = text.Length;
+        var lexer = new LexerState(text);
+        return lexer.Tokenize();
+    }
 
-        while (i < n)
+    private struct LexerState
+    {
+        private readonly string _text;
+        private readonly int _length;
+        private int _pos;
+        private int _line;
+        private int _col;
+
+        public LexerState(string text)
         {
-            char ch = text[i];
+            _text = text;
+            _length = text.Length;
+            _pos = 0;
+            _line = 1;
+            _col = 0;
+        }
+
+        public List<Token> Tokenize()
+        {
+            var tokens = new List<Token>();
+
+            while (_pos < _length)
+            {
+                if (TrySkipTrivia())
+                {
+                    continue;
+                }
+
+                tokens.Add(ReadNextToken());
+            }
+
+            tokens.Add(new Token(TokenType.Eof, "<EOF>", _line, _col));
+            return tokens;
+        }
+
+        private bool TrySkipTrivia()
+        {
+            char ch = _text[_pos];
 
             // Whitespace and semicolons (HIDDEN)
             if (ch is ' ' or '\t' or '\r' or '\n' or ';')
             {
-                if (ch == '\n')
-                {
-                    line++;
-                    col = 0;
-                }
-                else
-                {
-                    col++;
-                }
-                i++;
-                continue;
+                AdvanceChar();
+                return true;
             }
 
             // Line comment: // or #
-            if (ch == '#' || (ch == '/' && i + 1 < n && text[i + 1] == '/'))
+            if (ch == '#' || (ch == '/' && PeekNext('/')))
             {
-                while (i < n && text[i] is not ('\r' or '\n'))
-                {
-                    i++;
-                    col++;
-                }
-                continue;
+                SkipLineComment();
+                return true;
             }
 
             // Block comment: /* ... */
-            if (ch == '/' && i + 1 < n && text[i + 1] == '*')
+            if (ch == '/' && PeekNext('*'))
             {
-                int commentLine = line;
-                int commentCol = col;
-                i += 2;
-                col += 2;
-                bool closed = false;
-                while (i < n)
-                {
-                    if (text[i] == '*' && i + 1 < n && text[i + 1] == '/')
-                    {
-                        i += 2;
-                        col += 2;
-                        closed = true;
-                        break;
-                    }
-                    if (text[i] == '\n')
-                    {
-                        line++;
-                        col = 0;
-                    }
-                    else
-                    {
-                        col++;
-                    }
-                    i++;
-                }
-                if (!closed)
-                {
-                    throw new ExpressParseError("token recognition error at: '/*'", commentLine, commentCol);
-                }
-                continue;
+                SkipBlockComment();
+                return true;
             }
 
-            int tokLine = line;
-            int tokCol = col;
+            return false;
+        }
 
-            switch (ch)
+        private Token ReadNextToken()
+        {
+            int tokLine = _line;
+            int tokCol = _col;
+            char ch = _text[_pos];
+
+            if (TryReadSingleCharToken(ch, tokLine, tokCol, out var singleToken))
             {
-                case '(':
-                    tokens.Add(new Token(TokenType.LParen, "(", tokLine, tokCol));
-                    i++; col++; continue;
-                case ')':
-                    tokens.Add(new Token(TokenType.RParen, ")", tokLine, tokCol));
-                    i++; col++; continue;
-                case '[':
-                    tokens.Add(new Token(TokenType.LBracket, "[", tokLine, tokCol));
-                    i++; col++; continue;
-                case ']':
-                    tokens.Add(new Token(TokenType.RBracket, "]", tokLine, tokCol));
-                    i++; col++; continue;
-                case '{':
-                    tokens.Add(new Token(TokenType.LBrace, "{", tokLine, tokCol));
-                    i++; col++; continue;
-                case '}':
-                    tokens.Add(new Token(TokenType.RBrace, "}", tokLine, tokCol));
-                    i++; col++; continue;
-                case ',':
-                    tokens.Add(new Token(TokenType.Comma, ",", tokLine, tokCol));
-                    i++; col++; continue;
-                case ':':
-                    tokens.Add(new Token(TokenType.Colon, ":", tokLine, tokCol));
-                    i++; col++; continue;
-                case '=':
-                    tokens.Add(new Token(TokenType.Equals, "=", tokLine, tokCol));
-                    i++; col++; continue;
-                case '@':
-                    tokens.Add(new Token(TokenType.At, "@", tokLine, tokCol));
-                    i++; col++; continue;
-                case '?':
-                    tokens.Add(new Token(TokenType.Question, "?", tokLine, tokCol));
-                    i++; col++; continue;
+                return singleToken;
             }
 
             // Raw string literals: r"""...""" or r"..."
-            if (ch is 'r' or 'R' && i + 1 < n && text[i + 1] == '"')
+            if (ch is 'r' or 'R' && PeekNext('"'))
             {
-                int start = i;
-                if (i + 3 < n && text[i + 2] == '"' && text[i + 3] == '"')
-                {
-                    i += 4;
-                    col += 4;
-                    bool closed = false;
-                    while (i + 2 < n)
-                    {
-                        if (text[i] == '"' && text[i + 1] == '"' && text[i + 2] == '"')
-                        {
-                            i += 3;
-                            col += 3;
-                            closed = true;
-                            break;
-                        }
-                        if (text[i] == '\n')
-                        {
-                            line++;
-                            col = 0;
-                        }
-                        else
-                        {
-                            col++;
-                        }
-                        i++;
-                    }
-                    if (!closed)
-                    {
-                        throw new ExpressParseError($"token recognition error at: '{text[start..]}'", tokLine, tokCol);
-                    }
-                    tokens.Add(new Token(TokenType.RawTripleString, text[start..i], tokLine, tokCol));
-                    continue;
-                }
-                else
-                {
-                    i += 2;
-                    col += 2;
-                    bool closed = false;
-                    while (i < n)
-                    {
-                        char c = text[i];
-                        if (c is '\r' or '\n')
-                        {
-                            break;
-                        }
-                        if (c == '"')
-                        {
-                            i++;
-                            col++;
-                            closed = true;
-                            break;
-                        }
-                        i++;
-                        col++;
-                    }
-                    if (!closed)
-                    {
-                        throw new ExpressParseError($"token recognition error at: '{text[start..]}'", tokLine, tokCol);
-                    }
-                    tokens.Add(new Token(TokenType.RawString, text[start..i], tokLine, tokCol));
-                    continue;
-                }
+                return ReadRawStringToken(tokLine, tokCol);
             }
 
             // Standard / triple string literals: """...""" or "..."
             if (ch == '"')
             {
-                int start = i;
-                if (i + 2 < n && text[i + 1] == '"' && text[i + 2] == '"')
-                {
-                    i += 3;
-                    col += 3;
-                    bool closed = false;
-                    while (i < n)
-                    {
-                        if (text[i] == '\\')
-                        {
-                            if (i + 1 >= n)
-                                break;
-                            if (text[i + 1] == '\n')
-                            {
-                                line++;
-                                col = 0;
-                            }
-                            else
-                            {
-                                col += 2;
-                            }
-                            i += 2;
-                            continue;
-                        }
-                        if (i + 2 < n && text[i] == '"' && text[i + 1] == '"' && text[i + 2] == '"')
-                        {
-                            i += 3;
-                            col += 3;
-                            closed = true;
-                            break;
-                        }
-                        if (text[i] == '\n')
-                        {
-                            line++;
-                            col = 0;
-                        }
-                        else
-                        {
-                            col++;
-                        }
-                        i++;
-                    }
-                    if (!closed)
-                    {
-                        throw new ExpressParseError($"token recognition error at: '{text[start..]}'", tokLine, tokCol);
-                    }
-                    tokens.Add(new Token(TokenType.TripleString, text[start..i], tokLine, tokCol));
-                    continue;
-                }
-                else
-                {
-                    i++;
-                    col++;
-                    bool closed = false;
-                    while (i < n)
-                    {
-                        char c = text[i];
-                        if (c == '\\')
-                        {
-                            if (i + 1 >= n)
-                                break;
-                            if (text[i + 1] == '\n')
-                            {
-                                line++;
-                                col = 0;
-                            }
-                            else
-                            {
-                                col += 2;
-                            }
-                            i += 2;
-                            continue;
-                        }
-                        if (c == '"')
-                        {
-                            i++;
-                            col++;
-                            closed = true;
-                            break;
-                        }
-                        if (c == '\n')
-                        {
-                            line++;
-                            col = 0;
-                        }
-                        else
-                        {
-                            col++;
-                        }
-                        i++;
-                    }
-                    if (!closed)
-                    {
-                        throw new ExpressParseError($"token recognition error at: '{text[start..]}'", tokLine, tokCol);
-                    }
-                    tokens.Add(new Token(TokenType.StandardString, text[start..i], tokLine, tokCol));
-                    continue;
-                }
+                return ReadQuotedStringToken(tokLine, tokCol);
             }
 
             // PATH: '$' [a-zA-Z0-9_/]*
             if (ch == '$')
             {
-                int start = i;
-                i++; col++;
-                while (i < n && IsPathChar(text[i]))
-                {
-                    i++; col++;
-                }
-                tokens.Add(new Token(TokenType.Path, text[start..i], tokLine, tokCol));
-                continue;
+                return ReadPathToken(tokLine, tokCol);
             }
 
             // NUMBER: [+-]? ( [0-9]+ ('.' [0-9]*)? | '.' [0-9]+ ) ([eE] [+-]? [0-9]+)?
-            if (IsNumberStart(text, i, n))
+            if (IsNumberStart(_text, _pos, _length))
             {
-                int start = i;
-                if (text[i] is '+' or '-')
-                {
-                    i++; col++;
-                }
-                if (i < n && char.IsAsciiDigit(text[i]))
-                {
-                    while (i < n && char.IsAsciiDigit(text[i]))
-                    {
-                        i++; col++;
-                    }
-                    if (i < n && text[i] == '.')
-                    {
-                        i++; col++;
-                        while (i < n && char.IsAsciiDigit(text[i]))
-                        {
-                            i++; col++;
-                        }
-                    }
-                }
-                else if (i + 1 < n && text[i] == '.' && char.IsAsciiDigit(text[i + 1]))
-                {
-                    i++; col++;
-                    while (i < n && char.IsAsciiDigit(text[i]))
-                    {
-                        i++; col++;
-                    }
-                }
-
-                if (i < n && text[i] is 'e' or 'E')
-                {
-                    int expPos = i + 1;
-                    if (expPos < n && text[expPos] is '+' or '-')
-                    {
-                        expPos++;
-                    }
-                    if (expPos < n && char.IsAsciiDigit(text[expPos]))
-                    {
-                        while (expPos < n && char.IsAsciiDigit(text[expPos]))
-                        {
-                            expPos++;
-                        }
-                        col += expPos - i;
-                        i = expPos;
-                    }
-                }
-
-                tokens.Add(new Token(TokenType.Number, text[start..i], tokLine, tokCol));
-                continue;
+                return ReadNumberToken(tokLine, tokCol);
             }
 
             // IDENTIFIER / BOOLEAN / NULL / PLACEHOLDER: UAX #31
-            if (Rune.DecodeFromUtf16(text.AsSpan(i), out var firstRune, out int firstChars) == System.Buffers.OperationStatus.Done &&
-                (Uax31.IsXidStart(firstRune) || firstRune.Value == '_'))
+            if (TryReadIdentifierOrKeywordToken(tokLine, tokCol, out var identToken))
             {
-                int start = i;
-                i += firstChars;
-                col++;
-                while (i < n &&
-                       Rune.DecodeFromUtf16(text.AsSpan(i), out var nextRune, out int nextChars) == System.Buffers.OperationStatus.Done &&
-                       Uax31.IsXidContinue(nextRune))
-                {
-                    i += nextChars;
-                    col++;
-                }
-                string word = text[start..i];
-                var type = word switch
-                {
-                    "true" or "false" => TokenType.Boolean,
-                    "null" => TokenType.Null,
-                    "_" => TokenType.Placeholder,
-                    _ => TokenType.Identifier
-                };
-                tokens.Add(new Token(type, word, tokLine, tokCol));
-                continue;
+                return identToken;
             }
 
             throw new ExpressParseError($"token recognition error at: '{ch}'", tokLine, tokCol);
         }
 
-        tokens.Add(new Token(TokenType.Eof, "<EOF>", line, col));
-        return tokens;
+        private bool TryReadSingleCharToken(char ch, int tokLine, int tokCol, out Token token)
+        {
+            TokenType? type = ch switch
+            {
+                '(' => TokenType.LParen,
+                ')' => TokenType.RParen,
+                '[' => TokenType.LBracket,
+                ']' => TokenType.RBracket,
+                '{' => TokenType.LBrace,
+                '}' => TokenType.RBrace,
+                ',' => TokenType.Comma,
+                ':' => TokenType.Colon,
+                '=' => TokenType.Equals,
+                '@' => TokenType.At,
+                '?' => TokenType.Question,
+                _ => null
+            };
+
+            if (type is null)
+            {
+                token = default;
+                return false;
+            }
+
+            token = new Token(type.Value, ch.ToString(), tokLine, tokCol);
+            AdvanceInline(1);
+            return true;
+        }
+
+        private void SkipLineComment()
+        {
+            while (_pos < _length && _text[_pos] is not ('\r' or '\n'))
+            {
+                AdvanceInline(1);
+            }
+        }
+
+        private void SkipBlockComment()
+        {
+            int commentLine = _line;
+            int commentCol = _col;
+            AdvanceInline(2);
+
+            while (_pos < _length)
+            {
+                if (_text[_pos] == '*' && PeekNext('/'))
+                {
+                    AdvanceInline(2);
+                    return;
+                }
+                AdvanceChar();
+            }
+
+            throw new ExpressParseError("token recognition error at: '/*'", commentLine, commentCol);
+        }
+
+        private Token ReadRawStringToken(int tokLine, int tokCol)
+        {
+            int start = _pos;
+            if (_pos + 3 < _length && _text[_pos + 2] == '"' && _text[_pos + 3] == '"')
+            {
+                return ReadRawTripleString(start, tokLine, tokCol);
+            }
+
+            return ReadRawSingleLineString(start, tokLine, tokCol);
+        }
+
+        private Token ReadRawTripleString(int start, int tokLine, int tokCol)
+        {
+            AdvanceInline(4);
+            while (_pos + 2 < _length)
+            {
+                if (IsTripleQuoteAt(_pos))
+                {
+                    AdvanceInline(3);
+                    return new Token(TokenType.RawTripleString, _text[start.._pos], tokLine, tokCol);
+                }
+                AdvanceChar();
+            }
+
+            throw new ExpressParseError($"token recognition error at: '{_text[start..]}'", tokLine, tokCol);
+        }
+
+        private Token ReadRawSingleLineString(int start, int tokLine, int tokCol)
+        {
+            AdvanceInline(2);
+            while (_pos < _length)
+            {
+                char c = _text[_pos];
+                if (c is '\r' or '\n')
+                {
+                    break;
+                }
+                if (c == '"')
+                {
+                    AdvanceInline(1);
+                    return new Token(TokenType.RawString, _text[start.._pos], tokLine, tokCol);
+                }
+                AdvanceInline(1);
+            }
+
+            throw new ExpressParseError($"token recognition error at: '{_text[start..]}'", tokLine, tokCol);
+        }
+
+        private Token ReadQuotedStringToken(int tokLine, int tokCol)
+        {
+            int start = _pos;
+            bool isTriple = IsTripleQuoteAt(_pos);
+            AdvanceInline(isTriple ? 3 : 1);
+
+            while (_pos < _length)
+            {
+                char c = _text[_pos];
+                if (c == '\\')
+                {
+                    if (!TryAdvanceEscapeSequence())
+                    {
+                        break;
+                    }
+                    continue;
+                }
+
+                if (isTriple ? IsTripleQuoteAt(_pos) : c == '"')
+                {
+                    AdvanceInline(isTriple ? 3 : 1);
+                    var tokenType = isTriple ? TokenType.TripleString : TokenType.StandardString;
+                    return new Token(tokenType, _text[start.._pos], tokLine, tokCol);
+                }
+
+                AdvanceChar();
+            }
+
+            throw new ExpressParseError($"token recognition error at: '{_text[start..]}'", tokLine, tokCol);
+        }
+
+        private bool TryAdvanceEscapeSequence()
+        {
+            if (_pos + 1 >= _length)
+            {
+                return false;
+            }
+
+            if (_text[_pos + 1] == '\n')
+            {
+                _line++;
+                _col = 0;
+            }
+            else
+            {
+                _col += 2;
+            }
+            _pos += 2;
+            return true;
+        }
+
+        private Token ReadPathToken(int tokLine, int tokCol)
+        {
+            int start = _pos;
+            AdvanceInline(1);
+            while (_pos < _length && IsPathChar(_text[_pos]))
+            {
+                AdvanceInline(1);
+            }
+            return new Token(TokenType.Path, _text[start.._pos], tokLine, tokCol);
+        }
+
+        private Token ReadNumberToken(int tokLine, int tokCol)
+        {
+            int start = _pos;
+            if (_text[_pos] is '+' or '-')
+            {
+                AdvanceInline(1);
+            }
+
+            ReadNumberMantissa();
+            ReadOptionalExponent();
+
+            return new Token(TokenType.Number, _text[start.._pos], tokLine, tokCol);
+        }
+
+        private void ReadNumberMantissa()
+        {
+            if (_pos < _length && char.IsAsciiDigit(_text[_pos]))
+            {
+                AdvanceAsciiDigits();
+                if (_pos < _length && _text[_pos] == '.')
+                {
+                    AdvanceInline(1);
+                    AdvanceAsciiDigits();
+                }
+            }
+            else if (_pos + 1 < _length && _text[_pos] == '.' && char.IsAsciiDigit(_text[_pos + 1]))
+            {
+                AdvanceInline(1);
+                AdvanceAsciiDigits();
+            }
+        }
+
+        private void ReadOptionalExponent()
+        {
+            if (_pos >= _length || _text[_pos] is not ('e' or 'E'))
+            {
+                return;
+            }
+
+            int expPos = _pos + 1;
+            if (expPos < _length && _text[expPos] is '+' or '-')
+            {
+                expPos++;
+            }
+
+            if (expPos < _length && char.IsAsciiDigit(_text[expPos]))
+            {
+                while (expPos < _length && char.IsAsciiDigit(_text[expPos]))
+                {
+                    expPos++;
+                }
+                _col += expPos - _pos;
+                _pos = expPos;
+            }
+        }
+
+        private bool TryReadIdentifierOrKeywordToken(int tokLine, int tokCol, out Token token)
+        {
+            if (Rune.DecodeFromUtf16(_text.AsSpan(_pos), out var firstRune, out int firstChars) != System.Buffers.OperationStatus.Done ||
+                !(Uax31.IsXidStart(firstRune) || firstRune.Value == '_'))
+            {
+                token = default;
+                return false;
+            }
+
+            int start = _pos;
+            _pos += firstChars;
+            _col++;
+            while (_pos < _length &&
+                   Rune.DecodeFromUtf16(_text.AsSpan(_pos), out var nextRune, out int nextChars) == System.Buffers.OperationStatus.Done &&
+                   Uax31.IsXidContinue(nextRune))
+            {
+                _pos += nextChars;
+                _col++;
+            }
+
+            string word = _text[start.._pos];
+            var type = word switch
+            {
+                "true" or "false" => TokenType.Boolean,
+                "null" => TokenType.Null,
+                "_" => TokenType.Placeholder,
+                _ => TokenType.Identifier
+            };
+            token = new Token(type, word, tokLine, tokCol);
+            return true;
+        }
+
+        private void AdvanceAsciiDigits()
+        {
+            while (_pos < _length && char.IsAsciiDigit(_text[_pos]))
+            {
+                AdvanceInline(1);
+            }
+        }
+
+        private void AdvanceChar()
+        {
+            if (_text[_pos] == '\n')
+            {
+                _line++;
+                _col = 0;
+            }
+            else
+            {
+                _col++;
+            }
+            _pos++;
+        }
+
+        private void AdvanceInline(int count)
+        {
+            _pos += count;
+            _col += count;
+        }
+
+        private bool PeekNext(char expected) =>
+            _pos + 1 < _length && _text[_pos + 1] == expected;
+
+        private bool IsTripleQuoteAt(int index) =>
+            index + 2 < _length && _text[index] == '"' && _text[index + 1] == '"' && _text[index + 2] == '"';
     }
 
     private static bool IsNumberStart(string text, int i, int n)

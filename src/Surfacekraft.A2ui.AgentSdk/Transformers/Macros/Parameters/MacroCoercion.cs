@@ -8,6 +8,20 @@ namespace Surfacekraft.A2ui.AgentSdk.Transformers.Macros;
 /// <summary>Coerces incoming wire <see cref="JsonNode"/> values to typed macro argument values.</summary>
 internal static class MacroCoercion
 {
+    private readonly record struct CoercionContext(
+        MacroParameter Parameter,
+        bool UseV10,
+        MacroVersionFamily Family,
+        string MacroName)
+    {
+        public string BindingKey => UseV10 ? "@path" : "path";
+        public string CallKey => UseV10 ? "@call" : "call";
+        public string DclTemplateKey => UseV10 ? "componentId" : "template";
+
+        public A2uiValidationError ValidationError(string expectation) =>
+            new($"Parameter '{Parameter.Name}' of macro '{MacroName}' {expectation}");
+    }
+
     public static object? Coerce(
         JsonNode? rawValue,
         MacroParameter parameter,
@@ -20,334 +34,472 @@ internal static class MacroCoercion
         }
 
         var family = useV10 ? MacroVersionFamily.V10 : MacroVersionFamily.V09;
-        var bindingKey = useV10 ? "@path" : "path";
-        var callKey = useV10 ? "@call" : "call";
-        var dclTemplateKey = useV10 ? "componentId" : "template";
+        var ctx = new CoercionContext(parameter, useV10, family, macroName);
 
-        switch (parameter.Kind)
+        if (TryCoerceScalar(rawValue, ctx, out var scalar))
+        {
+            return scalar;
+        }
+
+        if (TryCoerceReferenceOrAction(rawValue, ctx, out var refOrAction))
+        {
+            return refOrAction;
+        }
+
+        if (TryCoerceDynamic(rawValue, ctx, out var dynamicVal))
+        {
+            return dynamicVal;
+        }
+
+        if (TryCoerceStructured(rawValue, ctx, out var structured))
+        {
+            return structured;
+        }
+
+        return CoerceAny(rawValue, ctx);
+    }
+
+    private static bool TryCoerceScalar(JsonNode rawValue, in CoercionContext ctx, out object result)
+    {
+        switch (ctx.Parameter.Kind)
         {
             case MacroParameterKind.String:
             case MacroParameterKind.Enum:
-            {
-                if (rawValue is JsonValue jv && jv.GetValueKind() == JsonValueKind.String)
-                {
-                    var s = jv.GetValue<string>();
-                    ValidateEnumIfNeeded(s, parameter, macroName);
-                    return s;
-                }
-                if (parameter.Kind == MacroParameterKind.Enum && BuilderSerializer.TryGetStrictDouble(rawValue, out var d))
-                {
-                    ValidateEnumIfNeeded(d, parameter, macroName);
-                    return d;
-                }
-                throw new A2uiValidationError(
-                    $"Parameter '{parameter.Name}' of macro '{macroName}' expects a string, got {rawValue.GetValueKind()}.");
-            }
+                result = CoerceStringOrEnum(rawValue, ctx);
+                return true;
 
             case MacroParameterKind.Integer:
-            {
-                if (BuilderSerializer.TryGetStrictInt64(rawValue, out var l))
-                {
-                    return l;
-                }
-                if (BuilderSerializer.TryGetStrictDouble(rawValue, out var d) && Math.Floor(d) == d && d >= long.MinValue && d <= long.MaxValue)
-                {
-                    return (long)d;
-                }
-                throw new A2uiValidationError(
-                    $"Parameter '{parameter.Name}' of macro '{macroName}' expects an integer, got {rawValue.GetValueKind()}.");
-            }
+                result = CoerceInteger(rawValue, ctx);
+                return true;
 
             case MacroParameterKind.Number:
-            {
-                if (BuilderSerializer.TryGetStrictDouble(rawValue, out var d))
-                {
-                    return d;
-                }
-                throw new A2uiValidationError(
-                    $"Parameter '{parameter.Name}' of macro '{macroName}' expects a number, got {rawValue.GetValueKind()}.");
-            }
+                result = CoerceNumber(rawValue, ctx);
+                return true;
 
             case MacroParameterKind.Boolean:
-            {
-                if (rawValue is JsonValue jv && jv.GetValueKind() is JsonValueKind.True or JsonValueKind.False)
-                {
-                    return jv.GetValue<bool>();
-                }
-                throw new A2uiValidationError(
-                    $"Parameter '{parameter.Name}' of macro '{macroName}' expects a boolean, got {rawValue.GetValueKind()}.");
-            }
+                result = CoerceBoolean(rawValue, ctx);
+                return true;
 
+            default:
+                result = null!;
+                return false;
+        }
+    }
+
+    private static bool TryCoerceReferenceOrAction(JsonNode rawValue, in CoercionContext ctx, out object result)
+    {
+        switch (ctx.Parameter.Kind)
+        {
             case MacroParameterKind.Component:
-            {
-                if (rawValue is JsonValue jv && jv.GetValueKind() == JsonValueKind.String)
-                {
-                    var id = jv.GetValue<string>();
-                    if (string.IsNullOrEmpty(id))
-                    {
-                        throw new A2uiValidationError(
-                            $"Parameter '{parameter.Name}' of macro '{macroName}' expects a non-empty component ID.");
-                    }
-                    return new MacroComponentRef(id);
-                }
-                throw new A2uiValidationError(
-                    $"Parameter '{parameter.Name}' of macro '{macroName}' expects a component ID string, got {rawValue.GetValueKind()}.");
-            }
+                result = CoerceComponentRef(rawValue, ctx);
+                return true;
 
             case MacroParameterKind.ComponentList:
-            {
-                if (rawValue is JsonArray arr)
-                {
-                    return CoerceComponentRefList(arr, parameter.Name, macroName);
-                }
-                throw new A2uiValidationError(
-                    $"Parameter '{parameter.Name}' of macro '{macroName}' expects a list of component IDs, got {rawValue.GetValueKind()}.");
-            }
+                result = rawValue is JsonArray compArr
+                    ? CoerceComponentRefList(compArr, ctx.Parameter.Name, ctx.MacroName)
+                    : throw ctx.ValidationError($"expects a list of component IDs, got {rawValue.GetValueKind()}.");
+                return true;
 
             case MacroParameterKind.DynamicChildList:
-            {
-                if (rawValue is JsonObject obj)
-                {
-                    return CoerceDynamicChildList(obj, useV10, family, parameter.Name, macroName);
-                }
-                throw new A2uiValidationError(
-                    $"Parameter '{parameter.Name}' of macro '{macroName}' expects a DynamicChildList object, got {rawValue.GetValueKind()}.");
-            }
+                result = rawValue is JsonObject dclObj
+                    ? CoerceDynamicChildList(dclObj, ctx.UseV10, ctx.Family, ctx.Parameter.Name, ctx.MacroName)
+                    : throw ctx.ValidationError($"expects a DynamicChildList object, got {rawValue.GetValueKind()}.");
+                return true;
 
             case MacroParameterKind.ChildList:
-            {
-                if (rawValue is JsonArray arr)
-                {
-                    return CoerceComponentRefList(arr, parameter.Name, macroName);
-                }
-                if (rawValue is JsonObject obj && (obj.ContainsKey("componentId") || obj.ContainsKey("template")))
-                {
-                    return CoerceDynamicChildList(obj, useV10, family, parameter.Name, macroName);
-                }
-                throw new A2uiValidationError(
-                    $"Parameter '{parameter.Name}' of macro '{macroName}' expects a ChildList (array or template object), got {rawValue.GetValueKind()}.");
-            }
+                result = CoerceChildList(rawValue, ctx);
+                return true;
 
             case MacroParameterKind.Action:
-            {
-                if (rawValue is JsonValue jv && jv.GetValueKind() == JsonValueKind.String)
-                {
-                    return MacroAction.FromEvent(jv.GetValue<string>(), family: family);
-                }
-                if (rawValue is JsonObject obj)
-                {
-                    return CoerceAction(obj, useV10, family, parameter.Name, macroName);
-                }
-                throw new A2uiValidationError(
-                    $"Parameter '{parameter.Name}' of macro '{macroName}' expects an Action, got {rawValue.GetValueKind()}.");
-            }
+                result = CoerceActionValue(rawValue, ctx);
+                return true;
 
+            default:
+                result = null!;
+                return false;
+        }
+    }
+
+    private static bool TryCoerceDynamic(JsonNode rawValue, in CoercionContext ctx, out object result)
+    {
+        switch (ctx.Parameter.Kind)
+        {
             case MacroParameterKind.DataBinding:
-            {
-                if (rawValue is JsonObject obj && TryCoerceDataBinding(obj, bindingKey, family, out var binding))
-                {
-                    return binding;
-                }
-                throw new A2uiValidationError(
-                    $"Parameter '{parameter.Name}' of macro '{macroName}' expects a DataBinding with '{bindingKey}'.");
-            }
+                result = rawValue is JsonObject dbObj && TryCoerceDataBinding(dbObj, ctx.BindingKey, ctx.Family, out var binding)
+                    ? binding
+                    : throw ctx.ValidationError($"expects a DataBinding with '{ctx.BindingKey}'.");
+                return true;
 
             case MacroParameterKind.FunctionCall:
-            {
-                if (rawValue is JsonObject obj && TryCoerceFunctionCall(obj, callKey, family, out var fc))
-                {
-                    return fc;
-                }
-                throw new A2uiValidationError(
-                    $"Parameter '{parameter.Name}' of macro '{macroName}' expects a FunctionCall with '{callKey}'.");
-            }
+                result = rawValue is JsonObject fcObj && TryCoerceFunctionCall(fcObj, ctx.CallKey, ctx.Family, out var fc)
+                    ? fc
+                    : throw ctx.ValidationError($"expects a FunctionCall with '{ctx.CallKey}'.");
+                return true;
 
             case MacroParameterKind.DynamicString:
-            {
-                if (rawValue is JsonValue jv && jv.GetValueKind() == JsonValueKind.String)
-                {
-                    return jv.GetValue<string>();
-                }
-                if (rawValue is JsonObject obj)
-                {
-                    if (TryCoerceDataBinding(obj, bindingKey, family, out var db)) return db;
-                    if (TryCoerceFunctionCall(obj, callKey, family, out var fc)) return fc;
-                }
-                throw new A2uiValidationError(
-                    $"Parameter '{parameter.Name}' of macro '{macroName}' expects a DynamicString.");
-            }
+                result = CoerceDynamicString(rawValue, ctx);
+                return true;
 
             case MacroParameterKind.DynamicNumber:
-            {
-                if (BuilderSerializer.TryGetStrictInt64(rawValue, out var l))
-                {
-                    return l;
-                }
-                if (BuilderSerializer.TryGetStrictDouble(rawValue, out var d))
-                {
-                    return d;
-                }
-                if (rawValue is JsonObject obj)
-                {
-                    if (TryCoerceDataBinding(obj, bindingKey, family, out var db)) return db;
-                    if (TryCoerceFunctionCall(obj, callKey, family, out var fc)) return fc;
-                }
-                throw new A2uiValidationError(
-                    $"Parameter '{parameter.Name}' of macro '{macroName}' expects a DynamicNumber.");
-            }
+                result = CoerceDynamicNumber(rawValue, ctx);
+                return true;
 
             case MacroParameterKind.DynamicBoolean:
-            {
-                if (rawValue is JsonValue jv && jv.GetValueKind() is JsonValueKind.True or JsonValueKind.False)
-                {
-                    return jv.GetValue<bool>();
-                }
-                if (rawValue is JsonObject obj)
-                {
-                    if (TryCoerceDataBinding(obj, bindingKey, family, out var db)) return db;
-                    if (TryCoerceFunctionCall(obj, callKey, family, out var fc)) return fc;
-                }
-                throw new A2uiValidationError(
-                    $"Parameter '{parameter.Name}' of macro '{macroName}' expects a DynamicBoolean.");
-            }
+                result = CoerceDynamicBoolean(rawValue, ctx);
+                return true;
 
             case MacroParameterKind.DynamicStringList:
-            {
-                if (rawValue is JsonArray arr)
-                {
-                    var list = new List<string>(arr.Count);
-                    foreach (var item in arr)
-                    {
-                        if (item is not JsonValue jv || jv.GetValueKind() != JsonValueKind.String)
-                        {
-                            throw new A2uiValidationError(
-                                $"Parameter '{parameter.Name}' of macro '{macroName}' expects a list of strings.");
-                        }
-                        list.Add(jv.GetValue<string>());
-                    }
-                    return list;
-                }
-                if (rawValue is JsonObject obj)
-                {
-                    if (TryCoerceDataBinding(obj, bindingKey, family, out var db)) return db;
-                    if (TryCoerceFunctionCall(obj, callKey, family, out var fc)) return fc;
-                }
-                throw new A2uiValidationError(
-                    $"Parameter '{parameter.Name}' of macro '{macroName}' expects a DynamicStringList.");
-            }
+                result = CoerceDynamicStringList(rawValue, ctx);
+                return true;
 
             case MacroParameterKind.DynamicValue:
-            {
-                if (rawValue is JsonObject obj)
-                {
-                    if (TryCoerceDataBinding(obj, bindingKey, family, out var db)) return db;
-                    if (TryCoerceFunctionCall(obj, callKey, family, out var fc)) return fc;
-                    // In v1.0 plain {"path": ...} and {"call": ...} remain untouched LiteralObject values.
-                    return obj.DeepClone();
-                }
-                return rawValue.DeepClone();
-            }
+                result = CoerceDynamicValue(rawValue, ctx);
+                return true;
 
+            default:
+                result = null!;
+                return false;
+        }
+    }
+
+    private static bool TryCoerceStructured(JsonNode rawValue, in CoercionContext ctx, out object result)
+    {
+        switch (ctx.Parameter.Kind)
+        {
             case MacroParameterKind.CheckRule:
-            {
-                if (rawValue is JsonObject obj)
-                {
-                    return CoerceCheckRule(obj, parameter.Name, macroName);
-                }
-                throw new A2uiValidationError(
-                    $"Parameter '{parameter.Name}' of macro '{macroName}' expects a CheckRule object.");
-            }
+                result = rawValue is JsonObject crObj
+                    ? CoerceCheckRule(crObj, ctx.Parameter.Name, ctx.MacroName)
+                    : throw ctx.ValidationError("expects a CheckRule object.");
+                return true;
 
             case MacroParameterKind.CheckRuleList:
-            {
-                if (rawValue is JsonArray arr)
-                {
-                    var result = new JsonArray();
-                    foreach (var item in arr)
-                    {
-                        if (item is not JsonObject obj)
-                        {
-                            throw new A2uiValidationError(
-                                $"Parameter '{parameter.Name}' of macro '{macroName}' expects CheckRule objects.");
-                        }
-                        result.Add((JsonNode)CoerceCheckRule(obj, parameter.Name, macroName));
-                    }
-                    return result;
-                }
-                throw new A2uiValidationError(
-                    $"Parameter '{parameter.Name}' of macro '{macroName}' expects a CheckRule array.");
-            }
+                result = CoerceCheckRuleList(rawValue, ctx);
+                return true;
 
             case MacroParameterKind.Accessibility:
-            {
-                if (rawValue is JsonObject obj)
-                {
-                    return (JsonObject)obj.DeepClone();
-                }
-                throw new A2uiValidationError(
-                    $"Parameter '{parameter.Name}' of macro '{macroName}' expects an AccessibilityAttributes object.");
-            }
+                result = rawValue is JsonObject accObj
+                    ? (JsonObject)accObj.DeepClone()
+                    : throw ctx.ValidationError("expects an AccessibilityAttributes object.");
+                return true;
 
             case MacroParameterKind.Extensions:
             case MacroParameterKind.Object:
-            {
-                if (rawValue is JsonObject obj)
-                {
-                    return (JsonObject)obj.DeepClone();
-                }
-                throw new A2uiValidationError(
-                    $"Parameter '{parameter.Name}' of macro '{macroName}' expects an object.");
-            }
+                result = rawValue is JsonObject obj
+                    ? (JsonObject)obj.DeepClone()
+                    : throw ctx.ValidationError("expects an object.");
+                return true;
 
             case MacroParameterKind.StringArray:
-            {
-                if (rawValue is JsonArray arr)
-                {
-                    var list = new List<string>(arr.Count);
-                    foreach (var item in arr)
-                    {
-                        if (item is not JsonValue jv || jv.GetValueKind() != JsonValueKind.String)
-                        {
-                            throw new A2uiValidationError(
-                                $"Parameter '{parameter.Name}' of macro '{macroName}' expects an array of strings.");
-                        }
-                        list.Add(jv.GetValue<string>());
-                    }
-                    return list;
-                }
-                throw new A2uiValidationError(
-                    $"Parameter '{parameter.Name}' of macro '{macroName}' expects a string array.");
-            }
+                result = rawValue is JsonArray strArr
+                    ? CoerceStringArrayItems(strArr, ctx, "expects an array of strings.")
+                    : throw ctx.ValidationError("expects a string array.");
+                return true;
 
             case MacroParameterKind.Array:
-            {
-                if (rawValue is JsonArray arr)
-                {
-                    return (JsonArray)arr.DeepClone();
-                }
-                throw new A2uiValidationError(
-                    $"Parameter '{parameter.Name}' of macro '{macroName}' expects an array.");
-            }
+                result = rawValue is JsonArray arr
+                    ? (JsonArray)arr.DeepClone()
+                    : throw ctx.ValidationError("expects an array.");
+                return true;
 
-            case MacroParameterKind.Any:
             default:
+                result = null!;
+                return false;
+        }
+    }
+
+    private static object CoerceStringOrEnum(JsonNode rawValue, in CoercionContext ctx)
+    {
+        if (TryGetString(rawValue, out var s))
+        {
+            ValidateEnumIfNeeded(s, ctx.Parameter, ctx.MacroName);
+            return s;
+        }
+
+        if (ctx.Parameter.Kind == MacroParameterKind.Enum && BuilderSerializer.TryGetStrictDouble(rawValue, out var d))
+        {
+            ValidateEnumIfNeeded(d, ctx.Parameter, ctx.MacroName);
+            return d;
+        }
+
+        throw ctx.ValidationError($"expects a string, got {rawValue.GetValueKind()}.");
+    }
+
+    private static long CoerceInteger(JsonNode rawValue, in CoercionContext ctx)
+    {
+        if (BuilderSerializer.TryGetStrictInt64(rawValue, out var l))
+        {
+            return l;
+        }
+
+        if (BuilderSerializer.TryGetStrictDouble(rawValue, out var d)
+            && Math.Floor(d) == d
+            && d >= long.MinValue
+            && d <= long.MaxValue)
+        {
+            return (long)d;
+        }
+
+        throw ctx.ValidationError($"expects an integer, got {rawValue.GetValueKind()}.");
+    }
+
+    private static double CoerceNumber(JsonNode rawValue, in CoercionContext ctx)
+    {
+        if (BuilderSerializer.TryGetStrictDouble(rawValue, out var d))
+        {
+            return d;
+        }
+
+        throw ctx.ValidationError($"expects a number, got {rawValue.GetValueKind()}.");
+    }
+
+    private static bool CoerceBoolean(JsonNode rawValue, in CoercionContext ctx)
+    {
+        if (TryGetBoolean(rawValue, out var b))
+        {
+            return b;
+        }
+
+        throw ctx.ValidationError($"expects a boolean, got {rawValue.GetValueKind()}.");
+    }
+
+    private static MacroComponentRef CoerceComponentRef(JsonNode rawValue, in CoercionContext ctx)
+    {
+        if (!TryGetString(rawValue, out var id))
+        {
+            throw ctx.ValidationError($"expects a component ID string, got {rawValue.GetValueKind()}.");
+        }
+
+        if (string.IsNullOrEmpty(id))
+        {
+            throw ctx.ValidationError("expects a non-empty component ID.");
+        }
+
+        return new MacroComponentRef(id);
+    }
+
+    private static object CoerceChildList(JsonNode rawValue, in CoercionContext ctx)
+    {
+        if (rawValue is JsonArray arr)
+        {
+            return CoerceComponentRefList(arr, ctx.Parameter.Name, ctx.MacroName);
+        }
+
+        if (rawValue is JsonObject obj && (obj.ContainsKey("componentId") || obj.ContainsKey("template")))
+        {
+            return CoerceDynamicChildList(obj, ctx.UseV10, ctx.Family, ctx.Parameter.Name, ctx.MacroName);
+        }
+
+        throw ctx.ValidationError($"expects a ChildList (array or template object), got {rawValue.GetValueKind()}.");
+    }
+
+    private static MacroAction CoerceActionValue(JsonNode rawValue, in CoercionContext ctx)
+    {
+        if (TryGetString(rawValue, out var eventName))
+        {
+            return MacroAction.FromEvent(eventName, family: ctx.Family);
+        }
+
+        if (rawValue is JsonObject obj)
+        {
+            return CoerceAction(obj, ctx.UseV10, ctx.Family, ctx.Parameter.Name, ctx.MacroName);
+        }
+
+        throw ctx.ValidationError($"expects an Action, got {rawValue.GetValueKind()}.");
+    }
+
+    private static object CoerceDynamicString(JsonNode rawValue, in CoercionContext ctx)
+    {
+        if (TryGetString(rawValue, out var s))
+        {
+            return s;
+        }
+
+        if (TryCoerceBindingOrCall(rawValue, ctx, out var dynamicObj))
+        {
+            return dynamicObj;
+        }
+
+        throw ctx.ValidationError("expects a DynamicString.");
+    }
+
+    private static object CoerceDynamicNumber(JsonNode rawValue, in CoercionContext ctx)
+    {
+        if (BuilderSerializer.TryGetStrictInt64(rawValue, out var l))
+        {
+            return l;
+        }
+
+        if (BuilderSerializer.TryGetStrictDouble(rawValue, out var d))
+        {
+            return d;
+        }
+
+        if (TryCoerceBindingOrCall(rawValue, ctx, out var dynamicObj))
+        {
+            return dynamicObj;
+        }
+
+        throw ctx.ValidationError("expects a DynamicNumber.");
+    }
+
+    private static object CoerceDynamicBoolean(JsonNode rawValue, in CoercionContext ctx)
+    {
+        if (TryGetBoolean(rawValue, out var b))
+        {
+            return b;
+        }
+
+        if (TryCoerceBindingOrCall(rawValue, ctx, out var dynamicObj))
+        {
+            return dynamicObj;
+        }
+
+        throw ctx.ValidationError("expects a DynamicBoolean.");
+    }
+
+    private static object CoerceDynamicStringList(JsonNode rawValue, in CoercionContext ctx)
+    {
+        if (rawValue is JsonArray arr)
+        {
+            return CoerceStringArrayItems(arr, ctx, "expects a list of strings.");
+        }
+
+        if (TryCoerceBindingOrCall(rawValue, ctx, out var dynamicObj))
+        {
+            return dynamicObj;
+        }
+
+        throw ctx.ValidationError("expects a DynamicStringList.");
+    }
+
+    private static object CoerceDynamicValue(JsonNode rawValue, in CoercionContext ctx)
+    {
+        if (TryCoerceBindingOrCall(rawValue, ctx, out var dynamicObj))
+        {
+            return dynamicObj;
+        }
+
+        // In v1.0 plain {"path": ...} and {"call": ...} remain untouched LiteralObject values.
+        return rawValue.DeepClone();
+    }
+
+    private static JsonArray CoerceCheckRuleList(JsonNode rawValue, in CoercionContext ctx)
+    {
+        if (rawValue is not JsonArray arr)
+        {
+            throw ctx.ValidationError("expects a CheckRule array.");
+        }
+
+        var result = new JsonArray();
+        foreach (var item in arr)
+        {
+            if (item is not JsonObject obj)
             {
-                if (rawValue is JsonObject obj)
-                {
-                    if (obj.Count == 2
-                        && obj.ContainsKey("path")
-                        && obj.ContainsKey(dclTemplateKey)
-                        && obj["path"] is JsonValue pJv && pJv.GetValueKind() == JsonValueKind.String && !string.IsNullOrEmpty(pJv.GetValue<string>())
-                        && obj[dclTemplateKey] is JsonValue tJv && tJv.GetValueKind() == JsonValueKind.String && !string.IsNullOrEmpty(tJv.GetValue<string>()))
-                    {
-                        return new MacroDynamicChildList(pJv.GetValue<string>(), new MacroComponentRef(tJv.GetValue<string>()), family);
-                    }
-                    if (TryCoerceDataBinding(obj, bindingKey, family, out var db)) return db;
-                    if (TryCoerceFunctionCall(obj, callKey, family, out var fc)) return fc;
-                }
-                return rawValue.DeepClone();
+                throw ctx.ValidationError("expects CheckRule objects.");
+            }
+            result.Add((JsonNode)CoerceCheckRule(obj, ctx.Parameter.Name, ctx.MacroName));
+        }
+
+        return result;
+    }
+
+    private static object CoerceAny(JsonNode rawValue, in CoercionContext ctx)
+    {
+        if (rawValue is JsonObject obj)
+        {
+            if (TryCoerceImplicitDynamicChildList(obj, ctx, out var dcl))
+            {
+                return dcl;
+            }
+            if (TryCoerceBindingOrCall(obj, ctx, out var dynamicObj))
+            {
+                return dynamicObj;
             }
         }
+
+        return rawValue.DeepClone();
+    }
+
+    private static bool TryCoerceImplicitDynamicChildList(
+        JsonObject obj,
+        in CoercionContext ctx,
+        out MacroDynamicChildList result)
+    {
+        if (obj.Count == 2
+            && obj.TryGetPropertyValue("path", out var pathNode)
+            && obj.TryGetPropertyValue(ctx.DclTemplateKey, out var tmplNode)
+            && TryGetNonEmptyString(pathNode, out var path)
+            && TryGetNonEmptyString(tmplNode, out var templateId))
+        {
+            result = new MacroDynamicChildList(path, new MacroComponentRef(templateId), ctx.Family);
+            return true;
+        }
+
+        result = null!;
+        return false;
+    }
+
+    private static bool TryCoerceBindingOrCall(JsonNode rawValue, in CoercionContext ctx, out object result)
+    {
+        if (rawValue is JsonObject obj)
+        {
+            if (TryCoerceDataBinding(obj, ctx.BindingKey, ctx.Family, out var db))
+            {
+                result = db;
+                return true;
+            }
+
+            if (TryCoerceFunctionCall(obj, ctx.CallKey, ctx.Family, out var fc))
+            {
+                result = fc;
+                return true;
+            }
+        }
+
+        result = null!;
+        return false;
+    }
+
+    private static List<string> CoerceStringArrayItems(JsonArray arr, in CoercionContext ctx, string itemError)
+    {
+        var list = new List<string>(arr.Count);
+        foreach (var item in arr)
+        {
+            if (!TryGetString(item, out var s))
+            {
+                throw ctx.ValidationError(itemError);
+            }
+            list.Add(s);
+        }
+
+        return list;
+    }
+
+    private static bool TryGetString(JsonNode? node, out string value)
+    {
+        if (node is JsonValue jv && jv.GetValueKind() == JsonValueKind.String)
+        {
+            value = jv.GetValue<string>();
+            return true;
+        }
+
+        value = null!;
+        return false;
+    }
+
+    private static bool TryGetNonEmptyString(JsonNode? node, out string value) =>
+        TryGetString(node, out value) && !string.IsNullOrEmpty(value);
+
+    private static bool TryGetBoolean(JsonNode? node, out bool value)
+    {
+        if (node is JsonValue jv && jv.GetValueKind() is JsonValueKind.True or JsonValueKind.False)
+        {
+            value = jv.GetValue<bool>();
+            return true;
+        }
+
+        value = false;
+        return false;
     }
 
     private static void ValidateEnumIfNeeded(object value, MacroParameter parameter, string macroName)

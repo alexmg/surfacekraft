@@ -227,6 +227,22 @@ public sealed class PayloadValidator
         return rebased;
     }
 
+    private static readonly string[] ComponentAtMixinKeys =
+    [
+        "@metadata",
+        "@catalogId",
+        "@accessibility",
+        "@checks",
+    ];
+
+    private static readonly (string BareKey, string AtKey)[] ComponentEnvelopeKeyPairs =
+    [
+        ("metadata", "@metadata"),
+        ("catalogId", "@catalogId"),
+        ("accessibility", "@accessibility"),
+        ("checks", "@checks"),
+    ];
+
     /// <summary>
     /// Validates a single component JSON object against the catalog schema and throws <see cref="A2uiValidationError"/> on failure.
     /// </summary>
@@ -238,26 +254,13 @@ public sealed class PayloadValidator
         var allowUnknown = Config?.AllowUnknownElements ?? false;
         var errors = new List<A2uiErrorDetail>();
 
-        var compId = comp["id"] is JsonValue idVal && idVal.TryGetValue<string>(out var idStr) ? idStr : null;
-        var compType = comp["component"] is JsonValue typeVal && typeVal.TryGetValue<string>(out var typeStr) ? typeStr : null;
+        var compId = TryGetStringProperty(comp, "id");
+        var compType = TryGetStringProperty(comp, "component");
         var atLeastV10 = Catalog.Version == A2uiVersion.V10;
 
-        if (!string.IsNullOrEmpty(compId) && atLeastV10 && !Uax31.IsValidIdentifier(compId))
+        if (atLeastV10)
         {
-            errors.Add(new A2uiErrorDetail(
-                $"components.{compId}.id",
-                "invalid_identifier",
-                $"Component id '{compId}' must be a valid UAX #31 identifier",
-                surfaceId));
-        }
-
-        if (!string.IsNullOrEmpty(compType) && atLeastV10 && !Uax31.IsValidIdentifier(compType))
-        {
-            errors.Add(new A2uiErrorDetail(
-                $"components.{compId ?? "unknown"}.component",
-                "invalid_identifier",
-                $"Component type '{compType}' must be a valid UAX #31 identifier",
-                surfaceId));
+            ValidateComponentIdentifiers(compId, compType, surfaceId, errors);
         }
 
         ComponentApi? targetComp = !string.IsNullOrEmpty(compType) ? Catalog.GetComponent(compType) : null;
@@ -265,175 +268,34 @@ public sealed class PayloadValidator
             ? Catalog.GetCustomEnvelopeProperties(compType)
             : new HashSet<string>(StringComparer.Ordinal);
 
-        JsonNode? compCatalogIdNode = null;
-        string? protoCatKey = null;
-        if (atLeastV10)
-        {
-            if (comp.ContainsKey("@catalogId"))
-            {
-                compCatalogIdNode = comp["@catalogId"];
-                protoCatKey = "@catalogId";
-            }
-            else if (comp.ContainsKey("catalogId") && !customProps.Contains("catalogId"))
-            {
-                compCatalogIdNode = comp["catalogId"];
-                protoCatKey = "catalogId";
-            }
-        }
-
-        var compCatalogIdStr = compCatalogIdNode is JsonValue cidVal && cidVal.TryGetValue<string>(out var cidS)
-            ? cidS
-            : null;
+        var (protoCatKey, compCatalogIdNode) = atLeastV10
+            ? ResolveEnvelopeProperty(comp, "@catalogId", "catalogId", customProps)
+            : (null, null);
 
         if (targetComp is null)
         {
-            if (!allowUnknown)
-            {
-                errors.Add(new A2uiErrorDetail(
-                    $"components.{compId ?? "unknown"}.component",
-                    "unrecognized_component",
-                    $"Unrecognized component type '{compType}'",
-                    surfaceId));
-            }
-
-            ValidateNestedFunctions(
-                compId ?? "unknown",
-                compCatalogIdNode,
-                comp,
-                string.Empty,
-                errors,
-                customProps);
-
-            if (errors.Count > 0)
-            {
-                RaiseComponentValidationErrors(errors, compId, componentIndex, surfaceId);
-            }
-
+            ValidateUnknownComponent(comp, compId, compType, compCatalogIdNode, customProps, allowUnknown, componentIndex, surfaceId, errors);
             return;
         }
 
         var compForSchema = (JsonObject)comp.DeepClone();
         if (!atLeastV10)
         {
-            var declaredProps = Catalog.GetDeclaredComponentProperties(compType);
-            foreach (var atKey in new[] { "@metadata", "@catalogId", "@accessibility", "@checks" })
-            {
-                if (comp.ContainsKey(atKey) && !declaredProps.Contains(atKey))
-                {
-                    compForSchema.Remove(atKey);
-                    if (!allowUnknown)
-                    {
-                        errors.Add(new A2uiErrorDetail(
-                            $"components.{compId ?? "unknown"}.{atKey}",
-                            "extra_field",
-                            $"Additional properties are not allowed ('{atKey}' was unexpected)",
-                            surfaceId));
-                    }
-                }
-            }
+            StripPreV10AtKeys(comp, compForSchema, compId, compType!, allowUnknown, surfaceId, errors);
         }
         else
         {
-            var isCheckable = Catalog.IsComponentCheckable(compType);
-            foreach (var (bareKey, atKey) in new[]
-                     {
-                         ("metadata", "@metadata"),
-                         ("catalogId", "@catalogId"),
-                         ("accessibility", "@accessibility"),
-                         ("checks", "@checks"),
-                     })
-            {
-                if (comp.ContainsKey(atKey) && comp.ContainsKey(bareKey) && !customProps.Contains(bareKey))
-                {
-                    errors.Add(new A2uiErrorDetail(
-                        $"components.{compId ?? "unknown"}.{atKey}",
-                        "conflicting_properties",
-                        $"Component '{compId}' cannot specify both '{atKey}' and legacy '{bareKey}'.",
-                        surfaceId));
-                }
-            }
-
-            if (protoCatKey is not null && compCatalogIdStr is null)
-            {
-                errors.Add(new A2uiErrorDetail(
-                    $"components.{compId ?? "unknown"}.{protoCatKey}",
-                    "type_mismatch",
-                    $"'{protoCatKey}' must be a string",
-                    surfaceId));
-            }
-
-            var protoMetaKey = comp.ContainsKey("@metadata")
-                ? "@metadata"
-                : comp.ContainsKey("metadata") && !customProps.Contains("metadata")
-                    ? "metadata"
-                    : null;
-            if (protoMetaKey is not null)
-            {
-                var protoMetaVal = comp[protoMetaKey];
-                if (protoMetaVal is null)
-                {
-                    errors.Add(new A2uiErrorDetail(
-                        $"components.{compId ?? "unknown"}.{protoMetaKey}",
-                        "type_mismatch",
-                        $"'{protoMetaKey}' must be an object",
-                        surfaceId));
-                }
-                else
-                {
-                    try
-                    {
-                        Uax31.ValidateMetadata(protoMetaVal, $"component '{compId ?? "unknown"}' metadata");
-                    }
-                    catch (A2uiValidationError ex)
-                    {
-                        var metaErrPath = ex.Message.Contains(".extensions", StringComparison.Ordinal)
-                            ? $"components.{compId ?? "unknown"}.{protoMetaKey}.extensions"
-                            : $"components.{compId ?? "unknown"}.{protoMetaKey}";
-                        errors.Add(new A2uiErrorDetail(
-                            metaErrPath,
-                            "invalid_metadata",
-                            ex.Message,
-                            surfaceId));
-                    }
-                }
-            }
-
-            var protoChecksKey = comp.ContainsKey("@checks")
-                ? "@checks"
-                : comp.ContainsKey("checks") && !customProps.Contains("checks")
-                    ? "checks"
-                    : null;
-            if (protoChecksKey is not null)
-            {
-                if (!isCheckable)
-                {
-                    if (!allowUnknown)
-                    {
-                        errors.Add(new A2uiErrorDetail(
-                            $"components.{compId ?? "unknown"}.{protoChecksKey}",
-                            "extra_field",
-                            $"Additional properties are not allowed ('{protoChecksKey}' was unexpected)",
-                            surfaceId));
-                    }
-                }
-                else
-                {
-                    ValidateChecksProperty(comp[protoChecksKey], compId ?? "unknown", protoChecksKey, allowUnknown, surfaceId, errors);
-                }
-            }
-
-            foreach (var atKey in new[] { "@metadata", "@catalogId", "@accessibility", "@checks" })
-            {
-                compForSchema.Remove(atKey);
-            }
-
-            foreach (var bareKey in new[] { "metadata", "catalogId", "accessibility", "checks" })
-            {
-                if (!customProps.Contains(bareKey))
-                {
-                    compForSchema.Remove(bareKey);
-                }
-            }
+            ValidateAndStripV10Envelope(
+                comp,
+                compForSchema,
+                compId,
+                compType!,
+                customProps,
+                protoCatKey,
+                compCatalogIdNode,
+                allowUnknown,
+                surfaceId,
+                errors);
         }
 
         ValidateDictComponent(targetComp, compForSchema, compId, allowUnknown, errors);
@@ -448,6 +310,251 @@ public sealed class PayloadValidator
         if (errors.Count > 0)
         {
             RaiseComponentValidationErrors(errors, compId, componentIndex, surfaceId, compType);
+        }
+    }
+
+    private static string? TryGetStringProperty(JsonObject obj, string key) =>
+        obj[key] is JsonValue val && val.TryGetValue<string>(out var str) ? str : null;
+
+    private static (string? Key, JsonNode? Value) ResolveEnvelopeProperty(
+        JsonObject comp,
+        string atKey,
+        string bareKey,
+        IReadOnlySet<string> customProps)
+    {
+        if (comp.ContainsKey(atKey))
+        {
+            return (atKey, comp[atKey]);
+        }
+
+        if (comp.ContainsKey(bareKey) && !customProps.Contains(bareKey))
+        {
+            return (bareKey, comp[bareKey]);
+        }
+
+        return (null, null);
+    }
+
+    private static void ValidateComponentIdentifiers(
+        string? compId,
+        string? compType,
+        string? surfaceId,
+        List<A2uiErrorDetail> errors)
+    {
+        if (!string.IsNullOrEmpty(compId) && !Uax31.IsValidIdentifier(compId))
+        {
+            errors.Add(new A2uiErrorDetail(
+                $"components.{compId}.id",
+                "invalid_identifier",
+                $"Component id '{compId}' must be a valid UAX #31 identifier",
+                surfaceId));
+        }
+
+        if (!string.IsNullOrEmpty(compType) && !Uax31.IsValidIdentifier(compType))
+        {
+            errors.Add(new A2uiErrorDetail(
+                $"components.{compId ?? "unknown"}.component",
+                "invalid_identifier",
+                $"Component type '{compType}' must be a valid UAX #31 identifier",
+                surfaceId));
+        }
+    }
+
+    private void ValidateUnknownComponent(
+        JsonObject comp,
+        string? compId,
+        string? compType,
+        JsonNode? compCatalogIdNode,
+        IReadOnlySet<string> customProps,
+        bool allowUnknown,
+        int? componentIndex,
+        string? surfaceId,
+        List<A2uiErrorDetail> errors)
+    {
+        if (!allowUnknown)
+        {
+            errors.Add(new A2uiErrorDetail(
+                $"components.{compId ?? "unknown"}.component",
+                "unrecognized_component",
+                $"Unrecognized component type '{compType}'",
+                surfaceId));
+        }
+
+        ValidateNestedFunctions(
+            compId ?? "unknown",
+            compCatalogIdNode,
+            comp,
+            string.Empty,
+            errors,
+            customProps);
+
+        if (errors.Count > 0)
+        {
+            RaiseComponentValidationErrors(errors, compId, componentIndex, surfaceId);
+        }
+    }
+
+    private void StripPreV10AtKeys(
+        JsonObject comp,
+        JsonObject compForSchema,
+        string? compId,
+        string compType,
+        bool allowUnknown,
+        string? surfaceId,
+        List<A2uiErrorDetail> errors)
+    {
+        var declaredProps = Catalog.GetDeclaredComponentProperties(compType);
+        foreach (var atKey in ComponentAtMixinKeys)
+        {
+            if (!comp.ContainsKey(atKey) || declaredProps.Contains(atKey))
+            {
+                continue;
+            }
+
+            compForSchema.Remove(atKey);
+            if (!allowUnknown)
+            {
+                errors.Add(new A2uiErrorDetail(
+                    $"components.{compId ?? "unknown"}.{atKey}",
+                    "extra_field",
+                    $"Additional properties are not allowed ('{atKey}' was unexpected)",
+                    surfaceId));
+            }
+        }
+    }
+
+    private void ValidateAndStripV10Envelope(
+        JsonObject comp,
+        JsonObject compForSchema,
+        string? compId,
+        string compType,
+        IReadOnlySet<string> customProps,
+        string? protoCatKey,
+        JsonNode? compCatalogIdNode,
+        bool allowUnknown,
+        string? surfaceId,
+        List<A2uiErrorDetail> errors)
+    {
+        ValidateEnvelopeKeyConflicts(comp, compId, customProps, surfaceId, errors);
+
+        var compCatalogIdStr = compCatalogIdNode is JsonValue cidVal && cidVal.TryGetValue<string>(out var cidS)
+            ? cidS
+            : null;
+        if (protoCatKey is not null && compCatalogIdStr is null)
+        {
+            errors.Add(new A2uiErrorDetail(
+                $"components.{compId ?? "unknown"}.{protoCatKey}",
+                "type_mismatch",
+                $"'{protoCatKey}' must be a string",
+                surfaceId));
+        }
+
+        ValidateV10MetadataEnvelope(comp, compId, customProps, surfaceId, errors);
+        ValidateV10ChecksEnvelope(comp, compId, compType, customProps, allowUnknown, surfaceId, errors);
+        StripV10EnvelopeKeys(compForSchema, customProps);
+    }
+
+    private static void ValidateEnvelopeKeyConflicts(
+        JsonObject comp,
+        string? compId,
+        IReadOnlySet<string> customProps,
+        string? surfaceId,
+        List<A2uiErrorDetail> errors)
+    {
+        foreach (var (bareKey, atKey) in ComponentEnvelopeKeyPairs)
+        {
+            if (comp.ContainsKey(atKey) && comp.ContainsKey(bareKey) && !customProps.Contains(bareKey))
+            {
+                errors.Add(new A2uiErrorDetail(
+                    $"components.{compId ?? "unknown"}.{atKey}",
+                    "conflicting_properties",
+                    $"Component '{compId}' cannot specify both '{atKey}' and legacy '{bareKey}'.",
+                    surfaceId));
+            }
+        }
+    }
+
+    private static void ValidateV10MetadataEnvelope(
+        JsonObject comp,
+        string? compId,
+        IReadOnlySet<string> customProps,
+        string? surfaceId,
+        List<A2uiErrorDetail> errors)
+    {
+        var (protoMetaKey, protoMetaVal) = ResolveEnvelopeProperty(comp, "@metadata", "metadata", customProps);
+        if (protoMetaKey is null)
+        {
+            return;
+        }
+
+        if (protoMetaVal is null)
+        {
+            errors.Add(new A2uiErrorDetail(
+                $"components.{compId ?? "unknown"}.{protoMetaKey}",
+                "type_mismatch",
+                $"'{protoMetaKey}' must be an object",
+                surfaceId));
+            return;
+        }
+
+        try
+        {
+            Uax31.ValidateMetadata(protoMetaVal, $"component '{compId ?? "unknown"}' metadata");
+        }
+        catch (A2uiValidationError ex)
+        {
+            var metaErrPath = ex.Message.Contains(".extensions", StringComparison.Ordinal)
+                ? $"components.{compId ?? "unknown"}.{protoMetaKey}.extensions"
+                : $"components.{compId ?? "unknown"}.{protoMetaKey}";
+            errors.Add(new A2uiErrorDetail(
+                metaErrPath,
+                "invalid_metadata",
+                ex.Message,
+                surfaceId));
+        }
+    }
+
+    private void ValidateV10ChecksEnvelope(
+        JsonObject comp,
+        string? compId,
+        string compType,
+        IReadOnlySet<string> customProps,
+        bool allowUnknown,
+        string? surfaceId,
+        List<A2uiErrorDetail> errors)
+    {
+        var (protoChecksKey, protoChecksVal) = ResolveEnvelopeProperty(comp, "@checks", "checks", customProps);
+        if (protoChecksKey is null)
+        {
+            return;
+        }
+
+        if (!Catalog.IsComponentCheckable(compType))
+        {
+            if (!allowUnknown)
+            {
+                errors.Add(new A2uiErrorDetail(
+                    $"components.{compId ?? "unknown"}.{protoChecksKey}",
+                    "extra_field",
+                    $"Additional properties are not allowed ('{protoChecksKey}' was unexpected)",
+                    surfaceId));
+            }
+
+            return;
+        }
+
+        ValidateChecksProperty(protoChecksVal, compId ?? "unknown", protoChecksKey, allowUnknown, surfaceId, errors);
+    }
+
+    private static void StripV10EnvelopeKeys(JsonObject compForSchema, IReadOnlySet<string> customProps)
+    {
+        foreach (var (bareKey, atKey) in ComponentEnvelopeKeyPairs)
+        {
+            compForSchema.Remove(atKey);
+            if (!customProps.Contains(bareKey))
+            {
+                compForSchema.Remove(bareKey);
+            }
         }
     }
 
@@ -636,89 +743,9 @@ public sealed class PayloadValidator
         List<A2uiErrorDetail> errors,
         IReadOnlySet<string> customProps)
     {
-        var atLeastV10 = Catalog.Version == A2uiVersion.V10;
         if (val is JsonObject obj)
         {
-            var callPath = string.IsNullOrEmpty(path)
-                ? $"components.{compId}"
-                : $"components.{compId}.{path}";
-
-            string? fnName = null;
-            if (atLeastV10)
-            {
-                var keysToCheck = string.IsNullOrEmpty(path)
-                    ? obj.Select(kv => kv.Key).Where(k => k is not ("@metadata" or "@catalogId" or "@accessibility" or "@checks"))
-                    : obj.Select(kv => kv.Key);
-                try
-                {
-                    ValidateReservedDirectives(keysToCheck, Catalog.Version);
-                }
-                catch (A2uiValidationError ex)
-                {
-                    errors.Add(new A2uiErrorDetail(
-                        callPath,
-                        ex.Code ?? "INVALID_RESERVED_KEY",
-                        ex.Message));
-                }
-
-                if (obj.TryGetPropertyValue("@call", out var callNode) &&
-                    callNode is JsonValue cv &&
-                    cv.TryGetValue<string>(out var cs))
-                {
-                    fnName = cs;
-                }
-            }
-            else
-            {
-                if (obj.TryGetPropertyValue("call", out var callNode) &&
-                    callNode is JsonValue cv &&
-                    cv.TryGetValue<string>(out var cs) &&
-                    !string.IsNullOrEmpty(cs))
-                {
-                    fnName = cs;
-                }
-                else if (obj.TryGetPropertyValue("function", out var fnNode) &&
-                         fnNode is JsonValue fv &&
-                         fv.TryGetValue<string>(out var fs) &&
-                         !string.IsNullOrEmpty(fs))
-                {
-                    fnName = fs;
-                }
-            }
-
-            if (fnName is not null && (atLeastV10 || fnName.Length > 0))
-            {
-                ValidateNestedCall(fnName, obj, callPath, compCatalogIdNode, atLeastV10, errors);
-            }
-
-            foreach (var kv in obj)
-            {
-                if (kv.Key is "id" or "component")
-                {
-                    continue;
-                }
-
-                if (string.IsNullOrEmpty(path) && atLeastV10)
-                {
-                    if (kv.Key is "@catalogId" or "@metadata")
-                    {
-                        continue;
-                    }
-
-                    if (kv.Key == "catalogId" && !customProps.Contains("catalogId"))
-                    {
-                        continue;
-                    }
-
-                    if (kv.Key == "metadata" && !customProps.Contains("metadata"))
-                    {
-                        continue;
-                    }
-                }
-
-                var childPath = string.IsNullOrEmpty(path) ? kv.Key : $"{path}.{kv.Key}";
-                ValidateNestedFunctions(compId, compCatalogIdNode, kv.Value, childPath, errors, customProps);
-            }
+            ValidateNestedObjectFunctions(compId, compCatalogIdNode, obj, path, errors, customProps);
         }
         else if (val is JsonArray arr)
         {
@@ -728,6 +755,121 @@ public sealed class PayloadValidator
                 ValidateNestedFunctions(compId, compCatalogIdNode, arr[idx], childPath, errors, customProps);
             }
         }
+    }
+
+    private void ValidateNestedObjectFunctions(
+        string compId,
+        JsonNode? compCatalogIdNode,
+        JsonObject obj,
+        string path,
+        List<A2uiErrorDetail> errors,
+        IReadOnlySet<string> customProps)
+    {
+        var atLeastV10 = Catalog.Version == A2uiVersion.V10;
+        var callPath = string.IsNullOrEmpty(path)
+            ? $"components.{compId}"
+            : $"components.{compId}.{path}";
+
+        if (atLeastV10)
+        {
+            ValidateNestedReservedDirectives(obj, path, callPath, errors);
+        }
+
+        var fnName = TryExtractNestedFunctionName(obj, atLeastV10);
+        if (fnName is not null && (atLeastV10 || fnName.Length > 0))
+        {
+            ValidateNestedCall(fnName, obj, callPath, compCatalogIdNode, atLeastV10, errors);
+        }
+
+        foreach (var kv in obj)
+        {
+            if (ShouldSkipNestedTraversalKey(kv.Key, path, atLeastV10, customProps))
+            {
+                continue;
+            }
+
+            var childPath = string.IsNullOrEmpty(path) ? kv.Key : $"{path}.{kv.Key}";
+            ValidateNestedFunctions(compId, compCatalogIdNode, kv.Value, childPath, errors, customProps);
+        }
+    }
+
+    private void ValidateNestedReservedDirectives(
+        JsonObject obj,
+        string path,
+        string callPath,
+        List<A2uiErrorDetail> errors)
+    {
+        var keysToCheck = string.IsNullOrEmpty(path)
+            ? obj.Select(kv => kv.Key).Where(k => k is not ("@metadata" or "@catalogId" or "@accessibility" or "@checks"))
+            : obj.Select(kv => kv.Key);
+        try
+        {
+            ValidateReservedDirectives(keysToCheck, Catalog.Version);
+        }
+        catch (A2uiValidationError ex)
+        {
+            errors.Add(new A2uiErrorDetail(
+                callPath,
+                ex.Code ?? "INVALID_RESERVED_KEY",
+                ex.Message));
+        }
+    }
+
+    private static string? TryExtractNestedFunctionName(JsonObject obj, bool atLeastV10)
+    {
+        if (atLeastV10)
+        {
+            return obj.TryGetPropertyValue("@call", out var callNode) &&
+                   callNode is JsonValue cv &&
+                   cv.TryGetValue<string>(out var cs)
+                ? cs
+                : null;
+        }
+
+        if (TryGetNonEmptyStringProperty(obj, "call", out var legacyCall))
+        {
+            return legacyCall;
+        }
+
+        return TryGetNonEmptyStringProperty(obj, "function", out var legacyFn)
+            ? legacyFn
+            : null;
+    }
+
+    private static bool TryGetNonEmptyStringProperty(JsonObject obj, string key, out string value)
+    {
+        if (obj.TryGetPropertyValue(key, out var node) &&
+            node is JsonValue jv &&
+            jv.TryGetValue<string>(out var str) &&
+            !string.IsNullOrEmpty(str))
+        {
+            value = str;
+            return true;
+        }
+
+        value = null!;
+        return false;
+    }
+
+    private static bool ShouldSkipNestedTraversalKey(
+        string key,
+        string path,
+        bool atLeastV10,
+        IReadOnlySet<string> customProps)
+    {
+        if (key is "id" or "component")
+        {
+            return true;
+        }
+
+        if (!string.IsNullOrEmpty(path) || !atLeastV10)
+        {
+            return false;
+        }
+
+        return key is "@catalogId" or "@metadata" ||
+               (key == "catalogId" && !customProps.Contains("catalogId")) ||
+               (key == "metadata" && !customProps.Contains("metadata"));
     }
 
     private void ValidateNestedCall(

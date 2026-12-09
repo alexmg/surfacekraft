@@ -756,233 +756,24 @@ public sealed class A2uiCatalog
 
         var document = (JsonObject)catalogSchema.DeepClone();
         var declaredVersion = GetStringOrNull(document, "protocolVersion");
-        var rawVersion = !string.IsNullOrEmpty(protocolVersion)
-            ? protocolVersion
-            : declaredVersion ?? DefaultProtocolVersion;
-
-        A2uiVersion version;
-        try
-        {
-            version = A2uiVersionExtensions.ToProtocolVersion(rawVersion);
-        }
-        catch (ArgumentException ex)
-        {
-            throw new A2uiCatalogError(ex.Message, innerException: ex);
-        }
-
-        var canonicalVersion = version.CanonicalValue();
+        var (version, canonicalVersion) = ResolveCatalogVersion(protocolVersion, declaredVersion);
         var validateIdentifiers = version == A2uiVersion.V10;
         if (validateIdentifiers)
         {
             CheckV10ExternalRefs(document);
         }
 
-        JsonObject componentsMap;
-        if (!document.TryGetPropertyValue("components", out var compsNode) || compsNode is null)
-        {
-            componentsMap = new JsonObject();
-        }
-        else if (compsNode is JsonObject compsObj)
-        {
-            componentsMap = compsObj;
-        }
-        else
-        {
-            throw new A2uiCatalogError("Catalog 'components' must be an object mapping names to schemas.");
-        }
-
+        var componentsMap = ExtractComponentsMap(document);
         var rawDefs = document["$defs"];
         var defsMap = rawDefs is JsonObject rd ? (JsonObject)rd.DeepClone() : new JsonObject();
         var permittedNames = GetUnionMemberNames(defsMap["anyComponent"], "#/components/");
         var permittedFuncNames = GetUnionMemberNames(defsMap["anyFunction"], "#/functions/");
 
-        var components = new List<ComponentApi>();
-        foreach (var kv in componentsMap)
-        {
-            var name = kv.Key;
-            if (kv.Value is not JsonObject compSchema)
-            {
-                throw new A2uiCatalogError(
-                    $"Component '{name}' schema must be a JSON schema object.");
-            }
-
-            if (validateIdentifiers)
-            {
-                if (!Uax31.IsValidIdentifier(name))
-                {
-                    throw new A2uiCatalogError($"Invalid UAX #31 component identifier: '{name}'");
-                }
-
-                if (compSchema["properties"] is JsonObject propsObj)
-                {
-                    foreach (var propKv in propsObj)
-                    {
-                        if (!ComponentAtMixinKeys.Contains(propKv.Key) && !Uax31.IsValidIdentifier(propKv.Key))
-                        {
-                            throw new A2uiCatalogError(
-                                $"Invalid UAX #31 property identifier: '{propKv.Key}' in component '{name}'");
-                        }
-                    }
-                }
-            }
-
-            var compMetadata = compSchema["metadata"];
-            if (validateIdentifiers && compMetadata is not null)
-            {
-                Uax31.ValidateMetadata(compMetadata, $"component '{name}' metadata");
-            }
-
-            if (permittedNames.Count == 0 || permittedNames.Contains(name))
-            {
-                var inlinedSchema = InlineLeafCatalogDefs(compSchema, defsMap) as JsonObject ?? (JsonObject)compSchema.DeepClone();
-                components.Add(new ComponentApi(
-                    name: name,
-                    schema: inlinedSchema,
-                    allowedParents: ReadStringList(compSchema["allowedParents"]),
-                    allowedChildren: ReadStringList(compSchema["allowedChildren"]),
-                    fromDocument: true,
-                    metadata: compMetadata as JsonObject));
-            }
-        }
-
-        var functions = new List<FunctionApi>();
-        foreach (var (name, spec) in GetFunctionEntries(document["functions"], settledId))
-        {
-            if (validateIdentifiers && !Uax31.IsValidIdentifier(name))
-            {
-                throw new A2uiCatalogError($"Invalid UAX #31 function identifier: '{name}'");
-            }
-
-            var rawProps = spec["properties"] as JsonObject;
-            var argsSchema = rawProps?["args"] as JsonObject
-                ?? spec["args"] as JsonObject
-                ?? spec["parameters"] as JsonObject;
-
-            IReadOnlyList<string> paramNames;
-            if (argsSchema is not null)
-            {
-                paramNames = ExtractParameterNames(argsSchema, defsMap, spec["$defs"] as JsonObject);
-            }
-            else if (rawProps is not null &&
-                     !rawProps.ContainsKey("call") &&
-                     !rawProps.ContainsKey("@call") &&
-                     !rawProps.ContainsKey("function"))
-            {
-                paramNames = ExtractParameterNames(spec, defsMap);
-            }
-            else
-            {
-                paramNames = [];
-            }
-
-            if (validateIdentifiers)
-            {
-                foreach (var argName in paramNames)
-                {
-                    if (!Uax31.IsValidIdentifier(argName))
-                    {
-                        throw new A2uiCatalogError(
-                            $"Invalid UAX #31 argument identifier: '{argName}' in function '{name}'");
-                    }
-                }
-            }
-
-            var allowedCallers = GetStringOrNull(spec, "allowedCallers");
-            var requiresUserActivation = spec["requiresUserActivation"] is JsonValue ruv &&
-                ruv.TryGetValue<bool>(out var rub) && rub;
-
-            if (validateIdentifiers &&
-                requiresUserActivation &&
-                allowedCallers is not null &&
-                allowedCallers != "rendererOnly")
-            {
-                throw new A2uiCatalogError(
-                    $"Function '{name}' declares requiresUserActivation=true with allowedCallers='{allowedCallers}'; requiresUserActivation=true requires allowedCallers='rendererOnly'.");
-            }
-
-            if (permittedFuncNames.Count == 0 || permittedFuncNames.Contains(name))
-            {
-                functions.Add(new FunctionApi(
-                    name: name,
-                    returnType: GetDeclaredReturnType(spec),
-                    schema: spec,
-                    allowedCallers: allowedCallers,
-                    requiresUserActivation: requiresUserActivation,
-                    description: GetStringOrNull(spec, "description"),
-                    isDefinition: true,
-                    fromDocument: true));
-            }
-        }
-
-        string? themeLocation = null;
-        var themeSchema = new JsonObject();
-        var styles = document["styles"] as JsonObject;
-        if (document["theme"] is JsonObject docTheme)
-        {
-            themeLocation = "theme";
-            themeSchema = (JsonObject)docTheme.DeepClone();
-        }
-        else if (styles is not null && styles.Count > 0 && !IsObjectSchema(styles))
-        {
-            themeLocation = "styles";
-            themeSchema = new JsonObject
-            {
-                ["type"] = "object",
-                ["properties"] = styles.DeepClone(),
-            };
-        }
-        else if (defsMap["theme"] is JsonObject defsTheme)
-        {
-            themeLocation = "$defs";
-            themeSchema = (JsonObject)defsTheme.DeepClone();
-            defsMap.Remove("theme");
-        }
-
-        var unionDefs = new Dictionary<string, JsonNode?>(StringComparer.Ordinal);
-        var nullUnions = new HashSet<string>(StringComparer.Ordinal);
-        var compUnion = BuildComponentUnion(components.Select(c => c.Name).ToList());
-        var fnUnion = BuildFunctionUnion(functions.Select(f => f.Name).ToList());
-        foreach (var (unionName, derivedUnion) in new[] { ("anyComponent", compUnion), ("anyFunction", fnUnion) })
-        {
-            if (defsMap.ContainsKey(unionName))
-            {
-                var authored = defsMap[unionName]?.DeepClone();
-                defsMap.Remove(unionName);
-                if (authored is null)
-                {
-                    unionDefs[unionName] = null;
-                    nullUnions.Add(unionName);
-                }
-                else if (JsonNode.DeepEquals(authored, derivedUnion))
-                {
-                    unionDefs[unionName] = null;
-                }
-                else
-                {
-                    unionDefs[unionName] = authored;
-                }
-            }
-        }
-
-        var extras = new JsonObject();
-        foreach (var kv in document)
-        {
-            var keepInExtras = !ModeledDocumentKeys.Contains(kv.Key) ||
-                (MetadataKeys.Contains(kv.Key) && GetStringOrNull(document, kv.Key) is null) ||
-                (kv.Key == "instructions" && GetStringOrNull(document, kv.Key) is null) ||
-                (kv.Key == "protocolVersion" && declaredVersion is null) ||
-                (kv.Key == "theme" && themeLocation != "theme") ||
-                (kv.Key == "$defs" && rawDefs is not JsonObject);
-            if (keepInExtras)
-            {
-                extras[kv.Key] = kv.Value?.DeepClone();
-            }
-        }
-
-        if (themeLocation == "styles")
-        {
-            extras.Remove("styles");
-        }
+        var components = ParseCatalogComponents(componentsMap, defsMap, permittedNames, validateIdentifiers);
+        var functions = ParseCatalogFunctions(document["functions"], settledId, defsMap, permittedFuncNames, validateIdentifiers);
+        var (themeLocation, themeSchema) = ExtractThemeSchema(document, defsMap);
+        var (unionDefs, nullUnions) = ExtractUnionDefs(defsMap, components, functions);
+        var extras = ExtractDocumentExtras(document, declaredVersion, themeLocation, rawDefs);
 
         var functionsForm = !document.ContainsKey("functions")
             ? null
@@ -1017,6 +808,291 @@ public sealed class A2uiCatalog
         return agentFunctions is { Count: > 0 }
             ? catalog.CopyWith(agentFunctions: agentFunctions)
             : catalog;
+    }
+
+    private static (A2uiVersion Version, string CanonicalVersion) ResolveCatalogVersion(
+        string? protocolVersion,
+        string? declaredVersion)
+    {
+        var rawVersion = !string.IsNullOrEmpty(protocolVersion)
+            ? protocolVersion
+            : declaredVersion ?? DefaultProtocolVersion;
+
+        try
+        {
+            var version = A2uiVersionExtensions.ToProtocolVersion(rawVersion);
+            return (version, version.CanonicalValue());
+        }
+        catch (ArgumentException ex)
+        {
+            throw new A2uiCatalogError(ex.Message, innerException: ex);
+        }
+    }
+
+    private static JsonObject ExtractComponentsMap(JsonObject document)
+    {
+        if (!document.TryGetPropertyValue("components", out var compsNode) || compsNode is null)
+        {
+            return new JsonObject();
+        }
+
+        if (compsNode is JsonObject compsObj)
+        {
+            return compsObj;
+        }
+
+        throw new A2uiCatalogError("Catalog 'components' must be an object mapping names to schemas.");
+    }
+
+    private static List<ComponentApi> ParseCatalogComponents(
+        JsonObject componentsMap,
+        JsonObject defsMap,
+        HashSet<string> permittedNames,
+        bool validateIdentifiers)
+    {
+        var components = new List<ComponentApi>();
+        foreach (var kv in componentsMap)
+        {
+            var name = kv.Key;
+            if (kv.Value is not JsonObject compSchema)
+            {
+                throw new A2uiCatalogError(
+                    $"Component '{name}' schema must be a JSON schema object.");
+            }
+
+            var compMetadata = compSchema["metadata"];
+            if (validateIdentifiers)
+            {
+                ValidateComponentSchemaIdentifiers(name, compSchema, compMetadata);
+            }
+
+            if (permittedNames.Count == 0 || permittedNames.Contains(name))
+            {
+                var inlinedSchema = InlineLeafCatalogDefs(compSchema, defsMap) as JsonObject
+                    ?? (JsonObject)compSchema.DeepClone();
+                components.Add(new ComponentApi(
+                    name: name,
+                    schema: inlinedSchema,
+                    allowedParents: ReadStringList(compSchema["allowedParents"]),
+                    allowedChildren: ReadStringList(compSchema["allowedChildren"]),
+                    fromDocument: true,
+                    metadata: compMetadata as JsonObject));
+            }
+        }
+
+        return components;
+    }
+
+    private static void ValidateComponentSchemaIdentifiers(
+        string name,
+        JsonObject compSchema,
+        JsonNode? compMetadata)
+    {
+        if (!Uax31.IsValidIdentifier(name))
+        {
+            throw new A2uiCatalogError($"Invalid UAX #31 component identifier: '{name}'");
+        }
+
+        if (compSchema["properties"] is JsonObject propsObj)
+        {
+            foreach (var propKv in propsObj)
+            {
+                if (!ComponentAtMixinKeys.Contains(propKv.Key) && !Uax31.IsValidIdentifier(propKv.Key))
+                {
+                    throw new A2uiCatalogError(
+                        $"Invalid UAX #31 property identifier: '{propKv.Key}' in component '{name}'");
+                }
+            }
+        }
+
+        if (compMetadata is not null)
+        {
+            Uax31.ValidateMetadata(compMetadata, $"component '{name}' metadata");
+        }
+    }
+
+    private static List<FunctionApi> ParseCatalogFunctions(
+        JsonNode? functionsNode,
+        string settledId,
+        JsonObject defsMap,
+        HashSet<string> permittedFuncNames,
+        bool validateIdentifiers)
+    {
+        var functions = new List<FunctionApi>();
+        foreach (var (name, spec) in GetFunctionEntries(functionsNode, settledId))
+        {
+            var allowedCallers = GetStringOrNull(spec, "allowedCallers");
+            var requiresUserActivation = spec["requiresUserActivation"] is JsonValue ruv &&
+                ruv.TryGetValue<bool>(out var rub) && rub;
+
+            if (validateIdentifiers)
+            {
+                ValidateFunctionSchemaDeclaration(name, spec, defsMap, allowedCallers, requiresUserActivation);
+            }
+
+            if (permittedFuncNames.Count == 0 || permittedFuncNames.Contains(name))
+            {
+                functions.Add(new FunctionApi(
+                    name: name,
+                    returnType: GetDeclaredReturnType(spec),
+                    schema: spec,
+                    allowedCallers: allowedCallers,
+                    requiresUserActivation: requiresUserActivation,
+                    description: GetStringOrNull(spec, "description"),
+                    isDefinition: true,
+                    fromDocument: true));
+            }
+        }
+
+        return functions;
+    }
+
+    private static void ValidateFunctionSchemaDeclaration(
+        string name,
+        JsonObject spec,
+        JsonObject defsMap,
+        string? allowedCallers,
+        bool requiresUserActivation)
+    {
+        if (!Uax31.IsValidIdentifier(name))
+        {
+            throw new A2uiCatalogError($"Invalid UAX #31 function identifier: '{name}'");
+        }
+
+        foreach (var argName in ResolveFunctionParameterNames(spec, defsMap))
+        {
+            if (!Uax31.IsValidIdentifier(argName))
+            {
+                throw new A2uiCatalogError(
+                    $"Invalid UAX #31 argument identifier: '{argName}' in function '{name}'");
+            }
+        }
+
+        if (requiresUserActivation &&
+            allowedCallers is not null &&
+            allowedCallers != "rendererOnly")
+        {
+            throw new A2uiCatalogError(
+                $"Function '{name}' declares requiresUserActivation=true with allowedCallers='{allowedCallers}'; requiresUserActivation=true requires allowedCallers='rendererOnly'.");
+        }
+    }
+
+    private static IReadOnlyList<string> ResolveFunctionParameterNames(JsonObject spec, JsonObject defsMap)
+    {
+        var rawProps = spec["properties"] as JsonObject;
+        var argsSchema = rawProps?["args"] as JsonObject
+            ?? spec["args"] as JsonObject
+            ?? spec["parameters"] as JsonObject;
+
+        if (argsSchema is not null)
+        {
+            return ExtractParameterNames(argsSchema, defsMap, spec["$defs"] as JsonObject);
+        }
+
+        if (rawProps is not null &&
+            !rawProps.ContainsKey("call") &&
+            !rawProps.ContainsKey("@call") &&
+            !rawProps.ContainsKey("function"))
+        {
+            return ExtractParameterNames(spec, defsMap);
+        }
+
+        return [];
+    }
+
+    private static (string? ThemeLocation, JsonObject ThemeSchema) ExtractThemeSchema(
+        JsonObject document,
+        JsonObject defsMap)
+    {
+        if (document["theme"] is JsonObject docTheme)
+        {
+            return ("theme", (JsonObject)docTheme.DeepClone());
+        }
+
+        var styles = document["styles"] as JsonObject;
+        if (styles is not null && styles.Count > 0 && !IsObjectSchema(styles))
+        {
+            return ("styles", new JsonObject
+            {
+                ["type"] = "object",
+                ["properties"] = styles.DeepClone(),
+            });
+        }
+
+        if (defsMap["theme"] is JsonObject defsTheme)
+        {
+            var themeSchema = (JsonObject)defsTheme.DeepClone();
+            defsMap.Remove("theme");
+            return ("$defs", themeSchema);
+        }
+
+        return (null, new JsonObject());
+    }
+
+    private static (Dictionary<string, JsonNode?> UnionDefs, HashSet<string> NullUnions) ExtractUnionDefs(
+        JsonObject defsMap,
+        IReadOnlyList<ComponentApi> components,
+        IReadOnlyList<FunctionApi> functions)
+    {
+        var unionDefs = new Dictionary<string, JsonNode?>(StringComparer.Ordinal);
+        var nullUnions = new HashSet<string>(StringComparer.Ordinal);
+        var compUnion = BuildComponentUnion(components.Select(c => c.Name).ToList());
+        var fnUnion = BuildFunctionUnion(functions.Select(f => f.Name).ToList());
+
+        foreach (var (unionName, derivedUnion) in new[] { ("anyComponent", compUnion), ("anyFunction", fnUnion) })
+        {
+            if (!defsMap.ContainsKey(unionName))
+            {
+                continue;
+            }
+
+            var authored = defsMap[unionName]?.DeepClone();
+            defsMap.Remove(unionName);
+            if (authored is null)
+            {
+                unionDefs[unionName] = null;
+                nullUnions.Add(unionName);
+            }
+            else if (JsonNode.DeepEquals(authored, derivedUnion))
+            {
+                unionDefs[unionName] = null;
+            }
+            else
+            {
+                unionDefs[unionName] = authored;
+            }
+        }
+
+        return (unionDefs, nullUnions);
+    }
+
+    private static JsonObject ExtractDocumentExtras(
+        JsonObject document,
+        string? declaredVersion,
+        string? themeLocation,
+        JsonNode? rawDefs)
+    {
+        var extras = new JsonObject();
+        foreach (var kv in document)
+        {
+            var keepInExtras = !ModeledDocumentKeys.Contains(kv.Key) ||
+                (MetadataKeys.Contains(kv.Key) && GetStringOrNull(document, kv.Key) is null) ||
+                (kv.Key == "instructions" && GetStringOrNull(document, kv.Key) is null) ||
+                (kv.Key == "protocolVersion" && declaredVersion is null) ||
+                (kv.Key == "theme" && themeLocation != "theme") ||
+                (kv.Key == "$defs" && rawDefs is not JsonObject);
+            if (keepInExtras)
+            {
+                extras[kv.Key] = kv.Value?.DeepClone();
+            }
+        }
+
+        if (themeLocation == "styles")
+        {
+            extras.Remove("styles");
+        }
+
+        return extras;
     }
 
     /// <summary>
@@ -1681,7 +1757,7 @@ public sealed class A2uiCatalog
 
         var localDefs = schema["$defs"] as JsonObject ?? new JsonObject();
         var usedLocalMixins = new HashSet<string>(StringComparer.Ordinal);
-        var v1 = protocolVersion == A2uiVersion.V10;
+        var isV10 = protocolVersion == A2uiVersion.V10;
 
         foreach (var name in components.Select(kv => kv.Key).ToList())
         {
@@ -1690,186 +1766,285 @@ public sealed class A2uiCatalog
                 continue;
             }
 
-            if (_components.TryGetValue(name, out var compObj))
-            {
-                CollectAllOfLocalMixinRefs(compObj.Schema, localDefs, usedLocalMixins);
-            }
-
-            var unmerged = new List<JsonObject>();
-            var (mixins, local, commonInline, specificInline) = CollectComponentSubSchemas(
+            _components.TryGetValue(name, out var compObj);
+            components[name] = FlattenSingleValidationComponent(
+                name,
                 compSchema,
+                compObj,
                 localDefs,
                 standardDefs,
-                new HashSet<string>(StringComparer.Ordinal),
                 usedLocalMixins,
-                unmerged);
-
-            string? description = null;
-            var rawProps = new Dictionary<string, JsonNode?>(StringComparer.Ordinal);
-            var reqSet = new HashSet<string>(StringComparer.Ordinal);
-            var compConst = name;
-
-            foreach (var (isMixin, group) in new[]
-                     {
-                         (true, mixins),
-                         (false, local),
-                         (false, commonInline),
-                         (false, specificInline),
-                     })
-            {
-                var skipKeys = isMixin ? ComponentEnvelopeKeys : BaseComponentEnvelopeKeys;
-                foreach (var piece in group)
-                {
-                    var pieceDesc = GetStringOrNull(piece, "description");
-                    if (!string.IsNullOrEmpty(pieceDesc))
-                    {
-                        description = pieceDesc;
-                    }
-
-                    if (piece["properties"] is JsonObject pieceProps)
-                    {
-                        if (pieceProps["component"] is JsonObject compProp &&
-                            GetStringOrNull(compProp, "const") is { } cVal)
-                        {
-                            compConst = cVal;
-                        }
-
-                        var hasInlineId = pieceProps.ContainsKey("id");
-                        foreach (var propKv in pieceProps)
-                        {
-                            if (skipKeys.Contains(propKv.Key) ||
-                                (propKv.Key is "catalogId" or "@catalogId" &&
-                                 IsStandardMixinPropertySchema(propKv.Key, propKv.Value, hasInlineId)))
-                            {
-                                continue;
-                            }
-
-                            rawProps[propKv.Key] = propKv.Value?.DeepClone();
-                        }
-                    }
-
-                    if (piece["required"] is JsonArray pieceReq)
-                    {
-                        foreach (var reqNode in pieceReq)
-                        {
-                            if (reqNode is JsonValue rv && rv.TryGetValue<string>(out var reqName) && !skipKeys.Contains(reqName))
-                            {
-                                reqSet.Add(reqName);
-                            }
-                        }
-                    }
-                }
-            }
-
-            var orderedProps = new Dictionary<string, JsonNode?>(StringComparer.Ordinal);
-            foreach (var group in new[] { specificInline, local, commonInline, mixins })
-            {
-                foreach (var piece in group)
-                {
-                    if (piece["properties"] is JsonObject pieceProps)
-                    {
-                        foreach (var propKv in pieceProps)
-                        {
-                            if (rawProps.TryGetValue(propKv.Key, out var propVal) && !orderedProps.ContainsKey(propKv.Key))
-                            {
-                                orderedProps[propKv.Key] = propVal;
-                            }
-                        }
-                    }
-                }
-            }
-
-            foreach (var (propName, propVal) in rawProps)
-            {
-                orderedProps.TryAdd(propName, propVal);
-            }
-
-            var flattened = new JsonObject { ["type"] = "object" };
-            foreach (var kv in compSchema)
-            {
-                if (!MergedComponentKeys.Contains(kv.Key))
-                {
-                    flattened[kv.Key] = kv.Value?.DeepClone();
-                }
-            }
-
-            if (description is not null)
-            {
-                flattened["description"] = description;
-            }
-
-            var finalProps = new JsonObject
-            {
-                ["id"] = new JsonObject { ["$ref"] = "#/$defs/ComponentId" },
-            };
-            foreach (var (propName, propVal) in orderedProps)
-            {
-                finalProps[propName] = propVal?.DeepClone();
-            }
-
-            finalProps["component"] = new JsonObject { ["const"] = compConst };
-            flattened["properties"] = finalProps;
-
-            var reqArray = new JsonArray((JsonNode)"id");
-            foreach (var r in reqSet.OrderBy(x => x, StringComparer.Ordinal))
-            {
-                reqArray.Add((JsonNode)r);
-            }
-
-            reqArray.Add((JsonNode)"component");
-            flattened["required"] = reqArray;
-
-            if (unmerged.Count > 0)
-            {
-                flattened["allOf"] = new JsonArray(unmerged.Select(u => (JsonNode)u.DeepClone()).ToArray());
-            }
-
-            JsonNode? closure = compSchema.ContainsKey("unevaluatedProperties")
-                ? compSchema["unevaluatedProperties"]?.DeepClone()
-                : compSchema["additionalProperties"]?.DeepClone();
-            if (closure is null && !v1)
-            {
-                closure = JsonValue.Create(false);
-            }
-
-            if (closure is not null)
-            {
-                flattened["unevaluatedProperties"] = closure;
-            }
-
-            var allowedParents = ReadStringList(compSchema["allowedParents"]) ?? compObj?.AllowedParents;
-            if (allowedParents is { Count: > 0 })
-            {
-                flattened["allowedParents"] = new JsonArray(allowedParents.Select(p => (JsonNode)JsonValue.Create(p)!).ToArray());
-            }
-
-            var allowedChildren = ReadStringList(compSchema["allowedChildren"]) ?? compObj?.AllowedChildren;
-            if (allowedChildren is { Count: > 0 })
-            {
-                flattened["allowedChildren"] = new JsonArray(allowedChildren.Select(c => (JsonNode)JsonValue.Create(c)!).ToArray());
-            }
-
-            components[name] = flattened;
+                isV10);
         }
 
-        if (localDefs.Count > 0 && usedLocalMixins.Count > 0)
+        PruneUnusedLocalMixins(schema, localDefs, usedLocalMixins);
+    }
+
+    private JsonObject FlattenSingleValidationComponent(
+        string name,
+        JsonObject compSchema,
+        ComponentApi? compObj,
+        JsonObject localDefs,
+        JsonObject standardDefs,
+        HashSet<string> usedLocalMixins,
+        bool isV10)
+    {
+        if (compObj is not null)
         {
-            var roots = new List<JsonNode?>
+            CollectAllOfLocalMixinRefs(compObj.Schema, localDefs, usedLocalMixins);
+        }
+
+        var unmerged = new List<JsonObject>();
+        var (mixins, local, commonInline, specificInline) = CollectComponentSubSchemas(
+            compSchema,
+            localDefs,
+            standardDefs,
+            new HashSet<string>(StringComparer.Ordinal),
+            usedLocalMixins,
+            unmerged);
+
+        var (description, compConst, rawProps, reqSet) = MergeSubSchemaGroups(
+            name,
+            mixins,
+            local,
+            commonInline,
+            specificInline);
+
+        var orderedProps = OrderMergedProperties(rawProps, specificInline, local, commonInline, mixins);
+        return BuildFlattenedComponentSchema(
+            compSchema,
+            compObj,
+            description,
+            compConst,
+            orderedProps,
+            reqSet,
+            unmerged,
+            isV10);
+    }
+
+    private static (
+        string? Description,
+        string CompConst,
+        Dictionary<string, JsonNode?> RawProps,
+        HashSet<string> ReqSet) MergeSubSchemaGroups(
+        string defaultName,
+        List<JsonObject> mixins,
+        List<JsonObject> local,
+        List<JsonObject> commonInline,
+        List<JsonObject> specificInline)
+    {
+        string? description = null;
+        var compConst = defaultName;
+        var rawProps = new Dictionary<string, JsonNode?>(StringComparer.Ordinal);
+        var reqSet = new HashSet<string>(StringComparer.Ordinal);
+
+        foreach (var (isMixin, group) in new[]
+                 {
+                     (true, mixins),
+                     (false, local),
+                     (false, commonInline),
+                     (false, specificInline),
+                 })
+        {
+            var skipKeys = isMixin ? ComponentEnvelopeKeys : BaseComponentEnvelopeKeys;
+            foreach (var piece in group)
             {
-                schema["components"],
-                schema["functions"],
-                localDefs["theme"],
-            };
-            var stillReachable = GetReachableDefs(roots, localDefs);
-            foreach (var defName in usedLocalMixins)
+                MergeSingleSubSchemaPiece(piece, skipKeys, ref description, ref compConst, rawProps, reqSet);
+            }
+        }
+
+        return (description, compConst, rawProps, reqSet);
+    }
+
+    private static void MergeSingleSubSchemaPiece(
+        JsonObject piece,
+        HashSet<string> skipKeys,
+        ref string? description,
+        ref string compConst,
+        Dictionary<string, JsonNode?> rawProps,
+        HashSet<string> reqSet)
+    {
+        var pieceDesc = GetStringOrNull(piece, "description");
+        if (!string.IsNullOrEmpty(pieceDesc))
+        {
+            description = pieceDesc;
+        }
+
+        if (piece["properties"] is JsonObject pieceProps)
+        {
+            if (pieceProps["component"] is JsonObject compProp &&
+                GetStringOrNull(compProp, "const") is { } cVal)
             {
-                if (localDefs.ContainsKey(defName) &&
-                    !stillReachable.Contains(defName) &&
-                    !UnionDefs.Contains(defName) &&
-                    defName != "theme")
+                compConst = cVal;
+            }
+
+            var hasInlineId = pieceProps.ContainsKey("id");
+            foreach (var propKv in pieceProps)
+            {
+                if (skipKeys.Contains(propKv.Key) ||
+                    (propKv.Key is "catalogId" or "@catalogId" &&
+                     IsStandardMixinPropertySchema(propKv.Key, propKv.Value, hasInlineId)))
                 {
-                    localDefs.Remove(defName);
+                    continue;
                 }
+
+                rawProps[propKv.Key] = propKv.Value?.DeepClone();
+            }
+        }
+
+        if (piece["required"] is JsonArray pieceReq)
+        {
+            foreach (var reqNode in pieceReq)
+            {
+                if (reqNode is JsonValue rv && rv.TryGetValue<string>(out var reqName) && !skipKeys.Contains(reqName))
+                {
+                    reqSet.Add(reqName);
+                }
+            }
+        }
+    }
+
+    private static Dictionary<string, JsonNode?> OrderMergedProperties(
+        Dictionary<string, JsonNode?> rawProps,
+        List<JsonObject> specificInline,
+        List<JsonObject> local,
+        List<JsonObject> commonInline,
+        List<JsonObject> mixins)
+    {
+        var orderedProps = new Dictionary<string, JsonNode?>(StringComparer.Ordinal);
+        foreach (var group in new[] { specificInline, local, commonInline, mixins })
+        {
+            foreach (var piece in group)
+            {
+                if (piece["properties"] is not JsonObject pieceProps)
+                {
+                    continue;
+                }
+
+                foreach (var propKv in pieceProps)
+                {
+                    if (rawProps.TryGetValue(propKv.Key, out var propVal) && !orderedProps.ContainsKey(propKv.Key))
+                    {
+                        orderedProps[propKv.Key] = propVal;
+                    }
+                }
+            }
+        }
+
+        foreach (var (propName, propVal) in rawProps)
+        {
+            orderedProps.TryAdd(propName, propVal);
+        }
+
+        return orderedProps;
+    }
+
+    private static JsonObject BuildFlattenedComponentSchema(
+        JsonObject compSchema,
+        ComponentApi? compObj,
+        string? description,
+        string compConst,
+        Dictionary<string, JsonNode?> orderedProps,
+        HashSet<string> reqSet,
+        List<JsonObject> unmerged,
+        bool isV10)
+    {
+        var flattened = new JsonObject { ["type"] = "object" };
+        foreach (var kv in compSchema)
+        {
+            if (!MergedComponentKeys.Contains(kv.Key))
+            {
+                flattened[kv.Key] = kv.Value?.DeepClone();
+            }
+        }
+
+        if (description is not null)
+        {
+            flattened["description"] = description;
+        }
+
+        var finalProps = new JsonObject
+        {
+            ["id"] = new JsonObject { ["$ref"] = "#/$defs/ComponentId" },
+        };
+        foreach (var (propName, propVal) in orderedProps)
+        {
+            finalProps[propName] = propVal?.DeepClone();
+        }
+
+        finalProps["component"] = new JsonObject { ["const"] = compConst };
+        flattened["properties"] = finalProps;
+
+        var reqArray = new JsonArray((JsonNode)"id");
+        foreach (var r in reqSet.OrderBy(x => x, StringComparer.Ordinal))
+        {
+            reqArray.Add((JsonNode)r);
+        }
+
+        reqArray.Add((JsonNode)"component");
+        flattened["required"] = reqArray;
+
+        if (unmerged.Count > 0)
+        {
+            flattened["allOf"] = new JsonArray(unmerged.Select(u => (JsonNode)u.DeepClone()).ToArray());
+        }
+
+        var closure = ResolveFlattenedClosure(compSchema, isV10);
+        if (closure is not null)
+        {
+            flattened["unevaluatedProperties"] = closure;
+        }
+
+        CopyStringListPropertyIfPresent(flattened, "allowedParents", ReadStringList(compSchema["allowedParents"]) ?? compObj?.AllowedParents);
+        CopyStringListPropertyIfPresent(flattened, "allowedChildren", ReadStringList(compSchema["allowedChildren"]) ?? compObj?.AllowedChildren);
+
+        return flattened;
+    }
+
+    private static JsonNode? ResolveFlattenedClosure(JsonObject compSchema, bool isV10)
+    {
+        JsonNode? closure = compSchema.ContainsKey("unevaluatedProperties")
+            ? compSchema["unevaluatedProperties"]?.DeepClone()
+            : compSchema["additionalProperties"]?.DeepClone();
+
+        return closure is null && !isV10
+            ? JsonValue.Create(false)
+            : closure;
+    }
+
+    private static void CopyStringListPropertyIfPresent(JsonObject target, string key, IReadOnlyList<string>? values)
+    {
+        if (values is { Count: > 0 })
+        {
+            target[key] = new JsonArray(values.Select(v => (JsonNode)JsonValue.Create(v)!).ToArray());
+        }
+    }
+
+    private static void PruneUnusedLocalMixins(
+        JsonObject schema,
+        JsonObject localDefs,
+        HashSet<string> usedLocalMixins)
+    {
+        if (localDefs.Count == 0 || usedLocalMixins.Count == 0)
+        {
+            return;
+        }
+
+        var roots = new List<JsonNode?>
+        {
+            schema["components"],
+            schema["functions"],
+            localDefs["theme"],
+        };
+        var stillReachable = GetReachableDefs(roots, localDefs);
+        foreach (var defName in usedLocalMixins)
+        {
+            if (localDefs.ContainsKey(defName) &&
+                !stillReachable.Contains(defName) &&
+                !UnionDefs.Contains(defName) &&
+                defName != "theme")
+            {
+                localDefs.Remove(defName);
             }
         }
     }
