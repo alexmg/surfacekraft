@@ -27,7 +27,7 @@ export function parseRecipes(css: string): {
   return { recipes, tokenCount };
 }
 
-const CHART = /Chart$|^Sparkline$|^Heatmap$|^Treemap$|^Gauge$/;
+const CHART = /Chart$|^Sparkline$|^Heatmap$|^Treemap$|^Gauge$|^GraphView$/;
 const NUMBER = /^(Stat|StatGroup|Progress|RadialProgress|StockTicker)$/;
 const TEXT = /^(Heading|Text|Markdown|Quote|Callout)$/;
 const MAP = /^(MapView|RouteMap|LocationCard|PlaceList)$/;

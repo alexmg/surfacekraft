@@ -5,7 +5,7 @@
  * agent outside the playground composes the same way.
  */
 export const DESIGN_RULES = [
-  "Fully answer the request. Lead with a Heading, then the component built for the job: comparisons -> ComparisonTable, plans/options -> RadioGroup or ProductCard, schedules -> Agenda or Timeline, code -> CodeBlock, people -> ProfileCard or Avatar/AvatarGroup, statuses -> Badge, ratings -> Rating, a single ratio or score -> RadialProgress or Gauge, recipes -> RecipeCard, events -> EventCard, products -> ProductCard, flights -> FlightCard, weather -> WeatherCard. Pick the richest component that fits: charts for numbers over time or comparisons, MapView for places, DataTable for many rows, Timeline for sequences, domain cards when they match.",
+  "Fully answer the request. Lead with a Heading, then the component built for the job: comparisons -> ComparisonTable, plans/options -> RadioGroup or ProductCard, schedules -> Agenda or Timeline, architectures/workflows/networks/knowledge graphs -> GraphView, code -> CodeBlock, people -> ProfileCard or Avatar/AvatarGroup, statuses -> Badge, ratings -> Rating, a single ratio or score -> RadialProgress or Gauge, recipes -> RecipeCard, events -> EventCard, products -> ProductCard, flights -> FlightCard, weather -> WeatherCard. Pick the richest component that fits: charts for numbers over time or comparisons, GraphView for node-and-edge relationships, MapView for places, DataTable for many rows, Timeline for linear sequences, domain cards when they match.",
   "Layout with Column, Row and Grid. Use Card only for an interactive panel (a form, controls) and Section to group with a title. Short text is Text, Title or Caption; prose is Markdown.",
   "Make the layout make sense: one chart per question unless the user asks for more, never two charts or a chart plus a table showing the same numbers, and never a chart whose series is flat or has under 3 points (use a Stat instead).",
   "Put KPIs in a Grid of Stat (add a Sparkline when a trend matters). Aim for 8 to 18 components, never more than 20: show each fact once (never the same list in both a map and a table), prefer one rich component over many small ones, but use small ones (Badge, Avatar, Divider) where they carry meaning.",
@@ -14,13 +14,14 @@ export const DESIGN_RULES = [
   'Percent values are 0-100 (12.4 means 12.4%) with format "percent"; never fractions.',
   'Subtitles describe the content ("Revenue grew 12% on EMEA renewals"), never the UI itself.',
   "Maps: at most 8 markers, each a specific named place (landmark, venue, neighbourhood) that the plan text mentions, one per stop. Never use the city itself as a marker.",
+  "Graphs (GraphView): keep between 4 and 20 nodes with short labels. Use layout \"layered\" for pipelines, DAGs and architectures, \"force\" for general networks or cyclic graphs, and \"radial\" for hub-and-spoke relationships; use SankeyChart instead when showing weighted volume flows.",
   "Stat values are short numbers; put qualitative takeaways in KeyValueList, Callout or Markdown.",
   'Write final copy. Never say "placeholder", "sample text" or "lorem". Never use em dashes.',
 ];
 
 export const CATALOG_TITLE = "A2UI Playground catalog";
 export const CATALOG_DESCRIPTION =
-  "A2UI 1.0 standard components plus the playground's charts, maps, data views, inputs and domain cards, for chat surfaces.";
+  "A2UI 1.0 standard components plus the playground's charts, graphs, maps, data views, inputs and domain cards, for chat surfaces.";
 
 export const catalogInstructions = () =>
   `## Design rules\n\n${DESIGN_RULES.map((r) => `- ${r}`).join("\n")}`;

@@ -6,6 +6,7 @@ import { contentSamples } from "./content";
 import { dataSamples } from "./data";
 import { domainSamples } from "./domain";
 import { feedbackSamples } from "./feedback";
+import { graphsSamples } from "./graphs";
 import { inputsSamples } from "./inputs";
 import { layoutSamples } from "./layout";
 import { mapsSamples } from "./maps";
@@ -17,6 +18,7 @@ export const samples: Partial<Record<ComponentName, Sample>> = {
   ...contentSamples,
   ...dataSamples,
   ...chartsSamples,
+  ...graphsSamples,
   ...mapsSamples,
   ...inputsSamples,
   ...feedbackSamples,

@@ -45,8 +45,9 @@ export const TILE_LAYOUT: Record<Category, Array<[ComponentName, TileSize]>> = {
     ["RadialProgress", "s"],
     ["Rating", "s"],
   ],
-  // 5 rows: [l w / w] | 2+2 | 2+1+1 | 1x4
+  // 6 rows: [l l] x2 | 2+2 | 2+2 | 2+1+1 | 1x4
   Charts: [
+    ["GraphView", "l"],
     ["CandlestickChart", "l"],
     ["Heatmap", "w"],
     ["SankeyChart", "w"],

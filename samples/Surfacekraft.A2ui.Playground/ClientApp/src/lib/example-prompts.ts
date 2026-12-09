@@ -132,6 +132,15 @@ export const EXAMPLE_PROMPTS: ExamplePrompt[] = [
     Icon: CandlestickChart,
     hint: "StockTicker, CandlestickChart, Treemap, RadialProgress, SegmentedControl, Form",
   },
+  {
+    id: "microservices-topology",
+    title: "Microservices Architecture & Failure Topology",
+    prompt:
+      "Visualize a cloud e-commerce microservices architecture as an interactive layered GraphView (API Gateway, Auth, Orders, Inventory, Event Bus, Billing Worker, Notifier, Audit Ledger) with grouped nodes, labeled sync and dashed async edges, a highlighted Event Bus bottleneck, plus 3 service health KPI stats and an incident callout.",
+    category: "Data Viz & Dashboards",
+    Icon: Network,
+    hint: "GraphView, StatGroup, Callout",
+  },
 
   // Interactive Apps & Tools
   {

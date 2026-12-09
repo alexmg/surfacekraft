@@ -370,7 +370,7 @@ public sealed class CatalogService
         var playgroundInferenceEntry = BuildEntry(
             id: "playground-inference",
             name: "Playground v1.0 (Inference)",
-            description: "121 browser primitives + 2 server macros (FlightCard, ProductCard); WeatherReport pruned.",
+            description: $"{Playground.TransportCatalog.Components.Count} browser primitives + {PlaygroundMacros.All.Count} server macros (FlightCard, ProductCard); WeatherReport pruned.",
             catalog: Playground.Catalog,
             generator: Generator,
             capabilities: Playground.Capabilities,
@@ -382,7 +382,7 @@ public sealed class CatalogService
         var playgroundTransportEntry = BuildEntry(
             id: "playground-transport",
             name: "Playground v1.0 (Transport)",
-            description: "121 standard A2UI v1.0 primitives delivered to the browser after MacroExpander runs.",
+            description: $"{Playground.TransportCatalog.Components.Count} standard A2UI v1.0 primitives delivered to the browser after MacroExpander runs.",
             catalog: Playground.TransportCatalog,
             generator: playgroundTransportGenerator,
             capabilities: Playground.Capabilities,

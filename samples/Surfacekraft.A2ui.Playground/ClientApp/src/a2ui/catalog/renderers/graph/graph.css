@@ -1,0 +1,82 @@
+/* GraphView renderer tokens and SVG transitions.
+   Inherits Surfacekraft Obsidian (dark) and Alabaster (light) tokens from globals.css / renderers.css. */
+
+:root {
+  --a2-graph-stage: oklch(0.985 0.004 285);
+  --a2-graph-grid-dot: oklch(0.21 0.012 285 / 11%);
+  --a2-graph-node-fill: var(--a2-surface, #ffffff);
+  --a2-graph-node-stroke: oklch(0.21 0.012 285 / 18%);
+  --a2-graph-node-fg: var(--a2-chart-fg, #0f172a);
+  --a2-graph-node-muted: var(--a2-chart-muted, #475569);
+  --a2-graph-edge: oklch(0.36 0.014 285 / 45%);
+  --a2-graph-edge-active: var(--a2-accent, #4338ca);
+  --a2-graph-edge-label-bg: oklch(1 0 0 / 0.92);
+  --a2-graph-edge-label-border: oklch(0.21 0.012 285 / 12%);
+  --a2-graph-shadow: drop-shadow(0 2px 6px oklch(0.21 0.012 285 / 10%));
+  --a2-graph-shadow-active: drop-shadow(0 4px 12px oklch(0.21 0.012 285 / 18%));
+}
+
+.dark {
+  --a2-graph-stage: oklch(0.145 0.012 265);
+  --a2-graph-grid-dot: oklch(1 0 0 / 8%);
+  --a2-graph-node-fill: oklch(0.195 0.016 265);
+  --a2-graph-node-stroke: oklch(1 0 0 / 16%);
+  --a2-graph-node-fg: var(--a2-chart-fg, #f8fafc);
+  --a2-graph-node-muted: var(--a2-chart-muted, #94a3b8);
+  --a2-graph-edge: oklch(0.76 0.012 265 / 42%);
+  --a2-graph-edge-active: var(--a2-accent, #818cf8);
+  --a2-graph-edge-label-bg: oklch(0.165 0.014 265 / 0.94);
+  --a2-graph-edge-label-border: oklch(1 0 0 / 12%);
+  --a2-graph-shadow: drop-shadow(0 2px 8px oklch(0 0 0 / 35%));
+  --a2-graph-shadow-active: drop-shadow(0 6px 16px oklch(0 0 0 / 50%));
+}
+
+.a2-graph-stage {
+  background-color: var(--a2-graph-stage);
+  background-image: radial-gradient(
+    circle,
+    var(--a2-graph-grid-dot) 1px,
+    transparent 1px
+  );
+  background-size: 22px 22px;
+  touch-action: none;
+  user-select: none;
+}
+
+.a2-graph-node {
+  cursor: pointer;
+  transition: opacity 150ms ease, filter 150ms ease;
+  filter: var(--a2-graph-shadow);
+}
+
+.a2-graph-node[data-selected="true"],
+.a2-graph-node[data-hovered="true"] {
+  filter: var(--a2-graph-shadow-active);
+}
+
+.a2-graph-node[data-dimmed="true"] {
+  opacity: 0.24;
+}
+
+.a2-graph-node:focus-visible {
+  outline: none;
+}
+
+.a2-graph-node:focus-visible .a2-graph-node-ring {
+  opacity: 1;
+}
+
+.a2-graph-edge {
+  transition: opacity 150ms ease, stroke-width 150ms ease;
+}
+
+.a2-graph-edge[data-dimmed="true"] {
+  opacity: 0.16;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .a2-graph-node,
+  .a2-graph-edge {
+    transition: none;
+  }
+}

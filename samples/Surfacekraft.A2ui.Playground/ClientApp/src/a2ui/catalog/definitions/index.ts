@@ -3,6 +3,7 @@ import { contentDefinitions } from "./content";
 import { dataDefinitions } from "./data";
 import { domainDefinitions } from "./domain";
 import { feedbackDefinitions } from "./feedback";
+import { graphDefinitions } from "./graphs";
 import { inputDefinitions } from "./inputs";
 import { layoutDefinitions } from "./layout";
 import { mapDefinitions } from "./maps";
@@ -12,6 +13,7 @@ export const definitions = {
   ...contentDefinitions,
   ...dataDefinitions,
   ...chartDefinitions,
+  ...graphDefinitions,
   ...mapDefinitions,
   ...inputDefinitions,
   ...feedbackDefinitions,

@@ -3,6 +3,7 @@ import { chartDefinitions } from "../catalog/definitions/charts";
 import { contentDefinitions } from "../catalog/definitions/content";
 import { dataDefinitions } from "../catalog/definitions/data";
 import { feedbackDefinitions } from "../catalog/definitions/feedback";
+import { graphDefinitions } from "../catalog/definitions/graphs";
 import { inputDefinitions } from "../catalog/definitions/inputs";
 import { layoutDefinitions } from "../catalog/definitions/layout";
 import { def, onAction } from "../catalog/definitions/shared";
@@ -160,6 +161,7 @@ export const codeAnalyzerDefinitions = {
   ...contentDefinitions,
   ...dataDefinitions,
   ...chartDefinitions,
+  ...graphDefinitions,
   ...inputDefinitions,
   ...feedbackDefinitions,
   ...codeAnalyzerOwnDefinitions,

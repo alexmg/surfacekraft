@@ -36,6 +36,7 @@ import { contentRenderers } from "./renderers/content";
 import { dataRenderers } from "./renderers/data";
 import { domainRenderers } from "./renderers/domain";
 import { feedbackRenderers } from "./renderers/feedback";
+import { graphRenderers } from "./renderers/graphs";
 import { inputRenderers } from "./renderers/inputs";
 import { layoutRenderers } from "./renderers/layout";
 import { mapRenderers } from "./renderers/maps";
@@ -46,6 +47,7 @@ export const renderers: { [K in ComponentName]: Renderer<K> } = {
   ...contentRenderers,
   ...dataRenderers,
   ...chartRenderers,
+  ...graphRenderers,
   ...mapRenderers,
   ...inputRenderers,
   ...feedbackRenderers,

@@ -57,10 +57,10 @@ public sealed class CopilotKitPlaygroundCatalogTests
 
         transformed.CatalogId.Should().Be(PlaygroundCatalogId);
         transformed.ProtocolVersion.Should().Be("1.0");
-        transformed.Components.Count.Should().Be(121);
+        transformed.Components.Count.Should().Be(122);
         transformed.Functions.Count.Should().Be(16);
         transformed.Components.Keys.Should().NotContain(ServerOnlyMacros);
-        transformed.Components.Keys.Should().Contain(["Column", "Row", "Grid", "Heading", "Stat", "Chart", "WeatherCard", "Button"]);
+        transformed.Components.Keys.Should().Contain(["Column", "Row", "Grid", "Heading", "Stat", "Chart", "GraphView", "WeatherCard", "Button"]);
     }
 
     [Fact]
@@ -265,5 +265,103 @@ public sealed class CopilotKitPlaygroundCatalogTests
         var recompiled = processor.ParseResponse($"<a2ui>\n{express}\n</a2ui>");
         var recompiledMessages = recompiled.OfType<A2uiPart>().SelectMany(p => p.A2ui).ToList();
         recompiledMessages.Should().NotBeEmpty();
+    }
+
+    [Fact]
+    public void GraphView_RoundTripsThroughExpressAndDirectJson()
+    {
+        var config = LoadPrunedPlaygroundCatalogConfig();
+        var catalog = config.TransformedCatalog;
+        var generator = new A2uiGenerator([config]);
+        var expressProcessor = generator.CreateProcessor(
+            PlaygroundRendererCapabilities(),
+            new ExpressFormatFactory(surfaceId: "surf-graph"));
+        var jsonProcessor = generator.CreateProcessor(
+            PlaygroundRendererCapabilities(),
+            new DirectJsonFormatFactory());
+        var decompiler = new ExpressDecompiler([catalog]);
+
+        expressProcessor.PromptSnippet.Should().Contain("• GraphView(");
+
+        var expressReply = """
+            <a2ui>
+            root = GraphView(
+              title="Order Pipeline",
+              layout="layered",
+              direction="LR",
+              directed=true,
+              highlight="bus",
+              selectedNode=$/graph/selected,
+              actionLabel="Inspect service",
+              nodes=[
+                {id: "api", label: "API Gateway", group: "Edge", shape: "pill"},
+                {id: "bus", label: "Event Bus", group: "Infra", shape: "diamond", tone: "info"},
+                {id: "billing", label: "Billing", group: "Workers", shape: "box"}
+              ],
+              edges=[
+                {source: "api", target: "bus", label: "OrderPlaced", weight: 2},
+                {source: "bus", target: "billing", label: "charge", style: "dashed"}
+              ],
+              onAction=Event("inspect_service", {nodeId: $/graph/selected})
+            )
+            </a2ui>
+            """;
+
+        var parsed = expressProcessor.ParseResponse(expressReply);
+        var ops = parsed.OfType<A2uiPart>().SelectMany(p => p.A2ui).ToList();
+        ops.Should().NotBeEmpty();
+
+        var decompiled = decompiler.Decompile(ops, includeTags: false);
+        decompiled.Should().Contain("GraphView(");
+        decompiled.Should().Contain("Order Pipeline");
+        decompiled.Should().Contain("Event(\"inspect_service\"");
+
+        var recompiled = expressProcessor.ParseResponse($"<a2ui>\n{decompiled}\n</a2ui>");
+        recompiled.OfType<A2uiPart>().SelectMany(p => p.A2ui).Should().NotBeEmpty();
+
+        var jsonReply = $$"""
+            <a2ui-json>
+            [
+              {
+                "version": "1.0",
+                "createSurface": {
+                  "surfaceId": "surf-graph-json",
+                  "catalogId": "{{PlaygroundCatalogId}}"
+                }
+              },
+              {
+                "version": "1.0",
+                "updateComponents": {
+                  "surfaceId": "surf-graph-json",
+                  "components": [
+                    {
+                      "id": "root",
+                      "component": "GraphView",
+                      "title": "Order Pipeline",
+                      "layout": "force",
+                      "selectedNode": { "@path": "/graph/selected" },
+                      "nodes": [
+                        { "id": "api", "label": "API Gateway", "shape": "pill" },
+                        { "id": "bus", "label": "Event Bus", "shape": "diamond" }
+                      ],
+                      "edges": [
+                        { "source": "api", "target": "bus", "label": "OrderPlaced" }
+                      ],
+                      "onAction": {
+                        "event": {
+                          "name": "inspect_service",
+                          "context": { "nodeId": { "@path": "/graph/selected" } }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+            </a2ui-json>
+            """;
+
+        var parsedJson = jsonProcessor.ParseResponse(jsonReply);
+        parsedJson.OfType<A2uiPart>().SelectMany(p => p.A2ui).Should().HaveCount(2);
     }
 }
