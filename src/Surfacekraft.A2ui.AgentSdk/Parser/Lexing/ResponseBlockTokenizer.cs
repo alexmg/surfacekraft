@@ -124,167 +124,208 @@ internal static partial class ResponseBlockTokenizer
         int end,
         BlockTokenizerOptions options)
     {
-        var i = start;
-        var state = LexerScanState.InA2ui;
-        string? stringDelim = null;
-        var tripleQuote = false;
-        var rawString = false;
-        var blockClose = "";
+        var scanner = new BlockScanner(content, start, end, options);
+        return scanner.Scan();
+    }
 
-        while (i < end)
+    private struct BlockScanner(string content, int start, int end, BlockTokenizerOptions options)
+    {
+        private readonly string _content = content;
+        private readonly int _start = start;
+        private readonly int _end = end;
+        private readonly BlockTokenizerOptions _options = options;
+        private int _pos = start;
+        private LexerScanState _state = LexerScanState.InA2ui;
+        private string? _stringDelim = null;
+        private bool _tripleQuote = false;
+        private bool _rawString = false;
+        private string _blockClose = "";
+
+        public (int CloseStart, int CloseEnd)? Scan()
         {
-            if (state == LexerScanState.InA2ui)
+            while (_pos < _end)
             {
-                if (content[i] == '<')
+                switch (_state)
                 {
-                    var closeMatch = MatchAt(options.CloseTagPattern, content, i, end);
-                    if (closeMatch is not null)
-                        return (i, i + closeMatch.Length);
-                }
-
-                var ch = content[i];
-                if (options.SupportRawStringPrefix &&
-                    (ch is 'r' or 'R') &&
-                    i + 1 < end &&
-                    content[i + 1] == '"' &&
-                    (i == start || (!char.IsLetterOrDigit(content[i - 1]) && content[i - 1] != '_')))
-                {
-                    rawString = true;
-                    i++;
-                    ch = content[i];
-                    if (i + 2 < end && content[i + 1] == ch && content[i + 2] == ch)
-                    {
-                        stringDelim = new string(ch, 3);
-                        tripleQuote = true;
-                        i += 3;
-                    }
-                    else
-                    {
-                        stringDelim = ch.ToString();
-                        tripleQuote = false;
-                        i += 1;
-                    }
-                    state = LexerScanState.InString;
-                    continue;
-                }
-
-                if (options.StringDelimiters.Contains(ch))
-                {
-                    rawString = false;
-                    if (i + 2 < end && content[i + 1] == ch && content[i + 2] == ch)
-                    {
-                        stringDelim = new string(ch, 3);
-                        tripleQuote = true;
-                        i += 3;
-                    }
-                    else
-                    {
-                        stringDelim = ch.ToString();
-                        tripleQuote = false;
-                        i += 1;
-                    }
-                    state = LexerScanState.InString;
-                    continue;
-                }
-
-                string? matchedBlockClose = null;
-                foreach (var (openMarker, closeMarker) in options.BlockComments)
-                {
-                    if (i + openMarker.Length <= end &&
-                        string.Compare(content, i, openMarker, 0, openMarker.Length, StringComparison.Ordinal) == 0)
-                    {
-                        i += openMarker.Length;
-                        matchedBlockClose = closeMarker;
+                    case LexerScanState.InA2ui:
+                        if (AdvanceInA2ui() is { } a2uiClose)
+                            return a2uiClose;
                         break;
-                    }
-                }
-                if (matchedBlockClose is not null)
-                {
-                    blockClose = matchedBlockClose;
-                    state = LexerScanState.InBlockComment;
-                    continue;
-                }
-
-                var matchedLineComment = false;
-                foreach (var cm in options.SingleLineComments)
-                {
-                    if (i + cm.Length <= end &&
-                        string.Compare(content, i, cm, 0, cm.Length, StringComparison.Ordinal) == 0)
-                    {
-                        i += cm.Length;
-                        state = LexerScanState.InComment;
-                        matchedLineComment = true;
+                    case LexerScanState.InString:
+                        if (!AdvanceInString())
+                            return null;
                         break;
-                    }
-                }
-                if (matchedLineComment)
-                    continue;
-
-                i++;
-                continue;
-            }
-
-            if (state == LexerScanState.InString)
-            {
-                if (!rawString && content[i] == '\\')
-                {
-                    if (i + 1 >= end)
+                    case LexerScanState.InComment:
+                        if (AdvanceInLineComment() is { } commentClose)
+                            return commentClose;
                         break;
-                    i += 2;
-                    continue;
+                    case LexerScanState.InBlockComment:
+                        AdvanceInBlockComment();
+                        break;
                 }
-                if (tripleQuote)
-                {
-                    if (i + 3 <= end &&
-                        string.Compare(content, i, stringDelim, 0, 3, StringComparison.Ordinal) == 0)
-                    {
-                        i += 3;
-                        state = LexerScanState.InA2ui;
-                        continue;
-                    }
-                }
-                else
-                {
-                    if (content[i] == stringDelim![0])
-                    {
-                        i++;
-                        state = LexerScanState.InA2ui;
-                        continue;
-                    }
-                }
-                i++;
-                continue;
             }
 
-            if (state == LexerScanState.InComment)
-            {
-                if (content[i] == '<')
-                {
-                    var closeMatch = MatchAt(options.CloseTagPattern, content, i, end);
-                    if (closeMatch is not null)
-                        return (i, i + closeMatch.Length);
-                }
-                if (content[i] is '\n' or '\r')
-                    state = LexerScanState.InA2ui;
-                i++;
-                continue;
-            }
-
-            if (state == LexerScanState.InBlockComment)
-            {
-                if (i + blockClose.Length <= end &&
-                    string.Compare(content, i, blockClose, 0, blockClose.Length, StringComparison.Ordinal) == 0)
-                {
-                    i += blockClose.Length;
-                    state = LexerScanState.InA2ui;
-                    continue;
-                }
-                i++;
-                continue;
-            }
+            return null;
         }
 
-        return null;
+        private (int CloseStart, int CloseEnd)? AdvanceInA2ui()
+        {
+            if (TryMatchCloseTag() is { } closeSpan)
+                return closeSpan;
+
+            var ch = _content[_pos];
+            if (TryStartRawString(ch) ||
+                TryStartQuotedString(ch) ||
+                TryStartBlockComment() ||
+                TryStartLineComment())
+            {
+                return null;
+            }
+
+            _pos++;
+            return null;
+        }
+
+        private bool TryStartRawString(char ch)
+        {
+            if (!_options.SupportRawStringPrefix ||
+                ch is not ('r' or 'R') ||
+                _pos + 1 >= _end ||
+                _content[_pos + 1] != '"' ||
+                (_pos != _start && (char.IsLetterOrDigit(_content[_pos - 1]) || _content[_pos - 1] == '_')))
+            {
+                return false;
+            }
+
+            _pos++;
+            BeginString(_content[_pos], raw: true);
+            return true;
+        }
+
+        private bool TryStartQuotedString(char ch)
+        {
+            if (!_options.StringDelimiters.Contains(ch))
+                return false;
+
+            BeginString(ch, raw: false);
+            return true;
+        }
+
+        private void BeginString(char quoteChar, bool raw)
+        {
+            _rawString = raw;
+            if (_pos + 2 < _end && _content[_pos + 1] == quoteChar && _content[_pos + 2] == quoteChar)
+            {
+                _stringDelim = new string(quoteChar, 3);
+                _tripleQuote = true;
+                _pos += 3;
+            }
+            else
+            {
+                _stringDelim = quoteChar.ToString();
+                _tripleQuote = false;
+                _pos += 1;
+            }
+
+            _state = LexerScanState.InString;
+        }
+
+        private bool TryStartBlockComment()
+        {
+            foreach (var (openMarker, closeMarker) in _options.BlockComments)
+            {
+                if (MatchesAt(openMarker))
+                {
+                    _pos += openMarker.Length;
+                    _blockClose = closeMarker;
+                    _state = LexerScanState.InBlockComment;
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private bool TryStartLineComment()
+        {
+            foreach (var cm in _options.SingleLineComments)
+            {
+                if (MatchesAt(cm))
+                {
+                    _pos += cm.Length;
+                    _state = LexerScanState.InComment;
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private bool AdvanceInString()
+        {
+            if (!_rawString && _content[_pos] == '\\')
+            {
+                if (_pos + 1 >= _end)
+                    return false;
+                _pos += 2;
+                return true;
+            }
+
+            if (_tripleQuote)
+            {
+                if (MatchesAt(_stringDelim!))
+                {
+                    _pos += 3;
+                    _state = LexerScanState.InA2ui;
+                    return true;
+                }
+            }
+            else if (_content[_pos] == _stringDelim![0])
+            {
+                _pos++;
+                _state = LexerScanState.InA2ui;
+                return true;
+            }
+
+            _pos++;
+            return true;
+        }
+
+        private (int CloseStart, int CloseEnd)? AdvanceInLineComment()
+        {
+            if (TryMatchCloseTag() is { } closeSpan)
+                return closeSpan;
+
+            if (_content[_pos] is '\n' or '\r')
+                _state = LexerScanState.InA2ui;
+            _pos++;
+            return null;
+        }
+
+        private void AdvanceInBlockComment()
+        {
+            if (MatchesAt(_blockClose))
+            {
+                _pos += _blockClose.Length;
+                _state = LexerScanState.InA2ui;
+                return;
+            }
+
+            _pos++;
+        }
+
+        private (int CloseStart, int CloseEnd)? TryMatchCloseTag()
+        {
+            if (_content[_pos] != '<')
+                return null;
+
+            var closeMatch = MatchAt(_options.CloseTagPattern, _content, _pos, _end);
+            return closeMatch is not null ? (_pos, _pos + closeMatch.Length) : null;
+        }
+
+        private readonly bool MatchesAt(string marker) =>
+            _pos + marker.Length <= _end &&
+            string.Compare(_content, _pos, marker, 0, marker.Length, StringComparison.Ordinal) == 0;
     }
 
     private static int? TryRecoverUnmatchedClose(

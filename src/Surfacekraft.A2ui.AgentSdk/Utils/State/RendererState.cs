@@ -917,228 +917,251 @@ public class RendererState
     {
         if (msg["beginRendering"] is JsonObject br)
         {
-            var sid = br["surfaceId"]!.GetValue<string>();
-            var root = br["root"]?.GetValue<string>() ?? "root";
-            var catId = br["catalogId"]?.GetValue<string>();
-            var styles = br["styles"] as JsonObject;
-            var cat = ResolveCreateCatalog(catId, sid);
+            ApplyBeginRendering(br, config, touchedSurfaceIds, createdOnlySurfaceIds);
+        }
+        else if (msg["surfaceUpdate"] is JsonObject su)
+        {
+            ApplySurfaceUpdate(msg, su, config, touchedSurfaceIds, createdOnlySurfaceIds);
+        }
+        else if (msg["dataModelUpdate"] is JsonObject dmu)
+        {
+            ApplyDataModelUpdate(msg, dmu, touchedSurfaceIds);
+        }
+        else if (msg["createSurface"] is JsonObject cs)
+        {
+            ApplyCreateSurface(cs, config, touchedSurfaceIds, createdOnlySurfaceIds);
+        }
+        else if (msg["updateComponents"] is JsonObject uc)
+        {
+            ApplyUpdateComponents(uc, config, touchedSurfaceIds, createdOnlySurfaceIds);
+        }
+        else if (msg["updateDataModel"] is JsonObject udm)
+        {
+            ApplyUpdateDataModel(udm, touchedSurfaceIds);
+        }
+        else if (msg["deleteSurface"] is JsonObject ds)
+        {
+            ApplyDeleteSurface(ds, touchedSurfaceIds, createdOnlySurfaceIds);
+        }
+    }
 
-            if (styles is not null && cat is not null)
-            {
-                new PayloadValidator(cat, config).ValidateTheme(styles, sid);
-            }
+    private void ApplyBeginRendering(
+        JsonObject br,
+        ValidationConfig? config,
+        List<string> touchedSurfaceIds,
+        HashSet<string> createdOnlySurfaceIds)
+    {
+        var sid = br["surfaceId"]!.GetValue<string>();
+        var root = br["root"]?.GetValue<string>() ?? "root";
+        var catId = br["catalogId"]?.GetValue<string>();
+        var styles = br["styles"] as JsonObject;
+        var cat = ResolveCreateCatalog(catId, sid);
 
-            if (_pending.Remove(sid, out var pendingMsgs))
-            {
-                _surfaces.Remove(sid);
-                _assumedSurfaces.Remove(sid);
-                _checkedSurfaceIds.Remove(sid);
-
-                var surf = new SurfaceState(
-                    id: sid,
-                    defaultCatalog: cat ?? _catalogs[0],
-                    availableCatalogs: _catalogMap,
-                    rootId: root,
-                    theme: styles,
-                    protocolVersion: _protocolVersion);
-                _surfaces[sid] = surf;
-                RecordTouched(touchedSurfaceIds, sid);
-                createdOnlySurfaceIds.Add(sid);
-
-                foreach (var pendingMsg in pendingMsgs)
-                {
-                    ProcessSingleMessage(pendingMsg, config, touchedSurfaceIds, createdOnlySurfaceIds);
-                }
-
-                return;
-            }
-
-            if (_surfaces.TryGetValue(sid, out var existing))
-            {
-                existing.RootId = root;
-                if (styles is not null)
-                {
-                    existing.Theme = styles;
-                }
-            }
-            else
-            {
-                var surf = new SurfaceState(
-                    id: sid,
-                    defaultCatalog: cat ?? _catalogs[0],
-                    availableCatalogs: _catalogMap,
-                    rootId: root,
-                    theme: styles,
-                    protocolVersion: _protocolVersion);
-                _surfaces[sid] = surf;
-            }
-
-            _assumedSurfaces.Remove(sid);
-            RecordTouched(touchedSurfaceIds, sid);
-            if (_surfaces[sid].Components.Count == 0)
-            {
-                createdOnlySurfaceIds.Add(sid);
-            }
-
-            return;
+        if (styles is not null && cat is not null)
+        {
+            new PayloadValidator(cat, config).ValidateTheme(styles, sid);
         }
 
-        if (msg["surfaceUpdate"] is JsonObject su)
+        if (_pending.Remove(sid, out var pendingMsgs))
         {
-            var sid = su["surfaceId"]!.GetValue<string>();
-            var comps = su["components"]!.AsArray();
-            RecordTouched(touchedSurfaceIds, sid);
-            createdOnlySurfaceIds.Remove(sid);
-            ApplyComponentsToSurface(_surfaces[sid], comps, isV08: true, config);
-            if (_pending.TryGetValue(sid, out var pendingList))
-            {
-                pendingList.Add((JsonObject)msg.DeepClone());
-            }
-
-            return;
-        }
-
-        if (msg["dataModelUpdate"] is JsonObject dmu)
-        {
-            var sid = dmu["surfaceId"]!.GetValue<string>();
-            var path = dmu["path"]?.GetValue<string>() ?? "/";
-            var contents = dmu["contents"]!.AsArray();
-            var value = ParseV08DataModelContents(contents);
-            RecordTouched(touchedSurfaceIds, sid);
-            try
-            {
-                _surfaces[sid].DataModel.Set(path, value);
-            }
-            catch (A2uiValidationError ex)
-            {
-                throw new A2uiValidationError(
-                    ex.Message,
-                    details: ex.Details,
-                    code: ex.Code ?? "VALIDATION_FAILED",
-                    path: ex.Path ?? "/path",
-                    surfaceId: ex.SurfaceId ?? sid,
-                    functionCallId: ex.FunctionCallId,
-                    innerException: ex);
-            }
-            catch (A2uiDataError ex)
-            {
-                throw new A2uiDataError(ex.Message, path: path, surfaceId: sid, innerException: ex);
-            }
-
-            if (_pending.TryGetValue(sid, out var pendingList))
-            {
-                pendingList.Add((JsonObject)msg.DeepClone());
-            }
-
-            return;
-        }
-
-        if (msg["createSurface"] is JsonObject cs)
-        {
-            var sid = cs["surfaceId"]!.GetValue<string>();
-            if (_surfaces.ContainsKey(sid))
-            {
-                throw new A2uiIntegrityError(
-                    $"Surface '{sid}' already exists.",
-                    details: [new A2uiErrorDetail("surfaceId", "INTEGRITY_ERROR", $"Surface '{sid}' already exists.", sid)],
-                    code: "INTEGRITY_ERROR",
-                    surfaceId: sid);
-            }
-
-            var catId = cs["catalogId"]?.GetValue<string>();
-            var theme = cs["theme"] as JsonObject;
-            var sendDataModel = cs["sendDataModel"] is JsonValue sdm && sdm.TryGetValue<bool>(out var sb) && sb;
-            var metadata = cs["metadata"] as JsonObject;
-
-            var cat = ResolveCreateCatalog(catId, sid);
-            if (theme is not null && cat is not null)
-            {
-                new PayloadValidator(cat, config).ValidateTheme(theme, sid);
-            }
-
-            var surf = new SurfaceState(
-                id: sid,
-                defaultCatalog: cat,
-                availableCatalogs: _catalogMap,
-                rootId: config?.RootId ?? "root",
-                sendDataModel: sendDataModel,
-                theme: theme,
-                metadata: metadata,
-                protocolVersion: _protocolVersion);
-
-            if (cs["dataModel"] is JsonObject initialData)
-            {
-                surf.DataModel.Set("/", initialData);
-            }
-
-            _surfaces[sid] = surf;
-            _checkedSurfaceIds.Remove(sid);
-            _assumedSurfaces.Remove(sid);
-            _pending.Remove(sid);
-            RecordTouched(touchedSurfaceIds, sid);
-
-            if (cs["components"] is JsonArray inlineComps)
-            {
-                createdOnlySurfaceIds.Remove(sid);
-                ApplyComponentsToSurface(surf, inlineComps, isV08: false, config);
-            }
-            else
-            {
-                createdOnlySurfaceIds.Add(sid);
-            }
-
-            return;
-        }
-
-        if (msg["updateComponents"] is JsonObject uc)
-        {
-            var sid = uc["surfaceId"]!.GetValue<string>();
-            var comps = uc["components"]!.AsArray();
-            RecordTouched(touchedSurfaceIds, sid);
-            createdOnlySurfaceIds.Remove(sid);
-            ApplyComponentsToSurface(_surfaces[sid], comps, isV08: false, config);
-            return;
-        }
-
-        if (msg["updateDataModel"] is JsonObject udm)
-        {
-            var sid = udm["surfaceId"]!.GetValue<string>();
-            var path = udm["path"]?.GetValue<string>() ?? "/";
-            udm.TryGetPropertyValue("value", out var valNode);
-            RecordTouched(touchedSurfaceIds, sid);
-            try
-            {
-                _surfaces[sid].DataModel.Set(path, valNode);
-            }
-            catch (A2uiValidationError ex)
-            {
-                throw new A2uiValidationError(
-                    ex.Message,
-                    details: ex.Details,
-                    code: ex.Code ?? "VALIDATION_FAILED",
-                    path: ex.Path ?? "/path",
-                    surfaceId: ex.SurfaceId ?? sid,
-                    functionCallId: ex.FunctionCallId,
-                    innerException: ex);
-            }
-            catch (A2uiDataError ex)
-            {
-                throw new A2uiDataError(ex.Message, path: path, surfaceId: sid, innerException: ex);
-            }
-
-            return;
-        }
-
-        if (msg["deleteSurface"] is JsonObject ds)
-        {
-            var sid = ds["surfaceId"]!.GetValue<string>();
             _surfaces.Remove(sid);
-            _checkedSurfaceIds.Remove(sid);
             _assumedSurfaces.Remove(sid);
-            _pending.Remove(sid);
-            _baseline.Remove(sid);
+            _checkedSurfaceIds.Remove(sid);
+
+            _surfaces[sid] = CreateV08SurfaceState(sid, cat, root, styles);
             RecordTouched(touchedSurfaceIds, sid);
+            createdOnlySurfaceIds.Add(sid);
+
+            foreach (var pendingMsg in pendingMsgs)
+            {
+                ProcessSingleMessage(pendingMsg, config, touchedSurfaceIds, createdOnlySurfaceIds);
+            }
+
+            return;
+        }
+
+        if (_surfaces.TryGetValue(sid, out var existing))
+        {
+            existing.RootId = root;
+            if (styles is not null)
+            {
+                existing.Theme = styles;
+            }
+        }
+        else
+        {
+            _surfaces[sid] = CreateV08SurfaceState(sid, cat, root, styles);
+        }
+
+        _assumedSurfaces.Remove(sid);
+        RecordTouched(touchedSurfaceIds, sid);
+        if (_surfaces[sid].Components.Count == 0)
+        {
+            createdOnlySurfaceIds.Add(sid);
+        }
+    }
+
+    private SurfaceState CreateV08SurfaceState(string sid, A2uiCatalog? cat, string root, JsonObject? styles) =>
+        new(
+            id: sid,
+            defaultCatalog: cat ?? _catalogs[0],
+            availableCatalogs: _catalogMap,
+            rootId: root,
+            theme: styles,
+            protocolVersion: _protocolVersion);
+
+    private void ApplySurfaceUpdate(
+        JsonObject msg,
+        JsonObject su,
+        ValidationConfig? config,
+        List<string> touchedSurfaceIds,
+        HashSet<string> createdOnlySurfaceIds)
+    {
+        var sid = su["surfaceId"]!.GetValue<string>();
+        var comps = su["components"]!.AsArray();
+        RecordTouched(touchedSurfaceIds, sid);
+        createdOnlySurfaceIds.Remove(sid);
+        ApplyComponentsToSurface(_surfaces[sid], comps, isV08: true, config);
+        if (_pending.TryGetValue(sid, out var pendingList))
+        {
+            pendingList.Add((JsonObject)msg.DeepClone());
+        }
+    }
+
+    private void ApplyDataModelUpdate(
+        JsonObject msg,
+        JsonObject dmu,
+        List<string> touchedSurfaceIds)
+    {
+        var sid = dmu["surfaceId"]!.GetValue<string>();
+        var path = dmu["path"]?.GetValue<string>() ?? "/";
+        var contents = dmu["contents"]!.AsArray();
+        var value = ParseV08DataModelContents(contents);
+        RecordTouched(touchedSurfaceIds, sid);
+        SetSurfaceDataModel(sid, path, value);
+
+        if (_pending.TryGetValue(sid, out var pendingList))
+        {
+            pendingList.Add((JsonObject)msg.DeepClone());
+        }
+    }
+
+    private void ApplyCreateSurface(
+        JsonObject cs,
+        ValidationConfig? config,
+        List<string> touchedSurfaceIds,
+        HashSet<string> createdOnlySurfaceIds)
+    {
+        var sid = cs["surfaceId"]!.GetValue<string>();
+        if (_surfaces.ContainsKey(sid))
+        {
+            throw new A2uiIntegrityError(
+                $"Surface '{sid}' already exists.",
+                details: [new A2uiErrorDetail("surfaceId", "INTEGRITY_ERROR", $"Surface '{sid}' already exists.", sid)],
+                code: "INTEGRITY_ERROR",
+                surfaceId: sid);
+        }
+
+        var catId = cs["catalogId"]?.GetValue<string>();
+        var theme = cs["theme"] as JsonObject;
+        var sendDataModel = cs["sendDataModel"] is JsonValue sdm && sdm.TryGetValue<bool>(out var sb) && sb;
+        var metadata = cs["metadata"] as JsonObject;
+
+        var cat = ResolveCreateCatalog(catId, sid);
+        if (theme is not null && cat is not null)
+        {
+            new PayloadValidator(cat, config).ValidateTheme(theme, sid);
+        }
+
+        var surf = new SurfaceState(
+            id: sid,
+            defaultCatalog: cat,
+            availableCatalogs: _catalogMap,
+            rootId: config?.RootId ?? "root",
+            sendDataModel: sendDataModel,
+            theme: theme,
+            metadata: metadata,
+            protocolVersion: _protocolVersion);
+
+        if (cs["dataModel"] is JsonObject initialData)
+        {
+            surf.DataModel.Set("/", initialData);
+        }
+
+        _surfaces[sid] = surf;
+        _checkedSurfaceIds.Remove(sid);
+        _assumedSurfaces.Remove(sid);
+        _pending.Remove(sid);
+        RecordTouched(touchedSurfaceIds, sid);
+
+        if (cs["components"] is JsonArray inlineComps)
+        {
             createdOnlySurfaceIds.Remove(sid);
+            ApplyComponentsToSurface(surf, inlineComps, isV08: false, config);
+        }
+        else
+        {
+            createdOnlySurfaceIds.Add(sid);
+        }
+    }
+
+    private void ApplyUpdateComponents(
+        JsonObject uc,
+        ValidationConfig? config,
+        List<string> touchedSurfaceIds,
+        HashSet<string> createdOnlySurfaceIds)
+    {
+        var sid = uc["surfaceId"]!.GetValue<string>();
+        var comps = uc["components"]!.AsArray();
+        RecordTouched(touchedSurfaceIds, sid);
+        createdOnlySurfaceIds.Remove(sid);
+        ApplyComponentsToSurface(_surfaces[sid], comps, isV08: false, config);
+    }
+
+    private void ApplyUpdateDataModel(JsonObject udm, List<string> touchedSurfaceIds)
+    {
+        var sid = udm["surfaceId"]!.GetValue<string>();
+        var path = udm["path"]?.GetValue<string>() ?? "/";
+        udm.TryGetPropertyValue("value", out var valNode);
+        RecordTouched(touchedSurfaceIds, sid);
+        SetSurfaceDataModel(sid, path, valNode);
+    }
+
+    private void ApplyDeleteSurface(
+        JsonObject ds,
+        List<string> touchedSurfaceIds,
+        HashSet<string> createdOnlySurfaceIds)
+    {
+        var sid = ds["surfaceId"]!.GetValue<string>();
+        _surfaces.Remove(sid);
+        _checkedSurfaceIds.Remove(sid);
+        _assumedSurfaces.Remove(sid);
+        _pending.Remove(sid);
+        _baseline.Remove(sid);
+        RecordTouched(touchedSurfaceIds, sid);
+        createdOnlySurfaceIds.Remove(sid);
+    }
+
+    private void SetSurfaceDataModel(string sid, string path, JsonNode? value)
+    {
+        try
+        {
+            _surfaces[sid].DataModel.Set(path, value);
+        }
+        catch (A2uiValidationError ex)
+        {
+            throw new A2uiValidationError(
+                ex.Message,
+                details: ex.Details,
+                code: ex.Code ?? "VALIDATION_FAILED",
+                path: ex.Path ?? "/path",
+                surfaceId: ex.SurfaceId ?? sid,
+                functionCallId: ex.FunctionCallId,
+                innerException: ex);
+        }
+        catch (A2uiDataError ex)
+        {
+            throw new A2uiDataError(ex.Message, path: path, surfaceId: sid, innerException: ex);
         }
     }
 
