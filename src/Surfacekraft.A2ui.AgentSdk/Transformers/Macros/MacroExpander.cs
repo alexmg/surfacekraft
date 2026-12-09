@@ -554,18 +554,20 @@ public sealed class MacroExpander
                     if (body["components"] is JsonArray comps && comps.Count > 0)
                     {
                         var compList = comps.ToList();
-                        var expanded = ExpandComponentList(
-                            compList,
-                            depth: 0,
+                        var expansionContext = new ExpansionContext(
                             maxDepth: DefaultMaxDepth,
                             surfaceId: surfaceId,
                             surfaceCatalogId: surfaceCatalogId,
                             transportSurfaceCatalogId: transportSurfaceCatalogId,
                             surfaceKnown: surfaceKnown,
-                            protocolVersion: protocolVersion,
+                            protocolVersion: protocolVersion);
+                        var expanded = ExpandComponentList(
+                            compList,
+                            depth: 0,
                             activeMacros: new HashSet<string>(StringComparer.Ordinal),
                             enclosingCatalogId: null,
-                            ref expandedCount);
+                            expansionContext);
+                        expandedCount += expansionContext.ExpandedCount;
 
                         var newComps = new JsonArray();
                         foreach (var item in expanded)
@@ -691,23 +693,16 @@ public sealed class MacroExpander
     private List<JsonNode?> ExpandComponentList(
         List<JsonNode?> components,
         int depth,
-        int maxDepth,
-        string? surfaceId,
-        string? surfaceCatalogId,
-        string? transportSurfaceCatalogId,
-        bool surfaceKnown,
-        string? protocolVersion,
         HashSet<string> activeMacros,
         string? enclosingCatalogId,
-        ref int expandedCount)
+        ExpansionContext context)
     {
-        if (depth > maxDepth)
+        if (depth > context.MaxDepth)
         {
             throw new A2uiRecursionError(
-                $"Macro expansion exceeded maximum recursion depth of {maxDepth}.");
+                $"Macro expansion exceeded maximum recursion depth of {context.MaxDepth}.");
         }
 
-        var isV10 = string.Equals(protocolVersion, "1.0", StringComparison.Ordinal);
         var expanded = new List<JsonNode?>(components.Count);
 
         foreach (var node in components)
@@ -718,204 +713,302 @@ public sealed class MacroExpander
                 continue;
             }
 
-            var compName = comp["component"] is JsonValue cnVal && cnVal.GetValueKind() == JsonValueKind.String
-                ? cnVal.GetValue<string>()
-                : null;
-            var compId = comp["id"] is JsonValue cidVal && cidVal.GetValueKind() == JsonValueKind.String
-                ? cidVal.GetValue<string>()
-                : null;
-
+            var compName = GetStringPropertyOrNull(comp, "component");
             if (compName is null)
             {
                 expanded.Add(comp);
                 continue;
             }
 
-            _macroMap.TryGetValue(compName, out var meta);
-            string? effectiveCatalogId = null;
+            var compId = GetStringPropertyOrNull(comp, "id");
+            var resolved = TryResolveExpandableMacro(
+                comp,
+                compName,
+                compId,
+                depth,
+                activeMacros,
+                enclosingCatalogId,
+                context);
 
-            var customProps = meta?.ParameterNames;
-            var rawCidNode = ComponentEnvelope.GetEnvelopeValue(comp, "catalogId", isV10, customProps);
-
-            if (meta is not null)
-            {
-                if (rawCidNode is not null)
-                {
-                    if (rawCidNode is not JsonValue rawCidVal
-                        || rawCidVal.GetValueKind() != JsonValueKind.String
-                        || string.IsNullOrEmpty(rawCidVal.GetValue<string>()))
-                    {
-                        _logger.LogWarning(
-                            "Skipping macro {MacroName} on component {ComponentId}: invalid catalogId {RawCatalogId}",
-                            compName,
-                            compId,
-                            rawCidNode.ToJsonString());
-                        meta = null;
-                    }
-                    else
-                    {
-                        effectiveCatalogId = rawCidVal.GetValue<string>();
-                    }
-                }
-                else if (InheritsEnclosingCatalog(compName, depth, enclosingCatalogId, surfaceCatalogId, activeMacros))
-                {
-                    effectiveCatalogId = enclosingCatalogId;
-                }
-                else
-                {
-                    effectiveCatalogId = surfaceCatalogId;
-                }
-            }
-
-            if (meta is not null && depth > 0 && rawCidNode is null)
-            {
-                if (_catalogBaseComponents.Values.Any(c => c.Contains(compName)))
-                {
-                    meta = null;
-                }
-            }
-
-            if (meta is not null && activeMacros.Contains(compName))
-            {
-                var isBasePrimitive =
-                    !string.Equals(effectiveCatalogId, enclosingCatalogId, StringComparison.Ordinal)
-                    || (effectiveCatalogId is not null
-                        && _catalogBaseComponents.TryGetValue(effectiveCatalogId, out var effComps)
-                        && effComps.Contains(compName))
-                    || (rawCidNode is null
-                        && _catalogBaseComponents.Values.Any(c => c.Contains(compName)));
-
-                if (isBasePrimitive)
-                {
-                    meta = null;
-                }
-            }
-
-            if (meta is not null)
-            {
-                if (CatalogId is not null)
-                {
-                    if (!string.Equals(effectiveCatalogId, CatalogId, StringComparison.Ordinal))
-                    {
-                        if (rawCidNode is null && !surfaceKnown && depth == 0)
-                        {
-                            _logger.LogDebug(
-                                "Skipping scoped macro {MacroName} on component {ComponentId}: surface {SurfaceId} has no known catalogId (expected {ExpectedCatalogId})",
-                                compName,
-                                compId,
-                                surfaceId,
-                                CatalogId);
-                        }
-                        meta = null;
-                    }
-                }
-                else if (_catalogBaseComponents.Count > 0 && effectiveCatalogId is not null)
-                {
-                    if (!_catalogBaseComponents.ContainsKey(effectiveCatalogId)
-                        && !string.Equals(effectiveCatalogId, MacroCatalogId, StringComparison.Ordinal))
-                    {
-                        meta = null;
-                    }
-                    else if (_catalogBaseComponents.TryGetValue(effectiveCatalogId, out var baseComps)
-                        && baseComps.Contains(compName)
-                        && (_passthroughComponents is null || _passthroughComponents.Contains(compName)))
-                    {
-                        meta = null;
-                    }
-                }
-            }
-
-            if (meta is null)
+            if (resolved is null)
             {
                 expanded.Add(comp);
                 continue;
             }
 
-            var rawParams = ExtractMacroParameters(comp, meta, isV10);
-
-            try
-            {
-                var expandedMacro = ExecuteMacro(meta, rawParams, compId, protocolVersion);
-                ApplyEnvelopeFields(comp, meta.ParameterNames, expandedMacro, compId, isV10);
-
-                var nextActive = new HashSet<string>(activeMacros, StringComparer.Ordinal) { compName };
-                var expandedSub = ExpandComponentList(
-                    [.. expandedMacro.Cast<JsonNode?>()],
-                    depth: depth + 1,
-                    maxDepth: maxDepth,
-                    surfaceId: surfaceId,
-                    surfaceCatalogId: surfaceCatalogId,
-                    transportSurfaceCatalogId: transportSurfaceCatalogId,
-                    surfaceKnown: surfaceKnown,
-                    protocolVersion: protocolVersion,
-                    activeMacros: nextActive,
-                    enclosingCatalogId: effectiveCatalogId ?? CatalogId,
-                    ref expandedCount);
-
-                if (depth == 0)
-                {
-                    StampLoweredPrimitives(
-                        expandedSub,
-                        surfaceId: surfaceId,
-                        transportSurfaceCatalogId: transportSurfaceCatalogId,
-                        surfaceKnown: surfaceKnown,
-                        isV10: isV10);
-                }
-
-                expandedCount++;
-                A2uiLogMessages.MacroExpanded(_logger, compName, compId, expandedSub.Count);
-                A2uiDiagnostics.MacroExpansions.Add(
-                    1,
-                    new KeyValuePair<string, object?>("a2ui.macro.name", compName),
-                    new KeyValuePair<string, object?>("a2ui.result", "ok"));
-                expanded.AddRange(expandedSub);
-            }
-            catch (A2uiRecursionError)
-            {
-                throw;
-            }
-            catch (StackOverflowException)
-            {
-                throw new A2uiRecursionError(
-                    $"Macro expansion exceeded maximum recursion depth of {maxDepth}.");
-            }
-            catch (MacroProtocolError)
-            {
-                throw;
-            }
-            catch (A2uiCatalogError)
-            {
-                throw;
-            }
-            catch (Exception ex)
-            {
-                A2uiDiagnostics.MacroExpansions.Add(
-                    1,
-                    new KeyValuePair<string, object?>("a2ui.macro.name", compName),
-                    new KeyValuePair<string, object?>("a2ui.result", "error"));
-                A2uiLogMessages.MacroExpansionFailed(
-                    _logger,
-                    compName,
-                    compId,
-                    OnError.ToString().ToLowerInvariant(),
-                    ex.Message);
-
-                if (OnError == MacroErrorPolicy.Raise)
-                {
-                    if (ex is A2uiValidationError)
-                    {
-                        throw;
-                    }
-                    throw new A2uiValidationError(
-                        $"Failed to expand macro '{compName}' (id='{compId}'): {ex.Message}",
-                        innerException: ex);
-                }
-
-                expanded.Add(comp);
-            }
+            ExpandSingleMacro(
+                comp,
+                compName,
+                compId,
+                resolved.Value.Meta,
+                resolved.Value.EffectiveCatalogId,
+                depth,
+                activeMacros,
+                context,
+                expanded);
         }
 
         return expanded;
+    }
+
+    private (MacroDefinition Meta, string? EffectiveCatalogId)? TryResolveExpandableMacro(
+        JsonObject comp,
+        string compName,
+        string? compId,
+        int depth,
+        HashSet<string> activeMacros,
+        string? enclosingCatalogId,
+        ExpansionContext context)
+    {
+        if (!_macroMap.TryGetValue(compName, out var meta))
+        {
+            return null;
+        }
+
+        var rawCidNode = ComponentEnvelope.GetEnvelopeValue(comp, "catalogId", context.IsV10, meta.ParameterNames);
+        if (!TryResolveEffectiveCatalogId(
+            compName,
+            compId,
+            rawCidNode,
+            depth,
+            activeMacros,
+            enclosingCatalogId,
+            context,
+            out var effectiveCatalogId))
+        {
+            return null;
+        }
+
+        if (depth > 0 && rawCidNode is null && _catalogBaseComponents.Values.Any(c => c.Contains(compName)))
+        {
+            return null;
+        }
+
+        if (activeMacros.Contains(compName) &&
+            IsActiveMacroBasePrimitive(compName, effectiveCatalogId, enclosingCatalogId, rawCidNode))
+        {
+            return null;
+        }
+
+        if (!MatchesMacroCatalogScope(compName, compId, depth, effectiveCatalogId, rawCidNode, context))
+        {
+            return null;
+        }
+
+        return (meta, effectiveCatalogId);
+    }
+
+    private bool TryResolveEffectiveCatalogId(
+        string compName,
+        string? compId,
+        JsonNode? rawCidNode,
+        int depth,
+        HashSet<string> activeMacros,
+        string? enclosingCatalogId,
+        ExpansionContext context,
+        out string? effectiveCatalogId)
+    {
+        if (rawCidNode is not null)
+        {
+            if (rawCidNode is not JsonValue rawCidVal
+                || rawCidVal.GetValueKind() != JsonValueKind.String
+                || string.IsNullOrEmpty(rawCidVal.GetValue<string>()))
+            {
+                _logger.LogWarning(
+                    "Skipping macro {MacroName} on component {ComponentId}: invalid catalogId {RawCatalogId}",
+                    compName,
+                    compId,
+                    rawCidNode.ToJsonString());
+                effectiveCatalogId = null;
+                return false;
+            }
+
+            effectiveCatalogId = rawCidVal.GetValue<string>();
+            return true;
+        }
+
+        effectiveCatalogId = InheritsEnclosingCatalog(compName, depth, enclosingCatalogId, context.SurfaceCatalogId, activeMacros)
+            ? enclosingCatalogId
+            : context.SurfaceCatalogId;
+        return true;
+    }
+
+    private bool IsActiveMacroBasePrimitive(
+        string compName,
+        string? effectiveCatalogId,
+        string? enclosingCatalogId,
+        JsonNode? rawCidNode) =>
+        !string.Equals(effectiveCatalogId, enclosingCatalogId, StringComparison.Ordinal)
+        || (effectiveCatalogId is not null
+            && _catalogBaseComponents.TryGetValue(effectiveCatalogId, out var effComps)
+            && effComps.Contains(compName))
+        || (rawCidNode is null
+            && _catalogBaseComponents.Values.Any(c => c.Contains(compName)));
+
+    private bool MatchesMacroCatalogScope(
+        string compName,
+        string? compId,
+        int depth,
+        string? effectiveCatalogId,
+        JsonNode? rawCidNode,
+        ExpansionContext context)
+    {
+        if (CatalogId is not null)
+        {
+            if (string.Equals(effectiveCatalogId, CatalogId, StringComparison.Ordinal))
+            {
+                return true;
+            }
+
+            if (rawCidNode is null && !context.SurfaceKnown && depth == 0)
+            {
+                _logger.LogDebug(
+                    "Skipping scoped macro {MacroName} on component {ComponentId}: surface {SurfaceId} has no known catalogId (expected {ExpectedCatalogId})",
+                    compName,
+                    compId,
+                    context.SurfaceId,
+                    CatalogId);
+            }
+
+            return false;
+        }
+
+        if (_catalogBaseComponents.Count > 0 && effectiveCatalogId is not null)
+        {
+            if (!_catalogBaseComponents.ContainsKey(effectiveCatalogId)
+                && !string.Equals(effectiveCatalogId, MacroCatalogId, StringComparison.Ordinal))
+            {
+                return false;
+            }
+
+            if (_catalogBaseComponents.TryGetValue(effectiveCatalogId, out var baseComps)
+                && baseComps.Contains(compName)
+                && (_passthroughComponents is null || _passthroughComponents.Contains(compName)))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private void ExpandSingleMacro(
+        JsonObject comp,
+        string compName,
+        string? compId,
+        MacroDefinition meta,
+        string? effectiveCatalogId,
+        int depth,
+        HashSet<string> activeMacros,
+        ExpansionContext context,
+        List<JsonNode?> expanded)
+    {
+        var rawParams = ExtractMacroParameters(comp, meta, context.IsV10);
+
+        try
+        {
+            var expandedMacro = ExecuteMacro(meta, rawParams, compId, context.ProtocolVersion);
+            ApplyEnvelopeFields(comp, meta.ParameterNames, expandedMacro, compId, context.IsV10);
+
+            var nextActive = new HashSet<string>(activeMacros, StringComparer.Ordinal) { compName };
+            var expandedSub = ExpandComponentList(
+                [.. expandedMacro.Cast<JsonNode?>()],
+                depth: depth + 1,
+                activeMacros: nextActive,
+                enclosingCatalogId: effectiveCatalogId ?? CatalogId,
+                context);
+
+            if (depth == 0)
+            {
+                StampLoweredPrimitives(
+                    expandedSub,
+                    surfaceId: context.SurfaceId,
+                    transportSurfaceCatalogId: context.TransportSurfaceCatalogId,
+                    surfaceKnown: context.SurfaceKnown,
+                    isV10: context.IsV10);
+            }
+
+            context.ExpandedCount++;
+            A2uiLogMessages.MacroExpanded(_logger, compName, compId, expandedSub.Count);
+            A2uiDiagnostics.MacroExpansions.Add(
+                1,
+                new KeyValuePair<string, object?>("a2ui.macro.name", compName),
+                new KeyValuePair<string, object?>("a2ui.result", "ok"));
+            expanded.AddRange(expandedSub);
+        }
+        catch (Exception ex) when (ex is A2uiRecursionError or MacroProtocolError or A2uiCatalogError)
+        {
+            throw;
+        }
+        catch (StackOverflowException)
+        {
+            throw new A2uiRecursionError(
+                $"Macro expansion exceeded maximum recursion depth of {context.MaxDepth}.");
+        }
+        catch (Exception ex)
+        {
+            if (HandleMacroExpansionError(comp, compName, compId, ex, expanded))
+            {
+                throw;
+            }
+        }
+    }
+
+    private bool HandleMacroExpansionError(
+        JsonObject comp,
+        string compName,
+        string? compId,
+        Exception ex,
+        List<JsonNode?> expanded)
+    {
+        A2uiDiagnostics.MacroExpansions.Add(
+            1,
+            new KeyValuePair<string, object?>("a2ui.macro.name", compName),
+            new KeyValuePair<string, object?>("a2ui.result", "error"));
+        A2uiLogMessages.MacroExpansionFailed(
+            _logger,
+            compName,
+            compId,
+            OnError.ToString().ToLowerInvariant(),
+            ex.Message);
+
+        if (OnError == MacroErrorPolicy.Raise)
+        {
+            if (ex is A2uiValidationError)
+            {
+                return true;
+            }
+
+            throw new A2uiValidationError(
+                $"Failed to expand macro '{compName}' (id='{compId}'): {ex.Message}",
+                innerException: ex);
+        }
+
+        expanded.Add(comp);
+        return false;
+    }
+
+    private static string? GetStringPropertyOrNull(JsonObject obj, string propertyName) =>
+        obj[propertyName] is JsonValue val && val.GetValueKind() == JsonValueKind.String
+            ? val.GetValue<string>()
+            : null;
+
+    private sealed class ExpansionContext(
+        int maxDepth,
+        string? surfaceId,
+        string? surfaceCatalogId,
+        string? transportSurfaceCatalogId,
+        bool surfaceKnown,
+        string? protocolVersion)
+    {
+        public int MaxDepth { get; } = maxDepth;
+        public string? SurfaceId { get; } = surfaceId;
+        public string? SurfaceCatalogId { get; } = surfaceCatalogId;
+        public string? TransportSurfaceCatalogId { get; } = transportSurfaceCatalogId;
+        public bool SurfaceKnown { get; } = surfaceKnown;
+        public string? ProtocolVersion { get; } = protocolVersion;
+        public bool IsV10 { get; } = string.Equals(protocolVersion, "1.0", StringComparison.Ordinal);
+        public int ExpandedCount { get; set; }
     }
 
     private static Dictionary<string, JsonNode?> ExtractMacroParameters(

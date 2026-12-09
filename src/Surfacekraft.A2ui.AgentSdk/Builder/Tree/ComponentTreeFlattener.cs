@@ -1,8 +1,6 @@
 using System.Collections;
-using System.Diagnostics.CodeAnalysis;
-using System.Globalization;
-using System.Text.Json;
 using System.Text.Json.Nodes;
+using Surfacekraft.A2ui.AgentSdk.Utils;
 
 namespace Surfacekraft.A2ui.AgentSdk.Builder;
 
@@ -193,114 +191,8 @@ public static class ComponentTreeFlattener
             case BuilderBaseModel model:
                 return model.SerializeToJson(context);
 
-            case JsonNode jsonNode:
-                return jsonNode.DeepClone();
-
-            case JsonElement jsonElement:
-                return JsonNode.Parse(jsonElement.GetRawText());
-
-            case string s:
-                return JsonValue.Create(s);
-
-            case bool b:
-                return JsonValue.Create(b);
-
-            case int i:
-                return JsonValue.Create(i);
-
-            case long l:
-                return JsonValue.Create(l);
-
-            case double d:
-                return JsonValue.Create(d);
-
-            case float f:
-                return JsonValue.Create(f);
-
-            case decimal dec:
-                return JsonValue.Create(dec);
-
-            case short sh:
-                return JsonValue.Create(sh);
-
-            case ushort ush:
-                return JsonValue.Create(ush);
-
-            case uint ui:
-                return JsonValue.Create(ui);
-
-            case ulong ul:
-                return JsonValue.Create(ul);
-
-            case byte by:
-                return JsonValue.Create(by);
-
-            case sbyte sby:
-                return JsonValue.Create(sby);
-
-            case Guid guid:
-                return JsonValue.Create(guid);
-
-            case DateTimeOffset dto:
-                return JsonValue.Create(dto);
-
-            case DateTime dt:
-                return JsonValue.Create(dt);
-
-            case Uri uri:
-                return JsonValue.Create(uri.OriginalString);
-
-            case Enum enumVal:
-                return JsonValue.Create(enumVal.ToString());
-
-            case IDictionary<string, object?> typedDict:
-            {
-                var obj = new JsonObject();
-                foreach (var (k, v) in typedDict)
-                {
-                    obj[k] = SerializeValue(v, context);
-                }
-                return obj;
-            }
-
-            case IReadOnlyDictionary<string, object?> roDict:
-            {
-                var obj = new JsonObject();
-                foreach (var (k, v) in roDict)
-                {
-                    obj[k] = SerializeValue(v, context);
-                }
-                return obj;
-            }
-
-            case IDictionary dict:
-            {
-                var obj = new JsonObject();
-                foreach (DictionaryEntry entry in dict)
-                {
-                    var key = Convert.ToString(entry.Key, CultureInfo.InvariantCulture) ?? string.Empty;
-                    obj[key] = SerializeValue(entry.Value, context);
-                }
-                return obj;
-            }
-
-            case IEnumerable seq:
-            {
-                var arr = new JsonArray();
-                foreach (var item in seq)
-                {
-                    arr.Add(SerializeValue(item, context));
-                }
-                return arr;
-            }
-
             default:
-                return SerializeArbitraryObjectFallback(value);
+                return JsonValueSerializer.SerializeCommon(value, item => SerializeValue(item, context));
         }
     }
-
-    [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "All A2UI builder models, unions, enums, JsonNodes, primitives, dictionaries, and sequences are serialized without reflection above; this fallback is only reached if a caller supplies an untyped user POCO.")]
-    [UnconditionalSuppressMessage("AOT", "IL3050", Justification = "All A2UI builder models, unions, enums, JsonNodes, primitives, dictionaries, and sequences are serialized without dynamic code above; this fallback is only reached if a caller supplies an untyped user POCO.")]
-    private static JsonNode? SerializeArbitraryObjectFallback(object value) =>
-        JsonSerializer.SerializeToNode(value);
 }

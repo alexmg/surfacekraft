@@ -10,6 +10,7 @@ using Surfacekraft.A2ui.AgentSdk.InferenceFormats.DirectJson;
 using Surfacekraft.A2ui.AgentSdk.InferenceFormats.Express;
 using Surfacekraft.A2ui.AgentSdk.Parser;
 using Surfacekraft.A2ui.AgentSdk.Processor;
+using Surfacekraft.A2ui.AgentSdk.Utils;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -84,59 +85,14 @@ public sealed partial class A2uiChatClient : DelegatingChatClient
     {
         ArgumentNullException.ThrowIfNull(messages);
 
-        options.TryGetA2uiOptions(out var requestOptions);
-
-        var surfaceId = !string.IsNullOrWhiteSpace(requestOptions?.SurfaceId)
-            ? requestOptions.SurfaceId!
-            : !string.IsNullOrWhiteSpace(_options.DefaultSurfaceId)
-                ? _options.DefaultSurfaceId!
-                : _options.SurfaceIdGenerator();
-
-        var requestedFormat = requestOptions?.Format ?? _options.DefaultFormat;
-        var maxRetries = requestOptions?.MaxCompileRetries ?? _options.MaxCompileRetries;
-        if (maxRetries < 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(options), maxRetries, "MaxCompileRetries cannot be negative.");
-        }
-
-        var enableFallback = requestOptions?.EnableExpressToDirectJsonFallback ?? _options.EnableExpressToDirectJsonFallback;
-        var requireComponents = requestOptions?.RequireComponents ?? _options.RequireComponents;
-        var injectPromptSnippet = requestOptions?.InjectPromptSnippet ?? _options.InjectPromptSnippet;
-        var emitRawTextDeltas = requestOptions?.EmitRawTextDeltas ?? _options.EmitRawTextDeltas;
-        var emitLifecycleEvents = requestOptions?.EmitLifecycleEvents ?? _options.EmitLifecycleEvents;
-        var systemPromptBuilder = requestOptions?.SystemPromptBuilder ?? _options.SystemPromptBuilder;
-        var attemptMessagesTransformer = requestOptions?.AttemptMessagesTransformer ?? _options.AttemptMessagesTransformer;
-        var capabilities = requestOptions?.RendererCapabilities ?? _options.DefaultRendererCapabilities;
-        var rendererState = requestOptions?.RendererState;
-
+        var resolved = ResolveRequestOptions(options);
         var originalMessages = messages.ToList();
         var stopwatch = Stopwatch.StartNew();
         var startTimestamp = Stopwatch.GetTimestamp();
 
-        using var activity = A2uiChatDiagnostics.ActivitySource.StartActivity("a2ui.chat");
-        activity?.SetTag("a2ui.surface_id", surfaceId);
-        activity?.SetTag("a2ui.requested_format", requestedFormat.ToDiagnosticName());
-        activity?.SetTag("a2ui.max_retries", maxRetries);
-        activity?.SetTag("a2ui.fallback_enabled", enableFallback);
+        using var activity = StartChatActivity(resolved);
 
-        A2uiChatDiagnostics.ChatStarted(
-            _logger,
-            surfaceId,
-            requestedFormat.ToDiagnosticName(),
-            maxRetries,
-            enableFallback);
-
-        var activeFormat = requestedFormat;
-        var totalAttempts = 0;
-        var retryCount = 0;
-        var usedFallback = false;
-        string? expressFallbackError = null;
-        long? overallFirstTokenMs = null;
-        string? lastError = null;
-        var lastRawReply = string.Empty;
-        IReadOnlyList<JsonObject> finalMessages = [];
-        var succeeded = false;
-        var passthroughToolCall = false;
+        var runState = new StreamingRunState(resolved.RequestedFormat);
 
         try
         {
@@ -145,12 +101,12 @@ public sealed partial class A2uiChatClient : DelegatingChatClient
                 cancellationToken.ThrowIfCancellationRequested();
 
                 var initialContext = new A2uiRequestContext(
-                    surfaceId,
-                    activeFormat,
-                    capabilities,
-                    rendererState,
+                    resolved.SurfaceId,
+                    runState.ActiveFormat,
+                    resolved.Capabilities,
+                    resolved.RendererState,
                     Attempt: 1,
-                    IsFallback: usedFallback,
+                    IsFallback: runState.UsedFallback,
                     ChatOptions: options);
 
                 var processor = CreateProcessor(initialContext);
@@ -159,66 +115,65 @@ public sealed partial class A2uiChatClient : DelegatingChatClient
                     options,
                     processor,
                     initialContext,
-                    injectPromptSnippet,
-                    systemPromptBuilder,
-                    attemptMessagesTransformer);
+                    resolved.InjectPromptSnippet,
+                    resolved.SystemPromptBuilder,
+                    resolved.AttemptMessagesTransformer);
 
                 var formatSucceeded = false;
                 var formatInnerException = false;
 
-                for (var attempt = 1; attempt <= 1 + maxRetries; attempt++)
+                for (var attempt = 1; attempt <= 1 + resolved.MaxRetries; attempt++)
                 {
                     cancellationToken.ThrowIfCancellationRequested();
-                    totalAttempts++;
+                    runState.TotalAttempts++;
 
                     var attemptContext = initialContext with { Attempt = attempt };
 
-                    if (emitLifecycleEvents)
+                    if (resolved.EmitLifecycleEvents)
                     {
                         yield return CreateContentUpdate(new A2uiLifecycleContent(
                             A2uiLifecycleStage.AttemptStarted,
-                            activeFormat,
-                            surfaceId,
+                            runState.ActiveFormat,
+                            resolved.SurfaceId,
                             attempt,
-                            usedFallback));
+                            runState.UsedFallback));
                     }
 
                     var attemptState = new AttemptState();
-                    await foreach (var update in StreamSingleAttemptAsync(
+                    var attemptInput = new StreamingAttemptInput(
                         processor,
                         attemptContext,
                         conversation,
                         forwardOptions,
                         stopwatch,
-                        requireComponents,
-                        emitRawTextDeltas,
-                        emitLifecycleEvents,
-                        attemptState,
-                        cancellationToken).ConfigureAwait(false))
+                        resolved,
+                        attemptState);
+
+                    await foreach (var update in StreamSingleAttemptAsync(attemptInput, cancellationToken).ConfigureAwait(false))
                     {
                         yield return update;
                     }
 
-                    overallFirstTokenMs ??= attemptState.FirstTokenMs;
-                    lastRawReply = attemptState.RawReply;
+                    runState.OverallFirstTokenMs ??= attemptState.FirstTokenMs;
+                    runState.LastRawReply = attemptState.RawReply;
 
                     if (attemptState.PassthroughToolCall)
                     {
-                        passthroughToolCall = true;
-                        succeeded = true;
+                        runState.PassthroughToolCall = true;
+                        runState.Succeeded = true;
                         formatSucceeded = true;
                         break;
                     }
 
                     if (attemptState.Succeeded)
                     {
-                        succeeded = true;
+                        runState.Succeeded = true;
                         formatSucceeded = true;
-                        finalMessages = attemptState.ParsedMessages;
+                        runState.FinalMessages = attemptState.ParsedMessages;
                         break;
                     }
 
-                    lastError = attemptState.ErrorMessage ?? "The reply did not compile.";
+                    runState.LastError = attemptState.ErrorMessage ?? "The reply did not compile.";
 
                     if (attemptState.InnerException is not null)
                     {
@@ -226,44 +181,20 @@ public sealed partial class A2uiChatClient : DelegatingChatClient
                         break;
                     }
 
-                    var hasRetryRemaining = attempt <= maxRetries;
-                    if (hasRetryRemaining)
+                    if (attempt <= resolved.MaxRetries)
                     {
-                        retryCount++;
-                        A2uiChatDiagnostics.ChatRetries.Add(
-                            1,
-                            new KeyValuePair<string, object?>("a2ui.format", activeFormat.ToDiagnosticName()));
-                        A2uiChatDiagnostics.ChatRetrying(
-                            _logger,
-                            activeFormat.ToDiagnosticName(),
+                        var retryUpdate = PrepareRetryAttempt(
+                            resolved,
+                            runState,
+                            processor,
+                            conversation,
                             attempt,
-                            surfaceId,
-                            lastError);
+                            attemptState.RawReply);
 
-                        if (emitLifecycleEvents)
+                        if (retryUpdate is not null)
                         {
-                            yield return CreateContentUpdate(new A2uiLifecycleContent(
-                                A2uiLifecycleStage.ValidationFailed,
-                                activeFormat,
-                                surfaceId,
-                                attempt,
-                                usedFallback,
-                                errorMessage: lastError,
-                                willRetry: true));
+                            yield return retryUpdate;
                         }
-
-                        var retryPrompt = BuildRetryPrompt(
-                            new A2uiRetryPromptContext(
-                                activeFormat,
-                                surfaceId,
-                                lastError,
-                                attemptState.RawReply,
-                                FailedAttempt: attempt,
-                                NextAttempt: attempt + 1),
-                            processor);
-
-                        conversation.Add(new ChatMessage(ChatRole.Assistant, attemptState.RawReply));
-                        conversation.Add(new ChatMessage(ChatRole.User, retryPrompt));
                     }
                 }
 
@@ -272,32 +203,14 @@ public sealed partial class A2uiChatClient : DelegatingChatClient
                     break;
                 }
 
-                if (activeFormat == A2uiInferenceFormat.Express && enableFallback)
+                if (runState.ActiveFormat == A2uiInferenceFormat.Express && resolved.EnableFallback)
                 {
-                    usedFallback = true;
-                    expressFallbackError = lastError;
-                    A2uiChatDiagnostics.ChatFallbacks.Add(
-                        1,
-                        new KeyValuePair<string, object?>("a2ui.from", "express"),
-                        new KeyValuePair<string, object?>("a2ui.to", "direct_json"));
-                    A2uiChatDiagnostics.ChatFallingBack(
-                        _logger,
-                        surfaceId,
-                        lastError ?? "Unknown compilation error");
-
-                    if (emitLifecycleEvents)
+                    var fallbackUpdate = TransitionToDirectJsonFallback(resolved, runState);
+                    if (fallbackUpdate is not null)
                     {
-                        yield return CreateContentUpdate(new A2uiLifecycleContent(
-                            A2uiLifecycleStage.FallbackToDirectJson,
-                            activeFormat,
-                            surfaceId,
-                            totalAttempts,
-                            isFallback: false,
-                            errorMessage: lastError,
-                            willRetry: true));
+                        yield return fallbackUpdate;
                     }
 
-                    activeFormat = A2uiInferenceFormat.DirectJson;
                     continue;
                 }
 
@@ -306,112 +219,29 @@ public sealed partial class A2uiChatClient : DelegatingChatClient
         }
         finally
         {
-            if (cancellationToken.IsCancellationRequested && !succeeded)
+            if (cancellationToken.IsCancellationRequested && !runState.Succeeded)
             {
-                var elapsedMs = Stopwatch.GetElapsedTime(startTimestamp).TotalMilliseconds;
-                activity?.SetTag("a2ui.format", activeFormat.ToDiagnosticName());
-                activity?.SetTag("a2ui.attempts", totalAttempts);
-                activity?.SetTag("a2ui.fallback", usedFallback);
-                if (usedFallback && !string.IsNullOrEmpty(expressFallbackError))
-                {
-                    activity?.SetTag("a2ui.fallback_reason", expressFallbackError);
-                }
-                activity?.SetTag("a2ui.result", "cancelled");
-
-                A2uiChatDiagnostics.ChatDurationMs.Record(
-                    elapsedMs,
-                    new KeyValuePair<string, object?>("a2ui.format", activeFormat.ToDiagnosticName()),
-                    new KeyValuePair<string, object?>("a2ui.result", "cancelled"));
-                A2uiChatDiagnostics.ChatRequests.Add(
-                    1,
-                    new KeyValuePair<string, object?>("a2ui.format", activeFormat.ToDiagnosticName()),
-                    new KeyValuePair<string, object?>("a2ui.fallback", usedFallback),
-                    new KeyValuePair<string, object?>("a2ui.result", "cancelled"));
-                A2uiChatDiagnostics.ChatCancelled(_logger, surfaceId, activeFormat.ToDiagnosticName(), totalAttempts);
+                RecordCancelledOutcome(activity, resolved, runState, startTimestamp);
             }
         }
 
-        if (passthroughToolCall)
+        if (runState.PassthroughToolCall)
         {
             yield break;
         }
 
-        var totalElapsedMs = Stopwatch.GetElapsedTime(startTimestamp).TotalMilliseconds;
-        var chatResult = new A2uiChatResult
-        {
-            Succeeded = succeeded,
-            SurfaceId = surfaceId,
-            RequestedFormat = requestedFormat,
-            Format = activeFormat,
-            Messages = finalMessages,
-            RawReply = lastRawReply,
-            ErrorMessage = succeeded ? null : (lastError ?? "Could not compose a valid A2UI surface."),
-            Attempts = totalAttempts,
-            RetryCount = retryCount,
-            UsedFallback = usedFallback,
-            FirstTokenMs = overallFirstTokenMs,
-            TotalMs = stopwatch.ElapsedMilliseconds,
-        };
+        var chatResult = FinalizeRunAndRecordTelemetry(activity, resolved, runState, stopwatch, startTimestamp);
 
-        var resultTag = succeeded ? "ok" : "error";
-        activity?.SetTag("a2ui.format", activeFormat.ToDiagnosticName());
-        activity?.SetTag("a2ui.attempts", totalAttempts);
-        activity?.SetTag("a2ui.retries", retryCount);
-        activity?.SetTag("a2ui.fallback", usedFallback);
-        if (usedFallback && !string.IsNullOrEmpty(expressFallbackError))
-        {
-            activity?.SetTag("a2ui.fallback_reason", expressFallbackError);
-        }
-        activity?.SetTag("a2ui.messages.count", finalMessages.Count);
-        activity?.SetTag("a2ui.result", resultTag);
-
-        if (!succeeded)
-        {
-            A2uiChatDiagnostics.RecordError(activity, chatResult.ErrorMessage!);
-        }
-
-        A2uiChatDiagnostics.ChatDurationMs.Record(
-            totalElapsedMs,
-            new KeyValuePair<string, object?>("a2ui.format", activeFormat.ToDiagnosticName()),
-            new KeyValuePair<string, object?>("a2ui.result", resultTag));
-        A2uiChatDiagnostics.ChatRequests.Add(
-            1,
-            new KeyValuePair<string, object?>("a2ui.format", activeFormat.ToDiagnosticName()),
-            new KeyValuePair<string, object?>("a2ui.fallback", usedFallback),
-            new KeyValuePair<string, object?>("a2ui.result", resultTag));
-
-        if (succeeded)
-        {
-            A2uiChatDiagnostics.ChatCompleted(
-                _logger,
-                surfaceId,
-                activeFormat.ToDiagnosticName(),
-                totalAttempts,
-                usedFallback,
-                finalMessages.Count,
-                totalElapsedMs);
-        }
-        else
-        {
-            A2uiChatDiagnostics.ChatFailed(
-                _logger,
-                surfaceId,
-                activeFormat.ToDiagnosticName(),
-                totalAttempts,
-                usedFallback,
-                chatResult.ErrorMessage!);
-        }
-
-        if (emitLifecycleEvents)
+        if (resolved.EmitLifecycleEvents)
         {
             yield return CreateContentUpdate(new A2uiLifecycleContent(
-                succeeded ? A2uiLifecycleStage.Completed : A2uiLifecycleStage.Failed,
-                activeFormat,
-                surfaceId,
-                totalAttempts,
-                usedFallback,
+                chatResult.Succeeded ? A2uiLifecycleStage.Completed : A2uiLifecycleStage.Failed,
+                runState.ActiveFormat,
+                resolved.SurfaceId,
+                runState.TotalAttempts,
+                runState.UsedFallback,
                 errorMessage: chatResult.ErrorMessage,
-                firstTokenMs: overallFirstTokenMs));
+                firstTokenMs: runState.OverallFirstTokenMs));
         }
 
         var resultUpdate = CreateContentUpdate(new A2uiResultContent(chatResult));
@@ -420,16 +250,241 @@ public sealed partial class A2uiChatClient : DelegatingChatClient
         yield return resultUpdate;
     }
 
-    private async IAsyncEnumerable<ChatResponseUpdate> StreamSingleAttemptAsync(
+    private ResolvedRequestOptions ResolveRequestOptions(ChatOptions? options)
+    {
+        options.TryGetA2uiOptions(out var requestOptions);
+
+        var surfaceId = !string.IsNullOrWhiteSpace(requestOptions?.SurfaceId)
+            ? requestOptions.SurfaceId!
+            : !string.IsNullOrWhiteSpace(_options.DefaultSurfaceId)
+                ? _options.DefaultSurfaceId!
+                : _options.SurfaceIdGenerator();
+
+        var maxRetries = requestOptions?.MaxCompileRetries ?? _options.MaxCompileRetries;
+        if (maxRetries < 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(options), maxRetries, "MaxCompileRetries cannot be negative.");
+        }
+
+        return new ResolvedRequestOptions(
+            SurfaceId: surfaceId,
+            RequestedFormat: requestOptions?.Format ?? _options.DefaultFormat,
+            MaxRetries: maxRetries,
+            EnableFallback: requestOptions?.EnableExpressToDirectJsonFallback ?? _options.EnableExpressToDirectJsonFallback,
+            RequireComponents: requestOptions?.RequireComponents ?? _options.RequireComponents,
+            InjectPromptSnippet: requestOptions?.InjectPromptSnippet ?? _options.InjectPromptSnippet,
+            EmitRawTextDeltas: requestOptions?.EmitRawTextDeltas ?? _options.EmitRawTextDeltas,
+            EmitLifecycleEvents: requestOptions?.EmitLifecycleEvents ?? _options.EmitLifecycleEvents,
+            SystemPromptBuilder: requestOptions?.SystemPromptBuilder ?? _options.SystemPromptBuilder,
+            AttemptMessagesTransformer: requestOptions?.AttemptMessagesTransformer ?? _options.AttemptMessagesTransformer,
+            Capabilities: requestOptions?.RendererCapabilities ?? _options.DefaultRendererCapabilities,
+            RendererState: requestOptions?.RendererState);
+    }
+
+    private Activity? StartChatActivity(ResolvedRequestOptions resolved)
+    {
+        var activity = A2uiChatDiagnostics.ActivitySource.StartActivity("a2ui.chat");
+        activity?.SetTag("a2ui.surface_id", resolved.SurfaceId);
+        activity?.SetTag("a2ui.requested_format", resolved.RequestedFormat.ToDiagnosticName());
+        activity?.SetTag("a2ui.max_retries", resolved.MaxRetries);
+        activity?.SetTag("a2ui.fallback_enabled", resolved.EnableFallback);
+
+        A2uiChatDiagnostics.ChatStarted(
+            _logger,
+            resolved.SurfaceId,
+            resolved.RequestedFormat.ToDiagnosticName(),
+            resolved.MaxRetries,
+            resolved.EnableFallback);
+
+        return activity;
+    }
+
+    private ChatResponseUpdate? PrepareRetryAttempt(
+        ResolvedRequestOptions resolved,
+        StreamingRunState runState,
         A2uiRequestProcessor processor,
-        A2uiRequestContext context,
-        IReadOnlyList<ChatMessage> conversation,
-        ChatOptions? forwardOptions,
+        List<ChatMessage> conversation,
+        int failedAttempt,
+        string rawReply)
+    {
+        runState.RetryCount++;
+        var formatName = runState.ActiveFormat.ToDiagnosticName();
+        A2uiChatDiagnostics.ChatRetries.Add(
+            1,
+            new KeyValuePair<string, object?>("a2ui.format", formatName));
+        A2uiChatDiagnostics.ChatRetrying(
+            _logger,
+            formatName,
+            failedAttempt,
+            resolved.SurfaceId,
+            runState.LastError!);
+
+        var retryPrompt = BuildRetryPrompt(
+            new A2uiRetryPromptContext(
+                runState.ActiveFormat,
+                resolved.SurfaceId,
+                runState.LastError!,
+                rawReply,
+                FailedAttempt: failedAttempt,
+                NextAttempt: failedAttempt + 1),
+            processor);
+
+        conversation.Add(new ChatMessage(ChatRole.Assistant, rawReply));
+        conversation.Add(new ChatMessage(ChatRole.User, retryPrompt));
+
+        return resolved.EmitLifecycleEvents
+            ? CreateContentUpdate(new A2uiLifecycleContent(
+                A2uiLifecycleStage.ValidationFailed,
+                runState.ActiveFormat,
+                resolved.SurfaceId,
+                failedAttempt,
+                runState.UsedFallback,
+                errorMessage: runState.LastError,
+                willRetry: true))
+            : null;
+    }
+
+    private ChatResponseUpdate? TransitionToDirectJsonFallback(
+        ResolvedRequestOptions resolved,
+        StreamingRunState runState)
+    {
+        var previousFormat = runState.ActiveFormat;
+        runState.UsedFallback = true;
+        runState.ExpressFallbackError = runState.LastError;
+
+        A2uiChatDiagnostics.ChatFallbacks.Add(
+            1,
+            new KeyValuePair<string, object?>("a2ui.from", "express"),
+            new KeyValuePair<string, object?>("a2ui.to", "direct_json"));
+        A2uiChatDiagnostics.ChatFallingBack(
+            _logger,
+            resolved.SurfaceId,
+            runState.LastError ?? "Unknown compilation error");
+
+        var lifecycleUpdate = resolved.EmitLifecycleEvents
+            ? CreateContentUpdate(new A2uiLifecycleContent(
+                A2uiLifecycleStage.FallbackToDirectJson,
+                previousFormat,
+                resolved.SurfaceId,
+                runState.TotalAttempts,
+                isFallback: false,
+                errorMessage: runState.LastError,
+                willRetry: true))
+            : null;
+
+        runState.ActiveFormat = A2uiInferenceFormat.DirectJson;
+        return lifecycleUpdate;
+    }
+
+    private void RecordCancelledOutcome(
+        Activity? activity,
+        ResolvedRequestOptions resolved,
+        StreamingRunState runState,
+        long startTimestamp)
+    {
+        var elapsedMs = Stopwatch.GetElapsedTime(startTimestamp).TotalMilliseconds;
+        RecordOutcomeTelemetry(activity, runState, "cancelled", elapsedMs, includeCompletionTags: false);
+        A2uiChatDiagnostics.ChatCancelled(
+            _logger,
+            resolved.SurfaceId,
+            runState.ActiveFormat.ToDiagnosticName(),
+            runState.TotalAttempts);
+    }
+
+    private A2uiChatResult FinalizeRunAndRecordTelemetry(
+        Activity? activity,
+        ResolvedRequestOptions resolved,
+        StreamingRunState runState,
         Stopwatch stopwatch,
-        bool requireComponents,
-        bool emitRawTextDeltas,
-        bool emitLifecycleEvents,
-        AttemptState state,
+        long startTimestamp)
+    {
+        var totalElapsedMs = Stopwatch.GetElapsedTime(startTimestamp).TotalMilliseconds;
+        var chatResult = new A2uiChatResult
+        {
+            Succeeded = runState.Succeeded,
+            SurfaceId = resolved.SurfaceId,
+            RequestedFormat = resolved.RequestedFormat,
+            Format = runState.ActiveFormat,
+            Messages = runState.FinalMessages,
+            RawReply = runState.LastRawReply,
+            ErrorMessage = runState.Succeeded ? null : (runState.LastError ?? "Could not compose a valid A2UI surface."),
+            Attempts = runState.TotalAttempts,
+            RetryCount = runState.RetryCount,
+            UsedFallback = runState.UsedFallback,
+            FirstTokenMs = runState.OverallFirstTokenMs,
+            TotalMs = stopwatch.ElapsedMilliseconds,
+        };
+
+        var resultTag = runState.Succeeded ? "ok" : "error";
+        RecordOutcomeTelemetry(activity, runState, resultTag, totalElapsedMs, includeCompletionTags: true);
+
+        if (!runState.Succeeded)
+        {
+            A2uiChatDiagnostics.RecordError(activity, chatResult.ErrorMessage!);
+            A2uiChatDiagnostics.ChatFailed(
+                _logger,
+                resolved.SurfaceId,
+                runState.ActiveFormat.ToDiagnosticName(),
+                runState.TotalAttempts,
+                runState.UsedFallback,
+                chatResult.ErrorMessage!);
+        }
+        else
+        {
+            A2uiChatDiagnostics.ChatCompleted(
+                _logger,
+                resolved.SurfaceId,
+                runState.ActiveFormat.ToDiagnosticName(),
+                runState.TotalAttempts,
+                runState.UsedFallback,
+                runState.FinalMessages.Count,
+                totalElapsedMs);
+        }
+
+        return chatResult;
+    }
+
+    private static void RecordOutcomeTelemetry(
+        Activity? activity,
+        StreamingRunState runState,
+        string resultTag,
+        double elapsedMs,
+        bool includeCompletionTags)
+    {
+        var formatName = runState.ActiveFormat.ToDiagnosticName();
+        activity?.SetTag("a2ui.format", formatName);
+        activity?.SetTag("a2ui.attempts", runState.TotalAttempts);
+        if (includeCompletionTags)
+        {
+            activity?.SetTag("a2ui.retries", runState.RetryCount);
+        }
+
+        activity?.SetTag("a2ui.fallback", runState.UsedFallback);
+        if (runState.UsedFallback && !string.IsNullOrEmpty(runState.ExpressFallbackError))
+        {
+            activity?.SetTag("a2ui.fallback_reason", runState.ExpressFallbackError);
+        }
+
+        if (includeCompletionTags)
+        {
+            activity?.SetTag("a2ui.messages.count", runState.FinalMessages.Count);
+        }
+
+        activity?.SetTag("a2ui.result", resultTag);
+
+        A2uiChatDiagnostics.ChatDurationMs.Record(
+            elapsedMs,
+            new KeyValuePair<string, object?>("a2ui.format", formatName),
+            new KeyValuePair<string, object?>("a2ui.result", resultTag));
+        A2uiChatDiagnostics.ChatRequests.Add(
+            1,
+            new KeyValuePair<string, object?>("a2ui.format", formatName),
+            new KeyValuePair<string, object?>("a2ui.fallback", runState.UsedFallback),
+            new KeyValuePair<string, object?>("a2ui.result", resultTag));
+    }
+
+    private async IAsyncEnumerable<ChatResponseUpdate> StreamSingleAttemptAsync(
+        StreamingAttemptInput input,
         [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         var rawText = new StringBuilder();
@@ -438,14 +493,14 @@ public sealed partial class A2uiChatClient : DelegatingChatClient
         long? firstTokenMs = null;
         var sawToolCall = false;
 
-        var sdkStream = processor.OpenStream(
+        var sdkStream = input.Processor.OpenStream(
             wrapped: _options.Wrapped,
-            state: context.RendererState,
+            state: input.Context.RendererState,
             afterRejectedBlock: _options.AfterRejectedBlock);
         using var sdkStreamScope = sdkStream as IDisposable;
 
         var enumerator = InnerClient
-            .GetStreamingResponseAsync(conversation, forwardOptions, cancellationToken)
+            .GetStreamingResponseAsync(input.Conversation, input.ForwardOptions, cancellationToken)
             .GetAsyncEnumerator(cancellationToken);
 
         try
@@ -463,16 +518,7 @@ public sealed partial class A2uiChatClient : DelegatingChatClient
                 }
                 catch (Exception ex)
                 {
-                    A2uiChatDiagnostics.InnerStreamError(
-                        _logger,
-                        ex,
-                        context.Format.ToDiagnosticName(),
-                        context.Attempt,
-                        context.SurfaceId);
-                    state.InnerException = ex;
-                    state.ErrorMessage = $"Model error: {ex.Message}";
-                    state.RawReply = rawText.ToString();
-                    state.FirstTokenMs = firstTokenMs;
+                    RecordInnerStreamError(input, ex, rawText, firstTokenMs);
                     yield break;
                 }
 
@@ -503,66 +549,37 @@ public sealed partial class A2uiChatClient : DelegatingChatClient
 
                 if (firstTokenMs is null)
                 {
-                    firstTokenMs = stopwatch.ElapsedMilliseconds;
-                    if (emitLifecycleEvents)
+                    firstTokenMs = input.Stopwatch.ElapsedMilliseconds;
+                    if (input.Options.EmitLifecycleEvents)
                     {
                         yield return CreateContentUpdate(new A2uiLifecycleContent(
                             A2uiLifecycleStage.FirstToken,
-                            context.Format,
-                            context.SurfaceId,
-                            context.Attempt,
-                            context.IsFallback,
+                            input.Context.Format,
+                            input.Context.SurfaceId,
+                            input.Context.Attempt,
+                            input.Context.IsFallback,
                             firstTokenMs: firstTokenMs));
                     }
                 }
 
                 rawText.Append(delta);
 
-                if (emitRawTextDeltas)
+                if (input.Options.EmitRawTextDeltas)
                 {
                     yield return CreateContentUpdate(new A2uiRawDeltaContent(
                         delta,
-                        context.Format,
-                        context.SurfaceId,
-                        context.Attempt,
-                        context.IsFallback));
+                        input.Context.Format,
+                        input.Context.SurfaceId,
+                        input.Context.Attempt,
+                        input.Context.IsFallback));
                 }
 
                 if (streamError is null)
                 {
-                    IReadOnlyList<StreamPart> readyParts;
-                    try
+                    var readyParts = TryReadStreamParts(() => sdkStream.Feed(delta), ref streamError);
+                    foreach (var partUpdate in ConsumeStreamParts(readyParts, input.Processor, input.Context, parsedMessages, ref streamError))
                     {
-                        readyParts = sdkStream.Feed(delta);
-                    }
-                    catch (Exception ex)
-                    {
-                        streamError = ex.Message;
-                        readyParts = [];
-                    }
-
-                    foreach (var part in readyParts)
-                    {
-                        if (part is ErrorPart errPart)
-                        {
-                            streamError = errPart.Error.Message;
-                        }
-                        else if (part is TextPart textPart && !string.IsNullOrEmpty(textPart.Text))
-                        {
-                            yield return new ChatResponseUpdate(ChatRole.Assistant, textPart.Text);
-                        }
-                        else if (part is A2uiPart a2uiPart && a2uiPart.A2ui.Count > 0)
-                        {
-                            var processedOps = PostProcessMessages(a2uiPart.A2ui, processor, context);
-                            parsedMessages.AddRange(processedOps);
-                            yield return CreateContentUpdate(new A2uiMessagesContent(
-                                processedOps,
-                                context.Format,
-                                context.SurfaceId,
-                                context.Attempt,
-                                context.IsFallback,
-                                rawMessages: a2uiPart.A2ui));
-                        }
+                        yield return partUpdate;
                     }
                 }
             }
@@ -574,87 +591,182 @@ public sealed partial class A2uiChatClient : DelegatingChatClient
 
         if (sawToolCall && rawText.Length == 0 && parsedMessages.Count == 0)
         {
-            state.PassthroughToolCall = true;
-            state.Succeeded = true;
-            state.FirstTokenMs = firstTokenMs;
+            input.State.PassthroughToolCall = true;
+            input.State.Succeeded = true;
+            input.State.FirstTokenMs = firstTokenMs;
             yield break;
         }
 
         if (streamError is null)
         {
-            IReadOnlyList<StreamPart> finalParts;
-            try
+            var finalParts = TryReadStreamParts(sdkStream.Close, ref streamError);
+            foreach (var partUpdate in ConsumeStreamParts(finalParts, input.Processor, input.Context, parsedMessages, ref streamError))
             {
-                finalParts = sdkStream.Close();
-            }
-            catch (Exception ex)
-            {
-                streamError = ex.Message;
-                finalParts = [];
-            }
-
-            foreach (var part in finalParts)
-            {
-                if (part is ErrorPart errPart)
-                {
-                    streamError = errPart.Error.Message;
-                }
-                else if (part is TextPart textPart && !string.IsNullOrEmpty(textPart.Text))
-                {
-                    yield return new ChatResponseUpdate(ChatRole.Assistant, textPart.Text);
-                }
-                else if (part is A2uiPart a2uiPart && a2uiPart.A2ui.Count > 0)
-                {
-                    var processedOps = PostProcessMessages(a2uiPart.A2ui, processor, context);
-                    parsedMessages.AddRange(processedOps);
-                    yield return CreateContentUpdate(new A2uiMessagesContent(
-                        processedOps,
-                        context.Format,
-                        context.SurfaceId,
-                        context.Attempt,
-                        context.IsFallback,
-                        rawMessages: a2uiPart.A2ui));
-                }
+                yield return partUpdate;
             }
         }
 
-        var fullText = rawText.ToString();
+        FinalizeAttemptState(input, rawText.ToString(), parsedMessages, firstTokenMs, streamError);
+    }
 
+    private void RecordInnerStreamError(
+        StreamingAttemptInput input,
+        Exception ex,
+        StringBuilder rawText,
+        long? firstTokenMs)
+    {
+        A2uiChatDiagnostics.InnerStreamError(
+            _logger,
+            ex,
+            input.Context.Format.ToDiagnosticName(),
+            input.Context.Attempt,
+            input.Context.SurfaceId);
+        input.State.InnerException = ex;
+        input.State.ErrorMessage = $"Model error: {ex.Message}";
+        input.State.RawReply = rawText.ToString();
+        input.State.FirstTokenMs = firstTokenMs;
+    }
+
+    private static IReadOnlyList<StreamPart> TryReadStreamParts(
+        Func<IReadOnlyList<StreamPart>> readParts,
+        ref string? streamError)
+    {
+        try
+        {
+            return readParts();
+        }
+        catch (Exception ex)
+        {
+            streamError = ex.Message;
+            return [];
+        }
+    }
+
+    private List<ChatResponseUpdate> ConsumeStreamParts(
+        IReadOnlyList<StreamPart> parts,
+        A2uiRequestProcessor processor,
+        A2uiRequestContext context,
+        List<JsonObject> parsedMessages,
+        ref string? streamError)
+    {
+        var updates = new List<ChatResponseUpdate>(parts.Count);
+        foreach (var part in parts)
+        {
+            if (part is ErrorPart errPart)
+            {
+                streamError = errPart.Error.Message;
+            }
+            else if (part is TextPart textPart && !string.IsNullOrEmpty(textPart.Text))
+            {
+                updates.Add(new ChatResponseUpdate(ChatRole.Assistant, textPart.Text));
+            }
+            else if (part is A2uiPart a2uiPart && a2uiPart.A2ui.Count > 0)
+            {
+                var processedOps = PostProcessMessages(a2uiPart.A2ui, processor, context);
+                parsedMessages.AddRange(processedOps);
+                updates.Add(CreateContentUpdate(new A2uiMessagesContent(
+                    processedOps,
+                    context.Format,
+                    context.SurfaceId,
+                    context.Attempt,
+                    context.IsFallback,
+                    rawMessages: a2uiPart.A2ui)));
+            }
+        }
+
+        return updates;
+    }
+
+    private void FinalizeAttemptState(
+        StreamingAttemptInput input,
+        string fullText,
+        List<JsonObject> parsedMessages,
+        long? firstTokenMs,
+        string? streamError)
+    {
         // When streaming reported an error, re-parse the full reply to obtain exact line/column diagnostics.
         if (streamError is not null)
         {
-            try
-            {
-                processor.ParseResponse(fullText, wrapped: _options.Wrapped, state: context.RendererState);
-            }
-            catch (A2uiError parseErr)
-            {
-                streamError = parseErr.Message;
-            }
-            catch (Exception ex)
-            {
-                streamError = ex.Message;
-            }
+            streamError = RefineStreamError(input.Processor, input.Context, fullText, streamError);
         }
 
-        state.RawReply = fullText;
-        state.FirstTokenMs = firstTokenMs;
+        input.State.RawReply = fullText;
+        input.State.FirstTokenMs = firstTokenMs;
 
         if (streamError is not null)
         {
-            state.ErrorMessage = streamError;
-            yield break;
+            input.State.ErrorMessage = streamError;
+            return;
         }
 
-        if (requireComponents && !ContainsComponents(parsedMessages))
+        if (input.Options.RequireComponents && !ContainsComponents(parsedMessages))
         {
-            state.ErrorMessage =
-                $"The reply contained no valid {context.Format.ExpectedBlockTag()} block with components.";
-            yield break;
+            input.State.ErrorMessage =
+                $"The reply contained no valid {input.Context.Format.ExpectedBlockTag()} block with components.";
+            return;
         }
 
-        state.ParsedMessages = parsedMessages;
-        state.Succeeded = true;
+        input.State.ParsedMessages = parsedMessages;
+        input.State.Succeeded = true;
+    }
+
+    private string RefineStreamError(
+        A2uiRequestProcessor processor,
+        A2uiRequestContext context,
+        string fullText,
+        string currentError)
+    {
+        try
+        {
+            processor.ParseResponse(fullText, wrapped: _options.Wrapped, state: context.RendererState);
+            return currentError;
+        }
+        catch (A2uiError parseErr)
+        {
+            return parseErr.Message;
+        }
+        catch (Exception ex)
+        {
+            return ex.Message;
+        }
+    }
+
+    private sealed record ResolvedRequestOptions(
+        string SurfaceId,
+        A2uiInferenceFormat RequestedFormat,
+        int MaxRetries,
+        bool EnableFallback,
+        bool RequireComponents,
+        bool InjectPromptSnippet,
+        bool EmitRawTextDeltas,
+        bool EmitLifecycleEvents,
+        Func<A2uiPromptContext, string>? SystemPromptBuilder,
+        Func<IReadOnlyList<ChatMessage>, A2uiRequestContext, IReadOnlyList<ChatMessage>>? AttemptMessagesTransformer,
+        JsonNode? Capabilities,
+        RendererState? RendererState);
+
+    private sealed record StreamingAttemptInput(
+        A2uiRequestProcessor Processor,
+        A2uiRequestContext Context,
+        IReadOnlyList<ChatMessage> Conversation,
+        ChatOptions? ForwardOptions,
+        Stopwatch Stopwatch,
+        ResolvedRequestOptions Options,
+        AttemptState State);
+
+    private sealed class StreamingRunState(A2uiInferenceFormat activeFormat)
+    {
+        public A2uiInferenceFormat ActiveFormat { get; set; } = activeFormat;
+        public int TotalAttempts { get; set; }
+        public int RetryCount { get; set; }
+        public bool UsedFallback { get; set; }
+        public string? ExpressFallbackError { get; set; }
+        public long? OverallFirstTokenMs { get; set; }
+        public string? LastError { get; set; }
+        public string LastRawReply { get; set; } = string.Empty;
+        public IReadOnlyList<JsonObject> FinalMessages { get; set; } = [];
+        public bool Succeeded { get; set; }
+        public bool PassthroughToolCall { get; set; }
     }
 
     private A2uiRequestProcessor CreateProcessor(A2uiRequestContext context)

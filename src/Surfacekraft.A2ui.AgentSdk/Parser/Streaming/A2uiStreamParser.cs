@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
@@ -18,8 +19,25 @@ public abstract class A2uiStreamParser
     private string _buffer = "";
 
     // JSON character-level parsing state
+    private readonly StringBuilder _jsonBufferBuilder = new();
+    private string? _jsonBufferCache = string.Empty;
+
     /// <summary>Accumulates unparsed or partial JSON characters for the active block.</summary>
-    protected string JsonBuffer = "";
+    protected string JsonBuffer
+    {
+        get => _jsonBufferCache ??= _jsonBufferBuilder.ToString();
+        set
+        {
+            _jsonBufferBuilder.Clear();
+            if (!string.IsNullOrEmpty(value))
+            {
+                _jsonBufferBuilder.Append(value);
+            }
+
+            _jsonBufferCache = value ?? string.Empty;
+        }
+    }
+
     private readonly List<(char Type, int Index)> _braceStack = [];
     private int _braceCount;
     /// <summary>Indicates whether the parser is currently inside the top-level JSON message array.</summary>
@@ -335,162 +353,40 @@ public abstract class A2uiStreamParser
     {
         foreach (var ch in chunk)
         {
-            var charHandled = false;
-
             if (!InTopLevelList)
             {
-                if (ch == '[')
-                {
-                    if (_braceCount == 0)
-                        InTopLevelList = true;
-                    _braceStack.Add(('[', JsonBuffer.Length));
-                    JsonBuffer += '[';
-                    _braceCount++;
-                    charHandled = true;
-                }
-                else
+                if (ch != '[')
                 {
                     continue; // Skip until we find the opening [
                 }
+
+                if (_braceCount == 0)
+                {
+                    InTopLevelList = true;
+                }
+
+                PushDelimiter('[');
+                continue;
             }
 
-            if (!charHandled && _inString)
+            if (_inString)
             {
-                if (_stringEscaped)
-                {
-                    _stringEscaped = false;
-                    if (_braceCount > 0) JsonBuffer += ch;
-                }
-                else if (ch == '\\')
-                {
-                    _stringEscaped = true;
-                    if (_braceCount > 0) JsonBuffer += ch;
-                }
-                else if (ch == '"')
-                {
-                    _inString = false;
-                    if (_braceCount > 0) JsonBuffer += ch;
-                }
-                else
-                {
-                    if (_braceCount > 0) JsonBuffer += ch;
-                }
-
-                charHandled = true;
+                ProcessStringChar(ch);
             }
-
-            if (!charHandled)
+            else
             {
-                switch (ch)
-                {
-                    case '"':
-                        _inString = true;
-                        _stringEscaped = false;
-                        if (_braceCount > 0) JsonBuffer += ch;
-                        break;
-
-                    case '{':
-                        if (_braceCount == 0)
-                            MsgTypes.Clear();
-                        _braceStack.Add(('{', JsonBuffer.Length));
-                        JsonBuffer += '{';
-                        _braceCount++;
-                        break;
-
-                    case '}':
-                        if (_braceStack.Count > 0)
-                        {
-                            var (bType, startIdx) = _braceStack[^1];
-                            _braceStack.RemoveAt(_braceStack.Count - 1);
-                            JsonBuffer += '}';
-                            _braceCount--;
-
-                            if (_braceCount >= 0)
-                            {
-                                var objBuffer = JsonBuffer[startIdx..];
-                                if (objBuffer.StartsWith('{') && objBuffer.EndsWith('}'))
-                                {
-                                    try
-                                    {
-                                        var parsed = JsonNode.Parse(objBuffer);
-                                        if (parsed is JsonObject obj)
-                                        {
-                                            FoundValidJsonInBlock = true;
-
-                                            var isProtocol = InTopLevelList && IsProtocolMsg(obj);
-                                            var isComp = obj["id"] is not null && obj["component"] is not null;
-                                            var isTopLevel = _braceStack.Count == 0 ||
-                                                             (InTopLevelList && _braceStack.Count == 1 && _braceStack[0].Type == '[');
-
-                                            if (isComp)
-                                                HandlePartialComponent(obj, messages);
-                                            else if (isTopLevel || isProtocol)
-                                            {
-                                                if (!HandleCompleteObject(obj, SurfaceId, messages))
-                                                    YieldMessages([obj], messages);
-                                            }
-
-                                            // Compact the buffer by removing processed objects
-                                            if (_braceCount == 0 || (InTopLevelList && _braceStack.Count == 1))
-                                            {
-                                                if (_braceStack.Count == 1 && _braceStack[0].Type == '[')
-                                                {
-                                                    JsonBuffer = JsonBuffer[..startIdx] + JsonBuffer[(startIdx + objBuffer.Length)..];
-                                                }
-                                                else
-                                                {
-                                                    var shift = objBuffer.Length;
-                                                    JsonBuffer = JsonBuffer[objBuffer.Length..];
-                                                    for (var i = 0; i < _braceStack.Count; i++)
-                                                    {
-                                                        var (t, idx) = _braceStack[i];
-                                                        _braceStack[i] = (t, idx - shift);
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-                                    catch (JsonException)
-                                    {
-                                        // Parsing failed, continue
-                                    }
-                                }
-                            }
-                        }
-
-                        break;
-
-                    case '[':
-                        _braceStack.Add(('[', JsonBuffer.Length));
-                        JsonBuffer += '[';
-                        _braceCount++;
-                        break;
-
-                    case ']':
-                        if (_braceStack.Count > 0 && _braceStack[^1].Type == '[')
-                        {
-                            _braceStack.RemoveAt(_braceStack.Count - 1);
-                            JsonBuffer += ']';
-                            _braceCount--;
-                            if (_braceCount == 0)
-                                InTopLevelList = false;
-                        }
-
-                        break;
-
-                    default:
-                        if (_braceCount > 0) JsonBuffer += ch;
-                        break;
-                }
+                ProcessStructuralChar(ch, messages);
             }
 
             // Sniff metadata on key delimiters
-            if (_braceCount > 0 && (ch == '"' || ch == ':' || ch == ',' || ch == '}' || ch == ']'))
+            if (_braceCount > 0 && ch is '"' or ':' or ',' or '}' or ']')
+            {
                 SniffMetadata();
+            }
         }
 
         // Sniff for partial components and data model at end of chunk
-        if (_braceCount >= 1 && JsonBuffer.Length > 0)
+        if (_braceCount >= 1 && _jsonBufferBuilder.Length > 0)
         {
             SniffPartialComponent(messages);
             SniffPartialDataModel(messages);
@@ -500,6 +396,186 @@ public abstract class A2uiStreamParser
         {
             YieldReachable(messages, checkRoot: false, raiseOnOrphans: false);
             TopologyDirty = false;
+        }
+    }
+
+    private void AppendJsonChar(char ch)
+    {
+        _jsonBufferBuilder.Append(ch);
+        _jsonBufferCache = null;
+    }
+
+    private void RemoveJsonRange(int startIndex, int length)
+    {
+        _jsonBufferBuilder.Remove(startIndex, length);
+        _jsonBufferCache = null;
+    }
+
+    private void PushDelimiter(char delimiter)
+    {
+        _braceStack.Add((delimiter, _jsonBufferBuilder.Length));
+        AppendJsonChar(delimiter);
+        _braceCount++;
+    }
+
+    private void ProcessStringChar(char ch)
+    {
+        if (_stringEscaped)
+        {
+            _stringEscaped = false;
+        }
+        else if (ch == '\\')
+        {
+            _stringEscaped = true;
+        }
+        else if (ch == '"')
+        {
+            _inString = false;
+        }
+
+        if (_braceCount > 0)
+        {
+            AppendJsonChar(ch);
+        }
+    }
+
+    private void ProcessStructuralChar(char ch, List<ResponsePart> messages)
+    {
+        switch (ch)
+        {
+            case '"':
+                _inString = true;
+                _stringEscaped = false;
+                if (_braceCount > 0)
+                {
+                    AppendJsonChar(ch);
+                }
+                break;
+
+            case '{':
+                if (_braceCount == 0)
+                {
+                    MsgTypes.Clear();
+                }
+
+                PushDelimiter('{');
+                break;
+
+            case '}':
+                HandleClosingBrace(messages);
+                break;
+
+            case '[':
+                PushDelimiter('[');
+                break;
+
+            case ']':
+                HandleClosingBracket();
+                break;
+
+            default:
+                if (_braceCount > 0)
+                {
+                    AppendJsonChar(ch);
+                }
+                break;
+        }
+    }
+
+    private void HandleClosingBrace(List<ResponsePart> messages)
+    {
+        if (_braceStack.Count == 0)
+        {
+            return;
+        }
+
+        var (_, startIdx) = _braceStack[^1];
+        _braceStack.RemoveAt(_braceStack.Count - 1);
+        AppendJsonChar('}');
+        _braceCount--;
+
+        if (_braceCount < 0)
+        {
+            return;
+        }
+
+        var objBuffer = _jsonBufferBuilder.ToString(startIdx, _jsonBufferBuilder.Length - startIdx);
+        if (!objBuffer.StartsWith('{') || !objBuffer.EndsWith('}'))
+        {
+            return;
+        }
+
+        try
+        {
+            if (JsonNode.Parse(objBuffer) is JsonObject obj)
+            {
+                DispatchCompletedObject(obj, startIdx, objBuffer.Length, messages);
+            }
+        }
+        catch (JsonException)
+        {
+            // Parsing failed, continue
+        }
+    }
+
+    private void DispatchCompletedObject(JsonObject obj, int startIdx, int objLength, List<ResponsePart> messages)
+    {
+        FoundValidJsonInBlock = true;
+
+        var isProtocol = InTopLevelList && IsProtocolMsg(obj);
+        var isComp = obj["id"] is not null && obj["component"] is not null;
+        var isTopLevel = _braceStack.Count == 0 ||
+                         (InTopLevelList && _braceStack.Count == 1 && _braceStack[0].Type == '[');
+
+        if (isComp)
+        {
+            HandlePartialComponent(obj, messages);
+        }
+        else if (isTopLevel || isProtocol)
+        {
+            if (!HandleCompleteObject(obj, SurfaceId, messages))
+            {
+                YieldMessages([obj], messages);
+            }
+        }
+
+        CompactJsonBuffer(startIdx, objLength);
+    }
+
+    private void CompactJsonBuffer(int startIdx, int objLength)
+    {
+        if (_braceCount != 0 && !(InTopLevelList && _braceStack.Count == 1))
+        {
+            return;
+        }
+
+        if (_braceStack.Count == 1 && _braceStack[0].Type == '[')
+        {
+            RemoveJsonRange(startIdx, objLength);
+            return;
+        }
+
+        RemoveJsonRange(0, objLength);
+        for (var i = 0; i < _braceStack.Count; i++)
+        {
+            var (t, idx) = _braceStack[i];
+            _braceStack[i] = (t, idx - objLength);
+        }
+    }
+
+    private void HandleClosingBracket()
+    {
+        if (_braceStack.Count == 0 || _braceStack[^1].Type != '[')
+        {
+            return;
+        }
+
+        _braceStack.RemoveAt(_braceStack.Count - 1);
+        AppendJsonChar(']');
+        _braceCount--;
+        if (_braceCount == 0)
+        {
+            InTopLevelList = false;
         }
     }
 
