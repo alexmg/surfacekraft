@@ -182,108 +182,143 @@ internal static class BuilderSerializer
                 $"Property '{propertyName}' cannot be null.");
         }
 
-        if (effectiveType == typeof(JsonNode))
+        if (TryConvertJsonOrObject(node, effectiveType, propertyName, out var jsonResult) ||
+            TryConvertPrimitive(node, effectiveType, propertyName, out jsonResult) ||
+            TryConvertBuilderOrEnum(node, effectiveType, options, enclosingModelType, propertyName, out jsonResult))
         {
-            return node.DeepClone();
+            return jsonResult;
+        }
+
+        if (TryGetDictionaryValueType(effectiveType, out var dictValueType))
+        {
+            return ConvertDictionary(node, dictValueType, options, enclosingModelType, propertyName);
+        }
+
+        if (TryGetSequenceElementType(effectiveType, out var elemType))
+        {
+            return ConvertSequence(node, effectiveType, elemType, options, enclosingModelType, propertyName);
+        }
+
+        throw new A2uiValidationError(
+            $"Unsupported target type '{effectiveType.Name}' for property '{propertyName}'.");
+    }
+
+    private static bool TryConvertJsonOrObject(
+        JsonNode node,
+        Type effectiveType,
+        string propertyName,
+        out object? result)
+    {
+        if (effectiveType == typeof(JsonNode) || effectiveType == typeof(object))
+        {
+            result = node.DeepClone();
+            return true;
         }
 
         if (effectiveType == typeof(JsonObject))
         {
-            return node is JsonObject jo
+            result = node is JsonObject jo
                 ? (JsonObject)jo.DeepClone()
                 : throw new A2uiValidationError($"Expected JSON object for '{propertyName}'.");
+            return true;
         }
 
         if (effectiveType == typeof(JsonArray))
         {
-            return node is JsonArray ja
+            result = node is JsonArray ja
                 ? (JsonArray)ja.DeepClone()
                 : throw new A2uiValidationError($"Expected JSON array for '{propertyName}'.");
+            return true;
         }
 
-        if (effectiveType == typeof(object))
-        {
-            return node.DeepClone();
-        }
+        result = null;
+        return false;
+    }
 
+    private static bool TryConvertPrimitive(
+        JsonNode node,
+        Type effectiveType,
+        string propertyName,
+        out object? result)
+    {
         if (effectiveType == typeof(string))
         {
-            if (TryGetStrictString(node, out var s))
-            {
-                return s;
-            }
-
-            throw new A2uiValidationError($"Expected string for '{propertyName}'.");
+            result = TryGetStrictString(node, out var s)
+                ? s
+                : throw new A2uiValidationError($"Expected string for '{propertyName}'.");
+            return true;
         }
 
         if (effectiveType == typeof(bool))
         {
-            if (TryGetStrictBool(node, out var b))
-            {
-                return b;
-            }
-
-            throw new A2uiValidationError($"Expected boolean for '{propertyName}'.");
+            result = TryGetStrictBool(node, out var b)
+                ? b
+                : throw new A2uiValidationError($"Expected boolean for '{propertyName}'.");
+            return true;
         }
 
         if (effectiveType == typeof(double))
         {
-            if (TryGetStrictDouble(node, out var d))
-            {
-                return d;
-            }
-
-            throw new A2uiValidationError($"Expected number for '{propertyName}'.");
+            result = TryGetStrictDouble(node, out var d)
+                ? d
+                : throw new A2uiValidationError($"Expected number for '{propertyName}'.");
+            return true;
         }
 
         if (effectiveType == typeof(float))
         {
-            if (TryGetStrictDouble(node, out var d))
-            {
-                return (float)d;
-            }
-
-            throw new A2uiValidationError($"Expected number for '{propertyName}'.");
+            result = TryGetStrictDouble(node, out var d)
+                ? (float)d
+                : throw new A2uiValidationError($"Expected number for '{propertyName}'.");
+            return true;
         }
 
         if (effectiveType == typeof(int))
         {
-            if (TryGetStrictInt64(node, out var lv) && lv is >= int.MinValue and <= int.MaxValue)
-            {
-                return (int)lv;
-            }
-
-            throw new A2uiValidationError($"Expected integer for '{propertyName}'.");
+            result = TryGetStrictInt64(node, out var lv) && lv is >= int.MinValue and <= int.MaxValue
+                ? (int)lv
+                : throw new A2uiValidationError($"Expected integer for '{propertyName}'.");
+            return true;
         }
 
         if (effectiveType == typeof(long))
         {
-            if (TryGetStrictInt64(node, out var lv))
-            {
-                return lv;
-            }
-
-            throw new A2uiValidationError($"Expected integer for '{propertyName}'.");
+            result = TryGetStrictInt64(node, out var lv)
+                ? lv
+                : throw new A2uiValidationError($"Expected integer for '{propertyName}'.");
+            return true;
         }
 
+        result = null;
+        return false;
+    }
+
+    private static bool TryConvertBuilderOrEnum(
+        JsonNode node,
+        Type effectiveType,
+        BuilderValidationOptions options,
+        Type? enclosingModelType,
+        string propertyName,
+        out object? result)
+    {
         if (OpenEnumParser.IsOpenEnumType(effectiveType))
         {
-            if (TryGetStrictString(node, out var str))
-            {
-                return OpenEnumParser.Parse(effectiveType, str, options.AllowOpenEnums);
-            }
-
-            throw new A2uiValidationError($"Expected string enum value for '{propertyName}'.");
+            result = TryGetStrictString(node, out var str)
+                ? OpenEnumParser.Parse(effectiveType, str, options.AllowOpenEnums)
+                : throw new A2uiValidationError($"Expected string enum value for '{propertyName}'.");
+            return true;
         }
 
         if (typeof(IBuilderValue).IsAssignableFrom(effectiveType))
         {
-            return ParseBuilderValue(effectiveType, node, options);
+            result = ParseBuilderValue(effectiveType, node, options);
+            return true;
         }
 
         if (typeof(ComponentBuilderNode).IsAssignableFrom(effectiveType))
         {
-            return DeserializeComponentNode(node, effectiveType, options, enclosingModelType, propertyName);
+            result = DeserializeComponentNode(node, effectiveType, options, enclosingModelType, propertyName);
+            return true;
         }
 
         if (typeof(BuilderBaseModel).IsAssignableFrom(effectiveType))
@@ -293,50 +328,55 @@ internal static class BuilderSerializer
                 throw new A2uiValidationError($"Expected JSON object for '{propertyName}' ({effectiveType.Name}).");
             }
 
-            return DeserializeModel(effectiveType, modelObj, options, enclosingModelType);
+            result = DeserializeModel(effectiveType, modelObj, options, enclosingModelType);
+            return true;
         }
 
-        // Dictionary<string, TValue> / IReadOnlyDictionary<string, TValue>
-        if (TryGetDictionaryValueType(effectiveType, out var dictValueType))
+        result = null;
+        return false;
+    }
+
+    private static System.Collections.IDictionary ConvertDictionary(
+        JsonNode node,
+        Type dictValueType,
+        BuilderValidationOptions options,
+        Type? enclosingModelType,
+        string propertyName)
+    {
+        if (node is not JsonObject dictObj)
         {
-            if (node is not JsonObject dictObj)
-            {
-                throw new A2uiValidationError($"Expected JSON object for '{propertyName}'.");
-            }
-
-            var dict = CreateStringDictionary(dictValueType);
-            foreach (var (k, v) in dictObj)
-            {
-                dict[k] = ConvertJsonNode(v, dictValueType, options, enclosingModelType, $"{propertyName}.{k}");
-            }
-
-            return dict;
+            throw new A2uiValidationError($"Expected JSON object for '{propertyName}'.");
         }
 
-        // IReadOnlyList<T> / IList<T> / List<T> / IEnumerable<T> / T[]
-        if (TryGetSequenceElementType(effectiveType, out var elemType))
+        var dict = CreateStringDictionary(dictValueType);
+        foreach (var (k, v) in dictObj)
         {
-            if (node is not JsonArray arr)
-            {
-                throw new A2uiValidationError($"Expected JSON array for '{propertyName}'.");
-            }
-
-            var list = CreateTypedList(elemType);
-            for (var i = 0; i < arr.Count; i++)
-            {
-                list.Add(ConvertJsonNode(arr[i], elemType, options, enclosingModelType, $"{propertyName}[{i}]"));
-            }
-
-            if (effectiveType.IsArray)
-            {
-                return ConvertListToArray(elemType, list);
-            }
-
-            return list;
+            dict[k] = ConvertJsonNode(v, dictValueType, options, enclosingModelType, $"{propertyName}.{k}");
         }
 
-        throw new A2uiValidationError(
-            $"Unsupported target type '{effectiveType.Name}' for property '{propertyName}'.");
+        return dict;
+    }
+
+    private static object ConvertSequence(
+        JsonNode node,
+        Type effectiveType,
+        Type elemType,
+        BuilderValidationOptions options,
+        Type? enclosingModelType,
+        string propertyName)
+    {
+        if (node is not JsonArray arr)
+        {
+            throw new A2uiValidationError($"Expected JSON array for '{propertyName}'.");
+        }
+
+        var list = CreateTypedList(elemType);
+        for (var i = 0; i < arr.Count; i++)
+        {
+            list.Add(ConvertJsonNode(arr[i], elemType, options, enclosingModelType, $"{propertyName}[{i}]"));
+        }
+
+        return effectiveType.IsArray ? ConvertListToArray(elemType, list) : list;
     }
 
     [UnconditionalSuppressMessage("AOT", "IL3050", Justification = "Common A2UI dictionary value types use static generic instantiations; MakeGenericType fallback is only for custom catalog property value types whose Dictionary<string, TValue> instantiation is already referenced on the declaring BuilderBaseModel property.")]

@@ -587,76 +587,13 @@ public abstract class A2uiStreamParser
         var fixed_ = fragment.TrimEnd();
         if (string.IsNullOrEmpty(fixed_)) return "";
 
-        var stack = new List<char>();
-        var inString = false;
-        var escaped = false;
-        var lastQuoteIdx = -1;
-
-        for (var i = 0; i < fixed_.Length; i++)
-        {
-            var ch = fixed_[i];
-            if (escaped) { escaped = false; continue; }
-            if (ch == '\\') { escaped = true; continue; }
-            if (ch == '"')
-            {
-                inString = !inString;
-                if (inString) lastQuoteIdx = i;
-            }
-            else if (!inString)
-            {
-                if (ch is '{' or '[') stack.Add(ch);
-                else if (ch is '}' or ']' && stack.Count > 0) stack.RemoveAt(stack.Count - 1);
-            }
-        }
+        var (stack, inString, escaped, lastQuoteIdx) = ScanPartialJsonState(fixed_);
 
         // Auto-close open strings for cuttable keys only
         if (inString && lastQuoteIdx >= 0)
         {
-            if (escaped)
-            {
-                // Trailing backslash at the end of a chunk cannot be closed until the next character arrives.
+            if (!CanCloseOpenString(fixed_, escaped, lastQuoteIdx))
                 return "";
-            }
-
-            // Also check for an incomplete \uXXXX escape at the tail of the string
-            var strContent = fixed_[(lastQuoteIdx + 1)..];
-            if (Regex.IsMatch(strContent, @"(?<!\\)\\u[0-9a-fA-F]{0,3}$"))
-            {
-                return "";
-            }
-
-            var prefix = fixed_[..lastQuoteIdx].TrimEnd();
-            if (prefix.EndsWith(":", StringComparison.Ordinal))
-            {
-                var keyMatch = Regex.Match(prefix, @"""([^""]+)""\s*:\s*$");
-                if (keyMatch.Success)
-                {
-                    var key = keyMatch.Groups[1].Value;
-                    if (!CuttableKeySet.Contains(key)) return "";
-
-                    // Don't cut URL-like values
-                    var strVal = fixed_[(lastQuoteIdx + 1)..];
-                    if (strVal.StartsWith("http://", StringComparison.Ordinal) ||
-                        strVal.StartsWith("https://", StringComparison.Ordinal) ||
-                        strVal.StartsWith("data:", StringComparison.Ordinal) ||
-                        (key == "valueString" && strVal.StartsWith("/", StringComparison.Ordinal)))
-                        return "";
-
-                    if (key == "valueString")
-                    {
-                        // Check if key-name in data model suggests URL
-                        var prevKeyMatches = Regex.Matches(prefix[^Math.Min(200, prefix.Length)..], @"""key""\s*:\s*""([^""]+)""");
-                        if (prevKeyMatches.Count > 0)
-                        {
-                            var dataKey = prevKeyMatches[^1].Groups[1].Value.ToLowerInvariant();
-                            if (dataKey.Contains("url") || dataKey.Contains("link") ||
-                                dataKey.Contains("src") || dataKey.Contains("href") ||
-                                dataKey.Contains("image"))
-                                return "";
-                        }
-                    }
-                }
-            }
 
             fixed_ += '"';
         }
@@ -671,14 +608,114 @@ public abstract class A2uiStreamParser
             return "";
         }
 
-        // Close open brackets/braces
-        for (var i = stack.Count - 1; i >= 0; i--)
-            fixed_ += stack[i] == '{' ? '}' : ']';
+        fixed_ = AppendClosingDelimiters(fixed_, stack);
 
         return Regex.Replace(
             fixed_,
             @"(?<!\\)\\u([dD][89a-bA-B][0-9a-fA-F]{2})(?!\\u[dD][c-fC-F][0-9a-fA-F]{2})",
             "__A2UI_LONE_SURROGATE_$1__");
+    }
+
+    private static (List<char> Stack, bool InString, bool Escaped, int LastQuoteIdx) ScanPartialJsonState(string fragment)
+    {
+        var stack = new List<char>();
+        var inString = false;
+        var escaped = false;
+        var lastQuoteIdx = -1;
+
+        for (var i = 0; i < fragment.Length; i++)
+        {
+            var ch = fragment[i];
+            if (escaped) { escaped = false; continue; }
+            if (ch == '\\') { escaped = true; continue; }
+            if (ch == '"')
+            {
+                inString = !inString;
+                if (inString) lastQuoteIdx = i;
+            }
+            else if (!inString)
+            {
+                if (ch is '{' or '[') stack.Add(ch);
+                else if (ch is '}' or ']' && stack.Count > 0) stack.RemoveAt(stack.Count - 1);
+            }
+        }
+
+        return (stack, inString, escaped, lastQuoteIdx);
+    }
+
+    private bool CanCloseOpenString(string fragment, bool escaped, int lastQuoteIdx)
+    {
+        if (escaped)
+        {
+            // Trailing backslash at the end of a chunk cannot be closed until the next character arrives.
+            return false;
+        }
+
+        // Also check for an incomplete \uXXXX escape at the tail of the string
+        var strContent = fragment[(lastQuoteIdx + 1)..];
+        if (Regex.IsMatch(strContent, @"(?<!\\)\\u[0-9a-fA-F]{0,3}$"))
+        {
+            return false;
+        }
+
+        var prefix = fragment[..lastQuoteIdx].TrimEnd();
+        if (!prefix.EndsWith(":", StringComparison.Ordinal))
+        {
+            return true;
+        }
+
+        var keyMatch = Regex.Match(prefix, @"""([^""]+)""\s*:\s*$");
+        if (!keyMatch.Success)
+        {
+            return true;
+        }
+
+        return IsCuttableStringEntry(keyMatch.Groups[1].Value, prefix, strContent);
+    }
+
+    private bool IsCuttableStringEntry(string key, string prefix, string strVal)
+    {
+        if (!CuttableKeySet.Contains(key))
+            return false;
+
+        if (IsUrlLikeStringValue(key, strVal))
+            return false;
+
+        if (key == "valueString" && HasUrlLikeDataModelKey(prefix))
+            return false;
+
+        return true;
+    }
+
+    private static bool IsUrlLikeStringValue(string key, string strVal) =>
+        strVal.StartsWith("http://", StringComparison.Ordinal) ||
+        strVal.StartsWith("https://", StringComparison.Ordinal) ||
+        strVal.StartsWith("data:", StringComparison.Ordinal) ||
+        (key == "valueString" && strVal.StartsWith("/", StringComparison.Ordinal));
+
+    private static bool HasUrlLikeDataModelKey(string prefix)
+    {
+        // Check if key-name in data model suggests URL
+        var prevKeyMatches = Regex.Matches(prefix[^Math.Min(200, prefix.Length)..], @"""key""\s*:\s*""([^""]+)""");
+        if (prevKeyMatches.Count == 0)
+            return false;
+
+        var dataKey = prevKeyMatches[^1].Groups[1].Value.ToLowerInvariant();
+        return dataKey.Contains("url") || dataKey.Contains("link") ||
+               dataKey.Contains("src") || dataKey.Contains("href") ||
+               dataKey.Contains("image");
+    }
+
+    private static string AppendClosingDelimiters(string fragment, List<char> stack)
+    {
+        if (stack.Count == 0)
+            return fragment;
+
+        var sb = new StringBuilder(fragment.Length + stack.Count);
+        sb.Append(fragment);
+        for (var i = stack.Count - 1; i >= 0; i--)
+            sb.Append(stack[i] == '{' ? '}' : ']');
+        return sb.ToString();
     }
 
     private static void RestoreLoneSurrogates(JsonNode? node)
