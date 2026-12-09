@@ -86,120 +86,188 @@ public sealed partial class ExpressDecompiler
             var dicts = MessageHelpers.ToMessageDicts(messages);
             activity?.SetTag("a2ui.messages.count", dicts.Count);
 
-            var defaultCatId = CatalogHelpers.SurfaceCatalogId(_catalogs);
-            var coalesced = SurfaceMessageCoalescer.CoalesceSurfaceMessages(
-                dicts,
-                _v1,
-                defaultCatId,
-                ComponentCatalogOverride);
-
-            var lines = new List<string>();
-            int callCounter = 0;
-
-            for (int i = 0; i < coalesced.Count; i++)
-            {
-                var entry = coalesced[i];
-                if (lines.Count > 0 && entry.Kind is "create" or "update" or "delete")
-                    lines.Add("");
-
-                if (entry.Kind == "delete")
-                {
-                    lines.Add($"deleteSurface({DecompileString(entry.SurfaceId)})");
-                    continue;
-                }
-
-                if (entry.Kind == "call")
-                {
-                    callCounter++;
-                    var defaultCallId = $"call_{callCounter}";
-                    lines.Add(DecompileStandaloneCall(entry.FunctionCallId ?? defaultCallId, defaultCallId, entry.CallFunction ?? new JsonObject()));
-                    continue;
-                }
-
-                bool isUpdate = entry.Kind == "update";
-                var surfId = entry.SurfaceId;
-                var surfCatId = entry.CatalogId;
-                if (surfCatId is not null && surfCatId != CatalogHelpers.MixedCatalogsId && !Helpers.ContainsKey(surfCatId))
-                {
-                    throw new ExpressValidationError(
-                        $"Surface '{surfId}' references unknown catalog '{surfCatId}'.");
-                }
-                if (defaultCatId is not null)
-                    surfCatId = defaultCatId;
-
-                var components = entry.Components ?? [];
-                bool hasRoot = isUpdate && components.Any(c => c["id"]?.GetValue<string>() == "root");
-                var surfExt = _v1 ? entry.Extensions : null;
-
-                bool needsSurfaceHeader = isUpdate
-                    ? hasRoot || !(i == 0 && surfId == "default")
-                    : !(i == 0 && surfId == "default" && entry.SendDataModel is null && surfExt is null);
-
-                if (needsSurfaceHeader)
-                {
-                    var headerArgs = new List<string> { DecompileString(surfId) };
-                    if (hasRoot)
-                        headerArgs.Add("update=true");
-                    if (!isUpdate && entry.SendDataModel.HasValue)
-                        headerArgs.Add($"sendDataModel={(entry.SendDataModel.Value ? "true" : "false")}");
-                    if (!isUpdate && surfExt is not null)
-                        headerArgs.Add($"extensions={DecompileValue(surfExt, new Dictionary<string, string>(), false, surfCatId)}");
-
-                    lines.Add($"surface({string.Join(", ", headerArgs)})");
-                }
-
-                var varNames = BuildVarNameMap(components);
-
-                if (entry.Kind == "create" && entry.Data is { Count: > 0 })
-                {
-                    foreach (var (path, val) in FlattenDataModel(entry.Data).OrderBy(p => p.Path, StringComparer.Ordinal))
-                        lines.Add($"${path} = {DecompileValue(val, varNames, false, surfCatId)}");
-                }
-
-                foreach (var comp in components)
-                    lines.Add(DecompileComponent(comp, varNames, surfCatId));
-
-                if (isUpdate && entry.DataUpdates is { Count: > 0 })
-                {
-                    foreach (var (path, val) in entry.DataUpdates)
-                        lines.Add($"{DecompilePath(path)} = {DecompileValue(val, varNames, false, surfCatId)}");
-                }
-            }
-
-            var body = string.Join("\n", lines);
-            var output = includeTags ? $"<a2ui>\n{body}\n</a2ui>" : body;
-            var elapsedMs = Stopwatch.GetElapsedTime(startTimestamp).TotalMilliseconds;
-
-            activity?.SetTag("a2ui.output.chars", output.Length);
-            A2uiDiagnostics.DecompileDurationMs.Record(
-                elapsedMs,
-                new KeyValuePair<string, object?>("a2ui.version", Version),
-                new KeyValuePair<string, object?>("a2ui.result", "ok"));
-            A2uiDiagnostics.DecompileRequests.Add(
-                1,
-                new KeyValuePair<string, object?>("a2ui.version", Version),
-                new KeyValuePair<string, object?>("a2ui.result", "ok"));
-            A2uiLogMessages.DecompileCompleted(_logger, Version, dicts.Count, output.Length, elapsedMs);
-
+            var output = DecompileMessages(dicts, includeTags);
+            RecordDecompileSuccess(activity, startTimestamp, dicts.Count, output.Length);
             return output;
         }
         catch (Exception ex)
         {
-            var elapsedMs = Stopwatch.GetElapsedTime(startTimestamp).TotalMilliseconds;
-            var errorCode = A2uiDiagnostics.GetErrorCode(ex);
-            A2uiDiagnostics.RecordError(activity, ex);
-            A2uiDiagnostics.DecompileDurationMs.Record(
-                elapsedMs,
-                new KeyValuePair<string, object?>("a2ui.version", Version),
-                new KeyValuePair<string, object?>("a2ui.result", "error"));
-            A2uiDiagnostics.DecompileRequests.Add(
-                1,
-                new KeyValuePair<string, object?>("a2ui.version", Version),
-                new KeyValuePair<string, object?>("a2ui.result", "error"),
-                new KeyValuePair<string, object?>("a2ui.error.code", errorCode));
-            A2uiLogMessages.DecompileFailed(_logger, Version, errorCode, elapsedMs, ex.Message);
+            RecordDecompileFailure(activity, startTimestamp, ex);
             throw;
         }
+    }
+
+    private string DecompileMessages(List<JsonObject> dicts, bool includeTags)
+    {
+        var defaultCatId = CatalogHelpers.SurfaceCatalogId(_catalogs);
+        var coalesced = SurfaceMessageCoalescer.CoalesceSurfaceMessages(
+            dicts,
+            _v1,
+            defaultCatId,
+            ComponentCatalogOverride);
+
+        var lines = new List<string>();
+        var callCounter = 0;
+
+        for (var i = 0; i < coalesced.Count; i++)
+        {
+            AppendCoalescedEntry(lines, coalesced[i], i, defaultCatId, ref callCounter);
+        }
+
+        var body = string.Join("\n", lines);
+        return includeTags ? $"<a2ui>\n{body}\n</a2ui>" : body;
+    }
+
+    private void AppendCoalescedEntry(
+        List<string> lines,
+        CoalescedMessage entry,
+        int index,
+        string? defaultCatId,
+        ref int callCounter)
+    {
+        if (lines.Count > 0 && entry.Kind is "create" or "update" or "delete")
+            lines.Add("");
+
+        if (entry.Kind == "delete")
+        {
+            lines.Add($"deleteSurface({DecompileString(entry.SurfaceId)})");
+            return;
+        }
+
+        if (entry.Kind == "call")
+        {
+            callCounter++;
+            var defaultCallId = $"call_{callCounter}";
+            lines.Add(DecompileStandaloneCall(entry.FunctionCallId ?? defaultCallId, defaultCallId, entry.CallFunction ?? new JsonObject()));
+            return;
+        }
+
+        AppendSurfaceEntry(lines, entry, index, defaultCatId);
+    }
+
+    private void AppendSurfaceEntry(
+        List<string> lines,
+        CoalescedMessage entry,
+        int index,
+        string? defaultCatId)
+    {
+        var isUpdate = entry.Kind == "update";
+        var surfCatId = ResolveSurfaceCatalogId(entry, defaultCatId);
+        var components = entry.Components ?? [];
+        var hasRoot = isUpdate && components.Any(c => c["id"]?.GetValue<string>() == "root");
+        var surfExt = _v1 ? entry.Extensions : null;
+
+        if (NeedsSurfaceHeader(entry, index, isUpdate, hasRoot, surfExt))
+        {
+            lines.Add(BuildSurfaceHeader(entry, isUpdate, hasRoot, surfExt, surfCatId));
+        }
+
+        var varNames = BuildVarNameMap(components);
+        AppendCreateDataModel(lines, entry, varNames, surfCatId);
+
+        foreach (var comp in components)
+            lines.Add(DecompileComponent(comp, varNames, surfCatId));
+
+        AppendUpdateDataModel(lines, entry, isUpdate, varNames, surfCatId);
+    }
+
+    private string? ResolveSurfaceCatalogId(CoalescedMessage entry, string? defaultCatId)
+    {
+        var surfCatId = entry.CatalogId;
+        if (surfCatId is not null && surfCatId != CatalogHelpers.MixedCatalogsId && !Helpers.ContainsKey(surfCatId))
+        {
+            throw new ExpressValidationError(
+                $"Surface '{entry.SurfaceId}' references unknown catalog '{surfCatId}'.");
+        }
+
+        return defaultCatId ?? surfCatId;
+    }
+
+    private static bool NeedsSurfaceHeader(
+        CoalescedMessage entry,
+        int index,
+        bool isUpdate,
+        bool hasRoot,
+        JsonObject? surfExt) =>
+        isUpdate
+            ? hasRoot || !(index == 0 && entry.SurfaceId == "default")
+            : !(index == 0 && entry.SurfaceId == "default" && entry.SendDataModel is null && surfExt is null);
+
+    private string BuildSurfaceHeader(
+        CoalescedMessage entry,
+        bool isUpdate,
+        bool hasRoot,
+        JsonObject? surfExt,
+        string? surfCatId)
+    {
+        var headerArgs = new List<string> { DecompileString(entry.SurfaceId) };
+        if (hasRoot)
+            headerArgs.Add("update=true");
+        if (!isUpdate && entry.SendDataModel.HasValue)
+            headerArgs.Add($"sendDataModel={(entry.SendDataModel.Value ? "true" : "false")}");
+        if (!isUpdate && surfExt is not null)
+            headerArgs.Add($"extensions={DecompileValue(surfExt, new Dictionary<string, string>(), false, surfCatId)}");
+
+        return $"surface({string.Join(", ", headerArgs)})";
+    }
+
+    private void AppendCreateDataModel(
+        List<string> lines,
+        CoalescedMessage entry,
+        Dictionary<string, string> varNames,
+        string? surfCatId)
+    {
+        if (entry.Kind != "create" || entry.Data is not { Count: > 0 })
+            return;
+
+        foreach (var (path, val) in FlattenDataModel(entry.Data).OrderBy(p => p.Path, StringComparer.Ordinal))
+            lines.Add($"${path} = {DecompileValue(val, varNames, false, surfCatId)}");
+    }
+
+    private void AppendUpdateDataModel(
+        List<string> lines,
+        CoalescedMessage entry,
+        bool isUpdate,
+        Dictionary<string, string> varNames,
+        string? surfCatId)
+    {
+        if (!isUpdate || entry.DataUpdates is not { Count: > 0 })
+            return;
+
+        foreach (var (path, val) in entry.DataUpdates)
+            lines.Add($"{DecompilePath(path)} = {DecompileValue(val, varNames, false, surfCatId)}");
+    }
+
+    private void RecordDecompileSuccess(Activity? activity, long startTimestamp, int messageCount, int outputLength)
+    {
+        var elapsedMs = Stopwatch.GetElapsedTime(startTimestamp).TotalMilliseconds;
+        activity?.SetTag("a2ui.output.chars", outputLength);
+        A2uiDiagnostics.DecompileDurationMs.Record(
+            elapsedMs,
+            new KeyValuePair<string, object?>("a2ui.version", Version),
+            new KeyValuePair<string, object?>("a2ui.result", "ok"));
+        A2uiDiagnostics.DecompileRequests.Add(
+            1,
+            new KeyValuePair<string, object?>("a2ui.version", Version),
+            new KeyValuePair<string, object?>("a2ui.result", "ok"));
+        A2uiLogMessages.DecompileCompleted(_logger, Version, messageCount, outputLength, elapsedMs);
+    }
+
+    private void RecordDecompileFailure(Activity? activity, long startTimestamp, Exception ex)
+    {
+        var elapsedMs = Stopwatch.GetElapsedTime(startTimestamp).TotalMilliseconds;
+        var errorCode = A2uiDiagnostics.GetErrorCode(ex);
+        A2uiDiagnostics.RecordError(activity, ex);
+        A2uiDiagnostics.DecompileDurationMs.Record(
+            elapsedMs,
+            new KeyValuePair<string, object?>("a2ui.version", Version),
+            new KeyValuePair<string, object?>("a2ui.result", "error"));
+        A2uiDiagnostics.DecompileRequests.Add(
+            1,
+            new KeyValuePair<string, object?>("a2ui.version", Version),
+            new KeyValuePair<string, object?>("a2ui.result", "error"),
+            new KeyValuePair<string, object?>("a2ui.error.code", errorCode));
+        A2uiLogMessages.DecompileFailed(_logger, Version, errorCode, elapsedMs, ex.Message);
     }
 
     private static List<(string Path, JsonNode? Value)> FlattenDataModel(JsonObject data)

@@ -1383,46 +1383,61 @@ public sealed class A2uiCatalog
     private JsonObject BuildDocument()
     {
         var doc = new JsonObject();
-        if (_schemaDialect is not null)
+        PopulateDocumentHeader(doc);
+
+        var componentsObj = BuildComponentsDocument();
+        if (componentsObj.Count > 0 || _declaresComponents)
         {
-            doc["$schema"] = _schemaDialect;
+            doc["components"] = componentsObj;
         }
 
-        if (_schemaId is not null)
+        var functionDocs = BuildFunctionsDocuments(out var hoistedFunctionDefs);
+        if (functionDocs.Count > 0 || _functionsForm is not null)
         {
-            doc["$id"] = _schemaId;
+            doc["functions"] = BuildFunctionsSection(functionDocs);
         }
 
-        if (_declaredProtocolVersion is not null)
+        ApplyTopLevelTheme(doc);
+
+        var defsObj = BuildDefsDocument(hoistedFunctionDefs, componentsObj, functionDocs);
+        if (defsObj.Count > 0 || _declaresDefs)
         {
-            doc["protocolVersion"] = _declaredProtocolVersion;
+            doc["$defs"] = defsObj;
         }
 
-        if (_title is not null)
-        {
-            doc["title"] = _title;
-        }
+        return doc;
+    }
 
-        if (_description is not null)
-        {
-            doc["description"] = _description;
-        }
-
+    private void PopulateDocumentHeader(JsonObject doc)
+    {
+        SetIfNotNull(doc, "$schema", _schemaDialect);
+        SetIfNotNull(doc, "$id", _schemaId);
+        SetIfNotNull(doc, "protocolVersion", _declaredProtocolVersion);
+        SetIfNotNull(doc, "title", _title);
+        SetIfNotNull(doc, "description", _description);
         if (_declaresCatalogId)
         {
             doc["catalogId"] = _catalogId;
         }
 
-        if (_instructions is not null)
-        {
-            doc["instructions"] = _instructions;
-        }
+        SetIfNotNull(doc, "instructions", _instructions);
 
         foreach (var kv in _extras)
         {
             doc[kv.Key] = kv.Value?.DeepClone();
         }
+    }
 
+    private static void SetIfNotNull(JsonObject doc, string key, string? value)
+    {
+        if (value is not null)
+        {
+            doc[key] = value;
+        }
+    }
+
+    private JsonObject BuildComponentsDocument()
+    {
         var componentsObj = new JsonObject();
         foreach (var (name, comp) in _components)
         {
@@ -1445,84 +1460,94 @@ public sealed class A2uiCatalog
             componentsObj[name] = restored;
         }
 
-        if (componentsObj.Count > 0 || _declaresComponents)
-        {
-            doc["components"] = componentsObj;
-        }
+        return componentsObj;
+    }
 
-        var hoistedFunctionDefs = new JsonObject();
+    private Dictionary<string, JsonObject> BuildFunctionsDocuments(out JsonObject hoistedFunctionDefs)
+    {
+        hoistedFunctionDefs = new JsonObject();
         var functionDocs = new Dictionary<string, JsonObject>(StringComparer.Ordinal);
         foreach (var (name, fn) in _functions)
         {
-            if (IsAuthoredFunction(fn))
-            {
-                functionDocs[name] = BuildAuthoredFunctionEntry(fn);
-            }
-            else
-            {
-                functionDocs[name] = BuildCodeFunctionEntry(fn, Version == A2uiVersion.V10, hoistedFunctionDefs);
-            }
+            functionDocs[name] = IsAuthoredFunction(fn)
+                ? BuildAuthoredFunctionEntry(fn)
+                : BuildCodeFunctionEntry(fn, Version == A2uiVersion.V10, hoistedFunctionDefs);
         }
 
-        if (functionDocs.Count > 0 || _functionsForm is not null)
+        return functionDocs;
+    }
+
+    private JsonNode BuildFunctionsSection(Dictionary<string, JsonObject> functionDocs)
+    {
+        if (_functionsForm == "list")
         {
-            if (_functionsForm == "list")
+            var arr = new JsonArray();
+            foreach (var (name, fn) in _functions)
             {
-                var arr = new JsonArray();
-                foreach (var (name, fn) in _functions)
-                {
-                    var fnDoc = functionDocs[name];
-                    if (IsAuthoredFunction(fn))
-                    {
-                        var item = new JsonObject { ["name"] = name };
-                        foreach (var kv in fnDoc)
-                        {
-                            item[kv.Key] = kv.Value?.DeepClone();
-                        }
-
-                        arr.Add((JsonNode)item);
-                    }
-                    else
-                    {
-                        var item = new JsonObject { ["name"] = name };
-                        if (!string.IsNullOrEmpty(fn.Description))
-                        {
-                            item["description"] = fn.Description;
-                        }
-
-                        item["returnType"] = fn.ReturnType;
-                        var argsNode = (fnDoc["properties"] as JsonObject)?["args"] as JsonObject;
-                        item["parameters"] = argsNode is not null
-                            ? argsNode.DeepClone()
-                            : new JsonObject { ["type"] = "object" };
-                        arr.Add((JsonNode)item);
-                    }
-                }
-
-                doc["functions"] = arr;
+                arr.Add((JsonNode)BuildFunctionListItem(name, fn, functionDocs[name]));
             }
-            else
-            {
-                var fnsObj = new JsonObject();
-                foreach (var (name, fnDoc) in functionDocs)
-                {
-                    fnsObj[name] = fnDoc;
-                }
 
-                doc["functions"] = fnsObj;
-            }
+            return arr;
         }
 
-        if (_themeLocation == "theme" && _themeSchema.Count > 0)
+        var fnsObj = new JsonObject();
+        foreach (var (name, fnDoc) in functionDocs)
+        {
+            fnsObj[name] = fnDoc;
+        }
+
+        return fnsObj;
+    }
+
+    private static JsonObject BuildFunctionListItem(string name, FunctionApi fn, JsonObject fnDoc)
+    {
+        var item = new JsonObject { ["name"] = name };
+        if (IsAuthoredFunction(fn))
+        {
+            foreach (var kv in fnDoc)
+            {
+                item[kv.Key] = kv.Value?.DeepClone();
+            }
+
+            return item;
+        }
+
+        if (!string.IsNullOrEmpty(fn.Description))
+        {
+            item["description"] = fn.Description;
+        }
+
+        item["returnType"] = fn.ReturnType;
+        var argsNode = (fnDoc["properties"] as JsonObject)?["args"] as JsonObject;
+        item["parameters"] = argsNode is not null
+            ? argsNode.DeepClone()
+            : new JsonObject { ["type"] = "object" };
+        return item;
+    }
+
+    private void ApplyTopLevelTheme(JsonObject doc)
+    {
+        if (_themeSchema.Count == 0)
+        {
+            return;
+        }
+
+        if (_themeLocation == "theme")
         {
             doc["theme"] = _themeSchema.DeepClone();
         }
-        else if (_themeLocation == "styles" && _themeSchema.Count > 0)
+        else if (_themeLocation == "styles")
         {
             var props = _themeSchema["properties"] as JsonObject;
             doc["styles"] = (props ?? _themeSchema).DeepClone();
         }
+    }
 
+    private JsonObject BuildDefsDocument(
+        JsonObject hoistedFunctionDefs,
+        JsonObject componentsObj,
+        Dictionary<string, JsonObject> functionDocs)
+    {
         var defsObj = new JsonObject();
         foreach (var kv in _defs)
         {
@@ -1552,12 +1577,7 @@ public sealed class A2uiCatalog
             defsObj[unionName] = unionNode?.DeepClone();
         }
 
-        if (defsObj.Count > 0 || _declaresDefs)
-        {
-            doc["$defs"] = defsObj;
-        }
-
-        return doc;
+        return defsObj;
     }
 
     private Dictionary<string, JsonNode?> BuildUnionDocuments(

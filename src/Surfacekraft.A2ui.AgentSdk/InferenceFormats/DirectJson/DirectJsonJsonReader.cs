@@ -481,7 +481,6 @@ internal static partial class DirectJsonJsonReader
         {
             _i++;
             var sb = new StringBuilder();
-            var n = _limit;
             while (!AtEnd)
             {
                 var c = _text[_i];
@@ -493,114 +492,165 @@ internal static partial class DirectJsonJsonReader
 
                 if (c != '\\')
                 {
-                    if (stripNewlines && c is '\r' or '\n')
-                    {
-                        _i++;
-                        continue;
-                    }
-
-                    var runStart = _i;
-                    if (stripNewlines)
-                    {
-                        while (_i < n && _text[_i] is not ('"' or '\\' or '\r' or '\n'))
-                            _i++;
-                    }
-                    else
-                    {
-                        while (_i < n && _text[_i] is not ('"' or '\\'))
-                            _i++;
-                    }
-                    sb.Append(_text, runStart, _i - runStart);
+                    AppendPlainStringRun(sb, stripNewlines);
                     continue;
                 }
 
-                if (_i + 1 >= n)
+                if (!TryReadStringEscape(sb))
                 {
-                    _i = n;
                     break;
                 }
-
-                var escaped = _text[_i + 1];
-                switch (escaped)
-                {
-                    case '"':
-                    case '\\':
-                    case '/':
-                        sb.Append(escaped);
-                        break;
-                    case 'b':
-                        sb.Append('\b');
-                        break;
-                    case 'f':
-                        sb.Append('\f');
-                        break;
-                    case 'n':
-                        sb.Append('\n');
-                        break;
-                    case 'r':
-                        sb.Append('\r');
-                        break;
-                    case 't':
-                        sb.Append('\t');
-                        break;
-                    case 'u':
-                        if (_i + 6 > n)
-                        {
-                            _i = n;
-                            continue;
-                        }
-                        var hexStr = _text.Substring(_i + 2, 4);
-                        if (!int.TryParse(hexStr, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var code))
-                        {
-                            Fail("invalid unicode escape");
-                        }
-                        if (code is >= 0xD800 and <= 0xDBFF)
-                        {
-                            if (_i + 12 > n)
-                            {
-                                var tail = _text[(_i + 6)..n];
-                                if (Partial && (tail == "" || "\\u".StartsWith(tail, StringComparison.Ordinal)))
-                                {
-                                    _i = n;
-                                    continue;
-                                }
-                            }
-                            if (_i + 12 <= n && _text[_i + 6] == '\\' && _text[_i + 7] == 'u')
-                            {
-                                var lowHex = _text.Substring(_i + 8, 4);
-                                if (!int.TryParse(lowHex, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var low))
-                                    Fail("invalid unicode escape");
-                                if (low is >= 0xDC00 and <= 0xDFFF)
-                                {
-                                    var codePoint = 0x10000 + ((code - 0xD800) << 10) + (low - 0xDC00);
-                                    sb.Append(char.ConvertFromUtf32(codePoint));
-                                    _i += 12;
-                                    continue;
-                                }
-                            }
-                        }
-                        sb.Append((char)code);
-                        _i += 6;
-                        continue;
-                    default:
-                        Fail($"invalid escape '\\{escaped}'");
-                        break;
-                }
-                _i += 2;
             }
 
+            if (TryHealUnterminatedString(sb, healable, out var healed))
+            {
+                return healed;
+            }
+
+            End();
+            return "";
+        }
+
+        private void AppendPlainStringRun(StringBuilder sb, bool stripNewlines)
+        {
+            var c = _text[_i];
+            if (stripNewlines && c is '\r' or '\n')
+            {
+                _i++;
+                return;
+            }
+
+            var runStart = _i;
+            if (stripNewlines)
+            {
+                while (_i < _limit && _text[_i] is not ('"' or '\\' or '\r' or '\n'))
+                    _i++;
+            }
+            else
+            {
+                while (_i < _limit && _text[_i] is not ('"' or '\\'))
+                    _i++;
+            }
+
+            sb.Append(_text, runStart, _i - runStart);
+        }
+
+        private bool TryReadStringEscape(StringBuilder sb)
+        {
+            if (_i + 1 >= _limit)
+            {
+                _i = _limit;
+                return false;
+            }
+
+            var escaped = _text[_i + 1];
+            if (escaped == 'u')
+            {
+                return TryReadUnicodeEscape(sb);
+            }
+
+            sb.Append(DecodeSimpleEscape(escaped));
+            _i += 2;
+            return true;
+        }
+
+        private char DecodeSimpleEscape(char escaped) => escaped switch
+        {
+            '"' or '\\' or '/' => escaped,
+            'b' => '\b',
+            'f' => '\f',
+            'n' => '\n',
+            'r' => '\r',
+            't' => '\t',
+            _ => FailAndReturnChar($"invalid escape '\\{escaped}'"),
+        };
+
+        private char FailAndReturnChar(string reason)
+        {
+            Fail(reason);
+            return default;
+        }
+
+        private bool TryReadUnicodeEscape(StringBuilder sb)
+        {
+            if (_i + 6 > _limit)
+            {
+                _i = _limit;
+                return false;
+            }
+
+            var code = ParseHexCodeUnit(_i + 2);
+            if (code is >= 0xD800 and <= 0xDBFF)
+            {
+                if (IsTruncatedLowSurrogateStart())
+                {
+                    _i = _limit;
+                    return false;
+                }
+
+                if (TryReadLowSurrogateCodeUnit(out var low))
+                {
+                    var codePoint = 0x10000 + ((code - 0xD800) << 10) + (low - 0xDC00);
+                    sb.Append(char.ConvertFromUtf32(codePoint));
+                    _i += 12;
+                    return true;
+                }
+            }
+
+            sb.Append((char)code);
+            _i += 6;
+            return true;
+        }
+
+        private int ParseHexCodeUnit(int startIndex)
+        {
+            var hexStr = _text.Substring(startIndex, 4);
+            if (!int.TryParse(hexStr, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var code))
+            {
+                Fail("invalid unicode escape");
+            }
+
+            return code;
+        }
+
+        private bool IsTruncatedLowSurrogateStart()
+        {
+            if (_i + 12 <= _limit || !Partial)
+            {
+                return false;
+            }
+
+            var tail = _text[(_i + 6).._limit];
+            return tail == "" || "\\u".StartsWith(tail, StringComparison.Ordinal);
+        }
+
+        private bool TryReadLowSurrogateCodeUnit(out int low)
+        {
+            low = 0;
+            if (_i + 12 > _limit || _text[_i + 6] != '\\' || _text[_i + 7] != 'u')
+            {
+                return false;
+            }
+
+            low = ParseHexCodeUnit(_i + 8);
+            return low is >= 0xDC00 and <= 0xDFFF;
+        }
+
+        private bool TryHealUnterminatedString(StringBuilder sb, bool healable, out string healed)
+        {
             if (healable && Partial)
             {
                 var value = sb.ToString();
                 if (!UrlPrefixes.Any(p => value.StartsWith(p, StringComparison.OrdinalIgnoreCase)))
                 {
                     _cut = true;
-                    return value;
+                    healed = value;
+                    return true;
                 }
             }
 
-            End();
-            return "";
+            healed = "";
+            return false;
         }
 
         private JsonNode ReadNumber()
