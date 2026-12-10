@@ -699,4 +699,51 @@ public sealed class A2uiChatClientTests
         chatSpan.GetTagItem("a2ui.fallback").Should().Be(true);
         chatSpan.GetTagItem("a2ui.fallback_reason")?.ToString().Should().Contain("AnotherBadWidget");
     }
+
+    [Fact]
+    public async Task Streaming_ForwardsTextReasoningContentWithoutPollutingSurfaceParsing()
+    {
+        var (_, generator) = CreateV10BasicGenerator();
+        var fake = new FakeStreamingChatClient();
+        fake.EnqueueHandler((_, _, ct) =>
+        {
+            return StreamReasoningAndUi(ct);
+
+            static async IAsyncEnumerable<ChatResponseUpdate> StreamReasoningAndUi(
+                [EnumeratorCancellation] CancellationToken token)
+            {
+                yield return new ChatResponseUpdate(ChatRole.Assistant, [new TextReasoningContent("Thinking through structure...")]);
+                await Task.Yield();
+                token.ThrowIfCancellationRequested();
+                yield return new ChatResponseUpdate(ChatRole.Assistant, "<a2ui>\nroot = Text(\"Ready\")\n</a2ui>");
+            }
+        });
+
+        var client = fake.AsBuilder()
+            .UseA2ui(generator, opts => opts.DefaultSurfaceId = "reason-pass")
+            .Build();
+
+        var seenReasoning = new List<string>();
+        A2uiChatResult? finalResult = null;
+        await foreach (var update in client.GetStreamingResponseAsync([new ChatMessage(ChatRole.User, "Build card")]))
+        {
+            foreach (var tr in update.Contents.OfType<TextReasoningContent>())
+            {
+                if (!string.IsNullOrEmpty(tr.Text))
+                {
+                    seenReasoning.Add(tr.Text);
+                }
+            }
+
+            if (update.GetA2uiResult() is { } result)
+            {
+                finalResult = result;
+            }
+        }
+
+        seenReasoning.Should().Equal(["Thinking through structure..."]);
+        finalResult.Should().NotBeNull();
+        finalResult!.Succeeded.Should().BeTrue();
+        finalResult.Messages.Should().ContainSingle();
+    }
 }

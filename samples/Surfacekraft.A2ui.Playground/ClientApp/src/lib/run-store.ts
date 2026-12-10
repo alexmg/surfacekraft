@@ -97,6 +97,15 @@ export type SpanStageSummary = {
   errors?: number;
 };
 
+/** Model reasoning summary streamed during a run (AG-UI REASONING_* events). */
+export type ReasoningRecord = {
+  active: boolean;
+  text: string;
+  encryptedCount: number;
+  tStart: number | null;
+  tEnd: number | null;
+};
+
 /** One MCP / model tool invocation observed via `a2ui.pipeline` (`data:start` / `data:done`). */
 export type ToolCallRecord = {
   callId: string;
@@ -124,6 +133,7 @@ export type RunRecord = {
   router: string | null;
   composer: string | null;
   payload: PayloadStats | null;
+  reasoning: ReasoningRecord | null;
   macros: Array<{
     id: string;
     macro: string;
@@ -310,6 +320,7 @@ export const runStore = {
       router: null,
       composer: null,
       payload: null,
+      reasoning: null,
       macros: [],
       attemptList: [],
       toolCalls: [],
@@ -486,6 +497,15 @@ export const runStore = {
       totalMs: t,
       error: reason,
       path: run.path ?? (final === "done" ? "text" : null),
+      ...(run.reasoning?.active
+        ? {
+            reasoning: {
+              ...run.reasoning,
+              active: false,
+              tEnd: run.reasoning.tEnd ?? t,
+            },
+          }
+        : {}),
       events: [
         ...run.events,
         {

@@ -291,6 +291,7 @@ export function BuildPanel({ runId }: { runId?: string | null } = {}) {
             }
           />
         </div>
+        <ReasoningCard run={run} />
         <PayloadCard run={run} runs={runs} />
         <AttemptsCard run={run} />
         <ToolCallsCard run={run} />
@@ -617,6 +618,62 @@ function Models({ run }: { run?: RunRecord }) {
           {c}
         </span>
       ))}
+    </div>
+  );
+}
+
+function ReasoningCard({ run }: { run: RunRecord }) {
+  const r = run.reasoning;
+  const [expanded, setExpanded] = useState(false);
+  if (!r || (!r.text && r.encryptedCount === 0)) return null;
+
+  const duration =
+    r.tStart != null && r.tEnd != null ? fmt(Math.max(0, r.tEnd - r.tStart)) : null;
+
+  return (
+    <div
+      data-reasoning
+      className="space-y-2 rounded-[8px] border border-[var(--pg-line)] bg-[var(--pg-panel)] px-3.5 py-2.5"
+    >
+      <button
+        type="button"
+        aria-expanded={expanded || r.active}
+        onClick={() => setExpanded((v) => !v)}
+        className="flex w-full items-center justify-between gap-2 text-left text-[12px]"
+      >
+        <span className="flex items-center gap-2 font-medium text-foreground">
+          {r.active ? (
+            <span
+              className="size-1.5 rounded-full bg-[var(--wb-amber)]"
+              aria-hidden
+            />
+          ) : null}
+          {r.active ? "Thinking…" : "Reasoning"}
+          {r.encryptedCount > 0 ? (
+            <span className="rounded-[4px] border border-[var(--pg-line)] px-1.5 py-0 font-mono text-[10.5px] font-normal text-[var(--pg-dim)]">
+              {r.encryptedCount} encrypted
+            </span>
+          ) : null}
+        </span>
+        <span className="flex items-center gap-1.5 font-mono text-[11.5px] tabular-nums text-[var(--pg-dim)]">
+          {r.text ? <span>{kChars(r.text.length)} ch</span> : null}
+          {duration ? <span>· {duration}</span> : null}
+          {r.text ? (
+            <ChevronDown
+              className={cn(
+                "size-3.5 transition-transform duration-200",
+                (expanded || r.active) && "rotate-180",
+              )}
+              aria-hidden
+            />
+          ) : null}
+        </span>
+      </button>
+      {r.text && (expanded || r.active) ? (
+        <pre className="max-h-48 overflow-y-auto whitespace-pre-wrap break-words rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-surface)] p-2.5 font-mono text-[11.5px] leading-relaxed text-muted-foreground">
+          {r.text}
+        </pre>
+      ) : null}
     </div>
   );
 }

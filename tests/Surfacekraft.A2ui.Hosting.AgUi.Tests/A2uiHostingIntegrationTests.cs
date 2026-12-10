@@ -829,6 +829,199 @@ public sealed class A2uiHostingIntegrationTests
         turn2UserPrompt.Should().Contain(surfaceId);
     }
 
+    private sealed class ReasoningRecordingRunObserver : IA2uiAguiRunObserver
+    {
+        public List<(string? Text, string? ProtectedData)> Observed { get; } = [];
+
+        public IEnumerable<AgentResponseUpdate> OnReasoning(A2uiAguiRunContext context, TextReasoningContent reasoning)
+        {
+            Observed.Add((reasoning.Text, reasoning.ProtectedData));
+            yield return A2uiSurfaceEmitter.CustomEvent(
+                "app.reasoning",
+                new JsonObject
+                {
+                    ["surfaceId"] = context.SurfaceId,
+                    ["text"] = reasoning.Text,
+                });
+        }
+    }
+
+    [Fact]
+    public async Task GenericAguiHost_TextReasoningContent_StreamsReasoningLifecycleBeforeSurfaceAndInvokesObserver()
+    {
+        var fake = new FakeStreamingChatClient();
+        fake.EnqueueHandler((_, ct) => StreamUpdates(
+            [
+                new ChatResponseUpdate(ChatRole.Assistant, [new TextReasoningContent("Planning layout...")]),
+                new ChatResponseUpdate(ChatRole.Assistant, [new TextReasoningContent(" Choosing Column.") { ProtectedData = "enc-sig-1" }]),
+                new ChatResponseUpdate(ChatRole.Assistant, "<a2ui>\nroot = Column([title])\ntitle = Text(\"Reasoned UI\")\n</a2ui>"),
+            ],
+            ct));
+
+        var observer = new ReasoningRecordingRunObserver();
+        var (app, client, _, _) = await CreateTestHostAsync(
+            fake,
+            configureAgent: opts => opts.RunObserverFactory = () => observer);
+        await using var _ = app;
+        using var __ = client;
+
+        var runInput = new JsonObject
+        {
+            ["threadId"] = "t-reason",
+            ["runId"] = "r-reason",
+            ["messages"] = new JsonArray
+            {
+                new JsonObject { ["id"] = "m1", ["role"] = "user", ["content"] = "Build card with thinking" },
+            },
+        };
+
+        var resp = await client.PostAsync(
+            "/agui/run",
+            new StringContent(runInput.ToJsonString(), Encoding.UTF8, "application/json"));
+        var events = await ParseSseEventsAsync(resp);
+
+        observer.Observed.Should().HaveCount(2);
+        observer.Observed[0].Text.Should().Be("Planning layout...");
+        observer.Observed[1].ProtectedData.Should().Be("enc-sig-1");
+
+        var reasoningEvents = events
+            .Select((ev, index) => (Event: ev, Index: index, Type: ev["type"]?.GetValue<string>()))
+            .Where(x => x.Type is not null && x.Type.StartsWith("REASONING_", StringComparison.Ordinal))
+            .ToList();
+
+        reasoningEvents.Select(x => x.Type).Should().Equal(
+            "REASONING_START",
+            "REASONING_MESSAGE_START",
+            "REASONING_MESSAGE_CONTENT",
+            "REASONING_MESSAGE_CONTENT",
+            "REASONING_ENCRYPTED_VALUE",
+            "REASONING_MESSAGE_END",
+            "REASONING_END");
+
+        var messageId = reasoningEvents[0].Event["messageId"]!.GetValue<string>();
+        messageId.Should().StartWith("reason-");
+        reasoningEvents[1].Event["messageId"]!.GetValue<string>().Should().Be(messageId);
+        reasoningEvents[1].Event["role"]!.GetValue<string>().Should().Be("reasoning");
+        reasoningEvents[2].Event["delta"]!.GetValue<string>().Should().Be("Planning layout...");
+        reasoningEvents[3].Event["delta"]!.GetValue<string>().Should().Be(" Choosing Column.");
+        reasoningEvents[4].Event["subtype"]!.GetValue<string>().Should().Be("message");
+        reasoningEvents[4].Event["entityId"]!.GetValue<string>().Should().Be(messageId);
+        reasoningEvents[4].Event["encryptedValue"]!.GetValue<string>().Should().Be("enc-sig-1");
+        reasoningEvents[5].Event["messageId"]!.GetValue<string>().Should().Be(messageId);
+        reasoningEvents[6].Event["messageId"]!.GetValue<string>().Should().Be(messageId);
+
+        var snapshotIndex = events.FindIndex(e => e["type"]?.GetValue<string>() == "ACTIVITY_SNAPSHOT");
+        snapshotIndex.Should().BeGreaterThan(reasoningEvents.Last().Index);
+    }
+
+    [Fact]
+    public async Task GenericAguiHost_EmitReasoningUpdatesFalse_SuppressesAguiReasoningEvents()
+    {
+        var fake = new FakeStreamingChatClient();
+        fake.EnqueueHandler((_, ct) => StreamUpdates(
+            [
+                new ChatResponseUpdate(ChatRole.Assistant, [new TextReasoningContent("Hidden thinking")]),
+                new ChatResponseUpdate(ChatRole.Assistant, "<a2ui>\nroot = Text(\"Done\")\n</a2ui>"),
+            ],
+            ct));
+
+        var observer = new ReasoningRecordingRunObserver();
+        var (app, client, _, _) = await CreateTestHostAsync(
+            fake,
+            configureAgent: opts =>
+            {
+                opts.EmitReasoningUpdates = false;
+                opts.RunObserverFactory = () => observer;
+            });
+        await using var _ = app;
+        using var __ = client;
+
+        var runInput = new JsonObject
+        {
+            ["threadId"] = "t-reason-off",
+            ["runId"] = "r-reason-off",
+            ["messages"] = new JsonArray
+            {
+                new JsonObject { ["id"] = "m1", ["role"] = "user", ["content"] = "Build card" },
+            },
+        };
+
+        var resp = await client.PostAsync(
+            "/agui/run",
+            new StringContent(runInput.ToJsonString(), Encoding.UTF8, "application/json"));
+        var events = await ParseSseEventsAsync(resp);
+
+        events.Any(e => e["type"]?.GetValue<string>()?.StartsWith("REASONING_", StringComparison.Ordinal) == true)
+            .Should().BeFalse();
+        observer.Observed.Should().ContainSingle();
+        events.Any(e => e["type"]?.GetValue<string>() == "ACTIVITY_SNAPSHOT").Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task GenericAguiHost_MultiTurnWithReplayedReasoningAndActivityMessages_Succeeds()
+    {
+        var fake = new FakeStreamingChatClient();
+        fake.EnqueueTextReply("""
+            <a2ui>
+            root = Text("Updated after reasoning replay")
+            </a2ui>
+            """, chunkSize: 32);
+
+        var (app, client, catalog, _) = await CreateTestHostAsync(fake);
+        await using var _ = app;
+        using var __ = client;
+
+        var turn2 = new JsonObject
+        {
+            ["threadId"] = "t-reason-replay",
+            ["runId"] = "r-reason-replay",
+            ["messages"] = new JsonArray
+            {
+                new JsonObject { ["id"] = "u1", ["role"] = "user", ["content"] = "Build card" },
+                new JsonObject { ["id"] = "reason-1", ["role"] = "reasoning", ["content"] = "Turn 1 thoughts" },
+                new JsonObject
+                {
+                    ["id"] = "a2ui:surf-1",
+                    ["role"] = "activity",
+                    ["activityType"] = A2uiSurfaceEnvelopeOptions.DefaultActivityType,
+                    ["content"] = new JsonObject
+                    {
+                        ["surfaceId"] = "surf-1",
+                        ["catalogId"] = catalog.CatalogId,
+                        ["status"] = "ready",
+                        ["operations"] = new JsonArray
+                        {
+                            new JsonObject
+                            {
+                                ["version"] = "1.0",
+                                ["createSurface"] = new JsonObject
+                                {
+                                    ["surfaceId"] = "surf-1",
+                                    ["catalogId"] = catalog.CatalogId,
+                                    ["components"] = new JsonArray
+                                    {
+                                        new JsonObject { ["id"] = "root", ["component"] = "Text", ["text"] = "Turn 1" },
+                                    },
+                                },
+                            },
+                        },
+                    },
+                },
+                new JsonObject { ["id"] = "u2", ["role"] = "user", ["content"] = "Update it" },
+            },
+        };
+
+        var resp = await client.PostAsync(
+            "/agui/run",
+            new StringContent(turn2.ToJsonString(), Encoding.UTF8, "application/json"));
+        var events = await ParseSseEventsAsync(resp);
+
+        events.Any(e => e["type"]?.GetValue<string>() == "RUN_ERROR").Should().BeFalse();
+        events.Any(e => e["type"]?.GetValue<string>() == "ACTIVITY_DELTA").Should().BeTrue();
+        fake.RecordedCalls.Should().ContainSingle();
+        fake.RecordedCalls[0].Last(m => m.Role == ChatRole.User).Text.Should().Contain("surf-1");
+    }
+
     private static async IAsyncEnumerable<ChatResponseUpdate> StreamSingleUpdate(
         ChatResponseUpdate update,
         [EnumeratorCancellation] CancellationToken ct = default)
@@ -836,5 +1029,17 @@ public sealed class A2uiHostingIntegrationTests
         ct.ThrowIfCancellationRequested();
         yield return update;
         await Task.CompletedTask;
+    }
+
+    private static async IAsyncEnumerable<ChatResponseUpdate> StreamUpdates(
+        IReadOnlyList<ChatResponseUpdate> updates,
+        [EnumeratorCancellation] CancellationToken ct = default)
+    {
+        foreach (var update in updates)
+        {
+            ct.ThrowIfCancellationRequested();
+            yield return update;
+            await Task.Yield();
+        }
     }
 }

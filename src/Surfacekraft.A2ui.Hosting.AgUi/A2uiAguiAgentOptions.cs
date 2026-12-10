@@ -74,6 +74,12 @@ public sealed class A2uiAguiAgentOptions
     public bool EmitRawTextDeltas { get; set; }
 
     /// <summary>
+    /// When <c>true</c>, forwards <see cref="TextReasoningContent"/> updates emitted by the model as
+    /// AG-UI <c>REASONING_*</c> events. Defaults to <c>true</c>.
+    /// </summary>
+    public bool EmitReasoningUpdates { get; set; } = true;
+
+    /// <summary>
     /// Optional factory creating a per-run <see cref="IA2uiAguiRunObserver"/> that can emit
     /// custom AG-UI events (such as application-specific pipeline telemetry).
     /// </summary>
