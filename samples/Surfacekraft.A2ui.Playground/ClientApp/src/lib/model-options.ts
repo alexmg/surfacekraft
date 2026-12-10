@@ -4,6 +4,8 @@
  */
 export type ModelId = string;
 export type Format = "express" | "json";
+export type OpenAiApiMode = "chat" | "responses";
+export type ModelProviderOrigin = "env" | "seeded" | "user";
 
 /** Friendly display names for recorded /watch replays that predate live backend discovery. */
 const LEGACY_MODEL_LABELS: Record<string, string> = {
@@ -36,6 +38,11 @@ export type ModelChoice = {
   note: string;
   available: boolean;
   reason?: string | null;
+  providerId?: string | null;
+  model?: string | null;
+  apiMode?: OpenAiApiMode | null;
+  origin?: ModelProviderOrigin | null;
+  isDefault?: boolean;
 };
 
 export const modelLabel = (

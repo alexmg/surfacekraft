@@ -148,4 +148,27 @@ public sealed class AspireAppHostTests
         envVars.Should().ContainKey("ASPIRE_DASHBOARD_URL");
         envVars["ASPIRE_DASHBOARD_URL"].Should().Be(expectedDashboardUrl);
     }
+
+    [Fact]
+    public async Task AppHost_ForwardsOpenAiApiModeToPlayground_WhenSet()
+    {
+        await using var app = await BuildAppForModelInspectionAsync(
+            "OPENAI_ENDPOINT=https://example.invalid/v1",
+            "OPENAI_MODEL=gpt-test",
+            "OPENAI_API_KEY=test-secret",
+            "OPENAI_API_MODE=responses");
+        var model = app.Services.GetRequiredService<DistributedApplicationModel>();
+        var backend = model.Resources.OfType<ProjectResource>()
+            .Should().ContainSingle(r => r.Name == "playground").Subject;
+
+        var envVars = new Dictionary<string, object>();
+        var envContext = new EnvironmentCallbackContext(new DistributedApplicationExecutionContext(DistributedApplicationOperation.Run), envVars);
+        foreach (var callback in backend.Annotations.OfType<EnvironmentCallbackAnnotation>())
+        {
+            await callback.Callback(envContext);
+        }
+
+        envVars.Should().ContainKey("OPENAI_API_MODE");
+        envVars["OPENAI_API_MODE"].Should().Be("responses");
+    }
 }

@@ -91,6 +91,9 @@ var playground = builder
 // or the launching shell environment without prompting when unset.
 string[] optionalEnvVars =
 [
+    "OPENAI_API_MODE",
+    "PLAYGROUND_DEFAULT_PROVIDER_ID",
+    "PLAYGROUND_PROVIDERS_CONFIG_PATH",
     "PLAYGROUND_CATALOG_PATH",
     "OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT",
     "PLAYGROUND_ASPIRE_DASHBOARD_URL",

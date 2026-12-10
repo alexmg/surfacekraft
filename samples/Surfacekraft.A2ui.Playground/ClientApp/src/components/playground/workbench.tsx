@@ -15,6 +15,8 @@ import { useMode } from "@/components/app/providers";
 import { modelLabel } from "@/lib/model-options";
 import { fetchMcpRegistry } from "@/lib/mcp-api";
 import type { McpRegistrySnapshot } from "@/lib/mcp-api";
+import { fetchProviderRegistry } from "@/lib/provider-api";
+import type { ModelProviderRegistrySnapshot } from "@/lib/provider-api";
 import { runStore, useRunStore } from "@/lib/run-store";
 import { cn } from "@/lib/utils";
 import { CatalogDrawer } from "./catalog-drawer";
@@ -25,6 +27,7 @@ import { LinkContext, useLinkState, useShownLines } from "./lines";
 import type { LineViewMode } from "./lines";
 import { McpDrawer } from "./mcp-drawer";
 import { McpTrigger } from "./mcp-trigger";
+import { ProviderDrawer } from "./provider-drawer";
 import { WorkspaceSwitcher } from "./workspace-switcher";
 import { LinesBeside, Thread, useAgentPulse } from "./thread";
 import type { OnSelect, Selection } from "./thread";
@@ -59,7 +62,7 @@ type Pane = "open" | "collapsed";
  */
 export function Workbench() {
   const turns = useTurns();
-  const { model, models, catalogId } = useMode();
+  const { model, setModel, models, refreshModels, catalogId } = useMode();
   const narrow = useNarrow();
   // Agent events for the surfaces, heard from before the first run: the thread mounts only once one starts.
   useAgentPulse();
@@ -82,6 +85,9 @@ export function Workbench() {
   const [mcpRegistry, setMcpRegistry] = useState<McpRegistrySnapshot | null>(
     null,
   );
+  const [providersOpen, setProvidersOpen] = useState(false);
+  const [providerRegistry, setProviderRegistry] =
+    useState<ModelProviderRegistrySnapshot | null>(null);
 
   const refreshMcp = useCallback(async () => {
     try {
@@ -92,6 +98,16 @@ export function Workbench() {
     }
   }, []);
 
+  const refreshProviders = useCallback(async () => {
+    try {
+      const data = await fetchProviderRegistry();
+      setProviderRegistry(data);
+    } catch {
+      // Non-fatal in static preview mode.
+    }
+    await refreshModels();
+  }, [refreshModels]);
+
   useEffect(() => {
     void refreshMcp();
   }, [refreshMcp]);
@@ -99,6 +115,10 @@ export function Workbench() {
   useEffect(() => {
     if (mcpOpen) void refreshMcp();
   }, [mcpOpen, refreshMcp]);
+
+  useEffect(() => {
+    if (providersOpen) void refreshProviders();
+  }, [providersOpen, refreshProviders]);
 
   const anyMcpConnecting =
     mcpRegistry?.servers.some((s) => s.enabled && s.status === "connecting") ??
@@ -425,6 +445,7 @@ export function Workbench() {
                   onStartWithoutAI={startWithoutAI}
                   onOpenCatalog={() => setCatalogOpen(true)}
                   onOpenMcp={() => setMcpOpen(true)}
+                  onOpenProviders={() => setProvidersOpen(true)}
                 />
               </div>
             </div>
@@ -496,6 +517,18 @@ export function Workbench() {
           registry={mcpRegistry}
           onRegistryChange={setMcpRegistry}
           onRefreshRegistry={refreshMcp}
+        />
+        <ProviderDrawer
+          open={providersOpen}
+          onOpenChange={setProvidersOpen}
+          registry={providerRegistry}
+          activeModelId={model}
+          onSelectModel={setModel}
+          onRegistryChange={(next) => {
+            setProviderRegistry(next);
+            void refreshModels();
+          }}
+          onRefreshRegistry={refreshProviders}
         />
       </LinesBeside.Provider>
     </LinkContext.Provider>

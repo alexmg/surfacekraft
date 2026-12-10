@@ -7,6 +7,7 @@ using Surfacekraft.A2ui.Playground.Catalogs;
 using Surfacekraft.A2ui.Playground.CodeAnalyzer;
 using Surfacekraft.A2ui.Playground.Configuration;
 using Surfacekraft.A2ui.Playground.Mcp;
+using Surfacekraft.A2ui.Playground.Providers;
 using Surfacekraft.A2ui.Playground.Telemetry;
 using AGUI.Abstractions;
 using Microsoft.Extensions.AI;
@@ -16,9 +17,9 @@ namespace Surfacekraft.A2ui.Playground.Agent;
 /// <summary>
 /// A2UI Playground agent backed by <see cref="A2uiAguiAgent"/> and <see cref="A2uiChatClient"/>.
 /// Configures Playground-specific conventions (<c>Blueprint</c> placeholders,
-/// <c>a2ui.pipeline</c> observer, <c>forwardedProps.format</c>, <c>forwardedProps.a2ui.action</c>,
-/// unified MCP tool resolution, and <c>edited-*</c> hand-edited surface resolution) inside the sample
-/// rather than in the shared libraries.
+/// <c>a2ui.pipeline</c> observer, <c>forwardedProps.format</c>, <c>forwardedProps.model</c>,
+/// <c>forwardedProps.a2ui.action</c>, unified MCP tool resolution, and <c>edited-*</c>
+/// hand-edited surface resolution) inside the sample rather than in the shared libraries.
 /// </summary>
 public sealed class A2uiPlaygroundAgent : A2uiAguiAgent
 {
@@ -27,13 +28,14 @@ public sealed class A2uiPlaygroundAgent : A2uiAguiAgent
         CatalogService catalogService,
         ICodeAnalyzerMcpService analyzerService,
         IMcpServerRegistry mcpRegistry,
+        IModelProviderRegistry providerRegistry,
         PlaygroundOptions options,
         PlaygroundSpanTracker spanTracker,
         ActiveRunRegistry runRegistry,
         ILoggerFactory loggerFactory)
         : base(
             chatClient,
-            CreateAgentOptions(catalogService, analyzerService, mcpRegistry, options, spanTracker, loggerFactory),
+            CreateAgentOptions(catalogService, analyzerService, mcpRegistry, providerRegistry, options, spanTracker, loggerFactory),
             runRegistry,
             loggerFactory)
     {
@@ -43,6 +45,7 @@ public sealed class A2uiPlaygroundAgent : A2uiAguiAgent
         CatalogService catalogService,
         ICodeAnalyzerMcpService analyzerService,
         IMcpServerRegistry mcpRegistry,
+        IModelProviderRegistry providerRegistry,
         PlaygroundOptions options,
         PlaygroundSpanTracker spanTracker,
         ILoggerFactory loggerFactory) => new()
@@ -65,6 +68,13 @@ public sealed class A2uiPlaygroundAgent : A2uiAguiAgent
         EmitRawTextDeltas = true,
         ConfigureChatOptions = (runContext, chatOptions) =>
         {
+            var requestedModel = ExtractRequestedModelId(runContext.RunInput);
+            if (!string.IsNullOrWhiteSpace(requestedModel))
+            {
+                chatOptions.AdditionalProperties ??= [];
+                chatOptions.AdditionalProperties[ModelProviderRoutingChatClient.ProviderIdPropertyKey] = requestedModel;
+            }
+
             var toolset = mcpRegistry.GetActiveToolset(runContext.CatalogId);
             if (toolset.Tools.Count > 0)
             {
@@ -76,7 +86,7 @@ public sealed class A2uiPlaygroundAgent : A2uiAguiAgent
             }
         },
         RunObserverFactory = () => new PlaygroundPipelineObserver(
-            options.EffectiveModelName,
+            providerRegistry,
             catalogService,
             options,
             spanTracker,
@@ -125,6 +135,19 @@ public sealed class A2uiPlaygroundAgent : A2uiAguiAgent
             catProp.ValueKind == JsonValueKind.String)
         {
             return catProp.GetString();
+        }
+
+        return null;
+    }
+
+    internal static string? ExtractRequestedModelId(RunAgentInput? runInput)
+    {
+        if (runInput?.ForwardedProperties is { ValueKind: JsonValueKind.Object } root &&
+            root.TryGetProperty("model", out var modelProp) &&
+            modelProp.ValueKind == JsonValueKind.String)
+        {
+            var value = modelProp.GetString()?.Trim();
+            return string.IsNullOrEmpty(value) ? null : value;
         }
 
         return null;

@@ -308,6 +308,7 @@ export function Composer({
   onStartWithoutAI,
   onOpenCatalog,
   onOpenMcp,
+  onOpenProviders,
 }: {
   /** The empty chat's landing: starter cards above the box, centered, instead of the chips. */
   landing?: boolean;
@@ -318,6 +319,7 @@ export function Composer({
   onStartWithoutAI: () => void;
   onOpenCatalog?: () => void;
   onOpenMcp?: () => void;
+  onOpenProviders?: () => void;
 }) {
   const { model, setModel, format, setFormat, models, catalogId } =
     useMode();
@@ -449,6 +451,7 @@ export function Composer({
 
   const formatLabel =
     FORMAT_OPTIONS.find((f) => f.id === format)?.label ?? "Express";
+  const currentModelChoice = models.find((m) => m.id === model);
   const currentModelLabel = modelLabel(model, models) || "Loading…";
   const currentCatalog =
     CATALOG_CHOICES.find((c) => c.id === catalogId) ?? CATALOG_CHOICES[0];
@@ -518,22 +521,30 @@ export function Composer({
             setModel(v as ModelId);
           }}
         >
-          {models.map((m) => (
-            <DropdownMenu.RadioItem
-              key={m.id}
-              value={m.id}
-              data-model={m.id}
-              disabled={!m.available}
-              className={choice}
-            >
-              <ModelLogo id={m.id} />
-              <Choice
-                label={m.label}
-                note={m.note}
-                hint={!m.available && m.reason ? m.reason : undefined}
-              />
-            </DropdownMenu.RadioItem>
-          ))}
+          {models.map((m) => {
+            const noteText =
+              m.apiMode === "responses"
+                ? m.note
+                  ? `${m.note} · responses`
+                  : "responses"
+                : m.note;
+            return (
+              <DropdownMenu.RadioItem
+                key={m.id}
+                value={m.id}
+                data-model={m.id}
+                disabled={!m.available}
+                className={choice}
+              >
+                <ModelLogo id={m.model ?? m.id} />
+                <Choice
+                  label={m.label}
+                  note={noteText}
+                  hint={!m.available && m.reason ? m.reason : undefined}
+                />
+              </DropdownMenu.RadioItem>
+            );
+          })}
         </DropdownMenu.RadioGroup>
       ),
     format: (
@@ -951,6 +962,18 @@ export function Composer({
                           MCP servers
                         </DropdownMenu.Item>
                       ) : null}
+                      {onOpenProviders ? (
+                        <DropdownMenu.Item
+                          data-configure-providers
+                          onSelect={() => {
+                            onOpenProviders();
+                          }}
+                          className={menuItem}
+                        >
+                          <Cpu aria-hidden />
+                          Model providers
+                        </DropdownMenu.Item>
+                      ) : null}
                     </>
                   )}
                 </DropdownMenu.Content>
@@ -1004,7 +1027,7 @@ export function Composer({
                   )}
                 >
                   <span className="pick-logo inline-flex flex-none">
-                    <ModelLogo id={model} small />
+                    <ModelLogo id={currentModelChoice?.model ?? model} small />
                   </span>
                   <span className="hidden min-w-0 max-w-[14ch] truncate @[340px]:inline">
                     {currentModelLabel}
@@ -1032,6 +1055,21 @@ export function Composer({
                       Model
                     </DropdownMenu.Label>
                     {lists.model}
+                    {onOpenProviders ? (
+                      <>
+                        <DropdownMenu.Separator className={rule} />
+                        <DropdownMenu.Item
+                          data-manage-providers
+                          onSelect={() => {
+                            onOpenProviders();
+                          }}
+                          className={menuItem}
+                        >
+                          <Cpu aria-hidden />
+                          Manage providers…
+                        </DropdownMenu.Item>
+                      </>
+                    ) : null}
                   </DropdownMenu.Content>
                 </DropdownMenu.Portal>
               </DropdownMenu.Root>

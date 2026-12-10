@@ -129,6 +129,7 @@ public sealed class ServiceDefaultsTelemetryTests
             builder.UseSetting("PLAYGROUND_FRONTEND_URL", "http://127.0.0.1:3199");
             builder.UseSetting("CODE_ANALYZER_ENABLED", "false");
             builder.UseSetting("PLAYGROUND_MCP_CONFIG_PATH", Path.Combine(Path.GetTempPath(), $"a2ui-telemetry-test-{Guid.NewGuid():N}", "mcp.json"));
+            builder.UseSetting("PLAYGROUND_PROVIDERS_CONFIG_PATH", Path.Combine(Path.GetTempPath(), $"a2ui-telemetry-test-{Guid.NewGuid():N}", "providers.json"));
             builder.UseSetting("PLAYGROUND_MCP_ALLOW_STDIO", "false");
 
             if (loggerProvider is not null)
