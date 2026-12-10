@@ -9,7 +9,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { PanelRightOpen } from "lucide-react";
+import { PanelRightOpen, SquarePen } from "lucide-react";
 import { AgentTap } from "@/components/app/agent-tap";
 import { useMode } from "@/components/app/providers";
 import { modelLabel } from "@/lib/model-options";
@@ -289,6 +289,15 @@ export function Workbench() {
     if (emptyChat.current && !matchMedia(NARROW).matches) setPane("open");
   }, []);
 
+  const newChatRef = useRef<(() => void) | null>(null);
+  const handleNewChat = () => {
+    setPicked(null);
+    setEditing(false);
+    setTab("lines");
+    setCodeOpen(false);
+    newChatRef.current?.();
+  };
+
   // The JSON editor's "Ask the model to change this" sends the request: show the conversation it lands in.
   useEffect(() => {
     const show = () => onSent();
@@ -428,6 +437,23 @@ export function Workbench() {
                           variant="header"
                           onClick={() => setMcpOpen(true)}
                         />
+                        <button
+                          type="button"
+                          onClick={handleNewChat}
+                          data-new-chat
+                          aria-label="New chat"
+                          title="Start a new chat"
+                          className={cn(
+                            "inline-flex h-8 flex-none items-center gap-1.5 rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-panel)] px-2.5 text-[12.5px] font-medium text-foreground transition-colors hover:border-[var(--pg-line-strong)] hover:bg-[var(--pg-raised)] @max-[499px]:size-8 @max-[499px]:justify-center @max-[499px]:px-0",
+                            focusRing,
+                          )}
+                        >
+                          <SquarePen
+                            className="size-3.5 flex-none text-[var(--pg-dim)]"
+                            aria-hidden
+                          />
+                          <span className="hidden @[500px]:inline">New chat</span>
+                        </button>
                       </div>
                     </div>
                     <Thread
@@ -446,6 +472,7 @@ export function Workbench() {
                   onOpenCatalog={() => setCatalogOpen(true)}
                   onOpenMcp={() => setMcpOpen(true)}
                   onOpenProviders={() => setProvidersOpen(true)}
+                  newChatRef={newChatRef}
                 />
               </div>
             </div>

@@ -42,11 +42,11 @@ export function McpTrigger({
 
   const dotClass =
     connectingCount > 0
-      ? "bg-amber-500 animate-pulse"
+      ? "bg-[var(--wb-amber)] wb-pulse"
       : errorCount > 0 && readyCount === 0
-        ? "bg-rose-500"
+        ? "bg-[var(--wb-red)]"
         : readyCount > 0
-          ? "bg-emerald-500"
+          ? "bg-[var(--pg-fixed)]"
           : "bg-[var(--pg-faint)]";
 
   const countText =

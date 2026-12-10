@@ -8,7 +8,12 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import type { SubmitEvent, KeyboardEvent, ReactNode } from "react";
+import type {
+  KeyboardEvent,
+  MutableRefObject,
+  ReactNode,
+  SubmitEvent,
+} from "react";
 import { DropdownMenu } from "radix-ui";
 import { useAgent, useAguiClient } from "@/lib/agui-client";
 import {
@@ -297,8 +302,8 @@ function SuggestionTag({ tag }: { tag: PromptTag }) {
 /**
  * The composer, pinned under the conversation (or centered on the landing, with starter cards above it): the
  * prompt box in two rows, the prompt above and under it the Design menu (design system, format, starter
- * prompts), the model picker and Build or Stop. Under the box, New chat once there is a conversation, and
- * until the visitor has asked something, the way in without a model.
+ * prompts), the model picker and Build or Stop. Under the box, until the visitor has asked something, the
+ * way in without a model.
  */
 export function Composer({
   landing = false,
@@ -309,6 +314,7 @@ export function Composer({
   onOpenCatalog,
   onOpenMcp,
   onOpenProviders,
+  newChatRef,
 }: {
   /** The empty chat's landing: starter cards above the box, centered, instead of the chips. */
   landing?: boolean;
@@ -320,6 +326,7 @@ export function Composer({
   onOpenCatalog?: () => void;
   onOpenMcp?: () => void;
   onOpenProviders?: () => void;
+  newChatRef?: MutableRefObject<(() => void) | null>;
 }) {
   const { model, setModel, format, setFormat, models, catalogId } =
     useMode();
@@ -442,6 +449,14 @@ export function Composer({
     box.current?.focus();
   };
 
+  useLayoutEffect(() => {
+    if (!newChatRef) return;
+    newChatRef.current = newChat;
+    return () => {
+      newChatRef.current = null;
+    };
+  });
+
   const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
       e.preventDefault();
@@ -452,7 +467,8 @@ export function Composer({
   const formatLabel =
     FORMAT_OPTIONS.find((f) => f.id === format)?.label ?? "Express";
   const currentModelChoice = models.find((m) => m.id === model);
-  const currentModelLabel = modelLabel(model, models) || "Loading…";
+  const currentModelLabel =
+    modelLabel(model, models) || (models.length ? "Select model" : "Loading…");
   const currentCatalog =
     CATALOG_CHOICES.find((c) => c.id === catalogId) ?? CATALOG_CHOICES[0];
 
@@ -522,11 +538,12 @@ export function Composer({
           }}
         >
           {models.map((m) => {
+            const hasResponsesNote = m.note?.toLowerCase().includes("responses");
             const noteText =
-              m.apiMode === "responses"
+              m.apiMode === "responses" && !hasResponsesNote
                 ? m.note
-                  ? `${m.note} · responses`
-                  : "responses"
+                  ? `${m.note} · Responses API`
+                  : "Responses API"
                 : m.note;
             return (
               <DropdownMenu.RadioItem
@@ -1107,26 +1124,6 @@ export function Composer({
             </div>
           </div>
         </form>
-
-        {/* Under the prompt, once there is a conversation: a quiet way to start over. */}
-        {!empty ? (
-          <p
-            className="mt-2 text-center text-[13px] leading-snug max-[899px]:text-[12.5px]"
-            data-wb-new-chat-line
-          >
-            <button
-              type="button"
-              onClick={newChat}
-              data-new-chat
-              className={cn(
-                "rounded-sm text-[var(--pg-dim)] underline decoration-[var(--pg-line-strong)] underline-offset-4 transition-colors hover:text-foreground hover:decoration-foreground",
-                focusRing,
-              )}
-            >
-              New chat
-            </button>
-          </p>
-        ) : null}
 
         {/* Under the prompt, until the visitor has asked something: the way in without a model. */}
         {empty && noAILine ? (

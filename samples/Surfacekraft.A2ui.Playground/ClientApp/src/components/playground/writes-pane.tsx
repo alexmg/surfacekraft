@@ -20,7 +20,7 @@ import { JsonTab } from "./json-tab";
 import { activeId, kChars, useLink } from "./lines";
 import type { LineViewMode, Shown, ShownLine } from "./lines";
 
-export type WritesTab = "lines" | "json" | "csharp" | "data" | "run";
+export type WritesTab = "lines" | "json" | "csharp" | "data" | "monitor";
 
 const reducedMotion = () =>
   typeof matchMedia === "function" &&
@@ -126,11 +126,11 @@ function SlidingTabs({
 /**
  * "<Model> writes": the lines of the selected surface as the model writes them (Express, or JSON for a
  * JSON run), the whole surface as JSON with the editor, equivalent C# builder code, live dataModel/actions,
- * and the run's timings. Beside the conversation from 900px, where it collapses to a rail; on a phone it
+ * and monitor timings. Beside the conversation from 900px, where it collapses to a rail; on a phone it
  * opens over it, with a way back.
  *
  * Editing by hand (the JSON tab's editor, or "Start without AI") is a mode of its own: no model wrote
- * these lines, so the tabs for the model's lines and its run go, and Done goes back to them.
+ * these lines, so the tabs for the model's lines and its monitor go, and Done goes back to them.
  */
 export const WritesPane = forwardRef<HTMLButtonElement, WritesPaneProps>(
   function WritesPane(
@@ -162,7 +162,7 @@ export const WritesPane = forwardRef<HTMLButtonElement, WritesPaneProps>(
       ["json", "JSON"],
       ["csharp", "C#"],
       ["data", "Data"],
-      ["run", "Run"],
+      ["monitor", "Monitor"],
     ];
     const hand = tab === "json" && editing;
     const count = hand

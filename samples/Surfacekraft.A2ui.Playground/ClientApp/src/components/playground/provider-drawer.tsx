@@ -39,10 +39,10 @@ import { focusRing } from "./composer";
 type DrawerView = "list" | "form";
 
 const inputCls =
-  "h-8 w-full rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-surface)] px-2.5 text-[12.5px] text-foreground outline-none placeholder:text-[var(--pg-faint)] focus:border-[var(--wb-violet-ring)]";
+  "h-8 w-full rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-surface)] px-2.5 text-[12.5px] text-foreground outline-none placeholder:text-[var(--pg-faint)] focus:border-[var(--wb-violet-ring)] focus:shadow-[0_0_0_2px_var(--wb-violet-wash)]";
 
 const selectCls =
-  "h-8 rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-surface)] px-2 text-[12px] text-foreground outline-none focus:border-[var(--wb-violet-ring)]";
+  "h-8 rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-surface)] px-2 text-[12px] text-foreground outline-none focus:border-[var(--wb-violet-ring)] focus:shadow-[0_0_0_2px_var(--wb-violet-wash)]";
 
 const PROVIDER_PRESETS: Array<{
   name: string;
@@ -115,14 +115,14 @@ function statusStyle(provider: ModelProviderSnapshot): {
   }
   if (provider.available) {
     return {
-      dot: "bg-emerald-500",
+      dot: "bg-[var(--pg-fixed)]",
       badge:
-        "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
+        "border-[color-mix(in_srgb,var(--pg-fixed)_38%,transparent)] bg-[color-mix(in_srgb,var(--pg-fixed)_10%,transparent)] text-[var(--pg-fixed)]",
       label: "ready",
     };
   }
   return {
-    dot: "bg-rose-500",
+    dot: "bg-[var(--wb-red)]",
     badge:
       "border-[var(--wb-red-line)] bg-[var(--wb-red-wash)] text-[var(--wb-red)]",
     label: "unavailable",
@@ -415,14 +415,16 @@ export function ProviderDrawer({
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onOpenChange(false);
       }}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="provider-drawer-title"
-      data-provider-drawer
     >
-      <div className="flex max-h-[min(90vh,800px)] w-full max-w-[820px] flex-col overflow-hidden rounded-[14px] border border-[var(--pg-line-strong)] bg-[var(--pg-bg)] text-foreground shadow-[0_24px_60px_-20px_var(--pg-shadow)]">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="provider-drawer-title"
+        data-provider-drawer
+        className="flex max-h-[min(86vh,780px)] w-full max-w-[820px] flex-col overflow-hidden rounded-[10px] border border-[var(--pg-line-strong)] bg-[var(--pg-bg)] text-foreground shadow-[0_24px_60px_-20px_var(--pg-shadow)]"
+      >
         {/* Header */}
-        <header className="flex flex-none items-center justify-between gap-3 border-b border-[var(--pg-line)] px-5 py-3.5">
+        <header className="flex flex-none items-center justify-between gap-3 border-b border-[var(--pg-line)] bg-[var(--pg-panel)] px-5 py-3.5">
           <div className="flex min-w-0 items-center gap-2.5">
             {view !== "list" ? (
               <button
@@ -433,21 +435,21 @@ export function ProviderDrawer({
                 }}
                 aria-label="Back to providers list"
                 className={cn(
-                  "inline-flex size-8 flex-none items-center justify-center rounded-[7px] border border-[var(--pg-line)] text-[var(--pg-dim)] transition-colors hover:bg-[var(--pg-raised)] hover:text-foreground",
+                  "inline-flex size-8 flex-none items-center justify-center rounded-[6px] border border-[var(--pg-line)] text-[var(--pg-dim)] transition-colors hover:bg-[var(--pg-raised)] hover:text-foreground",
                   focusRing,
                 )}
               >
                 <ArrowLeft className="size-4" aria-hidden />
               </button>
             ) : (
-              <span className="grid size-8 flex-none place-items-center rounded-[8px] border border-[var(--pg-line)] bg-[var(--pg-panel)] text-[var(--wb-violet)]">
+              <span className="flex size-8 flex-none items-center justify-center rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-surface)] text-[var(--pg-dim)]">
                 <Cpu className="size-4" aria-hidden />
               </span>
             )}
             <div className="min-w-0">
               <h2
                 id="provider-drawer-title"
-                className="truncate font-display text-[15.5px] font-semibold tracking-[-0.015em]"
+                className="truncate font-display text-[15px] font-semibold tracking-[-0.01em]"
               >
                 {view === "list"
                   ? "Model Providers"
@@ -455,7 +457,12 @@ export function ProviderDrawer({
                     ? `Edit ${editingProvider.label}`
                     : "Add Model Provider"}
               </h2>
-              <p className="truncate text-[12px] text-[var(--pg-dim)]">
+              <p
+                className={cn(
+                  "truncate text-[var(--pg-dim)]",
+                  view === "list" ? "font-mono text-[11.5px] tabular-nums" : "text-[12px]",
+                )}
+              >
                 {view === "list"
                   ? `${summary.ready}/${summary.total} ready · routes OpenAI-compatible Chat or Responses API per run`
                   : "Configure any OpenAI-compatible endpoint (OpenAI, Azure Foundry, OpenRouter, Ollama, LM Studio)"}
@@ -473,7 +480,7 @@ export function ProviderDrawer({
                   title="Refresh providers"
                   aria-label="Refresh model providers"
                   className={cn(
-                    "inline-flex size-8 items-center justify-center rounded-[7px] border border-[var(--pg-line)] text-[var(--pg-dim)] transition-colors hover:bg-[var(--pg-raised)] hover:text-foreground disabled:opacity-50",
+                    "inline-flex size-8 items-center justify-center rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-surface)] text-[var(--pg-dim)] transition-colors hover:border-[var(--pg-line-strong)] hover:bg-[var(--pg-raised)] hover:text-foreground disabled:opacity-50",
                     focusRing,
                   )}
                 >
@@ -487,7 +494,7 @@ export function ProviderDrawer({
                   onClick={openAddForm}
                   data-provider-add-open
                   className={cn(
-                    "inline-flex h-8 items-center gap-1.5 rounded-[7px] bg-primary px-3 text-[12px] font-medium text-primary-foreground transition-opacity hover:opacity-90",
+                    "inline-flex h-8 items-center gap-1.5 rounded-[6px] bg-primary px-3 text-[12px] font-medium text-primary-foreground transition-opacity hover:opacity-90",
                     focusRing,
                   )}
                 >
@@ -502,7 +509,7 @@ export function ProviderDrawer({
               onClick={() => onOpenChange(false)}
               aria-label="Close model providers drawer"
               className={cn(
-                "inline-flex size-8 flex-none items-center justify-center rounded-[7px] text-[var(--pg-dim)] transition-colors hover:bg-[var(--pg-raised)] hover:text-foreground",
+                "inline-flex size-8 flex-none items-center justify-center rounded-[6px] text-[var(--pg-dim)] transition-colors hover:bg-[var(--pg-raised)] hover:text-foreground",
                 focusRing,
               )}
             >
@@ -524,7 +531,10 @@ export function ProviderDrawer({
                 type="button"
                 onClick={() => setBannerError(null)}
                 aria-label="Dismiss error"
-                className="flex-none opacity-75 hover:opacity-100"
+                className={cn(
+                  "flex-none rounded-[4px] opacity-75 hover:opacity-100",
+                  focusRing,
+                )}
               >
                 <X className="size-3.5" />
               </button>
@@ -555,7 +565,7 @@ export function ProviderDrawer({
                     type="button"
                     onClick={openAddForm}
                     className={cn(
-                      "mt-4 inline-flex h-8 items-center gap-1.5 rounded-[7px] bg-primary px-3.5 text-[12px] font-medium text-primary-foreground transition-opacity hover:opacity-90",
+                      "mt-4 inline-flex h-8 items-center gap-1.5 rounded-[6px] bg-primary px-3.5 text-[12px] font-medium text-primary-foreground transition-opacity hover:opacity-90",
                       focusRing,
                     )}
                   >
@@ -597,9 +607,6 @@ export function ProviderDrawer({
                             <span className="rounded-[4px] border border-[var(--pg-line)] bg-[var(--pg-surface)] px-1.5 py-0 font-mono text-[10.5px] text-[var(--pg-dim)]">
                               {originLabel(provider.origin)}
                             </span>
-                            <span className="rounded-[4px] border border-[var(--pg-line)] bg-[var(--pg-surface)] px-1.5 py-0 font-mono text-[10.5px] text-[var(--pg-dim)]">
-                              {provider.apiMode}
-                            </span>
                             <span
                               className={cn(
                                 "rounded-[4px] border px-1.5 py-0 font-mono text-[10.5px]",
@@ -615,7 +622,7 @@ export function ProviderDrawer({
                               </span>
                             ) : null}
                             {isActive ? (
-                              <span className="inline-flex items-center gap-1 rounded-[4px] border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0 font-mono text-[10.5px] text-emerald-700 dark:text-emerald-300">
+                              <span className="inline-flex items-center gap-1 rounded-[4px] border border-[color-mix(in_srgb,var(--pg-fixed)_38%,transparent)] bg-[color-mix(in_srgb,var(--pg-fixed)_10%,transparent)] px-1.5 py-0 font-mono text-[10.5px] text-[var(--pg-fixed)]">
                                 <Check className="size-2.5" aria-hidden />
                                 active
                               </span>
@@ -641,8 +648,8 @@ export function ProviderDrawer({
                               title="OpenAI wire API mode"
                               className={cn(selectCls, "h-7 text-[11.5px]")}
                             >
-                              <option value="chat">chat completions</option>
-                              <option value="responses">responses api</option>
+                              <option value="chat">Chat Completions</option>
+                              <option value="responses">Responses API</option>
                             </select>
 
                             <label className="inline-flex cursor-pointer items-center gap-1.5 text-[12px] text-[var(--pg-dim)]">
@@ -741,14 +748,20 @@ export function ProviderDrawer({
                                       type="button"
                                       disabled={isBusy}
                                       onClick={() => void handleDelete(provider)}
-                                      className="inline-flex h-7 items-center rounded-[6px] border border-[var(--wb-red-line)] bg-[var(--wb-red-wash)] px-2 text-[11.5px] font-medium text-[var(--wb-red)]"
+                                      className={cn(
+                                        "inline-flex h-7 items-center rounded-[6px] border border-[var(--wb-red-line)] bg-[var(--wb-red-wash)] px-2 text-[11.5px] font-medium text-[var(--wb-red)] hover:opacity-90",
+                                        focusRing,
+                                      )}
                                     >
-                                      Confirm delete
+                                      Confirm
                                     </button>
                                     <button
                                       type="button"
                                       onClick={() => setConfirmDeleteId(null)}
-                                      className="inline-flex h-7 items-center rounded-[6px] border border-[var(--pg-line)] px-2 text-[11.5px] text-[var(--pg-dim)]"
+                                      className={cn(
+                                        "inline-flex h-7 items-center rounded-[6px] border border-[var(--pg-line)] px-1.5 text-[11.5px] text-[var(--pg-dim)] hover:text-foreground",
+                                        focusRing,
+                                      )}
                                     >
                                       Cancel
                                     </button>
@@ -759,8 +772,9 @@ export function ProviderDrawer({
                                     disabled={isBusy}
                                     onClick={() => setConfirmDeleteId(provider.id)}
                                     aria-label={`Delete ${provider.label}`}
+                                    title="Delete provider"
                                     className={cn(
-                                      "inline-flex h-7 items-center rounded-[6px] border border-[var(--pg-line)] px-2 text-[11.5px] text-[var(--pg-dim)] transition-colors hover:border-[var(--wb-red-line)] hover:text-[var(--wb-red)] disabled:opacity-50",
+                                      "inline-flex size-7 items-center justify-center rounded-[6px] border border-[var(--pg-line)] text-[var(--pg-dim)] transition-colors hover:border-[var(--wb-red-line)] hover:text-[var(--wb-red)] disabled:opacity-50",
                                       focusRing,
                                     )}
                                   >
@@ -783,7 +797,7 @@ export function ProviderDrawer({
                             className={cn(
                               "flex items-center justify-between gap-2 rounded-[6px] border px-2.5 py-1.5 text-[11.5px]",
                               cardTest.ok
-                                ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                                ? "border-[color-mix(in_srgb,var(--pg-fixed)_38%,transparent)] bg-[color-mix(in_srgb,var(--pg-fixed)_10%,transparent)] text-[var(--pg-fixed)]"
                                 : "border-[var(--wb-red-line)] bg-[var(--wb-red-wash)] text-[var(--wb-red)]",
                             )}
                           >
@@ -942,7 +956,10 @@ export function ProviderDrawer({
                       type="button"
                       onClick={() => setFormRevealKey((prev) => !prev)}
                       aria-label={formRevealKey ? "Hide API key" : "Show API key"}
-                      className="absolute right-2 text-[var(--pg-dim)] hover:text-foreground"
+                      className={cn(
+                        "absolute right-1.5 inline-flex size-6 items-center justify-center rounded-[4px] text-[var(--pg-dim)] hover:text-foreground",
+                        focusRing,
+                      )}
                     >
                       {formRevealKey ? (
                         <EyeOff className="size-3.5" aria-hidden />
@@ -1001,7 +1018,7 @@ export function ProviderDrawer({
                   className={cn(
                     "space-y-1 rounded-[8px] border p-3 text-[12px]",
                     testResult.ok
-                      ? "border-emerald-500/30 bg-emerald-500/10"
+                      ? "border-[color-mix(in_srgb,var(--pg-fixed)_38%,transparent)] bg-[color-mix(in_srgb,var(--pg-fixed)_10%,transparent)]"
                       : "border-[var(--wb-red-line)] bg-[var(--wb-red-wash)]",
                   )}
                 >
@@ -1009,7 +1026,7 @@ export function ProviderDrawer({
                     <span
                       className={
                         testResult.ok
-                          ? "text-emerald-700 dark:text-emerald-300"
+                          ? "text-[var(--pg-fixed)]"
                           : "text-[var(--wb-red)]"
                       }
                     >
@@ -1039,7 +1056,7 @@ export function ProviderDrawer({
                   onClick={() => void handleTestFormConnection()}
                   data-provider-test-btn
                   className={cn(
-                    "inline-flex h-8 items-center gap-1.5 rounded-[7px] border border-[var(--pg-line-strong)] bg-[var(--pg-panel)] px-3 text-[12.5px] font-medium text-foreground transition-colors hover:bg-[var(--pg-raised)] disabled:opacity-50",
+                    "inline-flex h-8 items-center gap-1.5 rounded-[6px] border border-[var(--pg-line-strong)] bg-[var(--pg-panel)] px-3 text-[12.5px] font-medium text-foreground transition-colors hover:bg-[var(--pg-raised)] disabled:opacity-50",
                     focusRing,
                   )}
                 >
@@ -1059,7 +1076,7 @@ export function ProviderDrawer({
                       setBannerError(null);
                     }}
                     className={cn(
-                      "inline-flex h-8 items-center rounded-[7px] border border-[var(--pg-line)] px-3 text-[12.5px] font-medium text-[var(--pg-dim)] hover:text-foreground",
+                      "inline-flex h-8 items-center rounded-[6px] border border-[var(--pg-line)] px-3 text-[12.5px] font-medium text-[var(--pg-dim)] hover:text-foreground",
                       focusRing,
                     )}
                   >
@@ -1070,7 +1087,7 @@ export function ProviderDrawer({
                     disabled={formSaving}
                     data-provider-save-btn
                     className={cn(
-                      "inline-flex h-8 items-center gap-1.5 rounded-[7px] bg-primary px-3.5 text-[12.5px] font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-50",
+                      "inline-flex h-8 items-center gap-1.5 rounded-[6px] bg-primary px-3.5 text-[12.5px] font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-50",
                       focusRing,
                     )}
                   >

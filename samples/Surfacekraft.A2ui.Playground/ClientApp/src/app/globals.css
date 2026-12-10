@@ -636,6 +636,7 @@ main[tabindex="-1"]:focus {
   --wb-violet: #4338ca;
   --wb-violet-ring: #4338ca;
   --wb-violet-glow: rgba(67, 56, 202, 0.14);
+  --wb-violet-wash: rgba(67, 56, 202, 0.08);
   --wb-violet-line: #4338ca;
   --wb-blue: #0369a1;
   --wb-blue-wash: rgba(3, 105, 161, 0.08);
@@ -655,6 +656,7 @@ main[tabindex="-1"]:focus {
   --wb-violet: #818cf8;
   --wb-violet-ring: #38bdf8;
   --wb-violet-glow: rgba(99, 102, 241, 0.2);
+  --wb-violet-wash: rgba(99, 102, 241, 0.14);
   --wb-violet-line: #6366f1;
   --wb-blue: #38bdf8;
   --wb-blue-wash: rgba(56, 189, 248, 0.09);
