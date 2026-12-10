@@ -1,4 +1,3 @@
-using System.ClientModel;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Surfacekraft.A2ui.Hosting.AgUi;
@@ -7,12 +6,12 @@ using Surfacekraft.A2ui.Playground.Catalogs;
 using Surfacekraft.A2ui.Playground.CodeAnalyzer;
 using Surfacekraft.A2ui.Playground.Configuration;
 using Surfacekraft.A2ui.Playground.Mcp;
+using Surfacekraft.A2ui.Playground.Providers;
 using Surfacekraft.A2ui.Playground.Telemetry;
 using Surfacekraft.A2ui.ServiceDefaults;
 using Microsoft.Agents.AI.Hosting.AGUI.AspNetCore;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.FileProviders;
-using OpenAI;
 using Yarp.ReverseProxy.Configuration;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -38,6 +37,9 @@ builder.Services.AddSingleton<IMcpClientFactory, McpClientFactory>();
 builder.Services.AddSingleton<McpServerRegistryService>();
 builder.Services.AddSingleton<IMcpServerRegistry>(sp => sp.GetRequiredService<McpServerRegistryService>());
 builder.Services.AddHostedService(sp => sp.GetRequiredService<McpServerRegistryService>());
+builder.Services.AddSingleton<ModelProviderClientFactory>();
+builder.Services.AddSingleton<ModelProviderRegistryService>();
+builder.Services.AddSingleton<IModelProviderRegistry>(sp => sp.GetRequiredService<ModelProviderRegistryService>());
 builder.Services.AddA2uiAguiHosting();
 
 builder.Services.ConfigureHttpJsonOptions(options =>
@@ -46,28 +48,7 @@ builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull;
 });
 
-builder.Services.AddSingleton<IChatClient>(sp =>
-{
-    var opts = sp.GetRequiredService<PlaygroundOptions>();
-    if (!opts.IsModelConfigured)
-    {
-        return new UnconfiguredChatClient();
-    }
-
-    var clientOptions = new OpenAIClientOptions { Endpoint = new Uri(opts.OpenAiEndpoint!) };
-    var openAiClient = new OpenAIClient(new ApiKeyCredential(opts.OpenAiApiKey!), clientOptions);
-    var loggerFactory = sp.GetService<ILoggerFactory>();
-    return openAiClient
-        .GetChatClient(opts.OpenAiModel!)
-        .AsIChatClient()
-        .AsBuilder()
-        .UseOpenTelemetry(loggerFactory: loggerFactory)
-        .UseFunctionInvocation(loggerFactory: loggerFactory, configure: fi =>
-        {
-            fi.MaximumIterationsPerRequest = 12;
-        })
-        .Build(sp);
-});
+builder.Services.AddSingleton<IChatClient, ModelProviderRoutingChatClient>();
 
 builder.Services.AddSingleton<A2uiPlaygroundAgent>();
 
@@ -234,38 +215,8 @@ app.MapPost("/api/agui/agent/{agentId}/stop/{threadId}", async (
     });
 });
 
-// Model availability picker: reflects the configured .NET IChatClient model instead of hardcoded slots.
-app.MapGet("/api/models", (PlaygroundOptions opts, HttpResponse response) =>
-{
-    response.Headers.CacheControl = "no-store";
-    var configured = opts.IsModelConfigured;
-    var id = configured ? opts.EffectiveModelName : "unconfigured";
-    var label = configured ? opts.EffectiveModelName : "Model not configured";
-    var note = configured
-        ? opts.EndpointDisplay ?? "OpenAI-compatible (.NET)"
-        : "Missing OPENAI_* configuration";
-    var reason = configured
-        ? (string?)null
-        : "Set OPENAI_ENDPOINT, OPENAI_MODEL, and OPENAI_API_KEY in user secrets or environment variables.";
-
-    var models = new object[]
-    {
-        new
-        {
-            id,
-            label,
-            note,
-            available = configured,
-            reason,
-        },
-    };
-
-    return Results.Json(new
-    {
-        defaultModel = id,
-        models,
-    });
-});
+// Model availability picker & runtime model provider management endpoints (/api/models, /api/providers/*).
+app.MapModelProviderEndpoints();
 
 // Catalog & PromptSnippet inspector endpoint powering the playground's Catalog / Prompt drawer.
 app.MapGet("/api/catalog", (CatalogService catalogService, HttpResponse response) =>

@@ -91,6 +91,7 @@ public sealed class PlaygroundBackendTests
             builder.UseSetting("PLAYGROUND_FRONTEND_URL", "http://127.0.0.1:3199");
             builder.UseSetting("CODE_ANALYZER_ENABLED", "false");
             builder.UseSetting("PLAYGROUND_MCP_CONFIG_PATH", Path.Combine(Path.GetTempPath(), $"a2ui-pg-test-{Guid.NewGuid():N}", "mcp.json"));
+            builder.UseSetting("PLAYGROUND_PROVIDERS_CONFIG_PATH", Path.Combine(Path.GetTempPath(), $"a2ui-pg-test-{Guid.NewGuid():N}", "providers.json"));
             if (aspireDashboardUrl is not null)
             {
                 builder.UseSetting("ASPIRE_DASHBOARD_URL", aspireDashboardUrl);
@@ -1267,6 +1268,7 @@ public sealed class PlaygroundBackendTests
             builder.UseSetting("PLAYGROUND_STATIC_PATH", staticRootPath);
             builder.UseSetting("CODE_ANALYZER_ENABLED", "false");
             builder.UseSetting("PLAYGROUND_MCP_CONFIG_PATH", Path.Combine(Path.GetTempPath(), $"a2ui-pg-prod-test-{Guid.NewGuid():N}", "mcp.json"));
+            builder.UseSetting("PLAYGROUND_PROVIDERS_CONFIG_PATH", Path.Combine(Path.GetTempPath(), $"a2ui-pg-prod-test-{Guid.NewGuid():N}", "providers.json"));
             builder.UseSetting("PLAYGROUND_MCP_ALLOW_STDIO", "false");
         }
     }

@@ -70,6 +70,7 @@ export default defineConfig({
             { label: '06 · Hosting: AG-UI & CopilotKit', slug: 'docs/hosting-agui-and-copilotkit' },
             { label: '07 · Agents, A2A, Skills & RPC', slug: 'docs/agents-a2a-and-rpc' },
             { label: '08 · Observability & Errors', slug: 'docs/observability' },
+            { label: '09 · Playground & Providers', slug: 'docs/playground-and-providers' },
           ],
         },
       ],

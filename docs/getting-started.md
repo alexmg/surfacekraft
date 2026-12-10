@@ -308,9 +308,9 @@ app.Run();
 
 ## Try the Interactive Playground
 
-The repository includes a full-featured **Surfacekraft Playground** in `samples/Surfacekraft.A2ui.Playground` with a .NET 10 AG-UI backend, a Next.js A2UI 1.0 renderer, live Express/JSON/C# inspection tabs, OpenTelemetry pipeline spans, and a switchable **Code Analyzer** catalog powered by Roslyn MCP tools.
+The repository includes a full-featured **Surfacekraft Playground** in `samples/Surfacekraft.A2ui.Playground` with a .NET 10 AG-UI backend, a Next.js A2UI 1.0 renderer, live Express/JSON/C# inspection tabs, OpenTelemetry pipeline spans, a runtime **Model providers** manager, and a switchable **Code Analyzer** catalog powered by Roslyn MCP tools.
 
-Configure your OpenAI-compatible model endpoint via environment variables or user secrets (`OPENAI_ENDPOINT`, `OPENAI_API_KEY`, `OPENAI_MODEL`), then launch with .NET Aspire:
+Configure your initial OpenAI-compatible provider via environment variables or AppHost user secrets (`OPENAI_ENDPOINT`, `OPENAI_API_KEY`, `OPENAI_MODEL`, and optional `OPENAI_API_MODE` = `chat` \| `responses`), then launch with .NET Aspire:
 
 ```powershell
 # Recommended: launch backend + Next.js frontend + Aspire dashboard together
@@ -325,10 +325,13 @@ pnpm --dir samples/Surfacekraft.A2ui.Playground/ClientApp build:static
 dotnet run -c Release --project samples/Surfacekraft.A2ui.Playground/Surfacekraft.A2ui.Playground.csproj
 ```
 
+Once running, open **Design → Model providers** (or **Manage providers…** in the composer model picker) to add OpenAI, Azure AI Foundry, OpenRouter, or local Ollama/LM Studio/vLLM endpoints at runtime, test connectivity, or toggle `chat` vs stateless `responses` mode. See **[Interactive Playground & Model Providers](./playground-and-providers.md)** for full details on `Providers:Profiles` seeding in `appsettings.json`, Azure Foundry base URLs, `${ENV_VAR}` expansion, and `playground-providers.json` persistence.
+
 ---
 
 ## Next Steps
 
+- Configure single or multiple LLM providers and launch modes in **[Interactive Playground & Model Providers](./playground-and-providers.md)**.
 - Learn how Surfaces, flat component graphs, data bindings, and the **Express DSL** work in **[Core Concepts & Inference Formats](./concepts-and-formats.md)**.
 - Customize schemas, validate state across turns, or create server-side composite components in **[Catalogs, Validation & Macros](./catalogs-and-validation.md)**.
 - Generate C# builders from your own `catalog.json` in **[Fluent C# Builders & Source Generator](./builders-and-source-generator.md)**.

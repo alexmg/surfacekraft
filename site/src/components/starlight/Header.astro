@@ -6,6 +6,7 @@ import { withBase } from '../../lib/paths';
 
 const pathname = Astro.url.pathname;
 const isGettingStarted = pathname.includes('/docs/getting-started');
+const isPlayground = pathname.includes('/docs/playground-and-providers');
 const isOverview = pathname.endsWith('/docs') || pathname.endsWith('/docs/');
 ---
 
@@ -29,7 +30,9 @@ const isOverview = pathname.endsWith('/docs') || pathname.endsWith('/docs/');
       <a href={withBase('/docs/getting-started/')} class:list={[{ 'is-current': isGettingStarted }]}>
         Get Started
       </a>
-      <a href={withBase('/docs/getting-started/#try-the-interactive-playground')}>Playground</a>
+      <a href={withBase('/docs/playground-and-providers/')} class:list={[{ 'is-current': isPlayground }]}>
+        Playground
+      </a>
     </nav>
   </div>
 

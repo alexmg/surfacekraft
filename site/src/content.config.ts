@@ -71,6 +71,13 @@ const GUIDE_META: Record<
     description:
       'Instrument Surfacekraft pipelines with OpenTelemetry ActivitySource traces, Meter histograms/counters, structured logging, and typed A2uiError exceptions.',
   },
+  'playground-and-providers.md': {
+    id: 'docs/playground-and-providers',
+    order: 9,
+    station: '09',
+    description:
+      'Launch the interactive Playground and configure OpenAI, Azure AI Foundry, OpenRouter, or local providers via env vars, appsettings.json, or the runtime UI drawer.',
+  },
 };
 
 const ALERT_MAP: Record<string, string> = {

@@ -17,7 +17,9 @@ Browser (http://localhost:5100)
    ├── GET  /api/agui/info                          ──▶ Minimal API (AG-UI agent metadata)
    ├── POST /api/agui/agent/{id}/connect            ──▶ Minimal API (idle SSE stream)
    ├── POST /api/agui/agent/{id}/stop/{tid}         ──▶ Minimal API (ActiveRunRegistry cancellation)
-   ├── GET  /api/models                             ──▶ Minimal API (real configured OPENAI_MODEL availability)
+   ├── GET  /api/models                             ──▶ Minimal API (configured provider profiles, availability, default model)
+   ├── GET  /api/providers                          ──▶ Minimal API (unified model provider registry: env, seeded, and user profiles)
+   ├── POST /api/providers                          ──▶ Minimal API (add, update, patch, delete, test, and set default provider)
    ├── GET  /api/catalog                            ──▶ Minimal API (Playground + Code Analyzer + Basic catalogs & PromptSnippets)
    ├── GET  /api/mcp/servers                          ──▶ Minimal API (unified MCP server registry: Glider, seeded, and user stdio/HTTP servers)
    ├── POST /api/mcp/servers                          ──▶ Minimal API (add, test, reconnect, patch, delete, and import JSON MCP servers)
@@ -33,6 +35,7 @@ Browser (http://localhost:5100)
 ### How the Libraries Are Exercised
 
 - **Multi-catalog loading & server-side macros (`CatalogService`, `PlaygroundMacros`, `CodeAnalyzerMacros`):** Loads both `inference-catalog.json` (`playground/v1`, 122 primitives + `FlightCard`/`ProductCard` macros) and `code-analyzer-inference-catalog.json` (`code-analyzer/v1`, 117 primitives including `GraphView`, `SymbolCard`, `DependencyGraph`, `DiagnosticList`, `HierarchyTree`, `ApiDiffList` + 7 Code Analyzer macros: `OperationProgress`, `McpErrorNotice`, `ProjectHealthCard`, `ComplexityHotspot`, `PackageDriftCard`, `SemanticQueryBuilder`, `DiffPreviewCard`) onto a single `A2uiGenerator`. Per-run negotiation uses `A2uiAguiAgentOptions.CatalogResolver`, `RendererCapabilitiesResolver`, and `ConfigureChatOptions`.
+- **Multi-provider model registry & per-run routing (`IModelProviderRegistry` / `ModelProviderRegistryService` / `ModelProviderRoutingChatClient`):** Unifies the optional `OPENAI_*` environment slot, `appsettings.json`-seeded profiles (`Providers:Profiles`), and runtime user-configured OpenAI-compatible providers persisted to `playground-providers.json`. Evaluates `${ENV_VAR}` placeholders, allows keyless loopback endpoints (Ollama / LM Studio / vLLM), masks API keys as `••••`, tests connections on demand, and routes each run's `IChatClient` (with per-provider `ChatClient` vs stateless `ResponsesClient`) based on the model picked in the Playground UI.
 - **Unified MCP server registry (`IMcpServerRegistry` / `McpServerRegistryService`) & built-in Glider (`ICodeAnalyzerMcpService` / `GliderMcpService`):** Manages the built-in Glider Roslyn MCP (verified incrementally via `VerifyGliderMcpTool`, strict read-only allowlist + `ReadOnlyDiffPreviewMcpTool` wrappers for `organize_usings` and `format_document`, defaulting to `code-analyzer/v1`), optional `appsettings.json` seeded servers (`Mcp:Servers`), and user-configured local `stdio` and remote `Streamable HTTP` / `SSE` MCP servers persisted to the user profile (`playground-mcp.json`). Supports per-server catalog scoping (`all`, `playground`, `code-analyzer`), per-tool enable/disable denylists, MCP tool annotation badges, optional per-server system prompt instructions, automatic `{serverId}__{toolName}` collision disambiguation, `${ENV_VAR}` expansion with masked secret API responses, live `OperationProgress` A2UI streaming during tool calls in both catalogs, and `Surfacekraft.A2ui.Playground.Mcp` OpenTelemetry spans.
 - **Dual inference formats, retry & fallback (`A2uiChatClient`):** Switches between `ExpressFormatFactory` (`express` mode) and `DirectJsonFormatFactory` (`json` mode) per request via `ChatOptions.WithA2ui(...)`, feeds token deltas into `processor.OpenStream(wrapped: true, afterRejectedBlock: "continue")`, re-parses errors via `processor.ParseResponse(...)` for exact diagnostics, retries once, and falls back to DirectJson if Express fails a second time.
 - **Progressive streaming & telemetry (`A2uiAguiAgent` + `A2uiProgressiveSurfaceSession`):** Emits AG-UI `ACTIVITY_SNAPSHOT` / `ACTIVITY_DELTA` JSON patches using the standard `a2ui-surface` activity envelope (`A2uiSurfaceEnvelopeOptions.Default`); the sample configures `PendingChildPlaceholderFactory` for Playground's `Blueprint` placeholders and `PlaygroundPipelineObserver` (`IA2uiAguiRunObserver`, including `OnToolCall` / `OnToolResult` for `data:start` / `data:done` Run-tab telemetry and `Surfacekraft.A2ui.Playground.Mcp` spans).
@@ -42,7 +45,7 @@ Browser (http://localhost:5100)
 
 1. .NET 10 SDK+ (and optionally the [.NET Aspire CLI](https://aspire.dev/) for `aspire run`). **Glider** requires .NET 10 SDK+ (`dotnet tool exec` downloads/verifies `glider@*` on build unless `-p:VerifyGliderTool=false` is passed); note that Glider is free for OSS/non-commercial use and Glider NuGet packages expire 90 days after release (the incremental stamp can be refreshed with `-p:ForceVerifyGliderTool=true`).
 2. Node.js >= 22 and `pnpm` (`pnpm@10`) *(not needed at runtime once built in static mode)*
-3. OpenAI-compatible model credentials:
+3. OpenAI-compatible model credentials (via environment variables, `Providers:Profiles` in `appsettings.json`, or the runtime **Model providers** drawer):
    ```powershell
    $env:OPENAI_ENDPOINT = "https://api.openai.com/v1"
    $env:OPENAI_MODEL    = "gpt-4o"
@@ -53,6 +56,9 @@ Optional environment variables:
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
+| `OPENAI_API_MODE` | `chat` (`chat` \| `responses`) | Select the OpenAI .NET client API for the `OPENAI_*` environment provider: `chat` uses `GetChatClient` (`/v1/chat/completions`) for broadest endpoint compatibility; `responses` uses `GetResponsesClient` (`/v1/responses`, stateless with `store: false`) for newer reasoning/agentic OpenAI & Azure Foundry models |
+| `PLAYGROUND_DEFAULT_PROVIDER_ID` | First available provider | Override the initial default provider/model id (unless overridden interactively in `playground-providers.json`) |
+| `PLAYGROUND_PROVIDERS_CONFIG_PATH` | `%LOCALAPPDATA%/Surfacekraft/playground-providers.json` (Windows) / `~/.config/surfacekraft/playground-providers.json` (Unix) | Override path for persisted runtime user model providers, default choice, and seeded/env overrides |
 | `PLAYGROUND_FRONTEND_URL` | `http://localhost:3100` (injected automatically by Aspire) | Upstream URL for the Next.js Playground frontend when proxying |
 | `PLAYGROUND_FRONTEND_MODE` | `auto` (`auto` \| `proxy` \| `static`) | Select frontend hosting during development; `proxy` uses the Next.js dev server and `static` uses a pre-built export. Non-development environments always use static hosting. |
 | `PLAYGROUND_STATIC_PATH` | `wwwroot/` or `samples/Surfacekraft.A2ui.Playground/ClientApp/out/` | Override directory containing the Next.js static export (`pnpm build:static`) |
@@ -68,6 +74,40 @@ Optional environment variables:
 | `PLAYGROUND_MCP_TOOL_TIMEOUT_SECONDS` | `60` | Per-invocation timeout in seconds for custom MCP tool calls |
 | `ASPIRE_DASHBOARD_URL` | Derived from `Surfacekraft.A2ui.AppHost` `ASPNETCORE_URLS` when running via Aspire | Base URL for the Aspire Dashboard so the Playground **Run** tab links `TraceId` directly to `/traces/detail/{traceId}` (overridable with `PLAYGROUND_ASPIRE_DASHBOARD_URL`) |
 | `OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT` | `false` | Set to `true` to include LLM prompt and completion payloads in `Microsoft.Extensions.AI` OpenTelemetry spans |
+
+### Configuring Multiple Model Providers
+
+Open **Design → Model providers** (or click **Manage providers…** in the composer's model picker) to manage models at runtime:
+
+- **Add, edit, toggle, test, and switch defaults at runtime:** Configure OpenAI, OpenRouter, Azure AI Foundry, or local loopback servers (Ollama, LM Studio, vLLM — no API key required on loopback addresses), test connectivity before saving, and toggle `chat` vs stateless `responses` mode per provider.
+- **Secret handling:** API keys are masked as `••••` in API responses and preserved across edits; `${ENV_VAR}` placeholders (for example `${OPENROUTER_API_KEY}`) expand from the backend process environment, and any missing env vars surface directly as unavailable reasons in the model picker.
+- **Optional `appsettings.json` seeding:** Pre-configure read-only shared provider profiles under `Providers:Profiles` (all `OPENAI_*`, seeded, and user profiles coexist):
+  ```json
+  {
+    "Providers": {
+      "DefaultProviderId": "openai-gpt5",
+      "Profiles": [
+        {
+          "Id": "openai-gpt5",
+          "Label": "GPT-5 (Responses)",
+          "Endpoint": "https://api.openai.com/v1",
+          "Model": "gpt-5",
+          "ApiKey": "${OPENAI_API_KEY}",
+          "ApiMode": "responses",
+          "Note": "OpenAI"
+        },
+        {
+          "Id": "ollama-local",
+          "Label": "Qwen 3 (Local)",
+          "Endpoint": "http://127.0.0.1:11434/v1",
+          "Model": "qwen3:8b",
+          "ApiMode": "chat",
+          "Note": "Ollama"
+        }
+      ]
+    }
+  }
+  ```
 
 ### Configuring Custom MCP Servers
 

@@ -15,6 +15,7 @@ public sealed class PlaygroundOptions
     public string? OpenAiEndpoint { get; set; }
     public string? OpenAiModel { get; set; }
     public string? OpenAiApiKey { get; set; }
+    public OpenAiApiMode OpenAiApiMode { get; set; } = OpenAiApiMode.Chat;
     public string FrontendUrl { get; set; } = "http://localhost:3100";
     public bool HasExplicitFrontendUrl { get; set; }
     public PlaygroundFrontendMode FrontendMode { get; set; } = PlaygroundFrontendMode.Auto;
@@ -23,6 +24,7 @@ public sealed class PlaygroundOptions
     public string? AspireDashboardUrl { get; set; }
     public CodeAnalyzerOptions CodeAnalyzer { get; set; } = new();
     public McpOptions Mcp { get; set; } = new();
+    public ModelProvidersOptions Providers { get; set; } = new();
 
     public bool IsModelConfigured =>
         !string.IsNullOrWhiteSpace(OpenAiEndpoint) &&
@@ -130,6 +132,8 @@ public sealed class PlaygroundOptions
             OpenAiEndpoint = FirstNonEmpty(configuration["OPENAI_ENDPOINT"], Environment.GetEnvironmentVariable("OPENAI_ENDPOINT")),
             OpenAiModel = FirstNonEmpty(configuration["OPENAI_MODEL"], Environment.GetEnvironmentVariable("OPENAI_MODEL")),
             OpenAiApiKey = FirstNonEmpty(configuration["OPENAI_API_KEY"], Environment.GetEnvironmentVariable("OPENAI_API_KEY")),
+            OpenAiApiMode = ParseOpenAiApiMode(
+                FirstNonEmpty(configuration["OPENAI_API_MODE"], Environment.GetEnvironmentVariable("OPENAI_API_MODE"))),
             FrontendUrl = configuredFrontendUrl ?? "http://localhost:3100",
             HasExplicitFrontendUrl = configuredFrontendUrl is not null,
             FrontendMode = ParseFrontendMode(configuredMode),
@@ -163,6 +167,7 @@ public sealed class PlaygroundOptions
                     defaultValue: false),
             },
             Mcp = BuildMcpOptions(configuration),
+            Providers = BuildModelProvidersOptions(configuration),
         };
     }
 
@@ -199,6 +204,30 @@ public sealed class PlaygroundOptions
         };
     }
 
+    private static ModelProvidersOptions BuildModelProvidersOptions(IConfiguration configuration)
+    {
+        var profiles = new List<SeededModelProviderOptions>();
+        configuration.GetSection("Providers:Profiles").Bind(profiles);
+        if (profiles.Count == 0)
+        {
+            configuration.GetSection("Models:Profiles").Bind(profiles);
+        }
+
+        return new ModelProvidersOptions
+        {
+            ConfigPath = FirstNonEmpty(
+                configuration["PLAYGROUND_PROVIDERS_CONFIG_PATH"],
+                Environment.GetEnvironmentVariable("PLAYGROUND_PROVIDERS_CONFIG_PATH"),
+                configuration["Providers:ConfigPath"]),
+            DefaultProviderId = FirstNonEmpty(
+                configuration["PLAYGROUND_DEFAULT_PROVIDER_ID"],
+                Environment.GetEnvironmentVariable("PLAYGROUND_DEFAULT_PROVIDER_ID"),
+                configuration["Providers:DefaultProviderId"],
+                configuration["Models:DefaultModel"]),
+            Profiles = profiles,
+        };
+    }
+
     private static int ParsePositiveInt(string? value, int defaultValue)
     {
         if (string.IsNullOrWhiteSpace(value))
@@ -224,6 +253,39 @@ public sealed class PlaygroundOptions
             "0" or "false" or "no" or "off" => false,
             _ => defaultValue,
         };
+    }
+
+    public static bool TryParseOpenAiApiMode(string? value, out OpenAiApiMode mode)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            mode = OpenAiApiMode.Chat;
+            return true;
+        }
+
+        switch (value.Trim().ToLowerInvariant())
+        {
+            case "chat" or "chatcompletions" or "chat-completions" or "chat_completions":
+                mode = OpenAiApiMode.Chat;
+                return true;
+            case "responses" or "response":
+                mode = OpenAiApiMode.Responses;
+                return true;
+            default:
+                mode = OpenAiApiMode.Chat;
+                return false;
+        }
+    }
+
+    private static OpenAiApiMode ParseOpenAiApiMode(string? value)
+    {
+        if (TryParseOpenAiApiMode(value, out var mode))
+        {
+            return mode;
+        }
+
+        throw new InvalidOperationException(
+            $"Invalid OPENAI_API_MODE '{value}'. Expected 'chat' or 'responses'.");
     }
 
     private static PlaygroundFrontendMode ParseFrontendMode(string? value)

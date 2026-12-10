@@ -6,10 +6,12 @@ using System.Text.RegularExpressions;
 using Surfacekraft.A2ui.AgentSdk.Diagnostics;
 using Surfacekraft.A2ui.Extensions.AI;
 using Surfacekraft.A2ui.Hosting.AgUi;
+using Surfacekraft.A2ui.Playground.Agent;
 using Surfacekraft.A2ui.Playground.Catalogs;
 using Surfacekraft.A2ui.Playground.Configuration;
 using Surfacekraft.A2ui.Playground.Macros;
 using Surfacekraft.A2ui.Playground.Mcp;
+using Surfacekraft.A2ui.Playground.Providers;
 using Microsoft.Agents.AI;
 using Microsoft.Extensions.AI;
 
@@ -23,7 +25,7 @@ internal sealed partial class PlaygroundPipelineObserver : IA2uiAguiRunObserver
 {
     public const string PipelineEventName = "a2ui.pipeline";
 
-    private readonly string _modelName;
+    private readonly IModelProviderRegistry _providerRegistry;
     private readonly CatalogService _catalogService;
     private readonly PlaygroundOptions _options;
     private readonly PlaygroundSpanTracker _spanTracker;
@@ -36,6 +38,7 @@ internal sealed partial class PlaygroundPipelineObserver : IA2uiAguiRunObserver
     private readonly Dictionary<string, (string Tool, McpToolAttribution? Attribution, Stopwatch Timer)> _activeToolCalls = new(StringComparer.Ordinal);
     private readonly List<(string Title, string Status, string? Time, string? Description)> _toolSteps = [];
     private readonly HashSet<string> _seenServerNames = new(StringComparer.OrdinalIgnoreCase);
+    private string _modelName;
     private PlaygroundSpanTracker.RunScope? _spanScope;
     private int _announcedExpressCount;
     private int _completedToolCount;
@@ -43,13 +46,14 @@ internal sealed partial class PlaygroundPipelineObserver : IA2uiAguiRunObserver
     private bool _surfacePaintingStarted;
 
     public PlaygroundPipelineObserver(
-        string modelName,
+        IModelProviderRegistry providerRegistry,
         CatalogService catalogService,
         PlaygroundOptions options,
         PlaygroundSpanTracker spanTracker,
         IMcpServerRegistry mcpRegistry)
     {
-        _modelName = modelName;
+        _providerRegistry = providerRegistry;
+        _modelName = providerRegistry.ResolveEffectiveModelLabel(null);
         _catalogService = catalogService;
         _options = options;
         _spanTracker = spanTracker;
@@ -244,6 +248,8 @@ internal sealed partial class PlaygroundPipelineObserver : IA2uiAguiRunObserver
 
     public IEnumerable<AgentResponseUpdate> OnRunStarting(A2uiAguiRunContext context)
     {
+        _modelName = _providerRegistry.ResolveEffectiveModelLabel(
+            A2uiPlaygroundAgent.ExtractRequestedModelId(context.RunInput));
         _spanScope = _spanTracker.StartRun(context.SurfaceId, Activity.Current);
         var traceId = _spanScope.TraceId is { } tid && tid != default ? tid.ToString() : null;
         var traceUrl = _options.BuildAspireTraceUrl(traceId);

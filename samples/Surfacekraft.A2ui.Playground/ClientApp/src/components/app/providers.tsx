@@ -64,6 +64,8 @@ type Settings = {
   activeCatalogUri: string;
   /** Models discovered from the .NET server (`GET /api/models`). */
   models: ModelChoice[];
+  /** Re-fetches `GET /api/models` after runtime provider changes. */
+  refreshModels: () => Promise<void>;
 };
 
 const ModeContext = createContext<Settings>({
@@ -77,6 +79,7 @@ const ModeContext = createContext<Settings>({
   setCatalogId: () => {},
   activeCatalogUri: CATALOG_ID,
   models: [],
+  refreshModels: async () => {},
 });
 /** The run settings: composition mode, configured model, A2UI format, and active catalog. */
 export const useMode = () => useContext(ModeContext);
@@ -87,39 +90,44 @@ function useModelChoices() {
     defaultModel: ModelId | null;
     models: ModelChoice[];
   }>({ defaultModel: null, models: [] });
-  useEffect(() => {
-    let live = true;
-    fetch("/api/models", { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : null))
-      .then(
-        (
-          body: {
-            defaultModel?: string;
-            models?: Array<Partial<ModelChoice> & { id: string }>;
-          } | null,
-        ) => {
-          if (!live || !Array.isArray(body?.models)) return;
-          const normalized: ModelChoice[] = body.models
-            .filter((m) => typeof m?.id === "string" && m.id.length > 0)
-            .map((m) => ({
-              id: m.id,
-              label: m.label ?? m.id,
-              note: m.note ?? "",
-              available: Boolean(m.available),
-              reason: m.reason ?? null,
-            }));
-          setState({
-            defaultModel: body.defaultModel ?? normalized[0]?.id ?? null,
-            models: normalized,
-          });
-        },
-      )
-      .catch(() => {});
-    return () => {
-      live = false;
-    };
+
+  const refreshModels = useCallback(async () => {
+    try {
+      const r = await fetch("/api/models", { cache: "no-store" });
+      if (!r.ok) return;
+      const body = (await r.json()) as {
+        defaultModel?: string;
+        models?: Array<Partial<ModelChoice> & { id: string }>;
+      } | null;
+      if (!Array.isArray(body?.models)) return;
+      const normalized: ModelChoice[] = body.models
+        .filter((m) => typeof m?.id === "string" && m.id.length > 0)
+        .map((m) => ({
+          id: m.id,
+          label: m.label ?? m.id,
+          note: m.note ?? "",
+          available: Boolean(m.available),
+          reason: m.reason ?? null,
+          providerId: m.providerId ?? null,
+          model: m.model ?? null,
+          apiMode: m.apiMode ?? null,
+          origin: m.origin ?? null,
+          isDefault: Boolean(m.isDefault),
+        }));
+      setState({
+        defaultModel: body.defaultModel ?? normalized[0]?.id ?? null,
+        models: normalized,
+      });
+    } catch {
+      // Non-fatal in preview/offline mode.
+    }
   }, []);
-  return state;
+
+  useEffect(() => {
+    void refreshModels();
+  }, [refreshModels]);
+
+  return { ...state, refreshModels };
 }
 
 const SETTINGS_KEY = "a2ui-run-settings";
@@ -252,7 +260,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
   const activeCatalogUri = catalogUriFor(catalogId);
   const activeUi = catalogId === "code-analyzer" ? codeAnalyzerUI : playgroundUI;
   const activeTheme = DESIGN_SYSTEM_THEMES[designSystemId];
-  const { defaultModel, models } = useModelChoices();
+  const { defaultModel, models, refreshModels } = useModelChoices();
   // Select the server's default or first available model when no valid stored model matches.
   useEffect(() => {
     if (!models.length) return;
@@ -314,6 +322,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
         setCatalogId,
         activeCatalogUri,
         models,
+        refreshModels,
       }}
     >
       <AguiProvider
