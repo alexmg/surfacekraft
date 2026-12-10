@@ -12,6 +12,7 @@ import type {
   SpanStageSummary,
   SurfaceRecord,
 } from "@/lib/run-store";
+import { focusRing } from "./composer";
 import { kChars } from "./lines";
 
 /* ───────────────────────── measured parts ───────────────────────── */
@@ -110,13 +111,6 @@ function partsOf(
 const pad = (n: number, w = 3) => String(Math.max(0, n)).padStart(w, "0");
 const fmt = (ms: number | null | undefined) =>
   ms == null ? "..." : ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed(2)} s`;
-
-function bar(p: Part, chars: number) {
-  if (p.state === "ok") return "[  ok  ]";
-  if (p.state === "pending") return "[......]";
-  const filled = Math.min(5, Math.max(1, Math.round((chars / 360) * 6)));
-  return `[${"#".repeat(filled)}${".".repeat(6 - filled)}]`;
-}
 
 /**
  * Whether the chat is still painting the run's surface (its reveal runs on
@@ -220,7 +214,7 @@ export function BuildPanel({ runId }: { runId?: string | null } = {}) {
 
   if (!run) {
     return (
-      <div className="flex h-full flex-col gap-6 p-6">
+      <div className="flex h-full flex-col gap-5 px-5 py-4 max-[899px]:px-4">
         <Models />
         <div className="pg-dots flex h-[200px] flex-col items-center justify-center gap-2 rounded-[10px] border border-dashed border-[var(--pg-line)] text-center">
           <MatrixDots idle />
@@ -239,18 +233,18 @@ export function BuildPanel({ runId }: { runId?: string | null } = {}) {
 
   return (
     <div className="wb-scroll flex h-full min-h-0 flex-col overflow-y-auto">
-      <div className="@container flex-none space-y-4 border-b border-[var(--pg-line)] p-6">
+      <div className="@container flex-none space-y-3.5 border-b border-[var(--pg-line)] px-5 py-4 max-[899px]:px-4">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="truncate text-[16px] font-medium">{run.prompt}</p>
-            <p className="mt-1 font-mono text-[13px] text-muted-foreground">
+            <p className="truncate text-[15px] font-medium">{run.prompt}</p>
+            <p className="mt-0.5 font-mono text-[12.5px] text-muted-foreground">
               {run.path ? (PATH_LABEL[run.path] ?? run.path) : "Picking a tool"}
               {run.tool ? `, ${run.tool}` : ""}
             </p>
           </div>
           <span
             className={cn(
-              "flex flex-none items-center gap-1.5 rounded-[6px] border px-2 py-1 font-mono text-[12.5px]",
+              "flex flex-none items-center gap-1.5 rounded-[6px] border px-2 py-1 font-mono text-[12px]",
               running || painting
                 ? "border-[var(--wb-amber-line)] bg-[var(--wb-amber-wash)] text-[var(--wb-amber)]"
                 : "border-[var(--pg-line)] text-muted-foreground",
@@ -298,10 +292,11 @@ export function BuildPanel({ runId }: { runId?: string | null } = {}) {
         <SpansCard run={run} />
       </div>
 
-      <div className="flex min-h-[260px] flex-1 flex-col">
+      <div className="@container flex min-h-[260px] flex-1 flex-col">
         <button
+          type="button"
           onClick={() => setOpen((o) => !o)}
-          className="flex flex-none items-center justify-between px-6 py-3.5 font-mono text-[13px] text-muted-foreground transition-colors hover:text-foreground"
+          className="flex flex-none items-center justify-between px-5 py-3 font-mono text-[12.5px] text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--wb-violet-ring)] max-[899px]:px-4"
         >
           <span>
             Components written {pad(done, 2)}/{pad(parts.length, 2)}
@@ -324,43 +319,75 @@ export function BuildPanel({ runId }: { runId?: string | null } = {}) {
           )}
         >
           <div className="flex min-h-0 flex-col overflow-hidden">
-            <ol className="min-h-0 flex-1 overflow-y-auto px-6 pb-3 font-mono text-[13.5px] leading-[1.85]">
-              {parts.map((p) => (
-                <li
-                  key={p.id}
-                  className={cn(
-                    "grid grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)_76px_80px_auto] gap-2.5",
-                    p.state === "ok"
-                      ? "text-foreground/80"
-                      : "text-[var(--pg-faint)]",
-                  )}
-                >
-                  <span className="truncate">{p.id}</span>
-                  <span
+            <ol className="wb-scroll min-h-0 flex-1 overflow-y-auto px-5 pb-3 font-mono text-[12.5px] leading-[1.8] max-[899px]:px-4">
+              {parts.map((p) => {
+                const pct = Math.min(
+                  99,
+                  Math.max(10, Math.round((run.openChars / 360) * 100)),
+                );
+                return (
+                  <li
+                    key={p.id}
+                    title={
+                      p.rect
+                        ? `${p.id} · ${p.type} (${p.rect.x},${p.rect.y} · ${p.rect.w}×${p.rect.h})`
+                        : `${p.id} · ${p.type}`
+                    }
                     className={cn(
-                      "truncate",
-                      p.state === "streaming" && "text-[var(--wb-amber)]",
+                      "grid grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)_auto] items-center gap-x-2.5 py-0.5 @[400px]:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_72px_auto]",
+                      p.state === "ok"
+                        ? "text-foreground/85"
+                        : "text-[var(--pg-faint)]",
                     )}
                   >
-                    {p.type}
-                  </span>
-                  <span className="tabular-nums">
-                    {p.rect ? `${pad(p.rect.x)},${pad(p.rect.y)}` : "---,---"}
-                  </span>
-                  <span className="tabular-nums">
-                    {p.rect ? `${p.rect.w}×${p.rect.h}` : "--×--"}
-                  </span>
-                  <span
-                    className={cn(p.state === "ok" && "text-[var(--pg-fixed)]")}
-                  >
-                    {bar(p, run.openChars)}
-                  </span>
-                </li>
-              ))}
+                    <span className="truncate font-medium">{p.id}</span>
+                    <span
+                      className={cn(
+                        "truncate",
+                        p.state === "streaming"
+                          ? "text-[var(--wb-amber)]"
+                          : "text-[var(--pg-dim)]",
+                      )}
+                    >
+                      {p.type}
+                    </span>
+                    <span className="hidden text-right text-[11.5px] text-[var(--pg-dim)] tabular-nums @[400px]:block">
+                      {p.rect ? `${p.rect.w}×${p.rect.h}` : "--×--"}
+                    </span>
+                    <span
+                      className={cn(
+                        "inline-flex items-center justify-end gap-1.5 text-[11.5px] tabular-nums",
+                        p.state === "ok"
+                          ? "text-[var(--pg-fixed)]"
+                          : p.state === "streaming"
+                            ? "text-[var(--wb-amber)]"
+                            : "text-[var(--pg-faint)]",
+                      )}
+                    >
+                      <span
+                        aria-hidden
+                        className={cn(
+                          "size-1.5 flex-none rounded-full",
+                          p.state === "ok"
+                            ? "bg-[var(--pg-fixed)]"
+                            : p.state === "streaming"
+                              ? "bg-[var(--wb-amber)] wb-pulse"
+                              : "bg-[var(--pg-faint)]",
+                        )}
+                      />
+                      {p.state === "ok"
+                        ? "ok"
+                        : p.state === "streaming"
+                          ? `${pct}%`
+                          : "wait"}
+                    </span>
+                  </li>
+                );
+              })}
             </ol>
           </div>
         </div>
-        <div className="flex flex-none flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-[var(--pg-line)] px-6 py-3 font-mono text-[13px] text-muted-foreground tabular-nums">
+        <div className="flex flex-none flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-[var(--pg-line)] px-5 py-3 font-mono text-[12.5px] text-muted-foreground tabular-nums max-[899px]:px-4">
           <span>
             {run.tps
               ? `${run.tps} tokens/s`
@@ -381,7 +408,7 @@ export function BuildPanel({ runId }: { runId?: string | null } = {}) {
                 : `${run.status === "done" ? "Agent done" : (STATUS_LABEL[run.status] ?? run.status)} ${fmt(elapsed)}`}
           </span>
         </div>
-        <div className="flex-none border-t border-[var(--pg-line)] px-6 py-4">
+        <div className="flex-none border-t border-[var(--pg-line)] px-5 py-3.5 max-[899px]:px-4">
           <Models run={run} />
         </div>
       </div>
@@ -513,14 +540,14 @@ function BlueprintMap({ root, parts }: { root: Rect | null; parts: Part[] }) {
   const H = 210;
   if (!root || !root.w)
     return (
-      <div className="mx-6 mb-3 h-[210px] flex-none rounded-[8px] border border-dashed border-[var(--pg-line)] pg-dots" />
+      <div className="mx-5 mb-3 h-[210px] flex-none rounded-[8px] border border-dashed border-[var(--pg-line)] pg-dots max-[899px]:mx-4" />
     );
   const s = Math.min((W - 24) / root.w, (H - 24) / Math.max(root.h, 1));
   const ox = (W - root.w * s) / 2;
   const oy = 12;
   return (
     <div
-      className="pg-dots relative mx-6 mb-3 flex-none overflow-hidden rounded-[8px] border border-[var(--pg-line)]"
+      className="pg-dots relative mx-5 mb-3 flex-none overflow-hidden rounded-[8px] border border-[var(--pg-line)] max-[899px]:mx-4"
       style={{ height: H }}
     >
       <svg viewBox={`0 0 ${W} ${H}`} className="absolute inset-0 size-full">
@@ -639,7 +666,10 @@ function ReasoningCard({ run }: { run: RunRecord }) {
         type="button"
         aria-expanded={expanded || r.active}
         onClick={() => setExpanded((v) => !v)}
-        className="flex w-full items-center justify-between gap-2 text-left text-[12px]"
+        className={cn(
+          "flex w-full items-center justify-between gap-2 rounded-[4px] text-left text-[12px]",
+          focusRing,
+        )}
       >
         <span className="flex items-center gap-2 font-medium text-foreground">
           {r.active ? (
@@ -670,7 +700,7 @@ function ReasoningCard({ run }: { run: RunRecord }) {
         </span>
       </button>
       {r.text && (expanded || r.active) ? (
-        <pre className="max-h-48 overflow-y-auto whitespace-pre-wrap break-words rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-surface)] p-2.5 font-mono text-[11.5px] leading-relaxed text-muted-foreground">
+        <pre className="wb-scroll max-h-48 overflow-y-auto whitespace-pre-wrap break-words rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-surface)] p-2.5 font-mono text-[11.5px] leading-relaxed text-muted-foreground">
           {r.text}
         </pre>
       ) : null}
@@ -772,62 +802,57 @@ function PayloadCard({ run, runs }: { run: RunRecord; runs: RunRecord[] }) {
         ) : null}
       </div>
       {history.length > 1 ? (
-        <div className="@container">
+        <div className="border-t border-[var(--pg-line)] pt-2">
           <table
-            className="w-full font-mono text-[12px] text-muted-foreground"
+            className="w-full table-fixed font-mono text-[12px] text-muted-foreground"
             data-payload-runs
           >
             <caption className="sr-only">
               Composed runs so far, newest last
             </caption>
             <thead>
-              <tr className="text-left text-[11px] text-[var(--pg-faint)]">
-                <th scope="col" className="pb-1 pr-2 font-normal">
-                  Prompt
+              <tr className="border-b border-[var(--pg-line)] text-left text-[11px] text-[var(--pg-faint)]">
+                <th scope="col" className="pb-1.5 pr-3 font-normal">
+                  Run
                 </th>
-                <th scope="col" className="pb-1 pr-2 font-normal">
-                  Format
+                <th scope="col" className="w-[62px] pb-1.5 pr-2 text-right font-normal">
+                  Size
                 </th>
-                <th
-                  scope="col"
-                  className="pb-1 pr-2 font-normal @max-[360px]:hidden"
-                >
-                  Model
-                </th>
-                <th scope="col" className="pb-1 pr-2 text-right font-normal">
-                  Written
-                </th>
-                <th scope="col" className="pb-1 text-right font-normal">
+                <th scope="col" className="w-[62px] pb-1.5 text-right font-normal">
                   Took
                 </th>
               </tr>
             </thead>
-            <tbody>
-              {history.map((r) => (
-                <tr
-                  key={r.id}
-                  className={cn(r.id === run.id && "text-foreground")}
-                >
-                  <td
-                    className="w-full max-w-0 truncate py-0.5 pr-2 font-sans text-[12.5px]"
-                    title={r.prompt}
+            <tbody className="divide-y divide-[var(--pg-line)]/60">
+              {history.map((r) => {
+                const formatText =
+                  r.payload!.format === "express" ? "Express" : "JSON";
+                const modelText = modelLabel(r.model, models);
+                const subline = modelText
+                  ? `${formatText} · ${modelText}`
+                  : formatText;
+                return (
+                  <tr
+                    key={r.id}
+                    className={cn(r.id === run.id && "text-foreground")}
                   >
-                    {r.prompt}
-                  </td>
-                  <td className="whitespace-nowrap pr-2">
-                    {r.payload!.format === "express" ? "Express" : "JSON"}
-                  </td>
-                  <td className="whitespace-nowrap pr-2 @max-[360px]:hidden">
-                    {modelLabel(r.model, models)}
-                  </td>
-                  <td className="whitespace-nowrap pr-2 text-right tabular-nums">
-                    {kChars(r.payload!.outputChars)} ch
-                  </td>
-                  <td className="whitespace-nowrap text-right tabular-nums">
-                    {fmt(r.payload!.composeMs)}
-                  </td>
-                </tr>
-              ))}
+                    <td className="py-1.5 pr-3 align-top" title={`${r.prompt} (${subline})`}>
+                      <div className="truncate font-sans text-[12.5px] leading-snug">
+                        {r.prompt}
+                      </div>
+                      <div className="truncate text-[10.5px] leading-tight text-[var(--pg-dim)]">
+                        {subline}
+                      </div>
+                    </td>
+                    <td className="whitespace-nowrap py-1.5 pr-2 text-right align-top tabular-nums">
+                      {kChars(r.payload!.outputChars)} ch
+                    </td>
+                    <td className="whitespace-nowrap py-1.5 text-right align-top tabular-nums">
+                      {fmt(r.payload!.composeMs)}
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
@@ -892,7 +917,7 @@ function AttemptsCard({ run }: { run: RunRecord }) {
           {attempts.length} {attempts.length === 1 ? "attempt" : "attempts"}
         </span>
       </div>
-      <ol className="max-h-40 space-y-2 overflow-y-auto pr-1">
+      <ol className="wb-scroll max-h-40 space-y-2 overflow-y-auto pr-1">
         {attempts.map((a, idx) => {
           const duration =
             a.tEnd != null ? fmt(Math.max(0, a.tEnd - a.tStart)) : "...";
@@ -960,7 +985,10 @@ function AttemptsCard({ run }: { run: RunRecord }) {
         <button
           type="button"
           onClick={() => setExpanded(false)}
-          className="font-mono text-[11px] text-[var(--pg-dim)] hover:text-foreground"
+          className={cn(
+            "rounded-[4px] font-mono text-[11px] text-[var(--pg-dim)] hover:text-foreground",
+            focusRing,
+          )}
         >
           Collapse
         </button>
@@ -997,7 +1025,7 @@ function ToolCallsCard({ run }: { run: RunRecord }) {
           {calls.length} {calls.length === 1 ? "call" : "calls"}
         </span>
       </div>
-      <ol className="max-h-48 space-y-1.5 overflow-y-auto pr-1">
+      <ol className="wb-scroll max-h-48 space-y-1.5 overflow-y-auto pr-1">
         {calls.map((c, idx) => {
           const duration =
             c.durationMs ??
@@ -1123,7 +1151,10 @@ function SpansCard({ run }: { run: RunRecord }) {
               onClick={copyTraceId}
               title={`TraceId: ${traceId} (click to copy)`}
               aria-label={`Copy trace ID ${traceId}`}
-              className="inline-flex items-center gap-1 rounded-[4px] border border-[var(--pg-line)] bg-[var(--pg-surface)] px-1.5 py-0.5 text-[var(--pg-dim)] transition-colors hover:border-[var(--pg-line-strong)] hover:text-foreground"
+              className={cn(
+                "inline-flex items-center gap-1 rounded-[4px] border border-[var(--pg-line)] bg-[var(--pg-surface)] px-1.5 py-0.5 text-[var(--pg-dim)] transition-colors hover:border-[var(--pg-line-strong)] hover:text-foreground",
+                focusRing,
+              )}
             >
               <span className="tabular-nums">{shortTraceId(traceId)}</span>
               {copied ? (
@@ -1143,7 +1174,10 @@ function SpansCard({ run }: { run: RunRecord }) {
               rel="noopener noreferrer"
               data-aspire-trace-link
               title="Open trace in Aspire Dashboard"
-              className="inline-flex items-center gap-1 rounded-[4px] border border-[var(--pg-line)] px-1.5 py-0.5 text-[var(--wb-blue)] transition-colors hover:border-[var(--pg-line-strong)] hover:bg-[var(--wb-blue-wash)]"
+              className={cn(
+                "inline-flex items-center gap-1 rounded-[4px] border border-[var(--pg-line)] px-1.5 py-0.5 text-[var(--wb-blue)] transition-colors hover:border-[var(--pg-line-strong)] hover:bg-[var(--wb-blue-wash)]",
+                focusRing,
+              )}
             >
               <span>Aspire Trace</span>
               <ExternalLink className="size-3" aria-hidden />
@@ -1172,7 +1206,7 @@ function SpansCard({ run }: { run: RunRecord }) {
               <li
                 key={s.name}
                 title={detailTitle}
-                className="grid grid-cols-[minmax(112px,auto)_minmax(0,1fr)_66px] items-center gap-2 font-mono text-[11.5px]"
+                className="grid grid-cols-[minmax(96px,46%)_minmax(0,1fr)_64px] items-center gap-2 font-mono text-[11.5px]"
               >
                 <span className="flex min-w-0 items-center gap-1 truncate text-foreground/85">
                   <span className="truncate">{s.name}</span>

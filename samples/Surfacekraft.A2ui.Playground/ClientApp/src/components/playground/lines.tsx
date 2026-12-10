@@ -15,6 +15,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useState,
 } from "react";
@@ -340,41 +341,71 @@ export function useShownLines({
 
 /* ───────────────────────── line <-> component ───────────────────────── */
 
+const HIGHLIGHT_KEY = "a2ui-component-highlight";
+
 type Hover = { id: string; from: "line" | "surface" };
 type Link = {
   hover: Hover | null;
   pinned: string | null;
+  highlight: boolean;
   setHover: (h: Hover | null) => void;
   togglePin: (id: string) => void;
+  toggleHighlight: () => void;
 };
 
 export const LinkContext = createContext<Link>({
   hover: null,
   pinned: null,
+  highlight: true,
   setHover: () => {},
   togglePin: () => {},
+  toggleHighlight: () => {},
 });
 export const useLink = () => useContext(LinkContext);
 /** The component lit on both sides: the one under the pointer or focus, else the pinned one. */
-export const activeId = (l: Pick<Link, "hover" | "pinned">) =>
-  l.hover?.id ?? l.pinned;
+export const activeId = (l: Pick<Link, "hover" | "pinned" | "highlight">) =>
+  l.highlight ? (l.hover?.id ?? l.pinned) : null;
 
 export function useLinkState(): Link {
   const [hover, setHoverState] = useState<Hover | null>(null);
   const [pinned, setPinned] = useState<string | null>(null);
+  const [highlight, setHighlight] = useState(true);
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(HIGHLIGHT_KEY);
+      if (saved === "false") setHighlight(false);
+    } catch {}
+  }, []);
+
   const setHover = useCallback(
     (h: Hover | null) =>
-      setHoverState((cur) =>
-        cur?.id === h?.id && cur?.from === h?.from ? cur : h,
-      ),
-    [],
+      setHoverState((cur) => {
+        if (!highlight && h !== null) return null;
+        return cur?.id === h?.id && cur?.from === h?.from ? cur : h;
+      }),
+    [highlight],
   );
   const togglePin = useCallback(
-    (id: string) => setPinned((p) => (p === id ? null : id)),
-    [],
+    (id: string) =>
+      setPinned((p) => (!highlight ? null : p === id ? null : id)),
+    [highlight],
   );
+  const toggleHighlight = useCallback(() => {
+    setHighlight((prev) => {
+      const next = !prev;
+      if (!next) {
+        setHoverState(null);
+        setPinned(null);
+      }
+      try {
+        localStorage.setItem(HIGHLIGHT_KEY, String(next));
+      } catch {}
+      return next;
+    });
+  }, []);
   return useMemo(
-    () => ({ hover, pinned, setHover, togglePin }),
-    [hover, pinned, setHover, togglePin],
+    () => ({ hover, pinned, highlight, setHover, togglePin, toggleHighlight }),
+    [hover, pinned, highlight, setHover, togglePin, toggleHighlight],
   );
 }

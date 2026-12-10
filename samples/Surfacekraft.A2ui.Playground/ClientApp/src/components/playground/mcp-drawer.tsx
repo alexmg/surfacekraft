@@ -94,10 +94,10 @@ const IMPORT_PLACEHOLDER = `{
 }`;
 
 const inputCls =
-  "h-8 w-full rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-surface)] px-2.5 text-[12.5px] text-foreground outline-none placeholder:text-[var(--pg-faint)] focus:border-[var(--wb-violet-ring)]";
+  "h-8 w-full rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-surface)] px-2.5 text-[12.5px] text-foreground outline-none placeholder:text-[var(--pg-faint)] focus:border-[var(--wb-violet-ring)] focus:shadow-[0_0_0_2px_var(--wb-violet-wash)]";
 
 const selectCls =
-  "h-8 rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-surface)] px-2 text-[12px] text-foreground outline-none focus:border-[var(--wb-violet-ring)]";
+  "h-8 rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-surface)] px-2 text-[12px] text-foreground outline-none focus:border-[var(--wb-violet-ring)] focus:shadow-[0_0_0_2px_var(--wb-violet-wash)]";
 
 function statusStyle(status: McpServerSnapshot["status"]): {
   dot: string;
@@ -107,28 +107,28 @@ function statusStyle(status: McpServerSnapshot["status"]): {
   switch (status) {
     case "ready":
       return {
-        dot: "bg-emerald-500",
+        dot: "bg-[var(--pg-fixed)]",
         badge:
-          "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
+          "border-[color-mix(in_srgb,var(--pg-fixed)_38%,transparent)] bg-[color-mix(in_srgb,var(--pg-fixed)_10%,transparent)] text-[var(--pg-fixed)]",
         label: "connected",
       };
     case "connecting":
       return {
-        dot: "bg-amber-500 animate-pulse",
+        dot: "bg-[var(--wb-amber)] wb-pulse",
         badge:
-          "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300",
+          "border-[var(--wb-amber-line)] bg-[var(--wb-amber-wash)] text-[var(--wb-amber)]",
         label: "connecting",
       };
     case "error":
       return {
-        dot: "bg-rose-500",
+        dot: "bg-[var(--wb-red)]",
         badge:
           "border-[var(--wb-red-line)] bg-[var(--wb-red-wash)] text-[var(--wb-red)]",
         label: "error",
       };
     case "disconnected":
       return {
-        dot: "bg-amber-500",
+        dot: "bg-[var(--wb-amber)]",
         badge:
           "border-[var(--pg-line)] bg-[var(--pg-surface)] text-[var(--pg-dim)]",
         label: "disconnected",
@@ -163,7 +163,7 @@ function ToolBadges({ tool }: { tool: McpToolInfo }) {
         </span>
       ) : null}
       {tool.readOnlyHint === true ? (
-        <span className="rounded-[4px] border border-emerald-500/25 bg-emerald-500/10 px-1.5 py-0 font-mono text-[10px] text-emerald-700 dark:text-emerald-300">
+        <span className="rounded-[4px] border border-[color-mix(in_srgb,var(--pg-fixed)_38%,transparent)] bg-[color-mix(in_srgb,var(--pg-fixed)_10%,transparent)] px-1.5 py-0 font-mono text-[10px] text-[var(--pg-fixed)]">
           read-only
         </span>
       ) : null}
@@ -227,7 +227,7 @@ function KeyValueEditor({
             ])
           }
           className={cn(
-            "inline-flex items-center gap-1 rounded-[5px] border border-[var(--pg-line)] px-2 py-0.5 text-[11.5px] font-medium text-[var(--pg-dim)] transition-colors hover:border-[var(--pg-line-strong)] hover:text-foreground",
+            "inline-flex items-center gap-1 rounded-[6px] border border-[var(--pg-line)] px-2 py-0.5 text-[11.5px] font-medium text-[var(--pg-dim)] transition-colors hover:border-[var(--pg-line-strong)] hover:text-foreground",
             focusRing,
           )}
         >
@@ -261,7 +261,10 @@ function KeyValueEditor({
                         revealed: false,
                       })
                     }
-                    className="text-[11px] font-medium text-foreground underline-offset-2 hover:underline"
+                    className={cn(
+                      "rounded-[4px] px-1 text-[11px] font-medium text-foreground underline-offset-2 hover:underline",
+                      focusRing,
+                    )}
                   >
                     Replace
                   </button>
@@ -286,7 +289,10 @@ function KeyValueEditor({
                       }
                       aria-label={row.revealed ? "Hide secret" : "Reveal secret"}
                       title={row.revealed ? "Hide value" : "Show value"}
-                      className="absolute right-1.5 inline-flex size-6 items-center justify-center rounded text-[var(--pg-dim)] hover:text-foreground"
+                      className={cn(
+                        "absolute right-1.5 inline-flex size-6 items-center justify-center rounded-[4px] text-[var(--pg-dim)] hover:text-foreground",
+                        focusRing,
+                      )}
                     >
                       {row.revealed ? (
                         <EyeOff className="size-3.5" aria-hidden />
@@ -724,14 +730,16 @@ export function McpDrawer({
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onOpenChange(false);
       }}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="mcp-drawer-title"
-      data-mcp-drawer
     >
-      <div className="flex max-h-[min(90vh,800px)] w-full max-w-[880px] flex-col overflow-hidden rounded-[14px] border border-[var(--pg-line-strong)] bg-[var(--pg-bg)] text-foreground shadow-[0_24px_60px_-20px_var(--pg-shadow)]">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="mcp-drawer-title"
+        data-mcp-drawer
+        className="flex max-h-[min(86vh,780px)] w-full max-w-[860px] flex-col overflow-hidden rounded-[10px] border border-[var(--pg-line-strong)] bg-[var(--pg-bg)] text-foreground shadow-[0_24px_60px_-20px_var(--pg-shadow)]"
+      >
         {/* Header */}
-        <header className="flex flex-none items-center justify-between gap-3 border-b border-[var(--pg-line)] px-5 py-3.5">
+        <header className="flex flex-none items-center justify-between gap-3 border-b border-[var(--pg-line)] bg-[var(--pg-panel)] px-5 py-3.5">
           <div className="flex min-w-0 items-center gap-2.5">
             {view !== "list" ? (
               <button
@@ -742,21 +750,21 @@ export function McpDrawer({
                 }}
                 aria-label="Back to server list"
                 className={cn(
-                  "inline-flex size-8 flex-none items-center justify-center rounded-[7px] border border-[var(--pg-line)] text-[var(--pg-dim)] transition-colors hover:bg-[var(--pg-raised)] hover:text-foreground",
+                  "inline-flex size-8 flex-none items-center justify-center rounded-[6px] border border-[var(--pg-line)] text-[var(--pg-dim)] transition-colors hover:bg-[var(--pg-raised)] hover:text-foreground",
                   focusRing,
                 )}
               >
                 <ArrowLeft className="size-4" aria-hidden />
               </button>
             ) : (
-              <span className="grid size-8 flex-none place-items-center rounded-[8px] border border-[var(--pg-line)] bg-[var(--pg-panel)] text-[var(--wb-violet)]">
+              <span className="flex size-8 flex-none items-center justify-center rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-surface)] text-[var(--pg-dim)]">
                 <Plug className="size-4" aria-hidden />
               </span>
             )}
             <div className="min-w-0">
               <h2
                 id="mcp-drawer-title"
-                className="truncate font-display text-[15.5px] font-semibold tracking-[-0.015em]"
+                className="truncate font-display text-[15px] font-semibold tracking-[-0.01em]"
               >
                 {view === "list"
                   ? "MCP Servers"
@@ -766,7 +774,12 @@ export function McpDrawer({
                       ? `Edit ${editingServer.name}`
                       : "Add MCP Server"}
               </h2>
-              <p className="truncate text-[12px] text-[var(--pg-dim)]">
+              <p
+                className={cn(
+                  "truncate text-[var(--pg-dim)]",
+                  view === "list" ? "font-mono text-[11.5px] tabular-nums" : "text-[12px]",
+                )}
+              >
                 {view === "list"
                   ? `${summary.connected}/${summary.total} connected · ${summary.tools} active tools`
                   : view === "import"
@@ -786,7 +799,7 @@ export function McpDrawer({
                   title="Refresh status"
                   aria-label="Refresh MCP servers"
                   className={cn(
-                    "inline-flex size-8 items-center justify-center rounded-[7px] border border-[var(--pg-line)] text-[var(--pg-dim)] transition-colors hover:bg-[var(--pg-raised)] hover:text-foreground disabled:opacity-50",
+                    "inline-flex size-8 items-center justify-center rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-surface)] text-[var(--pg-dim)] transition-colors hover:border-[var(--pg-line-strong)] hover:bg-[var(--pg-raised)] hover:text-foreground disabled:opacity-50",
                     focusRing,
                   )}
                 >
@@ -800,7 +813,7 @@ export function McpDrawer({
                   onClick={openImportView}
                   data-mcp-import-open
                   className={cn(
-                    "inline-flex h-8 items-center gap-1.5 rounded-[7px] border border-[var(--pg-line)] bg-[var(--pg-panel)] px-2.5 text-[12px] font-medium text-foreground transition-colors hover:border-[var(--pg-line-strong)] hover:bg-[var(--pg-raised)]",
+                    "inline-flex h-8 items-center gap-1.5 rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-surface)] px-2.5 text-[12px] font-medium text-foreground transition-colors hover:border-[var(--pg-line-strong)] hover:bg-[var(--pg-raised)]",
                     focusRing,
                   )}
                 >
@@ -812,7 +825,7 @@ export function McpDrawer({
                   onClick={openAddForm}
                   data-mcp-add-open
                   className={cn(
-                    "inline-flex h-8 items-center gap-1.5 rounded-[7px] bg-primary px-3 text-[12px] font-medium text-primary-foreground transition-opacity hover:opacity-90",
+                    "inline-flex h-8 items-center gap-1.5 rounded-[6px] bg-primary px-3 text-[12px] font-medium text-primary-foreground transition-opacity hover:opacity-90",
                     focusRing,
                   )}
                 >
@@ -827,7 +840,7 @@ export function McpDrawer({
               onClick={() => onOpenChange(false)}
               aria-label="Close MCP servers drawer"
               className={cn(
-                "inline-flex size-8 flex-none items-center justify-center rounded-[7px] text-[var(--pg-dim)] transition-colors hover:bg-[var(--pg-raised)] hover:text-foreground",
+                "inline-flex size-8 flex-none items-center justify-center rounded-[6px] text-[var(--pg-dim)] transition-colors hover:bg-[var(--pg-raised)] hover:text-foreground",
                 focusRing,
               )}
             >
@@ -849,7 +862,10 @@ export function McpDrawer({
                 type="button"
                 onClick={() => setBannerError(null)}
                 aria-label="Dismiss error"
-                className="flex-none opacity-75 hover:opacity-100"
+                className={cn(
+                  "flex-none rounded-[4px] opacity-75 hover:opacity-100",
+                  focusRing,
+                )}
               >
                 <X className="size-3.5" />
               </button>
@@ -1070,14 +1086,20 @@ export function McpDrawer({
                                     type="button"
                                     disabled={isBusy}
                                     onClick={() => void handleDelete(server)}
-                                    className="inline-flex h-7 items-center rounded-[6px] border border-[var(--wb-red-line)] bg-[var(--wb-red-wash)] px-2 text-[11.5px] font-medium text-[var(--wb-red)] hover:opacity-90"
+                                    className={cn(
+                                      "inline-flex h-7 items-center rounded-[6px] border border-[var(--wb-red-line)] bg-[var(--wb-red-wash)] px-2 text-[11.5px] font-medium text-[var(--wb-red)] hover:opacity-90",
+                                      focusRing,
+                                    )}
                                   >
                                     Confirm
                                   </button>
                                   <button
                                     type="button"
                                     onClick={() => setConfirmDeleteId(null)}
-                                    className="inline-flex h-7 items-center rounded-[6px] border border-[var(--pg-line)] px-1.5 text-[11.5px] text-[var(--pg-dim)]"
+                                    className={cn(
+                                      "inline-flex h-7 items-center rounded-[6px] border border-[var(--pg-line)] px-1.5 text-[11.5px] text-[var(--pg-dim)] hover:text-foreground",
+                                      focusRing,
+                                    )}
                                   >
                                     Cancel
                                   </button>
@@ -1131,13 +1153,16 @@ export function McpDrawer({
                                 setInstructionsDraft(e.target.value)
                               }
                               placeholder="e.g., Prefer summary tools before listing all items."
-                              className="w-full rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-bg)] p-2 text-[12px] text-foreground outline-none focus:border-[var(--wb-violet-ring)]"
+                              className="w-full rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-bg)] p-2 text-[12px] text-foreground outline-none focus:border-[var(--wb-violet-ring)] focus:shadow-[0_0_0_2px_var(--wb-violet-wash)]"
                             />
                             <div className="flex justify-end gap-1.5">
                               <button
                                 type="button"
                                 onClick={() => setEditingInstructionsId(null)}
-                                className="h-7 rounded-[6px] border border-[var(--pg-line)] px-2.5 text-[11.5px] text-[var(--pg-dim)] hover:text-foreground"
+                                className={cn(
+                                  "h-7 rounded-[6px] border border-[var(--pg-line)] px-2.5 text-[11.5px] text-[var(--pg-dim)] hover:text-foreground",
+                                  focusRing,
+                                )}
                               >
                                 Cancel
                               </button>
@@ -1150,7 +1175,10 @@ export function McpDrawer({
                                   });
                                   setEditingInstructionsId(null);
                                 }}
-                                className="h-7 rounded-[6px] bg-primary px-2.5 text-[11.5px] font-medium text-primary-foreground hover:opacity-90"
+                                className={cn(
+                                  "h-7 rounded-[6px] bg-primary px-2.5 text-[11.5px] font-medium text-primary-foreground hover:opacity-90",
+                                  focusRing,
+                                )}
                               >
                                 Save instructions
                               </button>
@@ -1236,7 +1264,10 @@ export function McpDrawer({
                                       onClick={() =>
                                         void handleSetAllTools(server, true)
                                       }
-                                      className="text-[var(--pg-dim)] underline-offset-2 hover:text-foreground hover:underline"
+                                      className={cn(
+                                        "rounded-[4px] px-1 text-[var(--pg-dim)] underline-offset-2 hover:text-foreground hover:underline",
+                                        focusRing,
+                                      )}
                                     >
                                       Enable all
                                     </button>
@@ -1249,14 +1280,17 @@ export function McpDrawer({
                                       onClick={() =>
                                         void handleSetAllTools(server, false)
                                       }
-                                      className="text-[var(--pg-dim)] underline-offset-2 hover:text-foreground hover:underline"
+                                      className={cn(
+                                        "rounded-[4px] px-1 text-[var(--pg-dim)] underline-offset-2 hover:text-foreground hover:underline",
+                                        focusRing,
+                                      )}
                                     >
                                       Disable all
                                     </button>
                                   </div>
                                 </div>
 
-                                <ul className="max-h-64 space-y-1 overflow-y-auto pr-1">
+                                <ul className="wb-scroll max-h-64 space-y-1 overflow-y-auto pr-1">
                                   {visibleTools.map((tool) => (
                                     <li
                                       key={tool.name}
@@ -1457,7 +1491,7 @@ export function McpDrawer({
                         type="button"
                         onClick={() => setFormArgs([...formArgs, ""])}
                         className={cn(
-                          "inline-flex items-center gap-1 rounded-[5px] border border-[var(--pg-line)] px-2 py-0.5 text-[11.5px] font-medium text-[var(--pg-dim)] transition-colors hover:border-[var(--pg-line-strong)] hover:text-foreground",
+                          "inline-flex items-center gap-1 rounded-[6px] border border-[var(--pg-line)] px-2 py-0.5 text-[11.5px] font-medium text-[var(--pg-dim)] transition-colors hover:border-[var(--pg-line-strong)] hover:text-foreground",
                           focusRing,
                         )}
                       >
@@ -1497,7 +1531,10 @@ export function McpDrawer({
                                 setFormArgs(formArgs.filter((_, i) => i !== idx))
                               }
                               aria-label={`Remove argument ${idx + 1}`}
-                              className="inline-flex size-8 flex-none items-center justify-center rounded-[6px] text-[var(--pg-dim)] hover:bg-[var(--pg-raised)] hover:text-[var(--wb-red)]"
+                              className={cn(
+                                "inline-flex size-8 flex-none items-center justify-center rounded-[6px] text-[var(--pg-dim)] hover:bg-[var(--pg-raised)] hover:text-[var(--wb-red)]",
+                                focusRing,
+                              )}
                             >
                               <Trash2 className="size-3.5" aria-hidden />
                             </button>
@@ -1588,7 +1625,7 @@ export function McpDrawer({
                   value={formInstructions}
                   onChange={(e) => setFormInstructions(e.target.value)}
                   placeholder="Optional usage guidance injected into the system prompt whenever this server's tools are active."
-                  className="w-full rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-surface)] p-2.5 text-[12.5px] text-foreground outline-none placeholder:text-[var(--pg-faint)] focus:border-[var(--wb-violet-ring)]"
+                  className="w-full rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-surface)] p-2.5 text-[12.5px] text-foreground outline-none placeholder:text-[var(--pg-faint)] focus:border-[var(--wb-violet-ring)] focus:shadow-[0_0_0_2px_var(--wb-violet-wash)]"
                 />
               </div>
 
@@ -1608,7 +1645,7 @@ export function McpDrawer({
                   className={cn(
                     "space-y-2 rounded-[8px] border p-3 text-[12px]",
                     testResult.ok
-                      ? "border-emerald-500/30 bg-emerald-500/10"
+                      ? "border-[color-mix(in_srgb,var(--pg-fixed)_38%,transparent)] bg-[color-mix(in_srgb,var(--pg-fixed)_10%,transparent)]"
                       : "border-[var(--wb-red-line)] bg-[var(--wb-red-wash)]",
                   )}
                 >
@@ -1616,7 +1653,7 @@ export function McpDrawer({
                     <span
                       className={
                         testResult.ok
-                          ? "text-emerald-700 dark:text-emerald-300"
+                          ? "text-[var(--pg-fixed)]"
                           : "text-[var(--wb-red)]"
                       }
                     >
@@ -1669,7 +1706,7 @@ export function McpDrawer({
                   onClick={() => void handleTestConnection()}
                   data-mcp-test-btn
                   className={cn(
-                    "inline-flex h-8 items-center gap-1.5 rounded-[7px] border border-[var(--pg-line-strong)] bg-[var(--pg-panel)] px-3 text-[12.5px] font-medium text-foreground transition-colors hover:bg-[var(--pg-raised)] disabled:opacity-50",
+                    "inline-flex h-8 items-center gap-1.5 rounded-[6px] border border-[var(--pg-line-strong)] bg-[var(--pg-panel)] px-3 text-[12.5px] font-medium text-foreground transition-colors hover:bg-[var(--pg-raised)] disabled:opacity-50",
                     focusRing,
                   )}
                 >
@@ -1689,7 +1726,7 @@ export function McpDrawer({
                       setBannerError(null);
                     }}
                     className={cn(
-                      "inline-flex h-8 items-center rounded-[7px] border border-[var(--pg-line)] px-3 text-[12.5px] font-medium text-[var(--pg-dim)] hover:text-foreground",
+                      "inline-flex h-8 items-center rounded-[6px] border border-[var(--pg-line)] px-3 text-[12.5px] font-medium text-[var(--pg-dim)] hover:text-foreground",
                       focusRing,
                     )}
                   >
@@ -1700,7 +1737,7 @@ export function McpDrawer({
                     disabled={formSaving}
                     data-mcp-save-btn
                     className={cn(
-                      "inline-flex h-8 items-center gap-1.5 rounded-[7px] bg-primary px-3.5 text-[12.5px] font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-50",
+                      "inline-flex h-8 items-center gap-1.5 rounded-[6px] bg-primary px-3.5 text-[12.5px] font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-50",
                       focusRing,
                     )}
                   >
@@ -1731,7 +1768,7 @@ export function McpDrawer({
                     setImportResult(null);
                   }}
                   placeholder={IMPORT_PLACEHOLDER}
-                  className="w-full rounded-[8px] border border-[var(--pg-line)] bg-[var(--pg-surface)] p-3 font-mono text-[12px] leading-relaxed text-foreground outline-none placeholder:text-[var(--pg-faint)] focus:border-[var(--wb-violet-ring)]"
+                  className="wb-scroll w-full rounded-[8px] border border-[var(--pg-line)] bg-[var(--pg-surface)] p-3 font-mono text-[12px] leading-relaxed text-foreground outline-none placeholder:text-[var(--pg-faint)] focus:border-[var(--wb-violet-ring)] focus:shadow-[0_0_0_2px_var(--wb-violet-wash)]"
                 />
               </div>
 
@@ -1827,7 +1864,7 @@ export function McpDrawer({
                               className={cn(
                                 "rounded-[4px] border px-1.5 py-0 font-mono text-[10.5px]",
                                 effectiveAction === "create"
-                                  ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                                  ? "border-[color-mix(in_srgb,var(--pg-fixed)_38%,transparent)] bg-[color-mix(in_srgb,var(--pg-fixed)_10%,transparent)] text-[var(--pg-fixed)]"
                                   : effectiveAction === "overwrite"
                                     ? "border-[var(--wb-amber-line)] bg-[var(--wb-amber-wash)] text-[var(--wb-amber)]"
                                     : effectiveAction === "blocked"
@@ -1851,7 +1888,7 @@ export function McpDrawer({
                   disabled={importBusy || !importText.trim()}
                   onClick={() => void handleImportPreview()}
                   className={cn(
-                    "inline-flex h-8 items-center gap-1.5 rounded-[7px] border border-[var(--pg-line-strong)] bg-[var(--pg-panel)] px-3 text-[12.5px] font-medium text-foreground transition-colors hover:bg-[var(--pg-raised)] disabled:opacity-50",
+                    "inline-flex h-8 items-center gap-1.5 rounded-[6px] border border-[var(--pg-line-strong)] bg-[var(--pg-panel)] px-3 text-[12.5px] font-medium text-foreground transition-colors hover:bg-[var(--pg-raised)] disabled:opacity-50",
                     focusRing,
                   )}
                 >
@@ -1869,7 +1906,7 @@ export function McpDrawer({
                       setBannerError(null);
                     }}
                     className={cn(
-                      "inline-flex h-8 items-center rounded-[7px] border border-[var(--pg-line)] px-3 text-[12.5px] font-medium text-[var(--pg-dim)] hover:text-foreground",
+                      "inline-flex h-8 items-center rounded-[6px] border border-[var(--pg-line)] px-3 text-[12.5px] font-medium text-[var(--pg-dim)] hover:text-foreground",
                       focusRing,
                     )}
                   >
@@ -1881,7 +1918,7 @@ export function McpDrawer({
                     onClick={() => void handleImportCommit()}
                     data-mcp-import-commit
                     className={cn(
-                      "inline-flex h-8 items-center gap-1.5 rounded-[7px] bg-primary px-3.5 text-[12.5px] font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-50",
+                      "inline-flex h-8 items-center gap-1.5 rounded-[6px] bg-primary px-3.5 text-[12.5px] font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-50",
                       focusRing,
                     )}
                   >

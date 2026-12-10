@@ -13,7 +13,7 @@ import type { RefObject } from "react";
 import type { ActivityMessage } from "@ag-ui/client";
 import { A2UI_ACTIVITY_TYPE } from "@/a2ui/protocol";
 import { useAgent, useRenderActivityMessage } from "@/lib/agui-client";
-import { ChevronDown, Code2 } from "lucide-react";
+import { ChevronDown, Code2, Scan } from "lucide-react";
 import { DotOutline } from "@/a2ui/catalog/renderers/blueprint";
 import { useMode } from "@/components/app/providers";
 import type { Mode } from "@/components/app/providers";
@@ -202,7 +202,7 @@ export function Thread({
           actedAt.current = performance.now();
       }}
     >
-      <div className="mx-auto w-full max-w-[844px] px-8 max-[1279px]:px-6 max-[899px]:px-4">
+      <div className="mx-auto w-full max-w-[1440px] px-8 max-[1279px]:px-6 max-[899px]:px-4">
         <HoverArea selection={selection}>
           <ol
             aria-label="Conversation"
@@ -247,10 +247,11 @@ function HoverArea({
   selection: Selection;
   children: React.ReactNode;
 }) {
-  const { setHover } = useLink();
+  const { highlight, setHover } = useLink();
   return (
     <div
       onPointerOver={(e) => {
+        if (!highlight) return;
         const target = e.target as Element;
         const floor = target.closest?.("[data-link-floor]");
         setHover(
@@ -259,7 +260,9 @@ function HoverArea({
             : null,
         );
       }}
-      onPointerLeave={() => setHover(null)}
+      onPointerLeave={() => {
+        if (highlight) setHover(null);
+      }}
     >
       {children}
     </div>
@@ -445,7 +448,7 @@ function ReasoningBlock({
   return (
     <div
       data-reasoning-block
-      className="rounded-[8px] border border-[var(--pg-line)] bg-[var(--pg-panel)]/70"
+      className="max-w-[844px] rounded-[8px] border border-[var(--pg-line)] bg-[var(--pg-panel)]/70"
     >
       <button
         type="button"
@@ -478,7 +481,7 @@ function ReasoningBlock({
       </button>
       {open ? (
         <div className="border-t border-[var(--pg-line)] px-3 py-2.5">
-          <p className="max-h-64 overflow-y-auto whitespace-pre-wrap break-words font-mono text-[12px] leading-relaxed text-muted-foreground">
+          <p className="wb-scroll max-h-64 overflow-y-auto whitespace-pre-wrap break-words font-mono text-[12px] leading-relaxed text-muted-foreground">
             {text}
           </p>
         </div>
@@ -507,6 +510,7 @@ function SurfaceBlock({
   scroller: RefObject<HTMLDivElement | null>;
 }) {
   const { models } = useMode();
+  const { highlight } = useLink();
   const message = useSurfaceMessage(surfaceKey);
   const floor = useRef<HTMLDivElement>(null);
   const written = run?.lines.filter((l) => l.kind === "line") ?? [];
@@ -551,7 +555,7 @@ function SurfaceBlock({
           "wb-floor relative rounded-[10px] border p-5 transition-colors max-[899px]:p-3.5",
           sel ? "border-[var(--pg-line-strong)]" : "border-[var(--pg-line)]",
         )}
-        data-link-floor={sel ? "" : undefined}
+        data-link-floor={sel && highlight ? "" : undefined}
         // Any click on a surface selects it (a button inside it still does its own thing).
         onPointerDownCapture={() => {
           if (!sel) onSelect(turnId, false);
@@ -561,7 +565,7 @@ function SurfaceBlock({
           <LiveSurface message={message.message} version={message.version} />
         ) : null}
         {waiting ? <Waiting /> : null}
-        {sel ? (
+        {sel && highlight ? (
           <LinkOverlay
             content={floor}
             scroller={scroller}
@@ -601,8 +605,9 @@ function SurfaceMeta({
   children?: React.ReactNode;
 }) {
   const beside = useContext(LinesBeside);
+  const { highlight, toggleHighlight } = useLink();
   return (
-    <div className="@container mb-2 flex min-h-7 min-w-0 items-center gap-3">
+    <div className="@container mb-2 flex min-h-7 min-w-0 items-center gap-2 sm:gap-3">
       {chip ? (
         <button
           type="button"
@@ -646,6 +651,34 @@ function SurfaceMeta({
             {meta}
           </span>
         </span>
+      ) : null}
+      {chip && selected ? (
+        <button
+          type="button"
+          data-toggle-highlight
+          aria-pressed={highlight}
+          aria-label={
+            highlight
+              ? "Turn off component highlighting"
+              : "Turn on component highlighting"
+          }
+          title={
+            highlight
+              ? "Component highlighting on hover/pin is active — click to turn off"
+              : "Component highlighting is off — click to turn on"
+          }
+          onClick={toggleHighlight}
+          className={cn(
+            "ml-auto inline-flex h-7 flex-none items-center gap-1.5 rounded-[6px] border px-2 font-mono text-[11.5px] transition-colors",
+            highlight
+              ? "border-[var(--wb-blue-line)] bg-[var(--wb-blue-wash)] text-[var(--wb-blue)] hover:bg-[var(--wb-blue-wash)]/80"
+              : "border-[var(--pg-line)] text-[var(--pg-dim)] hover:border-[var(--pg-line-strong)] hover:text-foreground",
+            focusRing,
+          )}
+        >
+          <Scan className="size-3.5" aria-hidden />
+          <span className="hidden @[400px]:inline">Highlight</span>
+        </button>
       ) : null}
       {children}
     </div>
