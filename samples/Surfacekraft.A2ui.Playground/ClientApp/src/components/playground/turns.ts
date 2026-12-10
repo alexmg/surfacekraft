@@ -21,6 +21,7 @@ export type Turn = {
   id: string;
   prompt: string;
   surfaceKey: string | null;
+  reasoning: string | null;
   text: string | null;
   updatedKey: string | null;
 };
@@ -36,6 +37,7 @@ function turnsOf(messages: readonly Message[]): Turn[] {
         id: m.id,
         prompt: typeof m.content === "string" ? m.content : "",
         surfaceKey: null,
+        reasoning: null,
         text: null,
         updatedKey: null,
       });
@@ -47,6 +49,14 @@ function turnsOf(messages: readonly Message[]): Turn[] {
       cur.surfaceKey = m.id;
     else if (m.role === "tool")
       cur.updatedKey = updatedSurface(m.content) ?? cur.updatedKey;
+    else if (
+      m.role === "reasoning" &&
+      typeof m.content === "string" &&
+      m.content.trim()
+    )
+      cur.reasoning = cur.reasoning
+        ? `${cur.reasoning}\n\n${m.content}`
+        : m.content;
     if (
       m.role === "assistant" &&
       typeof m.content === "string" &&

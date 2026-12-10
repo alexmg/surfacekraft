@@ -13,7 +13,7 @@ import type { RefObject } from "react";
 import type { ActivityMessage } from "@ag-ui/client";
 import { A2UI_ACTIVITY_TYPE } from "@/a2ui/protocol";
 import { useAgent, useRenderActivityMessage } from "@/lib/agui-client";
-import { Code2 } from "lucide-react";
+import { ChevronDown, Code2 } from "lucide-react";
 import { DotOutline } from "@/a2ui/catalog/renderers/blueprint";
 import { useMode } from "@/components/app/providers";
 import type { Mode } from "@/components/app/providers";
@@ -317,6 +317,13 @@ const TurnView = memo(function TurnView({
   const movedDown = !!turn.surfaceKey && !showKey;
   const updated = !showKey && !turn.surfaceKey ? updatedKey : null;
 
+  const reasoningText = (turn.reasoning || run?.reasoning?.text || "").trim();
+  const reasoningActive = Boolean(running && run?.reasoning?.active);
+  const reasoningMs =
+    run?.reasoning?.tStart != null && run?.reasoning?.tEnd != null
+      ? Math.max(0, run.reasoning.tEnd - run.reasoning.tStart)
+      : null;
+
   return (
     <li
       data-turn={turn.id}
@@ -326,6 +333,13 @@ const TurnView = memo(function TurnView({
       )}
     >
       <Bubble text={turn.prompt} />
+      {reasoningText ? (
+        <ReasoningBlock
+          text={reasoningText}
+          active={reasoningActive}
+          durationMs={reasoningMs}
+        />
+      ) : null}
       {showKey ? (
         <SurfaceBlock
           surfaceKey={showKey}
@@ -400,6 +414,75 @@ function Bubble({ text }: { text: string }) {
       >
         {text}
       </p>
+    </div>
+  );
+}
+
+function ReasoningBlock({
+  text,
+  active,
+  durationMs,
+}: {
+  text: string;
+  active: boolean;
+  durationMs: number | null;
+}) {
+  const [open, setOpen] = useState(active);
+  const [manual, setManual] = useState(false);
+
+  useEffect(() => {
+    if (!manual) {
+      setOpen(active);
+    }
+  }, [active, manual]);
+
+  const label = active
+    ? "Thinking…"
+    : durationMs != null
+      ? `Thought for ${durationMs < 1000 ? `${durationMs} ms` : `${(durationMs / 1000).toFixed(1)} s`}`
+      : "Reasoning";
+
+  return (
+    <div
+      data-reasoning-block
+      className="rounded-[8px] border border-[var(--pg-line)] bg-[var(--pg-panel)]/70"
+    >
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => {
+          setManual(true);
+          setOpen((v) => !v);
+        }}
+        className={cn(
+          "flex w-full items-center justify-between gap-2 px-3 py-2 text-left font-mono text-[12px] text-[var(--pg-dim)] transition-colors hover:text-foreground",
+          focusRing,
+        )}
+      >
+        <span className="flex items-center gap-2">
+          {active ? (
+            <span
+              aria-hidden
+              className="wb-pulse size-1.5 flex-none rounded-full bg-[var(--wb-blue)]"
+            />
+          ) : null}
+          <span>{label}</span>
+        </span>
+        <ChevronDown
+          className={cn(
+            "size-3.5 transition-transform duration-200",
+            open && "rotate-180",
+          )}
+          aria-hidden
+        />
+      </button>
+      {open ? (
+        <div className="border-t border-[var(--pg-line)] px-3 py-2.5">
+          <p className="max-h-64 overflow-y-auto whitespace-pre-wrap break-words font-mono text-[12px] leading-relaxed text-muted-foreground">
+            {text}
+          </p>
+        </div>
+      ) : null}
     </div>
   );
 }

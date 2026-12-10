@@ -238,7 +238,8 @@ public class A2uiAguiAgent : DelegatingAIAgent
             runContext,
             _options.RunObserverFactory?.Invoke(),
             surfaceSession,
-            chatOptions);
+            chatOptions,
+            _options.EmitReasoningUpdates);
     }
 
     private AguiPriorSurface? ResolvePriorSurface(RunAgentInput? runInput, string latestUserPrompt) =>
@@ -284,20 +285,23 @@ public class A2uiAguiAgent : DelegatingAIAgent
     {
         switch (content)
         {
+            case TextReasoningContent reasoning:
+                return ProcessReasoningContent(reasoning, state);
+
             case A2uiLifecycleContent lifecycle:
                 return ProcessLifecycleContent(lifecycle, state);
 
             case A2uiRawDeltaContent rawDelta:
-                return state.Observer?.OnRawTextDelta(state.RunContext, rawDelta) ?? [];
+                return CloseAndThen(state, state.Observer?.OnRawTextDelta(state.RunContext, rawDelta));
 
             case TextContent textContent when !string.IsNullOrWhiteSpace(textContent.Text):
-                return [A2uiSurfaceEmitter.Text(textContent.Text)];
+                return CloseAndThen(state, [A2uiSurfaceEmitter.Text(textContent.Text)]);
 
             case A2uiMessagesContent messagesContent when messagesContent.Messages.Count > 0:
                 return ProcessMessagesContent(messagesContent, state);
 
             case FunctionCallContent toolCall:
-                return state.Observer?.OnToolCall(state.RunContext, toolCall) ?? [];
+                return CloseAndThen(state, state.Observer?.OnToolCall(state.RunContext, toolCall));
 
             case FunctionResultContent toolResult:
                 return state.Observer?.OnToolResult(state.RunContext, toolResult) ?? [];
@@ -311,10 +315,91 @@ public class A2uiAguiAgent : DelegatingAIAgent
         }
     }
 
+    private static IEnumerable<AgentResponseUpdate> ProcessReasoningContent(
+        TextReasoningContent reasoning,
+        StreamingRunState state)
+    {
+        var hasText = !string.IsNullOrEmpty(reasoning.Text);
+        var hasProtected = !string.IsNullOrEmpty(reasoning.ProtectedData);
+        if (!hasText && !hasProtected)
+        {
+            yield break;
+        }
+
+        if (state.EmitReasoningUpdates)
+        {
+            if (state.ActiveReasoningMessageId is null)
+            {
+                var messageId = $"reason-{Guid.NewGuid().ToString("N")[..12]}";
+                state.ActiveReasoningMessageId = messageId;
+                yield return A2uiSurfaceEmitter.ReasoningStart(messageId);
+                yield return A2uiSurfaceEmitter.ReasoningMessageStart(messageId);
+            }
+
+            var activeId = state.ActiveReasoningMessageId;
+            if (hasText)
+            {
+                yield return A2uiSurfaceEmitter.ReasoningMessageContent(activeId, reasoning.Text!);
+            }
+
+            if (hasProtected)
+            {
+                yield return A2uiSurfaceEmitter.ReasoningEncryptedValue(
+                    entityId: activeId,
+                    encryptedValue: reasoning.ProtectedData!);
+            }
+        }
+
+        if (state.Observer is not null)
+        {
+            foreach (var ev in state.Observer.OnReasoning(state.RunContext, reasoning))
+            {
+                yield return ev;
+            }
+        }
+    }
+
+    private static IEnumerable<AgentResponseUpdate> CloseActiveReasoning(StreamingRunState state)
+    {
+        if (state.ActiveReasoningMessageId is not { } messageId)
+        {
+            yield break;
+        }
+
+        state.ActiveReasoningMessageId = null;
+        yield return A2uiSurfaceEmitter.ReasoningMessageEnd(messageId);
+        yield return A2uiSurfaceEmitter.ReasoningEnd(messageId);
+    }
+
+    private static IEnumerable<AgentResponseUpdate> CloseAndThen(
+        StreamingRunState state,
+        IEnumerable<AgentResponseUpdate>? following)
+    {
+        foreach (var ev in CloseActiveReasoning(state))
+        {
+            yield return ev;
+        }
+
+        if (following is null)
+        {
+            yield break;
+        }
+
+        foreach (var ev in following)
+        {
+            yield return ev;
+        }
+    }
+
     private static IEnumerable<AgentResponseUpdate> ProcessLifecycleContent(
         A2uiLifecycleContent lifecycle,
         StreamingRunState state)
     {
+        foreach (var ev in CloseActiveReasoning(state))
+        {
+            yield return ev;
+        }
+
         if (lifecycle.Stage == A2uiLifecycleStage.AttemptStarted)
         {
             state.CurrentFormat = lifecycle.Format;
@@ -324,13 +409,24 @@ public class A2uiAguiAgent : DelegatingAIAgent
                 && lifecycle.Attempt == 1;
         }
 
-        return state.Observer?.OnLifecycle(state.RunContext, lifecycle) ?? [];
+        if (state.Observer is not null)
+        {
+            foreach (var ev in state.Observer.OnLifecycle(state.RunContext, lifecycle))
+            {
+                yield return ev;
+            }
+        }
     }
 
     private static IEnumerable<AgentResponseUpdate> ProcessMessagesContent(
         A2uiMessagesContent messagesContent,
         StreamingRunState state)
     {
+        foreach (var ev in CloseActiveReasoning(state))
+        {
+            yield return ev;
+        }
+
         state.ParsedMessages.AddRange(messagesContent.Messages);
 
         if (state.Observer is not null)
@@ -367,6 +463,11 @@ public class A2uiAguiAgent : DelegatingAIAgent
 
     private IEnumerable<AgentResponseUpdate> BuildFailureUpdates(StreamingRunState state)
     {
+        foreach (var ev in CloseActiveReasoning(state))
+        {
+            yield return ev;
+        }
+
         var runContext = state.RunContext;
         var errMsg = state.FinalResult?.ErrorMessage ?? "Could not compose a valid A2UI surface.";
         _logger.LogWarning(
@@ -399,6 +500,11 @@ public class A2uiAguiAgent : DelegatingAIAgent
 
     private IEnumerable<AgentResponseUpdate> BuildSuccessUpdates(StreamingRunState state)
     {
+        foreach (var ev in CloseActiveReasoning(state))
+        {
+            yield return ev;
+        }
+
         var runContext = state.RunContext;
         var finalResult = state.FinalResult!;
         var (finalComponents, finalData) = A2uiSurfaceStateExtractor.ExtractSurfaceState(finalResult.Messages);
@@ -455,12 +561,14 @@ public class A2uiAguiAgent : DelegatingAIAgent
             A2uiAguiRunContext runContext,
             IA2uiAguiRunObserver? observer,
             A2uiProgressiveSurfaceSession surfaceSession,
-            ChatOptions chatOptions)
+            ChatOptions chatOptions,
+            bool emitReasoningUpdates)
         {
             RunContext = runContext;
             Observer = observer;
             SurfaceSession = surfaceSession;
             ChatOptions = chatOptions;
+            EmitReasoningUpdates = emitReasoningUpdates;
             LivePaint = !runContext.IsUpdate;
             CurrentFormat = runContext.RequestedFormat;
         }
@@ -469,6 +577,8 @@ public class A2uiAguiAgent : DelegatingAIAgent
         public IA2uiAguiRunObserver? Observer { get; }
         public A2uiProgressiveSurfaceSession SurfaceSession { get; }
         public ChatOptions ChatOptions { get; }
+        public bool EmitReasoningUpdates { get; }
+        public string? ActiveReasoningMessageId { get; set; }
         public List<JsonObject> ParsedMessages { get; } = [];
         public bool LivePaint { get; set; }
         public A2uiInferenceFormat CurrentFormat { get; set; }

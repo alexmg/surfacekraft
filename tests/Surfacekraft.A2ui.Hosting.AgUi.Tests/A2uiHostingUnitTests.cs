@@ -475,4 +475,74 @@ public sealed class A2uiHostingUnitTests
         found!.SurfaceId.Should().Be("surf-custom-1");
         found.Components.Should().ContainSingle();
     }
+
+    [Fact]
+    public void AguiActivityMessageMiddleware_StashesReasoningMessagesAndPreservesIndices()
+    {
+        var payload = new JsonObject
+        {
+            ["threadId"] = "t-reason",
+            ["runId"] = "r-reason",
+            ["messages"] = new JsonArray
+            {
+                new JsonObject { ["id"] = "u1", ["role"] = "user", ["content"] = "hi" },
+                new JsonObject
+                {
+                    ["id"] = "reason-abc",
+                    ["role"] = "reasoning",
+                    ["content"] = "Thinking step 1",
+                    ["encryptedValue"] = "enc-payload",
+                },
+                new JsonObject
+                {
+                    ["id"] = "a2ui:s1",
+                    ["role"] = "activity",
+                    ["activityType"] = A2uiSurfaceEnvelopeOptions.DefaultActivityType,
+                    ["content"] = new JsonObject { ["surfaceId"] = "s1" },
+                },
+                new JsonObject { ["id"] = "u2", ["role"] = "user", ["content"] = "update it" },
+            },
+        };
+
+        var rewrittenBytes = AguiActivityMessageMiddleware.RewriteIfContainsActivityMessages(
+            Encoding.UTF8.GetBytes(payload.ToJsonString()));
+        var rewritten = JsonNode.Parse(rewrittenBytes)!.AsObject();
+
+        rewritten["messages"]!.AsArray().Should().HaveCount(2);
+        var stashedReasoning = rewritten["forwardedProps"]![AguiActivityMessageMiddleware.StashedReasoningKey]!.AsArray();
+        stashedReasoning.Should().ContainSingle();
+        stashedReasoning[0]!["messageIndex"]!.GetValue<int>().Should().Be(1);
+        stashedReasoning[0]!["message"]!["content"]!.GetValue<string>().Should().Be("Thinking step 1");
+
+        var stashedActivities = rewritten["forwardedProps"]![AguiActivityMessageMiddleware.StashedActivitiesKey]!.AsArray();
+        stashedActivities.Should().ContainSingle();
+        stashedActivities[0]!["messageIndex"]!.GetValue<int>().Should().Be(2);
+        rewritten["forwardedProps"]![AguiActivityMessageMiddleware.OriginalMessageCountKey]!.GetValue<int>().Should().Be(4);
+    }
+
+    [Fact]
+    public void A2uiSurfaceEmitter_BuildsReasoningEvents()
+    {
+        var start = Unwrap(A2uiSurfaceEmitter.ReasoningStart("reason-1")).Should().BeOfType<ReasoningStartEvent>().Subject;
+        start.MessageId.Should().Be("reason-1");
+
+        var msgStart = Unwrap(A2uiSurfaceEmitter.ReasoningMessageStart("reason-1")).Should().BeOfType<ReasoningMessageStartEvent>().Subject;
+        msgStart.MessageId.Should().Be("reason-1");
+        msgStart.Role.Should().Be("reasoning");
+
+        var content = Unwrap(A2uiSurfaceEmitter.ReasoningMessageContent("reason-1", "delta")).Should().BeOfType<ReasoningMessageContentEvent>().Subject;
+        content.MessageId.Should().Be("reason-1");
+        content.Delta.Should().Be("delta");
+
+        var encrypted = Unwrap(A2uiSurfaceEmitter.ReasoningEncryptedValue("reason-1", "cipher-1")).Should().BeOfType<ReasoningEncryptedValueEvent>().Subject;
+        encrypted.Subtype.Should().Be("message");
+        encrypted.EntityId.Should().Be("reason-1");
+        encrypted.EncryptedValue.Should().Be("cipher-1");
+
+        var msgEnd = Unwrap(A2uiSurfaceEmitter.ReasoningMessageEnd("reason-1")).Should().BeOfType<ReasoningMessageEndEvent>().Subject;
+        msgEnd.MessageId.Should().Be("reason-1");
+
+        var end = Unwrap(A2uiSurfaceEmitter.ReasoningEnd("reason-1")).Should().BeOfType<ReasoningEndEvent>().Subject;
+        end.MessageId.Should().Be("reason-1");
+    }
 }

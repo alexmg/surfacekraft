@@ -7,9 +7,9 @@ using Microsoft.Extensions.AI;
 namespace Surfacekraft.A2ui.Hosting.AgUi;
 
 /// <summary>
-/// Builds AG-UI <see cref="ActivitySnapshotEvent"/>, <see cref="ActivityDeltaEvent"/>, and
-/// <see cref="global::AGUI.Abstractions.CustomEvent"/> frames wrapped as <see cref="AgentResponseUpdate"/>
-/// for pass-through by <c>MapAGUIServer</c>.
+/// Builds AG-UI <see cref="ActivitySnapshotEvent"/>, <see cref="ActivityDeltaEvent"/>,
+/// reasoning lifecycle events, and <see cref="global::AGUI.Abstractions.CustomEvent"/> frames
+/// wrapped as <see cref="AgentResponseUpdate"/> for pass-through by <c>MapAGUIServer</c>.
 /// </summary>
 public static class A2uiSurfaceEmitter
 {
@@ -29,6 +29,60 @@ public static class A2uiSurfaceEmitter
         };
 
         return WrapEvent(customEvent);
+    }
+
+    /// <summary>Emits an AG-UI <see cref="ReasoningStartEvent"/> opening a reasoning span.</summary>
+    public static AgentResponseUpdate ReasoningStart(string messageId)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(messageId);
+        return WrapEvent(new ReasoningStartEvent { MessageId = messageId });
+    }
+
+    /// <summary>Emits an AG-UI <see cref="ReasoningMessageStartEvent"/> opening a reasoning message.</summary>
+    public static AgentResponseUpdate ReasoningMessageStart(string messageId, string role = "reasoning")
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(messageId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(role);
+        return WrapEvent(new ReasoningMessageStartEvent { MessageId = messageId, Role = role });
+    }
+
+    /// <summary>Emits an AG-UI <see cref="ReasoningMessageContentEvent"/> appending a reasoning text delta.</summary>
+    public static AgentResponseUpdate ReasoningMessageContent(string messageId, string delta)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(messageId);
+        ArgumentNullException.ThrowIfNull(delta);
+        return WrapEvent(new ReasoningMessageContentEvent { MessageId = messageId, Delta = delta });
+    }
+
+    /// <summary>Emits an AG-UI <see cref="ReasoningEncryptedValueEvent"/> carrying opaque encrypted reasoning state.</summary>
+    public static AgentResponseUpdate ReasoningEncryptedValue(
+        string entityId,
+        string encryptedValue,
+        string subtype = "message")
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(entityId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(encryptedValue);
+        ArgumentException.ThrowIfNullOrWhiteSpace(subtype);
+        return WrapEvent(new ReasoningEncryptedValueEvent
+        {
+            Subtype = subtype,
+            EntityId = entityId,
+            EncryptedValue = encryptedValue,
+        });
+    }
+
+    /// <summary>Emits an AG-UI <see cref="ReasoningMessageEndEvent"/> closing a reasoning message.</summary>
+    public static AgentResponseUpdate ReasoningMessageEnd(string messageId)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(messageId);
+        return WrapEvent(new ReasoningMessageEndEvent { MessageId = messageId });
+    }
+
+    /// <summary>Emits an AG-UI <see cref="ReasoningEndEvent"/> closing a reasoning span.</summary>
+    public static AgentResponseUpdate ReasoningEnd(string messageId)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(messageId);
+        return WrapEvent(new ReasoningEndEvent { MessageId = messageId });
     }
 
     /// <summary>Emits an AG-UI <see cref="ActivitySnapshotEvent"/> initializing a streaming A2UI surface.</summary>

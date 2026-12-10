@@ -23,6 +23,9 @@ public interface IA2uiAguiRunObserver
     /// <summary>Called when the inner model stream emits a <see cref="FunctionResultContent"/>.</summary>
     IEnumerable<AgentResponseUpdate> OnToolResult(A2uiAguiRunContext context, FunctionResultContent result) => [];
 
+    /// <summary>Called when the inner model stream emits a <see cref="TextReasoningContent"/> update.</summary>
+    IEnumerable<AgentResponseUpdate> OnReasoning(A2uiAguiRunContext context, TextReasoningContent reasoning) => [];
+
     /// <summary>Called when <see cref="A2uiChatClient"/> emits a raw model text delta chunk.</summary>
     IEnumerable<AgentResponseUpdate> OnRawTextDelta(A2uiAguiRunContext context, A2uiRawDeltaContent delta) => [];
 

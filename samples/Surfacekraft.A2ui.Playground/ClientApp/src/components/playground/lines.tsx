@@ -138,7 +138,14 @@ export function decompiledLines(express: string, ops: A2UIOp[]): RawLine[] {
     });
 }
 
-const STATUS_KINDS = new Set(["route", "tool", "data", "compose", "skeleton"]);
+const STATUS_KINDS = new Set([
+  "route",
+  "tool",
+  "data",
+  "reasoning",
+  "compose",
+  "skeleton",
+]);
 const NO_LINES: RunLine[] = [];
 const NO_MACROS: ShownMacro[] = [];
 

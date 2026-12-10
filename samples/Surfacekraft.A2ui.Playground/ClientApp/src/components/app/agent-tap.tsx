@@ -200,6 +200,90 @@ export function AgentTap() {
         const run = runStore.current();
         if (!run || run.status !== "running") return;
         const e = event as unknown as Record<string, any>;
+        if (e.type === "REASONING_START") {
+          const wasActive = Boolean(run.reasoning?.active);
+          runStore.patchRun(run.id, (r) => {
+            const now = Math.round(performance.now() - r.startedAt);
+            const prev = r.reasoning;
+            const sep =
+              prev && !prev.active && prev.text.length > 0 && !prev.text.endsWith("\n")
+                ? "\n\n"
+                : "";
+            return {
+              reasoning: {
+                active: true,
+                text: `${prev?.text ?? ""}${sep}`,
+                encryptedCount: prev?.encryptedCount ?? 0,
+                tStart: prev?.tStart ?? now,
+                tEnd: null,
+              },
+            };
+          });
+          if (!wasActive) {
+            runStore.addEvent({
+              kind: "reasoning",
+              label: "Thinking",
+              tone: "muted",
+            });
+          }
+        } else if (
+          e.type === "REASONING_MESSAGE_CONTENT" ||
+          e.type === "REASONING_MESSAGE_CHUNK"
+        ) {
+          const delta = typeof e.delta === "string" ? e.delta : "";
+          if (delta) {
+            const wasActive = Boolean(run.reasoning?.active);
+            runStore.patchRun(run.id, (r) => {
+              const now = Math.round(performance.now() - r.startedAt);
+              const prev = r.reasoning;
+              return {
+                reasoning: {
+                  active: true,
+                  text: `${prev?.text ?? ""}${delta}`,
+                  encryptedCount: prev?.encryptedCount ?? 0,
+                  tStart: prev?.tStart ?? now,
+                  tEnd: null,
+                },
+              };
+            });
+            if (!wasActive && !run.reasoning?.tStart) {
+              runStore.addEvent({
+                kind: "reasoning",
+                label: "Thinking",
+                tone: "muted",
+              });
+            }
+          }
+        } else if (e.type === "REASONING_ENCRYPTED_VALUE") {
+          runStore.patchRun(run.id, (r) => {
+            const now = Math.round(performance.now() - r.startedAt);
+            const prev = r.reasoning;
+            return {
+              reasoning: {
+                active: prev?.active ?? true,
+                text: prev?.text ?? "",
+                encryptedCount: (prev?.encryptedCount ?? 0) + 1,
+                tStart: prev?.tStart ?? now,
+                tEnd: prev?.tEnd ?? null,
+              },
+            };
+          });
+        } else if (
+          e.type === "REASONING_MESSAGE_END" ||
+          e.type === "REASONING_END"
+        ) {
+          runStore.patchRun(run.id, (r) => {
+            if (!r.reasoning) return {};
+            const now = Math.round(performance.now() - r.startedAt);
+            return {
+              reasoning: {
+                ...r.reasoning,
+                active: false,
+                tEnd: r.reasoning.tEnd ?? now,
+              },
+            };
+          });
+        }
         if (e.type === "CUSTOM" && e.name === "a2ui.pipeline") {
           const v = e.value as Pipeline;
           switch (v.stage) {
