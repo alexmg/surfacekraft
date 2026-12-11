@@ -292,3 +292,8 @@ dotnet test tests/Surfacekraft.A2ui.Playground.Tests/Surfacekraft.A2ui.Playgroun
 dotnet test tests/Surfacekraft.A2ui.Hosting.AgUi.Tests/Surfacekraft.A2ui.Hosting.AgUi.Tests.csproj
 dotnet test tests/Surfacekraft.A2ui.AgentSdk.Tests/Surfacekraft.A2ui.AgentSdk.Tests.csproj --filter CopilotKitPlaygroundCatalogTests
 ```
+
+## Credits & Third-Party Notices
+
+The [`ClientApp`](ClientApp) frontend was originally forked from CopilotKit's [`a2ui-playground`](https://github.com/CopilotKit/CopilotKit/tree/main/examples/showcases/a2ui-playground) showcase (MIT License) and includes motion recipes from [transitions.dev](https://github.com/Jakubantalik/transitions.dev). See [`ClientApp/README.md`](ClientApp/README.md#credits) and [`ClientApp/THIRD_PARTY_NOTICES.md`](ClientApp/THIRD_PARTY_NOTICES.md) for attribution and retained license notices.
+

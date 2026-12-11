@@ -61,7 +61,10 @@ pnpm build            # standard Next.js production build
 | `src/data/` | Recorded replay streams for `/watch` |
 | `src/vendor/transitions/` | Transitions.dev UI generation runtime (`LICENSE.txt`, `ui-generation.js`) |
 | `scripts/` | Catalog exporter (`export-catalog.ts`) and static export runner (`build-static.mjs`) |
+| `THIRD_PARTY_NOTICES.md` | Third-party licenses and upstream attribution notices (CopilotKit MIT, Transitions.dev) |
 
 ## Credits
 
-Motion recipes from transitions.dev by Jakub Antalik (https://github.com/Jakubantalik/transitions.dev). Used under its license: free to use, copy and modify in commercial and personal projects; the library itself may not be redistributed as a competing product. The recipes and their notice live in `src/styles/motion.css`.
+- **CopilotKit (`a2ui-playground`):** Portions of this Playground frontend—including the workbench structure, custom catalog component definitions/renderers/samples, design-system showcase scaffolding, and `/components`, `/start`, and `/watch` flows—were originally forked from CopilotKit's [`a2ui-playground`](https://github.com/CopilotKit/CopilotKit/tree/main/examples/showcases/a2ui-playground) showcase (MIT License, `Copyright (c) Atai Barkai`) and adapted for Surfacekraft's `.NET 10` AG-UI backend, first-party A2UI `v1.0` engine, Code Analyzer (`code-analyzer/v1`), MCP/model-provider drawers, and Obsidian Signal Compiler Workbench design. See [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) for the retained MIT license notice.
+- **Transitions.dev:** Motion recipes from [transitions.dev](https://github.com/Jakubantalik/transitions.dev) by Jakub Antalik. Used under its license: free to use, copy and modify in commercial and personal projects; the library itself may not be redistributed as a competing product. The recipes and their notice live in `src/styles/motion.css` and `src/vendor/transitions/LICENSE.txt`.
+
