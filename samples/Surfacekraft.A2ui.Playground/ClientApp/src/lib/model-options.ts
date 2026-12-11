@@ -6,6 +6,7 @@ export type ModelId = string;
 export type Format = "express" | "json";
 export type OpenAiApiMode = "chat" | "responses";
 export type ModelProviderOrigin = "env" | "seeded" | "user";
+export type ValidationMode = "repair" | "strict";
 
 /** Friendly display names for recorded /watch replays that predate live backend discovery. */
 const LEGACY_MODEL_LABELS: Record<string, string> = {
@@ -28,6 +29,26 @@ export const FORMAT_OPTIONS: Array<{
     id: "json",
     label: "JSON",
     hint: "A2UI JSON: direct A2UI 1.0 operations emitted in <a2ui-json>",
+  },
+];
+
+export const VALIDATION_MODE_OPTIONS: Array<{
+  id: ValidationMode;
+  label: string;
+  shortLabel: string;
+  hint: string;
+}> = [
+  {
+    id: "repair",
+    label: "Repair & fallback",
+    shortLabel: "Repair",
+    hint: "Retries failed compiles (up to 1) and falls back from Express to DirectJson when needed",
+  },
+  {
+    id: "strict",
+    label: "Strict validation",
+    shortLabel: "Strict",
+    hint: "Fails immediately on the first compile or validation error (0 retries, no JSON fallback)",
   },
 ];
 

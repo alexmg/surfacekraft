@@ -17,7 +17,12 @@ import { codeAnalyzerUI } from "@/a2ui/code-analyzer/catalog";
 import { CODE_ANALYZER_CATALOG_ID } from "@/a2ui/code-analyzer/ids";
 import { useDesignSystem } from "@/design-systems/context";
 import { DESIGN_SYSTEM_THEMES } from "@/design-systems/themes";
-import type { Format, ModelChoice, ModelId } from "@/lib/model-options";
+import type {
+  Format,
+  ModelChoice,
+  ModelId,
+  ValidationMode,
+} from "@/lib/model-options";
 import { runStore } from "@/lib/run-store";
 import { forgetChat } from "./agent-tap";
 import { surfaceRenderer } from "./surface-renderer";
@@ -59,6 +64,8 @@ type Settings = {
   setModel: (m: ModelId) => void;
   format: Format;
   setFormat: (f: Format) => void;
+  validationMode: ValidationMode;
+  setValidationMode: (v: ValidationMode) => void;
   catalogId: CatalogChoiceId;
   setCatalogId: (c: CatalogChoiceId) => void;
   activeCatalogUri: string;
@@ -75,13 +82,15 @@ const ModeContext = createContext<Settings>({
   setModel: () => {},
   format: "express",
   setFormat: () => {},
+  validationMode: "repair",
+  setValidationMode: () => {},
   catalogId: "playground",
   setCatalogId: () => {},
   activeCatalogUri: CATALOG_ID,
   models: [],
   refreshModels: async () => {},
 });
-/** The run settings: composition mode, configured model, A2UI format, and active catalog. */
+/** The run settings: composition mode, configured model, A2UI format, validation policy, and active catalog. */
 export const useMode = () => useContext(ModeContext);
 
 /** Which models can run on the .NET backend (`GET /api/models`). */
@@ -146,32 +155,46 @@ function resetCatalogOnReload() {
 }
 
 /**
- * Model and format kept across visits (`localStorage`), plus the active catalog
+ * Model, format, and validation mode kept across visits (`localStorage`), plus the active catalog
  * defaulting to `UI Playground` on every fresh visit or reload.
  */
 function useStoredChoice() {
   const [model, setModelState] = useState<ModelId>("");
   const [format, setFormatState] = useState<Format>("express");
+  const [validationMode, setValidationModeState] =
+    useState<ValidationMode>("repair");
   const [catalogId, setCatalogIdState] =
     useState<CatalogChoiceId>("playground");
   const latestRef = useRef<{
     model: ModelId;
     format: Format;
+    validationMode: ValidationMode;
     catalogId: CatalogChoiceId;
-  }>({ model: "", format: "express", catalogId: "playground" });
-  latestRef.current = { model, format, catalogId };
+  }>({
+    model: "",
+    format: "express",
+    validationMode: "repair",
+    catalogId: "playground",
+  });
+  latestRef.current = { model, format, validationMode, catalogId };
 
   useEffect(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? "{}") as {
         model?: ModelId;
         format?: Format;
+        validationMode?: ValidationMode;
         catalogId?: unknown;
       };
       if (typeof saved.model === "string" && saved.model.length > 0)
         setModelState(saved.model);
       if (saved.format === "json" || saved.format === "express")
         setFormatState(saved.format);
+      if (
+        saved.validationMode === "strict" ||
+        saved.validationMode === "repair"
+      )
+        setValidationModeState(saved.validationMode);
       // Clear any legacy catalogId persisted by earlier builds so UI Playground stays the default on open.
       if ("catalogId" in saved) {
         delete saved.catalogId;
@@ -189,13 +212,18 @@ function useStoredChoice() {
   }, []);
 
   const saveSettings = useCallback(
-    (next: { model?: ModelId; format?: Format }) => {
+    (next: {
+      model?: ModelId;
+      format?: Format;
+      validationMode?: ValidationMode;
+    }) => {
       try {
         localStorage.setItem(
           SETTINGS_KEY,
           JSON.stringify({
             model: latestRef.current.model,
             format: latestRef.current.format,
+            validationMode: latestRef.current.validationMode,
             ...next,
           }),
         );
@@ -220,6 +248,14 @@ function useStoredChoice() {
     [saveSettings],
   );
 
+  const setValidationMode = useCallback(
+    (v: ValidationMode) => {
+      setValidationModeState(v);
+      saveSettings({ validationMode: v });
+    },
+    [saveSettings],
+  );
+
   const setCatalogId = useCallback((c: CatalogChoiceId) => {
     if (c === latestRef.current.catalogId) return;
     setCatalogIdState(c);
@@ -235,10 +271,12 @@ function useStoredChoice() {
   return {
     model,
     format,
+    validationMode,
     catalogId,
     setModelForNow: setModelState,
     setModel,
     setFormat,
+    setValidationMode,
     setCatalogId,
   };
 }
@@ -253,6 +291,8 @@ export function Providers({ children }: { children: React.ReactNode }) {
     setModel,
     format,
     setFormat,
+    validationMode,
+    setValidationMode,
     catalogId,
     setCatalogId,
     setModelForNow,
@@ -279,35 +319,50 @@ export function Providers({ children }: { children: React.ReactNode }) {
       __a2uiMode?: Mode;
       __a2uiModel?: ModelId;
       __a2uiFormat?: Format;
+      __a2uiValidationMode?: ValidationMode;
+      __a2uiStrict?: boolean;
       __a2uiCatalogId?: CatalogChoiceId;
       __a2uiCatalogUri?: string;
       __setFormat?: (f: Format) => void;
+      __setValidationMode?: (v: ValidationMode) => void;
       __setModel?: (m: ModelId) => void;
       __setCatalogId?: (c: CatalogChoiceId) => void;
     };
     w.__setMode = setMode;
     w.__setFormat = setFormat;
+    w.__setValidationMode = setValidationMode;
     w.__setModel = setModel;
     w.__setCatalogId = setCatalogId;
     w.__a2uiMode = mode;
     w.__a2uiModel = model;
     w.__a2uiFormat = format;
+    w.__a2uiValidationMode = validationMode;
+    w.__a2uiStrict = validationMode === "strict";
     w.__a2uiCatalogId = catalogId;
     w.__a2uiCatalogUri = activeCatalogUri;
   }, [
     mode,
     model,
     format,
+    validationMode,
     catalogId,
     activeCatalogUri,
     setFormat,
+    setValidationMode,
     setModel,
     setCatalogId,
   ]);
   // `properties` reach the agent as `forwardedProps`.
   const properties = useMemo(
-    () => ({ mode, model, format, catalogId: activeCatalogUri }),
-    [mode, model, format, activeCatalogUri],
+    () => ({
+      mode,
+      model,
+      format,
+      catalogId: activeCatalogUri,
+      validationMode,
+      strict: validationMode === "strict",
+    }),
+    [mode, model, format, activeCatalogUri, validationMode],
   );
   return (
     <ModeContext.Provider
@@ -318,6 +373,8 @@ export function Providers({ children }: { children: React.ReactNode }) {
         setModel,
         format,
         setFormat,
+        validationMode,
+        setValidationMode,
         catalogId,
         setCatalogId,
         activeCatalogUri,

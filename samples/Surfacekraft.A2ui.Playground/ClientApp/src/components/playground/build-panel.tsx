@@ -615,34 +615,69 @@ function BlueprintMap({ root, parts }: { root: Rect | null; parts: Part[] }) {
   );
 }
 
-/** The models and format of the run, or of the next run before there is one. */
+/** The models, format, and validation policy of the run, or of the next run before there is one. */
 function Models({ run }: { run?: RunRecord }) {
-  const { model, format, models } = useMode();
-  const chips = run?.router
+  const { model, format, validationMode, models } = useMode();
+  const baseChips: Array<{ label: string; strict?: boolean }> = run?.router
     ? run.path === "fixed"
-      ? [`picks the tool: ${run.router}`, "pre-built template"]
+      ? [
+          { label: `picks the tool: ${run.router}` },
+          { label: "pre-built template" },
+        ]
       : run.composer && run.router !== run.composer
         ? [
-            `picks the tool: ${modelLabel(run.router, models)}`,
-            `writes the UI: ${modelLabel(run.composer, models)}`,
-            run.format === "json" ? "A2UI JSON" : "A2UI Express",
+            { label: `picks the tool: ${modelLabel(run.router, models)}` },
+            { label: `writes the UI: ${modelLabel(run.composer, models)}` },
+            { label: run.format === "json" ? "A2UI JSON" : "A2UI Express" },
           ]
         : [
-            `model: ${modelLabel(run.composer ?? run.model, models)}`,
-            run.format === "json" ? "A2UI JSON" : "A2UI Express",
+            {
+              label: `model: ${modelLabel(run.composer ?? run.model, models)}`,
+            },
+            { label: run.format === "json" ? "A2UI JSON" : "A2UI Express" },
           ]
     : [
-        modelLabel(model, models) || "Surfacekraft",
-        format === "json" ? "A2UI JSON" : "A2UI Express",
+        { label: modelLabel(model, models) || "Surfacekraft" },
+        { label: format === "json" ? "A2UI JSON" : "A2UI Express" },
       ];
+
+  const policyChip: { label: string; strict?: boolean } | null = run
+    ? run.strict === true || run.validationMode === "strict"
+      ? { label: "Strict validation", strict: true }
+      : run.strict === false || run.validationMode === "repair"
+        ? { label: "Repair & fallback" }
+        : null
+    : {
+        label:
+          validationMode === "strict"
+            ? "Strict validation"
+            : "Repair & fallback",
+        strict: validationMode === "strict",
+      };
+
+  const chips = [
+    ...baseChips,
+    ...(policyChip ? [policyChip] : []),
+    { label: "A2UI 1.0" },
+  ];
+
   return (
-    <div className="flex flex-wrap items-center gap-1.5 font-mono text-[12px] text-muted-foreground">
-      {[...chips, "A2UI 1.0"].map((c) => (
+    <div
+      data-monitor-meta
+      className="flex flex-wrap items-center gap-1.5 font-mono text-[12px] text-muted-foreground"
+    >
+      {chips.map((c) => (
         <span
-          key={c}
-          className="rounded-[4px] border border-[var(--pg-line)] bg-[var(--pg-panel)] px-1.5 py-0.5"
+          key={c.label}
+          data-policy-chip={c.strict ? "strict" : undefined}
+          className={cn(
+            "rounded-[4px] border px-1.5 py-0.5",
+            c.strict
+              ? "border-[var(--wb-amber-line)] bg-[var(--wb-amber-wash)] text-[var(--wb-amber)]"
+              : "border-[var(--pg-line)] bg-[var(--pg-panel)]",
+          )}
         >
-          {c}
+          {c.label}
         </span>
       ))}
     </div>
@@ -870,6 +905,9 @@ function AttemptsCard({ run }: { run: RunRecord }) {
   const [expanded, setExpanded] = useState(false);
   if (attempts.length === 0) return null;
 
+  const isStrict = run.strict === true || run.validationMode === "strict";
+  const isRepair = run.strict === false || run.validationMode === "repair";
+  const policyLabel = isStrict ? "Strict" : isRepair ? "Repair" : null;
   const hasIssues =
     attempts.length > 1 ||
     attempts.some((a) => a.status === "failed" || a.isFallback);
@@ -881,21 +919,36 @@ function AttemptsCard({ run }: { run: RunRecord }) {
         data-attempts
         className="flex items-center justify-between gap-2 rounded-[8px] border border-[var(--pg-line)] bg-[var(--pg-panel)] px-3.5 py-2 font-mono text-[12px] text-muted-foreground"
       >
-        <span className="flex items-center gap-2">
+        <span className="flex min-w-0 items-center gap-2">
           <span
             className={cn(
-              "size-1.5 rounded-full",
+              "size-1.5 flex-none rounded-full",
               latest.status === "succeeded"
                 ? "bg-[var(--pg-fixed)]"
                 : "bg-[var(--pg-dynamic)]",
             )}
             aria-hidden
           />
-          Attempt {latest.attempt} ·{" "}
-          {latest.format === "express" ? "Express" : "DirectJson"} ·{" "}
-          {latest.status === "succeeded" ? "Validated" : "Validating"}
+          <span className="truncate">
+            Attempt {latest.attempt} ·{" "}
+            {latest.format === "express" ? "Express" : "DirectJson"} ·{" "}
+            {latest.status === "succeeded" ? "Validated" : "Validating"}
+          </span>
+          {policyLabel ? (
+            <span
+              data-attempts-policy={isStrict ? "strict" : "repair"}
+              className={cn(
+                "flex-none rounded-[4px] border px-1.5 py-0 text-[10.5px]",
+                isStrict
+                  ? "border-[var(--wb-amber-line)] bg-[var(--wb-amber-wash)] text-[var(--wb-amber)]"
+                  : "border-[var(--pg-line)] text-[var(--pg-dim)]",
+              )}
+            >
+              {policyLabel}
+            </span>
+          ) : null}
         </span>
-        <span className="tabular-nums text-[var(--pg-faint)]">
+        <span className="flex-none tabular-nums text-[var(--pg-faint)]">
           {latest.tEnd != null
             ? fmt(Math.max(0, latest.tEnd - latest.tStart))
             : "..."}
@@ -909,9 +962,22 @@ function AttemptsCard({ run }: { run: RunRecord }) {
       data-attempts
       className="space-y-2 rounded-[8px] border border-[var(--pg-line)] bg-[var(--pg-panel)] px-3.5 py-2.5"
     >
-      <div className="flex items-center justify-between gap-2 text-[12px]">
-        <span className="font-medium text-foreground">
-          Attempts &amp; validation
+      <div className="flex flex-wrap items-center justify-between gap-2 text-[12px]">
+        <span className="flex items-center gap-2 font-medium text-foreground">
+          <span>Attempts &amp; validation</span>
+          {policyLabel ? (
+            <span
+              data-attempts-policy={isStrict ? "strict" : "repair"}
+              className={cn(
+                "rounded-[4px] border px-1.5 py-0 font-mono text-[10.5px] font-normal",
+                isStrict
+                  ? "border-[var(--wb-amber-line)] bg-[var(--wb-amber-wash)] text-[var(--wb-amber)]"
+                  : "border-[var(--pg-line)] text-[var(--pg-dim)]",
+              )}
+            >
+              {isStrict ? "Strict · 0 retries, no fallback" : "Repair & fallback"}
+            </span>
+          ) : null}
         </span>
         <span className="font-mono text-[11.5px] tabular-nums text-[var(--pg-dim)]">
           {attempts.length} {attempts.length === 1 ? "attempt" : "attempts"}
@@ -981,6 +1047,11 @@ function AttemptsCard({ run }: { run: RunRecord }) {
           );
         })}
       </ol>
+      {isStrict && latest.status === "failed" ? (
+        <p className="font-mono text-[11px] leading-snug text-[var(--wb-amber)]">
+          Strict mode active: stopped on first validation error without retries or JSON fallback.
+        </p>
+      ) : null}
       {!hasIssues ? (
         <button
           type="button"

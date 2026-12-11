@@ -18,6 +18,7 @@ namespace Surfacekraft.A2ui.Playground.Agent;
 /// A2UI Playground agent backed by <see cref="A2uiAguiAgent"/> and <see cref="A2uiChatClient"/>.
 /// Configures Playground-specific conventions (<c>Blueprint</c> placeholders,
 /// <c>a2ui.pipeline</c> observer, <c>forwardedProps.format</c>, <c>forwardedProps.model</c>,
+/// <c>forwardedProps.strict</c> / <c>forwardedProps.validationMode</c>,
 /// <c>forwardedProps.a2ui.action</c>, unified MCP tool resolution, and <c>edited-*</c>
 /// hand-edited surface resolution) inside the sample rather than in the shared libraries.
 /// </summary>
@@ -48,50 +49,9 @@ public sealed class A2uiPlaygroundAgent : A2uiAguiAgent
         IModelProviderRegistry providerRegistry,
         PlaygroundOptions options,
         PlaygroundSpanTracker spanTracker,
-        ILoggerFactory loggerFactory) => new()
+        ILoggerFactory loggerFactory)
     {
-        Name = "default",
-        Description = "A2UI Playground .NET Agent",
-        Catalog = catalogService.Catalog,
-        CatalogResolver = runInput => catalogService.ResolveProfile(ExtractRequestedCatalogId(runInput)).Catalog,
-        RendererCapabilitiesResolver = runInput => catalogService.ResolveProfile(ExtractRequestedCatalogId(runInput)).Capabilities,
-        FormatResolver = ResolvePlaygroundFormat,
-        Envelope = A2uiSurfaceEnvelopeOptions.Default,
-        PriorSurfaceResolver = (runInput, latestPrompt) =>
-            AguiConversationInspector.FindTargetPriorSurface(
-                runInput,
-                A2uiSurfaceEnvelopeOptions.DefaultActivityType,
-                ResolveA2uiActionSurfaceId(runInput?.ForwardedProperties),
-                latestPrompt,
-                FindHandEditedSurfaceId),
-        PendingChildPlaceholderFactory = CreateBlueprintPlaceholder,
-        EmitRawTextDeltas = true,
-        ConfigureChatOptions = (runContext, chatOptions) =>
-        {
-            var requestedModel = ExtractRequestedModelId(runContext.RunInput);
-            if (!string.IsNullOrWhiteSpace(requestedModel))
-            {
-                chatOptions.AdditionalProperties ??= [];
-                chatOptions.AdditionalProperties[ModelProviderRoutingChatClient.ProviderIdPropertyKey] = requestedModel;
-            }
-
-            var toolset = mcpRegistry.GetActiveToolset(runContext.CatalogId);
-            if (toolset.Tools.Count > 0)
-            {
-                chatOptions.Tools ??= [];
-                foreach (var tool in toolset.Tools)
-                {
-                    chatOptions.Tools.Add(tool);
-                }
-            }
-        },
-        RunObserverFactory = () => new PlaygroundPipelineObserver(
-            providerRegistry,
-            catalogService,
-            options,
-            spanTracker,
-            mcpRegistry),
-        ChatClientOptions = new A2uiChatClientOptions
+        var chatClientOptions = new A2uiChatClientOptions
         {
             Generator = catalogService.Generator,
             DefaultRendererCapabilities = catalogService.RendererCapabilities,
@@ -99,8 +59,58 @@ public sealed class A2uiPlaygroundAgent : A2uiAguiAgent
             MessagePostProcessor = catalogService.ExpandMacros,
             LoggerFactory = loggerFactory,
             SystemPromptBuilder = ctx => BuildSystemPrompt(ctx, analyzerService, mcpRegistry),
-        },
-    };
+        };
+
+        return new()
+        {
+            Name = "default",
+            Description = "A2UI Playground .NET Agent",
+            Catalog = catalogService.Catalog,
+            CatalogResolver = runInput => catalogService.ResolveProfile(ExtractRequestedCatalogId(runInput)).Catalog,
+            RendererCapabilitiesResolver = runInput => catalogService.ResolveProfile(ExtractRequestedCatalogId(runInput)).Capabilities,
+            FormatResolver = ResolvePlaygroundFormat,
+            Envelope = A2uiSurfaceEnvelopeOptions.Default,
+            PriorSurfaceResolver = (runInput, latestPrompt) =>
+                AguiConversationInspector.FindTargetPriorSurface(
+                    runInput,
+                    A2uiSurfaceEnvelopeOptions.DefaultActivityType,
+                    ResolveA2uiActionSurfaceId(runInput?.ForwardedProperties),
+                    latestPrompt,
+                    FindHandEditedSurfaceId),
+            PendingChildPlaceholderFactory = CreateBlueprintPlaceholder,
+            EmitRawTextDeltas = true,
+            ConfigureChatOptions = (runContext, chatOptions) =>
+            {
+                PlaygroundValidationPolicy
+                    .Resolve(runContext.RunInput, chatClientOptions)
+                    .ApplyTo(chatOptions);
+
+                var requestedModel = ExtractRequestedModelId(runContext.RunInput);
+                if (!string.IsNullOrWhiteSpace(requestedModel))
+                {
+                    chatOptions.AdditionalProperties ??= [];
+                    chatOptions.AdditionalProperties[ModelProviderRoutingChatClient.ProviderIdPropertyKey] = requestedModel;
+                }
+
+                var toolset = mcpRegistry.GetActiveToolset(runContext.CatalogId);
+                if (toolset.Tools.Count > 0)
+                {
+                    chatOptions.Tools ??= [];
+                    foreach (var tool in toolset.Tools)
+                    {
+                        chatOptions.Tools.Add(tool);
+                    }
+                }
+            },
+            RunObserverFactory = () => new PlaygroundPipelineObserver(
+                providerRegistry,
+                catalogService,
+                options,
+                spanTracker,
+                mcpRegistry),
+            ChatClientOptions = chatClientOptions,
+        };
+    }
 
     private static string? ResolveA2uiActionSurfaceId(JsonElement? forwardedProps)
     {
