@@ -29,8 +29,10 @@ import {
   Cpu,
   Lightbulb,
   Plug,
+  ShieldAlert,
   Square,
   SwatchBook,
+  Wrench,
 } from "lucide-react";
 import { forgetChat } from "@/components/app/agent-tap";
 import { CATALOG_CHOICES, useMode } from "@/components/app/providers";
@@ -47,8 +49,12 @@ import {
   suggestionsForCatalog,
 } from "@/lib/example-prompts";
 import type { PromptTag } from "@/lib/example-prompts";
-import { FORMAT_OPTIONS, modelLabel } from "@/lib/model-options";
-import type { Format, ModelId } from "@/lib/model-options";
+import {
+  FORMAT_OPTIONS,
+  VALIDATION_MODE_OPTIONS,
+  modelLabel,
+} from "@/lib/model-options";
+import type { Format, ModelId, ValidationMode } from "@/lib/model-options";
 import { runStore } from "@/lib/run-store";
 import { cn } from "@/lib/utils";
 import { useSwitchCatalog } from "./catalog-switcher";
@@ -175,12 +181,19 @@ const pickerTriggerBase =
 const pickerTrigger = cn(pickerTriggerBase, "inline-flex flex-none");
 
 /** The lists the menus open. */
-type List = "catalog" | "design-system" | "model" | "format" | "prompts";
+type List =
+  | "catalog"
+  | "design-system"
+  | "model"
+  | "format"
+  | "validation"
+  | "prompts";
 const LIST_TITLE: Record<List, string> = {
   catalog: "Catalog",
   "design-system": "Design system",
   model: "Model",
   format: "Format",
+  validation: "Validation",
   prompts: "Try a prompt",
 };
 
@@ -328,8 +341,16 @@ export function Composer({
   onOpenProviders?: () => void;
   newChatRef?: MutableRefObject<(() => void) | null>;
 }) {
-  const { model, setModel, format, setFormat, models, catalogId } =
-    useMode();
+  const {
+    model,
+    setModel,
+    format,
+    setFormat,
+    validationMode,
+    setValidationMode,
+    models,
+    catalogId,
+  } = useMode();
   const designSystem = useDesignSystem();
   const { send, running } = useSend();
   const { agent } = useAgent({ agentId: "default", updates: [] });
@@ -466,6 +487,10 @@ export function Composer({
 
   const formatLabel =
     FORMAT_OPTIONS.find((f) => f.id === format)?.label ?? "Express";
+  const strict = validationMode === "strict";
+  const validationOption =
+    VALIDATION_MODE_OPTIONS.find((v) => v.id === validationMode) ??
+    VALIDATION_MODE_OPTIONS[0];
   const currentModelChoice = models.find((m) => m.id === model);
   const currentModelLabel =
     modelLabel(model, models) || (models.length ? "Select model" : "Loading…");
@@ -480,7 +505,7 @@ export function Composer({
       ? groupedPrompts.filter((g) => g.category !== "Quick Starters")
       : groupedExtraPromptsForCatalog(catalogId);
 
-  // What the menus open: the catalog, design system, format and model pickers, and the starter prompts.
+  // What the menus open: the catalog, design system, format, validation policy, model pickers, and starter prompts.
   const lists: Record<List, ReactNode> = {
     catalog: (
       <DropdownMenu.RadioGroup
@@ -580,6 +605,31 @@ export function Composer({
             className={choice}
           >
             <Choice label={f.label} hint={f.hint} />
+          </DropdownMenu.RadioItem>
+        ))}
+      </DropdownMenu.RadioGroup>
+    ),
+    validation: (
+      <DropdownMenu.RadioGroup
+        value={validationMode}
+        onValueChange={(v) => {
+          toPrompt.current = true;
+          setValidationMode(v as ValidationMode);
+        }}
+      >
+        {VALIDATION_MODE_OPTIONS.map((v) => (
+          <DropdownMenu.RadioItem
+            key={v.id}
+            value={v.id}
+            data-validation-choice={v.id}
+            className={choice}
+          >
+            {v.id === "strict" ? (
+              <ShieldAlert className="mt-[2px] size-4 flex-none" aria-hidden />
+            ) : (
+              <Wrench className="mt-[2px] size-4 flex-none" aria-hidden />
+            )}
+            <Choice label={v.label} hint={v.hint} />
           </DropdownMenu.RadioItem>
         ))}
       </DropdownMenu.RadioGroup>
@@ -944,6 +994,22 @@ export function Composer({
                       >
                         {lists.format}
                       </Opens>
+                      <Opens
+                        list="validation"
+                        icon={
+                          strict ? (
+                            <ShieldAlert aria-hidden />
+                          ) : (
+                            <Wrench aria-hidden />
+                          )
+                        }
+                        value={validationOption.shortLabel}
+                        inPlace={narrow}
+                        onOpen={setList}
+                        portal={portal}
+                      >
+                        {lists.validation}
+                      </Opens>
                       <DropdownMenu.Separator className={rule} />
                       <Opens
                         list="prompts"
@@ -997,6 +1063,33 @@ export function Composer({
               </DropdownMenu.Portal>
             </DropdownMenu.Root>
             <div className="ml-auto flex min-w-0 items-center gap-1">
+              <button
+                type="button"
+                aria-pressed={strict}
+                aria-label={
+                  strict
+                    ? "Validation: Strict. Click to enable repair & fallback."
+                    : "Validation: Repair & fallback. Click to switch to strict validation."
+                }
+                title={validationOption.hint}
+                data-wb-validation-toggle
+                data-validation-mode={validationMode}
+                onClick={() => setValidationMode(strict ? "repair" : "strict")}
+                className={cn(
+                  "hidden h-8 flex-none items-center gap-1.5 rounded-[6px] px-2 text-[13px] font-medium transition-[background-color,color,border-color] @[520px]:inline-flex",
+                  strict
+                    ? "border border-[var(--wb-amber-line)] bg-[var(--wb-amber-wash)] text-[var(--wb-amber)] hover:brightness-110"
+                    : "text-[var(--pg-dim)] hover:bg-[var(--pg-raised)] hover:text-foreground",
+                  focusRing,
+                )}
+              >
+                {strict ? (
+                  <ShieldAlert className="size-3.5" aria-hidden />
+                ) : (
+                  <Wrench className="size-3.5 opacity-75" aria-hidden />
+                )}
+                <span>{validationOption.shortLabel}</span>
+              </button>
               <DropdownMenu.Root>
                 <DropdownMenu.Trigger
                   aria-label={`Format: ${formatLabel}`}

@@ -255,6 +255,7 @@ internal sealed partial class PlaygroundPipelineObserver : IA2uiAguiRunObserver
         var traceUrl = _options.BuildAspireTraceUrl(traceId);
 
         var mode = ParsePlaygroundMode(context.RunInput?.ForwardedProperties);
+        var validationPolicy = PlaygroundValidationPolicy.Resolve(context.RunInput?.ForwardedProperties);
 
         if (TryExtractUserAction(context.RunInput?.ForwardedProperties) is { } actionPayload)
         {
@@ -269,6 +270,10 @@ internal sealed partial class PlaygroundPipelineObserver : IA2uiAguiRunObserver
             ["composer"] = _modelName,
             ["format"] = context.RequestedFormat.ToWireName(),
             ["catalogId"] = context.CatalogId,
+            ["validationMode"] = validationPolicy.ValidationMode,
+            ["strict"] = validationPolicy.Strict,
+            ["maxCompileRetries"] = validationPolicy.MaxCompileRetries,
+            ["enableFallback"] = validationPolicy.EnableExpressToDirectJsonFallback,
         };
         if (!string.IsNullOrEmpty(traceId))
         {

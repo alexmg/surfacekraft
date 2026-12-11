@@ -7,6 +7,7 @@
  * path view).
  */
 import { useSyncExternalStore } from "react";
+import type { ValidationMode } from "./model-options";
 
 export type A2UIOp = Record<string, unknown>;
 
@@ -130,6 +131,11 @@ export type RunRecord = {
   /** The model picked for the run (`gemini`, `gemma`, `gpt`) and the format the composer wrote. */
   model: string | null;
   format: string | null;
+  /** Validation policy active for this run: repair/fallback vs. strict fail-fast. */
+  validationMode?: ValidationMode;
+  strict?: boolean;
+  maxCompileRetries?: number;
+  enableFallback?: boolean;
   router: string | null;
   composer: string | null;
   payload: PayloadStats | null;
@@ -306,6 +312,7 @@ export const runStore = {
     choice: {
       model?: string;
       format?: string;
+      validationMode?: ValidationMode;
       catalogId?: string;
       messageId?: string;
     } = {},
@@ -317,6 +324,12 @@ export const runStore = {
       catalogId: choice.catalogId ?? null,
       model: choice.model ?? null,
       format: choice.format ?? null,
+      ...(choice.validationMode
+        ? {
+            validationMode: choice.validationMode,
+            strict: choice.validationMode === "strict",
+          }
+        : {}),
       router: null,
       composer: null,
       payload: null,

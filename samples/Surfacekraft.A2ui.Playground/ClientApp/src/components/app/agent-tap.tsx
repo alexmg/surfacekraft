@@ -96,11 +96,13 @@ function startRunFromWindow({
     __a2uiMode?: string;
     __a2uiModel?: string;
     __a2uiFormat?: string;
+    __a2uiValidationMode?: "repair" | "strict";
     __a2uiCatalogUri?: string;
   };
   return runStore.startRun(prompt, String(w.__a2uiMode ?? "compose"), {
     model: w.__a2uiModel,
     format: w.__a2uiFormat,
+    validationMode: w.__a2uiValidationMode === "strict" ? "strict" : "repair",
     catalogId: w.__a2uiCatalogUri,
     messageId,
   });
@@ -287,12 +289,38 @@ export function AgentTap() {
         if (e.type === "CUSTOM" && e.name === "a2ui.pipeline") {
           const v = e.value as Pipeline;
           switch (v.stage) {
-            case "run:start":
+            case "run:start": {
+              const nextStrict =
+                typeof v.strict === "boolean"
+                  ? v.strict
+                  : v.validationMode === "strict"
+                    ? true
+                    : v.validationMode === "repair"
+                      ? false
+                      : undefined;
+              const nextValidationMode =
+                v.validationMode === "strict" || v.validationMode === "repair"
+                  ? v.validationMode
+                  : nextStrict === true
+                    ? "strict"
+                    : nextStrict === false
+                      ? "repair"
+                      : undefined;
               runStore.patchRun(run.id, {
                 model: String(v.model),
                 format: String(v.format),
                 router: String(v.router),
                 composer: String(v.composer),
+                ...(nextValidationMode
+                  ? { validationMode: nextValidationMode }
+                  : {}),
+                ...(nextStrict !== undefined ? { strict: nextStrict } : {}),
+                ...(typeof v.maxCompileRetries === "number"
+                  ? { maxCompileRetries: v.maxCompileRetries }
+                  : {}),
+                ...(typeof v.enableFallback === "boolean"
+                  ? { enableFallback: v.enableFallback }
+                  : {}),
                 ...(typeof v.catalogId === "string" && v.catalogId
                   ? { catalogId: v.catalogId }
                   : {}),
@@ -304,6 +332,7 @@ export function AgentTap() {
                   : {}),
               });
               break;
+            }
             case "route:start":
               runStore.addEvent({
                 kind: "route",
