@@ -21,7 +21,7 @@ type Overrides = {
 };
 
 const OVERRIDES: Record<DesignSystemId, Overrides> = {
-  a2ui: { standard: {}, own: {} },
+  surfacekraft: { standard: {}, own: {} },
   shadcn: {
     standard: shadcnStandard as Record<string, AnyComponent>,
     own: shadcnOwn as Record<string, AnyComponent>,

@@ -21,7 +21,7 @@ import {
 
 /** app/catalog.tsx when you set A2UI up by hand. The standard catalog needs none: the page imports it. */
 export const CATALOG_SNIPPET: Record<DesignSystemId, string | null> = {
-  a2ui: null,
+  surfacekraft: null,
   shadcn: CATALOG_SHADCN,
   material: CATALOG_MATERIAL,
   byoc: CATALOG,
@@ -29,11 +29,11 @@ export const CATALOG_SNIPPET: Record<DesignSystemId, string | null> = {
 
 /** The page with the provider: the standard catalog straight from `@/a2ui/standard`, or your app/catalog.tsx. */
 export const providerSnippet = (ds: DesignSystemId) =>
-  ds === "a2ui" ? PROVIDER_STANDARD : PROVIDER;
+  ds === "surfacekraft" ? PROVIDER_STANDARD : PROVIDER;
 
 /** What the catalog step says for each design system, in one line. */
 export const CATALOG_NOTE: Record<DesignSystemId, string> = {
-  a2ui: "",
+  surfacekraft: "",
   shadcn:
     "The standard catalog, with its Button, Badge and Divider drawn by your shadcn/ui components. Add them first: npx shadcn@latest add badge button separator.",
   material:
@@ -48,7 +48,7 @@ const CATALOG_FILE = `Create app/catalog.tsx, starting with \`"use client";\`, \
 const BUTTON_CONTRACT = `A replacement Button takes the standard Button's props (read every component's schema with \`exportA2uiCatalog(standardUI)\`): it shows \`children\`, \`child\` or \`label\` and its \`icon\`; it is a submit button when \`submit\` is set, so a Form still sends; it is disabled while \`disabled\`, \`loading\` or a check in \`checks\` fails with severity "error"; and on click it opens \`href\` (http, https or mailto only), else copies \`copy\`, else calls \`onClick({})\`, which is how the click reaches the agent. Spread \`useA2uiAccessibility()\` from \`@/lib/a2ui-engine\` on its root element.`;
 
 const CATALOG_STEP: Record<DesignSystemId, string> = {
-  a2ui: `Use the standard catalog as it ships, with no catalog file of your own: the page imports \`standardUI\` from "@/a2ui/standard" and passes it as \`ui\`. That includes Column, Row, Card, Text, Button, TextField, Table, Chart, Map and more. To match this app's look, pass a \`theme\` with the \`--a2ui-*\` CSS variables to \`A2uiSurfaceRuntimeProvider\`.`,
+  surfacekraft: `Use the standard catalog as it ships, with no catalog file of your own: the page imports \`standardUI\` from "@/a2ui/standard" and passes it as \`ui\`. That includes Column, Row, Card, Text, Button, TextField, Table, Chart, Map and more. To match this app's look, pass a \`theme\` with the \`--a2ui-*\` CSS variables to \`A2uiSurfaceRuntimeProvider\`.`,
   shadcn: `This app should use shadcn/ui (run \`npx shadcn@latest init\` if it does not). Add the primitives the surfaces need: \`npx shadcn@latest add badge button separator\`. ${CATALOG_FILE}, then:
 \`export const ui = createA2uiCatalog({ id: "<app-name>/a2ui@1", extends: [standardUI], overrides: { Button: { component: ShadcnButton }, Badge: { component: ShadcnBadge }, Divider: { component: ShadcnSeparator } }, components: {} });\`
 Each override is a small wrapper around the shadcn component that takes the props of the standard component it replaces. Badge gets \`label\`, \`variant\` and \`color\`. ${BUTTON_CONTRACT} Override leaves like these, not containers: Card and the layout components keep their implementation and match shadcn through \`theme\` (map your shadcn tokens onto the \`--a2ui-*\` variables), so a surface's inputs keep their state.`,
@@ -62,7 +62,7 @@ Keep \`extends: [standardUI]\` so the agent can lay your components out with Col
 
 /** How the prompt's first line names what draws the UI. */
 const DRAWN_WITH: Record<DesignSystemId, string> = {
-  a2ui: "built from the standard A2UI catalog",
+  surfacekraft: "built from the standard A2UI catalog",
   shadcn: "drawn with shadcn/ui components",
   material: "drawn with Material 3 components",
   byoc: "built from this app's own components",

@@ -18,8 +18,8 @@ const PICKS: Record<
     note: string;
   }
 > = {
-  a2ui: {
-    label: "A2UI",
+  surfacekraft: {
+    label: "Surfacekraft",
     note: "The standard catalog",
   },
   shadcn: {

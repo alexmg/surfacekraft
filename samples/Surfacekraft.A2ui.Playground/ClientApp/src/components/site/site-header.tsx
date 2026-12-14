@@ -195,7 +195,7 @@ function MenuSheet({ active }: { active?: Active }) {
       ? [{ label: "Code Analyzer", items: CODE_ANALYZER_NAMES }]
       : []),
     ...(standard.length
-      ? [{ label: "Gen UI 2.0 standard", items: standard }]
+      ? [{ label: "Standard components", items: standard }]
       : []),
   ];
   return (

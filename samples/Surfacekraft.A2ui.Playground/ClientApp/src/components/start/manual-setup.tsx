@@ -115,14 +115,30 @@ export function ManualSetup() {
         {
           title: "Add the chat to a page",
           help:
-            id === "a2ui"
-              ? "The standard catalog comes straight from `@/a2ui/standard`, so there is no catalog file to write."
-              : "The provider gets your catalog from app/catalog.tsx.",
+            id === "surfacekraft" ? (
+              <>
+                The standard catalog comes straight from{" "}
+                <code className="font-mono text-[13px]">@/a2ui/standard</code>,
+                so there is no catalog file to write.
+              </>
+            ) : (
+              <>
+                The provider gets your catalog from{" "}
+                <code className="font-mono text-[13px]">app/catalog.tsx</code>.
+              </>
+            ),
           body: <CodeBlock code={providerSnippet(id)} file="app/page.tsx" />,
         },
         {
           title: "Run it",
-          help: "Start the .NET host (`dotnet run`) and frontend dev server, then ask for “a dashboard of this week's signups”.",
+          help: (
+            <>
+              Start the .NET host (
+              <code className="font-mono text-[13px]">dotnet run</code>) and
+              frontend dev server, then ask for &ldquo;a dashboard of this
+              week&apos;s signups&rdquo;.
+            </>
+          ),
           body: <CommandLine command={`dotnet run & ${p.dev}`} />,
         },
       ]}

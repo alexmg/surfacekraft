@@ -6,7 +6,7 @@ import { STANDARD_NAMES } from "@/components/docs/standard-index";
 export const metadata = {
   title: "Components · Surfacekraft Playground",
   description:
-    "The A2UI 1.0 catalog: the 69 Gen UI 2.0 standard components, plus 52 of the playground's own on shadcn/ui, TanStack Charts and MapLibre, and 3 macros.",
+    "The A2UI 1.0 catalog: the 69 A2UI v1.0 standard components, plus 53 of the playground's own on shadcn/ui, TanStack Charts and MapLibre, and 3 macros.",
 };
 
 export default function ComponentsLayout({

@@ -1,10 +1,10 @@
 import { Puzzle } from "lucide-react";
 import type { DesignSystemId } from "@/design-systems/registry";
 import { cn } from "@/lib/utils";
-import { A2UIMark, MaterialMark, ShadcnMark } from "./brand";
+import { MaterialMark, ShadcnMark, SurfacekraftMark } from "./brand";
 
 /**
- * Each design system as its own mark: A2UI's emblem, Material 3's blue tile,
+ * Each design system as its own mark: Surfacekraft's emblem, Material 3's blue tile,
  * shadcn/ui in ink (its brand is black and white), and your own components as a puzzle piece. The colours
  * are marked important: menus style their icons dim, and a logo keeps its own colour.
  */
@@ -17,10 +17,10 @@ export function DesignSystemLogo({
 }) {
   const cls = cn("flex-none", className);
   switch (id) {
-    case "a2ui":
+    case "surfacekraft":
       return (
-        <A2UIMark
-          className={cn(cls, "!text-[#0369a1] dark:!text-[#38bdf8] !opacity-100")}
+        <SurfacekraftMark
+          className={cn(cls, "!text-[#4338ca] dark:!text-[#38bdf8] !opacity-100")}
         />
       );
     case "shadcn":

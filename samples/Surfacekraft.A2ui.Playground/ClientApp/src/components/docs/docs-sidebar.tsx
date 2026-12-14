@@ -6,7 +6,7 @@ import { useEffect, useRef } from "react";
 import { cn } from "@/lib/utils";
 import { CODE_ANALYZER_NAMES, GROUPS } from "./catalog-index";
 
-/** `standard`: the Gen UI 2.0 standard component names, listed after the playground's and Code Analyzer's own. */
+/** `standard`: the A2UI v1.0 standard component names, listed after the playground's and Code Analyzer's own. */
 export function DocsSidebar({ standard }: { standard: string[] }) {
   const pathname = usePathname();
   const current = decodeURIComponent(pathname.split("/")[2] ?? "");
@@ -17,7 +17,7 @@ export function DocsSidebar({ standard }: { standard: string[] }) {
       items: g.items as string[],
     })),
     { label: "Code Analyzer", items: CODE_ANALYZER_NAMES as string[] },
-    { label: "Gen UI 2.0 standard", items: standard },
+    { label: "Standard components", items: standard },
   ];
   // Keep the active item visible when landing deep in the list.
   useEffect(() => {

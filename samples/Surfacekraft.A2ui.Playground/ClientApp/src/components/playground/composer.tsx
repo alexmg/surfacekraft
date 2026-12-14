@@ -349,6 +349,7 @@ export function Composer({
     validationMode,
     setValidationMode,
     models,
+    modelsLoaded,
     catalogId,
   } = useMode();
   const designSystem = useDesignSystem();
@@ -493,7 +494,8 @@ export function Composer({
     VALIDATION_MODE_OPTIONS[0];
   const currentModelChoice = models.find((m) => m.id === model);
   const currentModelLabel =
-    modelLabel(model, models) || (models.length ? "Select model" : "Loading…");
+    modelLabel(model, models) ||
+    (models.length ? "Select model" : modelsLoaded ? "No model" : "Loading…");
   const currentCatalog =
     CATALOG_CHOICES.find((c) => c.id === catalogId) ?? CATALOG_CHOICES[0];
 
@@ -552,7 +554,9 @@ export function Composer({
     model:
       models.length === 0 ? (
         <div className="px-2.5 py-2 text-[12.5px] text-[var(--pg-dim)]">
-          Loading configured models…
+          {modelsLoaded
+            ? "No models connected — start the .NET host or configure a provider."
+            : "Loading configured models…"}
         </div>
       ) : (
         <DropdownMenu.RadioGroup

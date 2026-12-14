@@ -11,7 +11,7 @@ import { focusRing } from "@/lib/utils";
 export const metadata: Metadata = {
   title: "Get started · Surfacekraft Playground",
   description:
-    "Add A2UI 1.0 to your .NET agent app with Microsoft Agent Framework, AG-UI, and the A2UI standard catalog, shadcn/ui, Material 3, or your own components.",
+    "Add A2UI 1.0 to your .NET agent app with Microsoft Agent Framework, AG-UI, and Surfacekraft, shadcn/ui, Material 3, or your own components.",
 };
 
 /** Where to go once the app answers with UI: the components, the catalog, build replay, repository. */

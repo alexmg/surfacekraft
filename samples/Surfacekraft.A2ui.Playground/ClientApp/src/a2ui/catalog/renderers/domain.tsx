@@ -120,8 +120,8 @@ const weatherTint: Record<string, { glow: string; icon: string }> = {
     icon: "text-sky-400 dark:text-sky-100",
   },
   storm: {
-    glow: "oklch(0.65 0.17 292 / 22%)",
-    icon: "text-violet-500 dark:text-violet-300",
+    glow: "oklch(0.65 0.17 265 / 22%)",
+    icon: "text-indigo-500 dark:text-indigo-300",
   },
 };
 
@@ -408,7 +408,7 @@ export const domainRenderers: RendererMap<DomainKeys> = {
     ].filter(Boolean) as { icon: LucideIcon; value: string; href: string }[];
     return (
       <div className="a2-card a2-enter w-full min-w-0 overflow-hidden">
-        <div className="relative h-16 overflow-hidden bg-[linear-gradient(120deg,oklch(0.8_0.1_292),oklch(0.87_0.06_250)_55%,oklch(0.95_0.015_285))] dark:bg-[linear-gradient(120deg,oklch(0.42_0.14_292),oklch(0.32_0.09_250)_55%,oklch(0.25_0.04_285))]">
+        <div className="relative h-16 overflow-hidden bg-[linear-gradient(120deg,oklch(0.8_0.1_265),oklch(0.87_0.06_245)_55%,oklch(0.95_0.015_255))] dark:bg-[linear-gradient(120deg,oklch(0.42_0.14_265),oklch(0.32_0.09_245)_55%,oklch(0.25_0.04_255))]">
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_80%_-20%,oklch(1_0_0/18%),transparent_55%)]" />
         </div>
         <div className="px-4 pb-4">
@@ -417,7 +417,7 @@ export const domainRenderers: RendererMap<DomainKeys> = {
               {props.avatar ? (
                 <AvatarImage src={props.avatar} alt={props.name ?? ""} />
               ) : null}
-              <AvatarFallback className="bg-violet-500/20 text-[18px] font-semibold text-violet-800 dark:text-violet-200">
+              <AvatarFallback className="bg-indigo-500/20 text-[18px] font-semibold text-indigo-800 dark:text-indigo-200">
                 {initials(props.name)}
               </AvatarFallback>
             </Avatar>
@@ -550,7 +550,7 @@ export const domainRenderers: RendererMap<DomainKeys> = {
         <div className="flex items-start justify-between gap-3 px-4 pb-3 pt-4">
           <div className="flex min-w-0 items-center gap-2.5">
             <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] border border-[var(--a2-line)] bg-black/[0.04] dark:bg-white/[0.04]">
-              <Receipt className="size-4 text-violet-600 dark:text-violet-300" />
+              <Receipt className="size-4 text-indigo-600 dark:text-indigo-300" />
             </span>
             <span className="flex min-w-0 flex-col">
               <span className="truncate text-[14.5px] font-semibold tracking-tight">
@@ -961,7 +961,7 @@ export const domainRenderers: RendererMap<DomainKeys> = {
                   key={t}
                   className={cn(
                     chip,
-                    "border-violet-400/20 bg-violet-500/10 text-violet-800 dark:text-violet-200",
+                    "border-indigo-500/25 bg-indigo-500/10 text-indigo-800 dark:border-indigo-400/25 dark:text-indigo-200",
                   )}
                 >
                   {t}
@@ -980,7 +980,7 @@ export const domainRenderers: RendererMap<DomainKeys> = {
             </div>
             <div className="h-[3px] overflow-hidden rounded-full bg-black/[0.06] dark:bg-white/[0.06]">
               <div
-                className="h-full rounded-full bg-violet-400 transition-[width] duration-300"
+                className="h-full rounded-full bg-indigo-500 transition-[width] duration-300 dark:bg-indigo-400"
                 style={{
                   width: `${ingredients.length ? (done.size / ingredients.length) * 100 : 0}%`,
                 }}
@@ -1014,7 +1014,7 @@ export const domainRenderers: RendererMap<DomainKeys> = {
             <ol className="flex flex-col gap-3">
               {steps.map((s, i) => (
                 <li key={i} className="flex gap-2.5">
-                  <span className="flex size-5 shrink-0 items-center justify-center rounded-full border border-violet-400/30 bg-violet-500/10 text-[10.5px] font-semibold tabular-nums text-violet-800 dark:text-violet-200">
+                  <span className="flex size-5 shrink-0 items-center justify-center rounded-full border border-indigo-500/30 bg-indigo-500/10 text-[10.5px] font-semibold tabular-nums text-indigo-800 dark:border-indigo-400/30 dark:text-indigo-200">
                     {i + 1}
                   </span>
                   <span className="text-[13px] leading-relaxed text-foreground/85">
