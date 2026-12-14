@@ -7,6 +7,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -196,18 +197,21 @@ function foldOperations(
   return { surfaceId, created, deleted, nodes, dataModel, theme, rejected };
 }
 
+const useIsomorphicLayoutEffect =
+  typeof window !== "undefined" ? useLayoutEffect : useEffect;
+
 export function A2uiSurfaceView({
   content,
   agent,
 }: A2uiSurfaceRendererProps) {
   const runtime = useA2uiRuntime();
   const aguiClient = useOptionalAguiClient();
-  const [dark, setDark] = useState(isDarkMode);
+  const [dark, setDark] = useState(false);
 
-  useEffect(() => {
-    if (typeof MutationObserver === "undefined") return;
+  useIsomorphicLayoutEffect(() => {
     const sync = () => setDark(isDarkMode());
     sync();
+    if (typeof MutationObserver === "undefined") return;
     const obs = new MutationObserver(sync);
     obs.observe(document.documentElement, {
       attributes: true,

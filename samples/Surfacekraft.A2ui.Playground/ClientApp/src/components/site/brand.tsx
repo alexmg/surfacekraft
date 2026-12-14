@@ -1,5 +1,5 @@
 /**
- * Brand marks as inline SVG: Surfacekraft, A2UI, shadcn/ui, and Material 3.
+ * Brand marks as inline SVG: Surfacekraft, shadcn/ui, and Material 3.
  * Monochrome marks use currentColor so they adapt to either theme.
  */
 import type { SVGProps } from "react";
@@ -16,31 +16,6 @@ export function SurfacekraftMark(props: SVGProps<SVGSVGElement>) {
         fill="currentColor"
         opacity="0.68"
       />
-    </svg>
-  );
-}
-
-export function A2UIMark(props: SVGProps<SVGSVGElement>) {
-  return (
-    <svg viewBox="0 0 64 64" fill="none" aria-hidden="true" {...props}>
-      <path
-        d="M10.25 19.5L22.75 32L10.25 44.5"
-        stroke="currentColor"
-        strokeWidth="6"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <rect
-        x="30.25"
-        y="14"
-        width="24"
-        height="36"
-        rx="5"
-        stroke="currentColor"
-        strokeWidth="5"
-      />
-      <rect x="35.75" y="21.5" width="13" height="5.5" rx="1.5" fill="currentColor" />
-      <rect x="35.75" y="31.5" width="13" height="11" rx="2" fill="currentColor" />
     </svg>
   );
 }

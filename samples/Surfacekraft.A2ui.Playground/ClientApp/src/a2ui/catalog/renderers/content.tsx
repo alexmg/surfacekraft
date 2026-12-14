@@ -188,8 +188,8 @@ export const contentRenderers: RendererMap<
   },
 
   Quote: ({ props }) => (
-    <figure className="a2-enter relative w-full min-w-0 overflow-hidden rounded-[var(--a2-radius)] border border-[var(--a2-line)] bg-gradient-to-br from-violet-500/[0.07] to-transparent px-5 py-4">
-      <QuoteIcon className="absolute right-4 top-3 size-8 text-violet-700/15 dark:text-violet-300/15" />
+    <figure className="a2-enter relative w-full min-w-0 overflow-hidden rounded-[var(--a2-radius)] border border-[var(--a2-line)] bg-gradient-to-br from-indigo-500/[0.08] to-transparent px-5 py-4">
+      <QuoteIcon className="absolute right-4 top-3 size-8 text-indigo-700/15 dark:text-indigo-300/15" />
       <blockquote className="text-[15px] font-medium leading-relaxed tracking-tight text-pretty">
         {props.text}
       </blockquote>

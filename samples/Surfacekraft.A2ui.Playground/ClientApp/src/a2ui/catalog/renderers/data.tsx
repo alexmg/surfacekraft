@@ -123,7 +123,8 @@ export const TONE: Record<
   warning: {
     text: "text-(--a2-warning)",
     soft: "bg-[color-mix(in_oklch,var(--a2-warning)_13%,transparent)] text-(--a2-warning) border-[color-mix(in_oklch,var(--a2-warning)_24%,transparent)]",
-    solid: "bg-(--a2-warning) text-black/80 border-transparent",
+    solid:
+      "bg-(--a2-warning) text-[#fff] dark:text-black/80 border-transparent",
     outline:
       "border-[color-mix(in_oklch,var(--a2-warning)_45%,transparent)] text-(--a2-warning) bg-transparent",
     dot: "bg-(--a2-warning)",

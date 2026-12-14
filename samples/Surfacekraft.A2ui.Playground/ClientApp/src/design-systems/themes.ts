@@ -320,7 +320,7 @@ const materialTheme: A2uiTheme = {
 };
 
 export const DESIGN_SYSTEM_THEMES: Record<DesignSystemId, A2uiTheme> = {
-  a2ui: playgroundTheme,
+  surfacekraft: playgroundTheme,
   shadcn: shadcnTheme,
   material: materialTheme,
   byoc: byocTheme,

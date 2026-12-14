@@ -42,7 +42,7 @@ function MapSkeleton({
       <div className="a2-shimmer absolute inset-0" />
       <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-muted-foreground">
         <span className="flex size-8 items-center justify-center rounded-full border border-black/10 dark:border-white/10 bg-black/[0.04] dark:bg-white/[0.04]">
-          <MapPin className="size-4 animate-pulse text-violet-600 dark:text-violet-300" />
+          <MapPin className="size-4 animate-pulse text-indigo-600 dark:text-indigo-300" />
         </span>
         <span className="text-[11px]">{label}</span>
       </div>
@@ -91,7 +91,7 @@ function Header({
   return (
     <div className="flex min-w-0 items-center justify-between gap-3 px-4 pb-3 pt-3.5">
       <div className="flex min-w-0 items-center gap-2">
-        <span className="flex size-6 shrink-0 items-center justify-center rounded-md bg-violet-500/15 text-violet-700 dark:text-violet-300">
+        <span className="flex size-6 shrink-0 items-center justify-center rounded-md bg-indigo-500/15 text-indigo-700 dark:text-indigo-300">
           <Icon className="size-3.5" />
         </span>
         <span className="truncate text-[14px] font-semibold tracking-tight">
@@ -123,7 +123,7 @@ function NumberDot({ n, active }: { n: number; active?: boolean }) {
       className={cn(
         "flex size-5 shrink-0 items-center justify-center rounded-full text-[10.5px] font-semibold tabular-nums transition-colors",
         active
-          ? "bg-violet-400 text-white shadow-[0_0_0_3px_rgba(167,139,250,0.22)]"
+          ? "bg-indigo-500 text-white shadow-[0_0_0_3px_rgba(99,102,241,0.24)] dark:bg-indigo-400"
           : "bg-black/[0.07] dark:bg-white/[0.07] text-muted-foreground",
       )}
     >
@@ -179,7 +179,7 @@ export const mapRenderers: RendererMap<
                 className={cn(
                   "flex max-w-[220px] shrink-0 items-center gap-2 rounded-full border py-1 pl-1 pr-3 text-left text-[12px] transition-colors",
                   active === i
-                    ? "border-violet-400/40 bg-violet-500/10 text-foreground"
+                    ? "border-indigo-500/40 bg-indigo-500/10 text-foreground dark:border-indigo-400/40"
                     : "border-[var(--a2-line)] bg-black/[0.02] dark:bg-white/[0.02] text-muted-foreground hover:text-foreground",
                 )}
               >
@@ -233,9 +233,9 @@ export const mapRenderers: RendererMap<
               {stats.map((s) => (
                 <span
                   key={s.label}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-black/10 bg-[oklch(1_0_0/85%)] dark:border-white/10 dark:bg-[oklch(0.16_0.006_285/82%)] px-2.5 py-1 text-[12px] font-medium tabular-nums shadow-lg backdrop-blur-md"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-black/10 bg-[oklch(1_0_0/85%)] dark:border-white/10 dark:bg-[oklch(0.16_0.006_255/82%)] px-2.5 py-1 text-[12px] font-medium tabular-nums shadow-lg backdrop-blur-md"
                 >
-                  <s.icon className="size-3.5 text-violet-600 dark:text-violet-300" />
+                  <s.icon className="size-3.5 text-indigo-600 dark:text-indigo-300" />
                   {s.value}
                 </span>
               ))}
@@ -248,7 +248,7 @@ export const mapRenderers: RendererMap<
               <span className="size-2 rounded-full bg-emerald-400" /> Start
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="size-2 rounded-full bg-violet-500 ring-2 ring-violet-300/30" />{" "}
+              <span className="size-2 rounded-full bg-indigo-500 ring-2 ring-indigo-300/30" />{" "}
               Destination
             </span>
           </span>
@@ -418,7 +418,7 @@ export const mapRenderers: RendererMap<
                       className={cn(
                         "group flex w-full min-w-0 items-start gap-2.5 rounded-[10px] border px-2.5 py-1.5 text-left transition-colors",
                         active === i
-                          ? "border-violet-400/30 bg-violet-500/[0.09]"
+                          ? "border-indigo-500/35 bg-indigo-500/[0.09] dark:border-indigo-400/35"
                           : "border-transparent hover:bg-black/[0.03] dark:hover:bg-white/[0.03]",
                       )}
                     >
@@ -498,7 +498,7 @@ function Endpoint({ tone, label }: { tone: "start" | "end"; label?: string }) {
           "flex size-6 shrink-0 items-center justify-center rounded-full border",
           tone === "start"
             ? "border-emerald-400/30 bg-emerald-400/10 text-emerald-700 dark:text-emerald-300"
-            : "border-violet-400/30 bg-violet-500/15 text-violet-700 dark:text-violet-300",
+            : "border-indigo-500/30 bg-indigo-500/15 text-indigo-700 dark:border-indigo-400/30 dark:text-indigo-300",
         )}
       >
         {tone === "start" ? (

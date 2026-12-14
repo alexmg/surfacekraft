@@ -71,6 +71,8 @@ type Settings = {
   activeCatalogUri: string;
   /** Models discovered from the .NET server (`GET /api/models`). */
   models: ModelChoice[];
+  /** True once the initial `/api/models` request has settled (succeeded, failed, or non-OK). */
+  modelsLoaded: boolean;
   /** Re-fetches `GET /api/models` after runtime provider changes. */
   refreshModels: () => Promise<void>;
 };
@@ -88,6 +90,7 @@ const ModeContext = createContext<Settings>({
   setCatalogId: () => {},
   activeCatalogUri: CATALOG_ID,
   models: [],
+  modelsLoaded: false,
   refreshModels: async () => {},
 });
 /** The run settings: composition mode, configured model, A2UI format, validation policy, and active catalog. */
@@ -98,17 +101,24 @@ function useModelChoices() {
   const [state, setState] = useState<{
     defaultModel: ModelId | null;
     models: ModelChoice[];
-  }>({ defaultModel: null, models: [] });
+    modelsLoaded: boolean;
+  }>({ defaultModel: null, models: [], modelsLoaded: false });
 
   const refreshModels = useCallback(async () => {
     try {
       const r = await fetch("/api/models", { cache: "no-store" });
-      if (!r.ok) return;
+      if (!r.ok) {
+        setState((prev) => (prev.modelsLoaded ? prev : { ...prev, modelsLoaded: true }));
+        return;
+      }
       const body = (await r.json()) as {
         defaultModel?: string;
         models?: Array<Partial<ModelChoice> & { id: string }>;
       } | null;
-      if (!Array.isArray(body?.models)) return;
+      if (!Array.isArray(body?.models)) {
+        setState((prev) => (prev.modelsLoaded ? prev : { ...prev, modelsLoaded: true }));
+        return;
+      }
       const normalized: ModelChoice[] = body.models
         .filter((m) => typeof m?.id === "string" && m.id.length > 0)
         .map((m) => ({
@@ -126,9 +136,11 @@ function useModelChoices() {
       setState({
         defaultModel: body.defaultModel ?? normalized[0]?.id ?? null,
         models: normalized,
+        modelsLoaded: true,
       });
     } catch {
       // Non-fatal in preview/offline mode.
+      setState((prev) => (prev.modelsLoaded ? prev : { ...prev, modelsLoaded: true }));
     }
   }, []);
 
@@ -300,7 +312,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
   const activeCatalogUri = catalogUriFor(catalogId);
   const activeUi = catalogId === "code-analyzer" ? codeAnalyzerUI : playgroundUI;
   const activeTheme = DESIGN_SYSTEM_THEMES[designSystemId];
-  const { defaultModel, models, refreshModels } = useModelChoices();
+  const { defaultModel, models, modelsLoaded, refreshModels } = useModelChoices();
   // Select the server's default or first available model when no valid stored model matches.
   useEffect(() => {
     if (!models.length) return;
@@ -379,6 +391,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
         setCatalogId,
         activeCatalogUri,
         models,
+        modelsLoaded,
         refreshModels,
       }}
     >

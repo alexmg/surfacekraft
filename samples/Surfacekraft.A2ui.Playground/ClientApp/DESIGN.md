@@ -193,7 +193,7 @@ The front door (`/`, `/playground`) is a two-column workbench: on the left, prom
 - Self-hosted three-font engineering voice: `Miranda Sans` (500–700) for display headings and column/section titles, `Source Sans 3 Variable` for human prose and UI controls, and `Chivo Mono Variable` (`tabular-nums`) for Express/JSON/C# code, line numbers, badges, and telemetry metrics.
 - Architectural-grid stage (`26px × 26px` 1px gridlines) exclusively under generated UI floors (`.wb-floor`, `.docs-stage`, `.docs-tile-preview`, `.bs-canvas`).
 - Semantic-only telemetry accents: Signal Cyan (`#38bdf8` dark / `#0369a1` light), Signal Indigo (`#6366f1` & `#818cf8` dark / `#4338ca` light), Emerald (`#34d399` / `#047857`), Amber (`#fbbf24` / `#b45309`), and Red (`#f87171` / `#dc2626`).
-- Authentic skin isolation inside `.a2-surface-host` (`A2UI`, `shadcn/ui`, `Material 3`, `BYOC`).
+- Authentic skin isolation inside `.a2-surface-host` (`Surfacekraft`, `shadcn/ui`, `Material 3`, `BYOC`).
 
 ## Colors
 
@@ -237,5 +237,5 @@ The front door (`/`, `/playground`) is a two-column workbench: on the left, prom
 
 - Bidirectional `A2UI Express` <-> DOM hover/click highlight & pin outline (`.wb-line-outline`, `data-wb-line-tag`).
 - `transitions.dev` UI generation runtime (`useUIGeneration`, `useLandingReveal`, `useDesignSystemRedraw`) and `prefers-reduced-motion` degradation.
-- Multi-design-system isolation (`a2ui`, `shadcn`, `material`, `byoc`) inside `.a2-surface-host`.
+- Multi-design-system isolation (`surfacekraft`, `shadcn`, `material`, `byoc`) inside `.a2-surface-host`.
 - Interactive Code Analyzer workspace, JSON Editor & live preview, Catalog Drawer, Watch Replay (`/watch`), Start Wizard (`/start`), and Component Reference (`/components`).

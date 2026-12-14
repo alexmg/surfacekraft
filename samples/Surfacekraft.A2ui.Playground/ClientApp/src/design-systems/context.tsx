@@ -12,7 +12,7 @@ import type { ReactNode } from "react";
 import { DEFAULT_DESIGN_SYSTEM, toDesignSystem } from "./registry";
 import type { DesignSystemId } from "./registry";
 
-const STORAGE_KEY = "a2ui-design-system";
+const STORAGE_KEY = "surfacekraft-design-system";
 
 type Choice = { id: DesignSystemId; setId: (id: DesignSystemId) => void };
 
@@ -21,7 +21,7 @@ const DesignSystemContext = createContext<Choice>({
   setId: () => {},
 });
 
-/** The design system surfaces draw with. Outside a provider (the component docs) it is the default A2UI theme. */
+/** The design system surfaces draw with. Outside a provider (the component docs) it is the default Surfacekraft theme. */
 export const useDesignSystem = () => useContext(DesignSystemContext);
 
 /** The visitor's last pick, read after mount so the server render and the first client render agree. */

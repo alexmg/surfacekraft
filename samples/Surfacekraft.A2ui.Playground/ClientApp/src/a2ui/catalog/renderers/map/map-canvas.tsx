@@ -64,16 +64,16 @@ if (
  * over the light street maps. */
 const ROUTE = {
   dark: {
-    glow: "#8b5cf6",
+    glow: "#6366f1",
     glowOpacity: 0.55,
-    casing: "#1c1530",
-    stops: ["#6ee7b7", "#a78bfa", "#c4b5fd"],
+    casing: "#121722",
+    stops: ["#34d399", "#38bdf8", "#818cf8"],
   },
   light: {
-    glow: "#8b5cf6",
+    glow: "#4338ca",
     glowOpacity: 0.28,
     casing: "#ffffff",
-    stops: ["#059669", "#7c3aed", "#8b5cf6"],
+    stops: ["#047857", "#0369a1", "#4338ca"],
   },
 } as const;
 
@@ -389,15 +389,15 @@ function Pin({
       title={label || undefined}
     >
       {active ? (
-        <span className="a2-pin-pulse pointer-events-none absolute bottom-0 left-1/2 size-5 rounded-full bg-violet-400/50" />
+        <span className="a2-pin-pulse pointer-events-none absolute bottom-0 left-1/2 size-5 rounded-full bg-indigo-400/50" />
       ) : null}
       <div
         className={cn(
           "relative flex size-[26px] items-center justify-center rounded-full rounded-br-[4px] border-[1.5px] transition-all duration-200 ease-out",
           "rotate-45 shadow-[0_6px_14px_-4px_rgba(0,0,0,0.7)]",
           active
-            ? "scale-[1.18] border-white bg-violet-400 shadow-[0_0_0_4px_rgba(167,139,250,0.28),0_8px_18px_-4px_rgba(0,0,0,0.8)]"
-            : "border-white/85 bg-violet-500 group-hover/pin:scale-110 group-hover/pin:bg-violet-400",
+            ? "scale-[1.18] border-white bg-indigo-400 shadow-[0_0_0_4px_rgba(99,102,241,0.28),0_8px_18px_-4px_rgba(0,0,0,0.8)]"
+            : "border-white/85 bg-indigo-500 group-hover/pin:scale-110 group-hover/pin:bg-indigo-400",
         )}
       >
         <span className="-rotate-45 text-[11px] font-semibold leading-none text-white tabular-nums">
@@ -416,13 +416,13 @@ function EndPin({ kind }: { kind: "start" | "end" }) {
       <span
         className={cn(
           "absolute size-6 rounded-full",
-          start ? "bg-emerald-300/20" : "bg-violet-300/25",
+          start ? "bg-emerald-300/20" : "bg-indigo-300/25",
         )}
       />
       <span
         className={cn(
           "relative flex size-[15px] items-center justify-center rounded-full border-2 border-white shadow-[0_2px_8px_rgba(0,0,0,0.6)]",
-          start ? "bg-emerald-400" : "bg-violet-500",
+          start ? "bg-emerald-400" : "bg-indigo-500",
         )}
       >
         {start ? null : <span className="size-[5px] rounded-full bg-white" />}

@@ -3,7 +3,7 @@
  * the catalog (component names and props) is the contract, and a design system is one implementation of it.
  * Switching repaints every surface on the page without asking the model again.
  */
-export type DesignSystemId = "a2ui" | "shadcn" | "material" | "byoc";
+export type DesignSystemId = "surfacekraft" | "shadcn" | "material" | "byoc";
 
 export const DESIGN_SYSTEMS: Array<{
   id: DesignSystemId;
@@ -14,10 +14,10 @@ export const DESIGN_SYSTEMS: Array<{
   hint: string;
 }> = [
   {
-    id: "a2ui",
-    label: "A2UI",
+    id: "surfacekraft",
+    label: "Surfacekraft",
     note: "Standard catalog",
-    hint: "The A2UI 1.0 standard components drawn with the playground theme.",
+    hint: "The A2UI 1.0 standard components drawn with the Surfacekraft playground theme.",
   },
   {
     id: "shadcn",
@@ -39,7 +39,7 @@ export const DESIGN_SYSTEMS: Array<{
   },
 ];
 
-export const DEFAULT_DESIGN_SYSTEM: DesignSystemId = "a2ui";
+export const DEFAULT_DESIGN_SYSTEM: DesignSystemId = "surfacekraft";
 
 /** A class the surface host carries under a design system: Material's tokens resolve inside its theme scope. */
 export const HOST_CLASS: Partial<Record<DesignSystemId, string>> = {
@@ -49,17 +49,9 @@ export const HOST_CLASS: Partial<Record<DesignSystemId, string>> = {
 export const isDesignSystem = (v: unknown): v is DesignSystemId =>
   DESIGN_SYSTEMS.some((d) => d.id === v);
 
-/** Ids that were renamed, so a link or a saved pick made under the old one still finds its design system. */
-const RENAMED: Record<string, DesignSystemId> = {
-  chatcn: "shadcn",
-  copilotkit: "a2ui",
-};
-
 /** The design system a `?ds=` value or a saved pick names, or null when it names none. */
-export const toDesignSystem = (v: string | null): DesignSystemId | null => {
-  const id = v === null ? null : (RENAMED[v] ?? v);
-  return isDesignSystem(id) ? id : null;
-};
+export const toDesignSystem = (v: string | null): DesignSystemId | null =>
+  isDesignSystem(v) ? v : null;
 
 export const designSystemLabel = (id: DesignSystemId) =>
   DESIGN_SYSTEMS.find((d) => d.id === id)?.label ?? id;

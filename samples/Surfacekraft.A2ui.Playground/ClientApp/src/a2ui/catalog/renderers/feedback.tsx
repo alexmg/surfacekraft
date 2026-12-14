@@ -65,8 +65,8 @@ export const feedbackRenderers: RendererMap<
   },
 
   Callout: ({ props }) => (
-    <div className="a2-enter @container relative flex w-full min-w-0 flex-wrap gap-3 overflow-hidden rounded-[var(--a2-radius)] border border-violet-400/20 bg-gradient-to-r from-violet-500/[0.10] via-violet-500/[0.04] to-transparent px-4 py-3.5">
-      <div className="grid size-8 flex-none place-items-center rounded-lg bg-violet-400/15 text-[15px] text-violet-800 dark:text-violet-200">
+    <div className="a2-enter @container relative flex w-full min-w-0 flex-wrap gap-3 overflow-hidden rounded-[var(--a2-radius)] border border-indigo-500/25 bg-gradient-to-r from-indigo-500/[0.10] via-indigo-500/[0.04] to-transparent px-4 py-3.5 dark:border-indigo-400/25">
+      <div className="grid size-8 flex-none place-items-center rounded-lg bg-indigo-500/15 text-[15px] text-indigo-700 dark:bg-indigo-400/15 dark:text-indigo-200">
         <Lightbulb className="size-4" />
       </div>
       <div className="min-w-[160px] flex-1">

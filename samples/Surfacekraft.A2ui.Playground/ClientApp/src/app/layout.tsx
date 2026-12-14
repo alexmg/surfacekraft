@@ -9,7 +9,7 @@ import { THEME_SCRIPT } from "@/lib/theme-script";
 export const metadata = {
   title: "Surfacekraft Playground",
   description:
-    "Ask a .NET agent for an interface and watch it write A2UI 1.0, then draw the same answer with the A2UI standard catalog, shadcn/ui, Material 3, or your own components.",
+    "Ask a .NET agent for an interface and watch it write A2UI 1.0, then draw the same answer with Surfacekraft, shadcn/ui, Material 3, or your own components.",
 };
 
 export default function RootLayout({
