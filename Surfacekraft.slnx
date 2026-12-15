@@ -16,6 +16,7 @@
     <Project Path="samples/Surfacekraft.A2ui.ServiceDefaults/Surfacekraft.A2ui.ServiceDefaults.csproj" />
     <Project Path="samples/Surfacekraft.A2ui.Playground/Surfacekraft.A2ui.Playground.csproj" />
   </Folder>
+  <Folder Name="/.github/" />
   <Folder Name="/.github/workflows/">
     <File Path=".github/workflows/ci.yml" />
     <File Path=".github/workflows/release-please.yml" />
@@ -35,6 +36,7 @@
     <File Path="CONTRIBUTING.md" />
     <File Path="Directory.Build.props" />
     <File Path="LICENSE" />
+    <File Path="NOTICE" />
     <File Path="README.md" />
     <File Path="release-please-config.json" />
     <File Path="SECURITY.md" />
