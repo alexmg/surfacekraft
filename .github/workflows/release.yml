@@ -7,13 +7,12 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'NuGet package version to pack and publish to GitHub Packages (e.g. 0.1.0-preview.1)'
+        description: 'NuGet package version to pack and publish (e.g. 0.1.0-preview.2)'
         required: true
         type: string
 
 permissions:
-  contents: write
-  packages: write
+  contents: read
 
 env:
   DOTNET_NOLOGO: true
@@ -21,9 +20,14 @@ env:
   DOTNET_CLI_TELEMETRY_OPTOUT: true
 
 jobs:
-  release:
-    name: Build, Verify & Publish to GitHub Packages
+  build:
+    name: Build, Verify & Publish GitHub Release
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      packages: write
+    outputs:
+      version: ${{ steps.version.outputs.version }}
 
     steps:
       - name: Checkout repository
@@ -97,7 +101,6 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          # Publish strictly to the private/repository-scoped GitHub Packages feed (never NuGet.org).
           $feedUrl = "https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json"
           dotnet nuget add source $feedUrl `
             --name github `
@@ -133,3 +136,48 @@ jobs:
           if ($LASTEXITCODE -ne 0) {
               throw "gh release upload failed for tag '$env:TAG_NAME'."
           }
+
+  publish-nuget:
+    name: Publish to NuGet.org
+    needs: build
+    runs-on: ubuntu-latest
+    environment: staging
+    permissions:
+      id-token: write
+      contents: read
+
+    steps:
+      - name: Download verified NuGet packages
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: nuget-packages-${{ needs.build.outputs.version }}
+          path: artifacts/packages
+
+      - name: Setup .NET 10 SDK
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Validate NuGet trusted publishing configuration
+        shell: pwsh
+        env:
+          NUGET_USER_SECRET: ${{ secrets.NUGET_USER }}
+          NUGET_USER_VAR: ${{ vars.NUGET_USER }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:NUGET_USER_SECRET) -and [string]::IsNullOrWhiteSpace($env:NUGET_USER_VAR)) {
+              throw "NUGET_USER is not configured. Set the NUGET_USER secret (or variable) in the 'staging' GitHub environment to your NuGet.org profile name (not email)."
+          }
+
+      - name: NuGet login (OIDC)
+        id: login
+        uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
+        with:
+          user: ${{ secrets.NUGET_USER || vars.NUGET_USER }}
+
+      - name: Push NuGet packages to NuGet.org
+        shell: pwsh
+        run: >-
+          dotnet nuget push "./artifacts/packages/*.nupkg"
+          --source https://api.nuget.org/v3/index.json
+          --api-key "${{ steps.login.outputs.NUGET_API_KEY }}"
+          --skip-duplicate
