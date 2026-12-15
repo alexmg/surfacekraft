@@ -150,8 +150,8 @@ foreach ($file in $nupkgFiles) {
         if (-not [string]::IsNullOrWhiteSpace($ExpectedVersion) -and $version -ne $ExpectedVersion) {
             throw "[$id] Expected version '$ExpectedVersion', got '$version'."
         }
-        if ($copyright -ne "Copyright (c) Surfacekraft") {
-            throw "[$id] Expected <copyright>Copyright (c) Surfacekraft</copyright>, got '$copyright'."
+        if ($copyright -ne "Copyright (c) 2026 Alex Meyer-Gleaves") {
+            throw "[$id] Expected <copyright>Copyright (c) 2026 Alex Meyer-Gleaves</copyright>, got '$copyright'."
         }
         if ($null -eq $licenseNode -or $licenseNode.GetAttribute("type") -ne "expression" -or $licenseNode.InnerText -ne "Apache-2.0") {
             throw "[$id] Expected SPDX license expression 'Apache-2.0'."
@@ -187,6 +187,11 @@ foreach ($file in $nupkgFiles) {
         $readmeEntry = $zip.GetEntry("README.md")
         if ($null -eq $readmeEntry -or $readmeEntry.Length -le 0) {
             throw "[$id] Packed README.md is missing or empty."
+        }
+
+        $noticeEntry = $zip.GetEntry("NOTICE")
+        if ($null -eq $noticeEntry -or $noticeEntry.Length -le 0) {
+            throw "[$id] Packed NOTICE is missing or empty."
         }
 
         $iconEntry = $zip.GetEntry("icon.png")
