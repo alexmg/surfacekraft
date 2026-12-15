@@ -709,6 +709,57 @@ main[tabindex="-1"]:focus {
   }
 }
 
+/* Modal drawers (Catalog, MCP, Providers): crisp fade/lift matching the mobile sheet and menus. */
+.wb-backdrop {
+  animation: wb-backdrop-in 200ms ease-out backwards;
+}
+.wb-dialog {
+  animation: wb-dialog-in 240ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+@keyframes wb-backdrop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes wb-dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.965);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Expand/collapse disclosures (Reasoning, More example prompts): grid-row height + opacity, faster exit. */
+.wb-disclosure {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    grid-template-rows 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 140ms cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0ms linear 160ms;
+}
+.wb-disclosure[data-open] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  visibility: visible;
+  transition:
+    grid-template-rows 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0ms linear 0ms;
+}
+.wb-disclosure > div {
+  min-height: 0;
+  overflow: hidden;
+}
+
 /* Column header tabs: the sliding tabs, a size down. */
 .wb-tabs {
   --tabs-bar-bg: var(--pg-surface);
@@ -949,6 +1000,14 @@ main[tabindex="-1"]:focus {
   .wb-link-box,
   .wb-line-btn {
     transition: none !important;
+  }
+  .wb-backdrop,
+  .wb-dialog {
+    animation: wb-backdrop-in 160ms ease-out backwards !important;
+  }
+  .wb-disclosure,
+  .wb-disclosure[data-open] {
+    transition: opacity 120ms ease-out !important;
   }
   /* A landing component fades in plainly, as the runtime does under reduced motion. */
   .wb-floor [data-gen-land]:not(.a2-blueprint) {
