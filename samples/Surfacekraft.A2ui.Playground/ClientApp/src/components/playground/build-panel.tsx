@@ -305,7 +305,7 @@ export function BuildPanel({ runId }: { runId?: string | null } = {}) {
             {open ? "hide list" : "show list"}
             <ChevronDown
               className={cn(
-                "size-3.5 transition-transform duration-300",
+                "size-3.5 transition-transform duration-300 motion-reduce:transition-none",
                 open && "rotate-180",
               )}
             />
@@ -313,8 +313,10 @@ export function BuildPanel({ runId }: { runId?: string | null } = {}) {
         </button>
         <BlueprintMap root={root} parts={parts} />
         <div
+          inert={!open || undefined}
+          aria-hidden={!open || undefined}
           className={cn(
-            "grid min-h-0 flex-1 transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
+            "grid min-h-0 flex-1 transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-opacity motion-reduce:duration-150",
             open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0",
           )}
         >
@@ -692,14 +694,16 @@ function ReasoningCard({ run }: { run: RunRecord }) {
   const duration =
     r.tStart != null && r.tEnd != null ? fmt(Math.max(0, r.tEnd - r.tStart)) : null;
 
+  const isOpen = expanded || r.active;
+
   return (
     <div
       data-reasoning
-      className="space-y-2 rounded-[8px] border border-[var(--pg-line)] bg-[var(--pg-panel)] px-3.5 py-2.5"
+      className="rounded-[8px] border border-[var(--pg-line)] bg-[var(--pg-panel)] px-3.5 py-2.5"
     >
       <button
         type="button"
-        aria-expanded={expanded || r.active}
+        aria-expanded={isOpen}
         onClick={() => setExpanded((v) => !v)}
         className={cn(
           "flex w-full items-center justify-between gap-2 rounded-[4px] text-left text-[12px]",
@@ -726,18 +730,29 @@ function ReasoningCard({ run }: { run: RunRecord }) {
           {r.text ? (
             <ChevronDown
               className={cn(
-                "size-3.5 transition-transform duration-200",
-                (expanded || r.active) && "rotate-180",
+                "size-3.5 transition-transform duration-200 motion-reduce:transition-none",
+                isOpen && "rotate-180",
               )}
               aria-hidden
             />
           ) : null}
         </span>
       </button>
-      {r.text && (expanded || r.active) ? (
-        <pre className="wb-scroll max-h-48 overflow-y-auto whitespace-pre-wrap break-words rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-surface)] p-2.5 font-mono text-[11.5px] leading-relaxed text-muted-foreground">
-          {r.text}
-        </pre>
+      {r.text ? (
+        <div
+          className="wb-disclosure"
+          data-open={isOpen || undefined}
+          inert={!isOpen || undefined}
+          aria-hidden={!isOpen || undefined}
+        >
+          <div>
+            <div className="pt-2">
+              <pre className="wb-scroll max-h-48 overflow-y-auto whitespace-pre-wrap break-words rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-surface)] p-2.5 font-mono text-[11.5px] leading-relaxed text-muted-foreground">
+                {r.text}
+              </pre>
+            </div>
+          </div>
+        </div>
       ) : null}
     </div>
   );

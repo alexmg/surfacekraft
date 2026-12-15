@@ -726,17 +726,21 @@ export function McpDrawer({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-[2px] max-[639px]:p-2"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 max-[639px]:p-2"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onOpenChange(false);
       }}
     >
       <div
+        aria-hidden
+        className="wb-backdrop pointer-events-none absolute inset-0 bg-black/45 backdrop-blur-[2px]"
+      />
+      <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="mcp-drawer-title"
         data-mcp-drawer
-        className="flex max-h-[min(86vh,780px)] w-full max-w-[860px] flex-col overflow-hidden rounded-[10px] border border-[var(--pg-line-strong)] bg-[var(--pg-bg)] text-foreground shadow-[0_24px_60px_-20px_var(--pg-shadow)]"
+        className="wb-dialog relative z-10 flex max-h-[min(86vh,780px)] w-full max-w-[860px] flex-col overflow-hidden rounded-[10px] border border-[var(--pg-line-strong)] bg-[var(--pg-bg)] text-foreground shadow-[0_24px_60px_-20px_var(--pg-shadow)]"
       >
         {/* Header */}
         <header className="flex flex-none items-center justify-between gap-3 border-b border-[var(--pg-line)] bg-[var(--pg-panel)] px-5 py-3.5">

@@ -31,6 +31,16 @@
   html[data-wb-pane="collapsed"] .wb-main:not([data-pane]) > .wb-rail {
     display: flex;
   }
+  .wb-main[data-pane="open"] > [data-wb-pane],
+  .wb-main[data-pane="collapsed"] > .wb-rail {
+    animation: wb-backdrop-in 150ms ease-out backwards;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wb-main[data-pane="open"] > [data-wb-pane],
+  .wb-main[data-pane="collapsed"] > .wb-rail {
+    animation: wb-backdrop-in 100ms ease-out backwards;
+  }
 }
 .wb-rail-label {
   writing-mode: vertical-rl;

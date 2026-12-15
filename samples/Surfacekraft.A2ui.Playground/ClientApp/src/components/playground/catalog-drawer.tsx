@@ -195,17 +195,21 @@ export function CatalogDrawer({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onOpenChange(false);
       }}
     >
       <div
+        aria-hidden
+        className="wb-backdrop pointer-events-none absolute inset-0 bg-black/45 backdrop-blur-[2px]"
+      />
+      <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="catalog-inspector-title"
         data-catalog-drawer
-        className="flex max-h-[min(86vh,780px)] w-full max-w-[820px] flex-col overflow-hidden rounded-[10px] border border-[var(--pg-line-strong)] bg-[var(--pg-bg)] text-foreground shadow-[0_24px_60px_-20px_var(--pg-shadow)]"
+        className="wb-dialog relative z-10 flex max-h-[min(86vh,780px)] w-full max-w-[820px] flex-col overflow-hidden rounded-[10px] border border-[var(--pg-line-strong)] bg-[var(--pg-bg)] text-foreground shadow-[0_24px_60px_-20px_var(--pg-shadow)]"
       >
         {/* Header */}
         <div className="flex flex-none flex-wrap items-center justify-between gap-3 border-b border-[var(--pg-line)] bg-[var(--pg-panel)] px-5 py-3.5">

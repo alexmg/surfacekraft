@@ -24,7 +24,6 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  ChevronUp,
   CodeXml,
   Cpu,
   Lightbulb,
@@ -732,71 +731,80 @@ export function Composer({
                       focusRing,
                     )}
                   >
-                    {showAllStarters ? (
-                      <>
-                        Fewer example prompts
-                        <ChevronUp className="size-3.5" aria-hidden />
-                      </>
-                    ) : (
-                      <>
-                        More example prompts ({extraPromptCount})
-                        <ChevronDown className="size-3.5" aria-hidden />
-                      </>
-                    )}
+                    {showAllStarters
+                      ? "Fewer example prompts"
+                      : `More example prompts (${extraPromptCount})`}
+                    <ChevronDown
+                      className={cn(
+                        "size-3.5 transition-transform duration-200 motion-reduce:transition-none",
+                        showAllStarters && "rotate-180",
+                      )}
+                      aria-hidden
+                    />
                   </button>
                 </div>
-                {showAllStarters ? (
-                  <div className="mt-3 space-y-3" data-wb-all-examples>
-                    {extraGroupedPrompts.map((group) => (
-                      <div key={group.category}>
-                        <h3 className="mb-1.5 flex items-center justify-between px-1 text-[12px] font-medium text-[var(--pg-dim)]">
-                          <span>{group.category}</span>
-                          <span className="font-mono text-[11px] tabular-nums text-[var(--pg-faint)]">
-                            {group.items.length}
-                          </span>
-                        </h3>
-                        <ul className="grid grid-cols-2 gap-2 max-[599px]:grid-cols-1">
-                          {group.items.map((item) => (
-                            <li key={item.id}>
-                              <button
-                                type="button"
-                                data-suggestion={item.prompt}
-                                onClick={() => go(item.prompt)}
-                                className={cn(
-                                  "group flex h-full w-full items-start gap-3 rounded-[10px] border border-[var(--pg-line)] bg-[var(--pg-panel)] px-3 py-2.5 text-left text-[13px] leading-snug text-foreground/85 transition-[border-color,color,box-shadow] hover:border-[var(--wb-violet-line)] hover:text-foreground",
-                                  focusRing,
-                                )}
-                              >
-                                <span
-                                  aria-hidden
-                                  className="mt-0.5 grid size-7 flex-none place-items-center rounded-[6px] bg-[var(--pg-raised)] text-foreground/75 transition-colors group-hover:bg-primary group-hover:text-primary-foreground"
+                <div
+                  className="wb-disclosure"
+                  data-open={showAllStarters || undefined}
+                  data-wb-all-examples={showAllStarters || undefined}
+                  inert={!showAllStarters || undefined}
+                  aria-hidden={!showAllStarters || undefined}
+                >
+                  <div>
+                    <div className="space-y-3 pt-3">
+                      {extraGroupedPrompts.map((group) => (
+                        <div key={group.category}>
+                          <h3 className="mb-1.5 flex items-center justify-between px-1 text-[12px] font-medium text-[var(--pg-dim)]">
+                            <span>{group.category}</span>
+                            <span className="font-mono text-[11px] tabular-nums text-[var(--pg-faint)]">
+                              {group.items.length}
+                            </span>
+                          </h3>
+                          <ul className="grid grid-cols-2 gap-2 max-[599px]:grid-cols-1">
+                            {group.items.map((item) => (
+                              <li key={item.id}>
+                                <button
+                                  type="button"
+                                  data-suggestion={item.prompt}
+                                  onClick={() => go(item.prompt)}
+                                  className={cn(
+                                    "group flex h-full w-full items-start gap-3 rounded-[10px] border border-[var(--pg-line)] bg-[var(--pg-panel)] px-3 py-2.5 text-left text-[13px] leading-snug text-foreground/85 transition-[border-color,color,box-shadow] hover:border-[var(--wb-violet-line)] hover:text-foreground",
+                                    focusRing,
+                                  )}
                                 >
-                                  <item.Icon
-                                    className="size-3.5"
-                                    strokeWidth={1.75}
-                                  />
-                                </span>
-                                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                                  <span className="flex items-center gap-1.5 font-medium text-foreground">
-                                    <span className="truncate">{item.title}</span>
-                                    {item.tag ? (
-                                      <SuggestionTag tag={item.tag} />
+                                  <span
+                                    aria-hidden
+                                    className="mt-0.5 grid size-7 flex-none place-items-center rounded-[6px] bg-[var(--pg-raised)] text-foreground/75 transition-colors group-hover:bg-primary group-hover:text-primary-foreground"
+                                  >
+                                    <item.Icon
+                                      className="size-3.5"
+                                      strokeWidth={1.75}
+                                    />
+                                  </span>
+                                  <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                                    <span className="flex items-center gap-1.5 font-medium text-foreground">
+                                      <span className="truncate">
+                                        {item.title}
+                                      </span>
+                                      {item.tag ? (
+                                        <SuggestionTag tag={item.tag} />
+                                      ) : null}
+                                    </span>
+                                    {item.hint ? (
+                                      <span className="line-clamp-1 text-[11.5px] text-[var(--pg-dim)]">
+                                        {item.hint}
+                                      </span>
                                     ) : null}
                                   </span>
-                                  {item.hint ? (
-                                    <span className="line-clamp-1 text-[11.5px] text-[var(--pg-dim)]">
-                                      {item.hint}
-                                    </span>
-                                  ) : null}
-                                </span>
-                              </button>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    ))}
+                                </button>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      ))}
+                    </div>
                   </div>
-                ) : null}
+                </div>
               </>
             ) : null}
           </div>

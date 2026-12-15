@@ -473,19 +473,26 @@ function ReasoningBlock({
         </span>
         <ChevronDown
           className={cn(
-            "size-3.5 transition-transform duration-200",
+            "size-3.5 transition-transform duration-200 motion-reduce:transition-none",
             open && "rotate-180",
           )}
           aria-hidden
         />
       </button>
-      {open ? (
-        <div className="border-t border-[var(--pg-line)] px-3 py-2.5">
-          <p className="wb-scroll max-h-64 overflow-y-auto whitespace-pre-wrap break-words font-mono text-[12px] leading-relaxed text-muted-foreground">
-            {text}
-          </p>
+      <div
+        className="wb-disclosure"
+        data-open={open || undefined}
+        inert={!open || undefined}
+        aria-hidden={!open || undefined}
+      >
+        <div>
+          <div className="border-t border-[var(--pg-line)] px-3 py-2.5">
+            <p className="wb-scroll max-h-64 overflow-y-auto whitespace-pre-wrap break-words font-mono text-[12px] leading-relaxed text-muted-foreground">
+              {text}
+            </p>
+          </div>
         </div>
-      ) : null}
+      </div>
     </div>
   );
 }
