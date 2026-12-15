@@ -58,7 +58,7 @@ export default function ComponentsOverview() {
         <h1 className="font-display text-[32px] font-bold leading-tight tracking-[-0.02em]">
           Components
         </h1>
-        <p className="mt-3 text-[15.5px] leading-relaxed text-muted-foreground">
+        <p className="mt-3 max-w-[64ch] text-pretty text-[15.5px] leading-relaxed text-muted-foreground">
           The playground uses all{" "}
           <a
             href="#standard"

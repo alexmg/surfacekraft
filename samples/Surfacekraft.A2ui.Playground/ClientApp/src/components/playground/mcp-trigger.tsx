@@ -10,7 +10,7 @@ const landingTrigger =
   "inline-flex h-8 max-w-full items-center gap-2 rounded-[6px] border border-[var(--pg-line-strong)] bg-[var(--pg-panel)] px-3 text-[12.5px] font-medium text-foreground shadow-[0_6px_20px_-14px_var(--pg-shadow)] transition-[border-color,background-color] hover:border-[var(--wb-violet-line)]";
 
 const headerTrigger =
-  "inline-flex h-8 flex-none items-center gap-1.5 rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-panel)] px-2.5 text-[12.5px] font-medium text-foreground transition-[border-color,background-color] hover:border-[var(--pg-line-strong)]";
+  "inline-flex h-8 flex-none items-center gap-1.5 rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-panel)] px-2.5 text-[12.5px] font-medium text-foreground transition-[border-color,background-color] hover:border-[var(--pg-line-strong)] @max-[459px]:px-2";
 
 /**
  * Compact pill button opening the MCP servers configuration drawer.
@@ -81,10 +81,13 @@ export function McpTrigger({
         aria-hidden
         className="size-3.5 flex-none text-[var(--pg-dim)]"
       />
-      <span>MCP</span>
+      <span className={variant === "header" ? "hidden @[460px]:inline" : undefined}>
+        MCP
+      </span>
       <span
         className={cn(
           "rounded-[4px] border px-1.5 py-0 font-mono text-[11px] tabular-nums",
+          variant === "header" && "hidden @[410px]:inline",
           errorCount > 0
             ? "border-[var(--wb-red-line)] bg-[var(--wb-red-wash)] text-[var(--wb-red)]"
             : "border-[var(--pg-line)] bg-[var(--pg-surface)] text-[var(--pg-dim)]",

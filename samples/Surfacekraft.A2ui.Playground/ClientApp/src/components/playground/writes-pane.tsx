@@ -218,7 +218,11 @@ export const WritesPane = forwardRef<HTMLButtonElement, WritesPaneProps>(
               className="min-w-0 flex-none truncate font-mono text-[12px] text-[var(--pg-dim)] tabular-nums"
               data-lines-label
             >
-              <span className={cn(count > 0 && "max-[1279px]:hidden")}>
+              <span
+                className={cn(
+                  count > 0 ? "max-[1279px]:hidden" : "max-[639px]:hidden",
+                )}
+              >
                 {hand || shown.format === "json" ? "A2UI JSON" : "A2UI Express"}
               </span>
               {count ? <span className="max-[1279px]:hidden"> · </span> : null}

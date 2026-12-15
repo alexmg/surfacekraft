@@ -214,12 +214,13 @@ function PlaygroundComponent({ name }: { name: ComponentName }) {
             {def.category}
           </span>
         </div>
-        <p className="mt-2.5 max-w-[640px] text-[15.5px] leading-relaxed text-muted-foreground">
+        <p className="mt-2.5 max-w-[640px] text-pretty text-[15.5px] leading-relaxed text-muted-foreground">
           {def.description}
         </p>
 
         {sample ? (
           <section id="preview" className="mt-8 scroll-mt-20">
+            <h2 className="sr-only">Preview</h2>
             <ComponentTabs
               name={name}
               intrinsic={INTRINSIC.has(name)}
@@ -286,12 +287,13 @@ function CodeAnalyzerComponent({
             Code Analyzer v1
           </span>
         </div>
-        <p className="mt-2.5 max-w-[640px] text-[15.5px] leading-relaxed text-muted-foreground">
+        <p className="mt-2.5 max-w-[640px] text-pretty text-[15.5px] leading-relaxed text-muted-foreground">
           {def.description}
         </p>
 
         {sample ? (
           <section id="preview" className="mt-8 scroll-mt-20">
+            <h2 className="sr-only">Preview</h2>
             <ComponentTabs
               name={name}
               intrinsic={INTRINSIC.has(name)}
@@ -350,10 +352,10 @@ function StandardComponent({ name }: { name: string }) {
             A2UI v1.0 standard
           </span>
         </div>
-        <p className="mt-2.5 max-w-[640px] text-[15.5px] leading-relaxed text-muted-foreground">
+        <p className="mt-2.5 max-w-[640px] text-pretty text-[15.5px] leading-relaxed text-muted-foreground">
           {standardDescription(name)}
         </p>
-        <p className="mt-3 max-w-[640px] text-[14px] leading-relaxed text-muted-foreground">
+        <p className="mt-3 max-w-[640px] text-pretty text-[14px] leading-relaxed text-muted-foreground">
           One of the {STANDARD_NAMES.length} components in the first-party{" "}
           <C>standardUI</C> catalog. The playground&apos;s catalog extends it, so
           every agent here can use {name}.{" "}
@@ -370,6 +372,7 @@ function StandardComponent({ name }: { name: string }) {
 
         {sample ? (
           <section id="preview" className="mt-8 scroll-mt-20">
+            <h2 className="sr-only">Preview</h2>
             <ComponentTabs
               name={name}
               intrinsic={INTRINSIC.has(name)}

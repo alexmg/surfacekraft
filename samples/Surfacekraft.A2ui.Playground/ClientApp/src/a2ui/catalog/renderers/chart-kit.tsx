@@ -282,7 +282,7 @@ export function ChartFrame({
               </div>
             ) : null}
             {subtitle ? (
-              <div className="mt-0.5 text-[11.5px] leading-snug text-muted-foreground">
+              <div className="mt-0.5 text-[12.5px] leading-snug text-muted-foreground">
                 {subtitle}
               </div>
             ) : null}

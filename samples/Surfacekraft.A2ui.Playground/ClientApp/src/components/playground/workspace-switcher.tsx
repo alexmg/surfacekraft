@@ -65,7 +65,7 @@ const landingTrigger =
   "inline-flex h-8 max-w-full items-center gap-2 rounded-[6px] border border-[var(--pg-line-strong)] bg-[var(--pg-panel)] px-3 text-[12.5px] font-medium text-foreground shadow-[0_6px_20px_-14px_var(--pg-shadow)] transition-[border-color,background-color] hover:border-[var(--wb-violet-line)]";
 
 const headerTrigger =
-  "inline-flex h-8 min-w-0 shrink overflow-hidden max-w-[16rem] items-center gap-1.5 rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-panel)] px-2.5 text-[12.5px] font-medium text-foreground transition-[border-color,background-color] hover:border-[var(--pg-line-strong)] max-[479px]:max-w-[10.5rem]";
+  "inline-flex h-8 min-w-8 shrink overflow-hidden max-w-[14rem] items-center gap-1.5 rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-panel)] px-2.5 text-[12.5px] font-medium text-foreground transition-[border-color,background-color] hover:border-[var(--pg-line-strong)] @max-[559px]:size-8 @max-[559px]:flex-none @max-[559px]:justify-center @max-[559px]:px-0";
 
 /**
  * Workspace switcher pill & popover for the Code Analyzer catalog.
@@ -305,9 +305,21 @@ export function WorkspaceSwitcher({
               aria-hidden
             />
           )}
-          <span className="min-w-0 truncate">{pillLabel}</span>
+          <span
+            className={cn(
+              "min-w-0 truncate",
+              variant === "header" && "hidden @[560px]:inline",
+            )}
+          >
+            {pillLabel}
+          </span>
           {active?.projectCount ? (
-            <span className="flex-none font-mono text-[11px] text-[var(--pg-dim)]">
+            <span
+              className={cn(
+                "flex-none font-mono text-[11px] text-[var(--pg-dim)]",
+                variant === "header" && "hidden @[560px]:inline",
+              )}
+            >
               {variant === "landing" ? (
                 <>
                   <span className="max-[479px]:hidden">
@@ -318,14 +330,15 @@ export function WorkspaceSwitcher({
                   </span>
                 </>
               ) : (
-                <span className="hidden @[460px]:inline">
-                  {active.projectCount}p
-                </span>
+                <span>{active.projectCount}p</span>
               )}
             </span>
           ) : null}
           <ChevronDown
-            className="size-3.5 flex-none text-[var(--pg-dim)]"
+            className={cn(
+              "size-3.5 flex-none text-[var(--pg-dim)]",
+              variant === "header" && "hidden @[560px]:block",
+            )}
             aria-hidden
           />
         </button>

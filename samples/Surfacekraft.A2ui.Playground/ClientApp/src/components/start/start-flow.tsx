@@ -152,7 +152,7 @@ export function StartFlow() {
             <h2 id="start-setup" className={STEP_TITLE}>
               Choose your setup path
             </h2>
-            <p className="mt-1 text-[14px] leading-relaxed text-muted-foreground">
+            <p className="mt-1 text-pretty text-[14px] leading-relaxed text-muted-foreground">
               Set up {PICKS[id].label} with a coding agent, or do it by hand.
             </p>
             <div className="mt-3">
