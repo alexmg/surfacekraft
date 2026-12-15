@@ -727,7 +727,7 @@ export function Composer({
                     aria-expanded={showAllStarters}
                     onClick={() => setShowAllStarters((prev) => !prev)}
                     className={cn(
-                      "inline-flex items-center gap-1.5 rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-panel)] px-3 py-1 text-[12px] font-medium text-[var(--pg-dim)] transition-colors hover:border-[var(--pg-line-strong)] hover:text-foreground",
+                      "inline-flex min-h-8 items-center gap-1.5 rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-panel)] px-3 py-1.5 text-[12px] font-medium text-[var(--pg-dim)] transition-colors hover:border-[var(--pg-line-strong)] hover:text-foreground",
                       focusRing,
                     )}
                   >
@@ -1234,8 +1234,8 @@ export function Composer({
         {empty && noAILine ? (
           <p
             className={cn(
-              "mt-1.5 text-[13px] leading-snug text-[var(--pg-dim)] max-[899px]:text-[12.5px]",
-              landing ? "wb-rise mt-3 text-center" : "pl-1",
+              "mt-1 text-[13px] leading-snug text-[var(--pg-dim)] max-[899px]:text-[12.5px]",
+              landing ? "wb-rise mt-2 text-center" : "pl-1",
             )}
             style={
               landing ? ({ "--rise": 8 } as React.CSSProperties) : undefined
@@ -1248,7 +1248,7 @@ export function Composer({
               onClick={onStartWithoutAI}
               data-start-without-ai
               className={cn(
-                "rounded-sm font-medium text-foreground underline decoration-[var(--pg-line-strong)] underline-offset-4 hover:decoration-foreground",
+                "inline-block rounded-sm py-1 font-medium text-foreground underline decoration-[var(--pg-line-strong)] underline-offset-4 hover:decoration-foreground",
                 focusRing,
               )}
             >

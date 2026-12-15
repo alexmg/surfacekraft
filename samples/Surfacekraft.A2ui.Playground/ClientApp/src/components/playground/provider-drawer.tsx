@@ -428,8 +428,8 @@ export function ProviderDrawer({
         className="wb-dialog relative z-10 flex max-h-[min(86vh,780px)] w-full max-w-[820px] flex-col overflow-hidden rounded-[10px] border border-[var(--pg-line-strong)] bg-[var(--pg-bg)] text-foreground shadow-[0_24px_60px_-20px_var(--pg-shadow)]"
       >
         {/* Header */}
-        <header className="flex flex-none items-center justify-between gap-3 border-b border-[var(--pg-line)] bg-[var(--pg-panel)] px-5 py-3.5">
-          <div className="flex min-w-0 items-center gap-2.5">
+        <header className="flex flex-none flex-wrap items-center justify-between gap-x-3 gap-y-2.5 border-b border-[var(--pg-line)] bg-[var(--pg-panel)] px-5 py-3.5 max-[639px]:px-4 max-[639px]:py-3">
+          <div className="flex min-w-0 flex-1 items-center gap-2.5">
             {view !== "list" ? (
               <button
                 type="button"
@@ -474,52 +474,51 @@ export function ProviderDrawer({
             </div>
           </div>
 
-          <div className="flex flex-none items-center gap-1.5">
-            {view === "list" ? (
-              <>
-                <button
-                  type="button"
-                  onClick={() => void handleRefresh()}
-                  disabled={refreshing}
-                  title="Refresh providers"
-                  aria-label="Refresh model providers"
-                  className={cn(
-                    "inline-flex size-8 items-center justify-center rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-surface)] text-[var(--pg-dim)] transition-colors hover:border-[var(--pg-line-strong)] hover:bg-[var(--pg-raised)] hover:text-foreground disabled:opacity-50",
-                    focusRing,
-                  )}
-                >
-                  <RefreshCw
-                    className={cn("size-3.5", refreshing && "animate-spin")}
-                    aria-hidden
-                  />
-                </button>
-                <button
-                  type="button"
-                  onClick={openAddForm}
-                  data-provider-add-open
-                  className={cn(
-                    "inline-flex h-8 items-center gap-1.5 rounded-[6px] bg-primary px-3 text-[12px] font-medium text-primary-foreground transition-opacity hover:opacity-90",
-                    focusRing,
-                  )}
-                >
-                  <Plus className="size-3.5" aria-hidden />
-                  Add provider
-                </button>
-              </>
-            ) : null}
-            <button
-              ref={closeBtn}
-              type="button"
-              onClick={() => onOpenChange(false)}
-              aria-label="Close model providers drawer"
-              className={cn(
-                "inline-flex size-8 flex-none items-center justify-center rounded-[6px] text-[var(--pg-dim)] transition-colors hover:bg-[var(--pg-raised)] hover:text-foreground",
-                focusRing,
-              )}
-            >
-              <X className="size-4" aria-hidden />
-            </button>
-          </div>
+          <button
+            ref={closeBtn}
+            type="button"
+            onClick={() => onOpenChange(false)}
+            aria-label="Close model providers drawer"
+            className={cn(
+              "order-2 inline-flex size-8 flex-none items-center justify-center rounded-[6px] text-[var(--pg-dim)] transition-colors hover:bg-[var(--pg-raised)] hover:text-foreground sm:order-3",
+              focusRing,
+            )}
+          >
+            <X className="size-4" aria-hidden />
+          </button>
+
+          {view === "list" ? (
+            <div className="order-3 flex w-full items-center justify-end gap-1.5 sm:order-2 sm:w-auto sm:flex-none">
+              <button
+                type="button"
+                onClick={() => void handleRefresh()}
+                disabled={refreshing}
+                title="Refresh providers"
+                aria-label="Refresh model providers"
+                className={cn(
+                  "inline-flex size-8 items-center justify-center rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-surface)] text-[var(--pg-dim)] transition-colors hover:border-[var(--pg-line-strong)] hover:bg-[var(--pg-raised)] hover:text-foreground disabled:opacity-50",
+                  focusRing,
+                )}
+              >
+                <RefreshCw
+                  className={cn("size-3.5", refreshing && "animate-spin")}
+                  aria-hidden
+                />
+              </button>
+              <button
+                type="button"
+                onClick={openAddForm}
+                data-provider-add-open
+                className={cn(
+                  "inline-flex h-8 items-center gap-1.5 rounded-[6px] bg-primary px-3 text-[12px] font-medium text-primary-foreground transition-opacity hover:opacity-90",
+                  focusRing,
+                )}
+              >
+                <Plus className="size-3.5" aria-hidden />
+                Add provider
+              </button>
+            </div>
+          ) : null}
         </header>
 
         {/* Body */}

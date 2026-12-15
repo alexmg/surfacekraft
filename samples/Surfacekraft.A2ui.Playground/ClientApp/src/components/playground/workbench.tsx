@@ -424,7 +424,7 @@ export function Workbench() {
                   <>
                     <div
                       data-wb-conv-head
-                      className="@container flex h-[52px] min-w-0 flex-none items-center justify-between gap-2 border-b border-[var(--pg-line)] bg-[var(--pg-bg)] px-5 max-[899px]:px-4"
+                      className="@container flex h-[52px] min-w-0 flex-none items-center justify-between gap-2 border-b border-[var(--pg-line)] bg-[var(--pg-bg)] px-5 @max-[439px]:px-3.5 max-[899px]:px-4"
                     >
                       <CatalogSwitcher size="compact" />
                       <div className="flex min-w-0 items-center gap-1.5">
