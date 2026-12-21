@@ -68,6 +68,7 @@ using Surfacekraft.A2ui.AgentSdk.BasicCatalog;
 using Surfacekraft.A2ui.AgentSdk.Core;
 using Surfacekraft.A2ui.AgentSdk.Parser;
 using Surfacekraft.A2ui.AgentSdk.Processor;
+using Surfacekraft.A2ui.AgentSdk.Schema;
 
 // 1. Register the bundled A2UI v1.0 Basic Catalog once at startup
 CatalogConfig basicCatalog = BasicCatalog.GetConfig(A2uiVersion.V10);
@@ -139,7 +140,7 @@ foreach (ResponsePart part in parts)
 When streaming tokens from an LLM, open a `ResponseStream` with `processor.OpenStream()`. It separates conversational text from `<a2ui>` blocks and emits validated A2UI messages incrementally as each statement finishes:
 
 ```csharp
-using var stream = processor.OpenStream();
+var stream = processor.OpenStream();
 
 await foreach (string tokenChunk in ReadModelChunksAsync())
 {

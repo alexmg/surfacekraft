@@ -79,7 +79,7 @@ builder.Services.AddSingleton(sp =>
 
 // Optional: register Express decompiler service for /api/express
 builder.Services.AddSingleton(_ =>
-    new A2uiExpressDecompilerService([BasicCatalog.GetCatalog(A2uiVersion.V10)]));
+    new A2uiExpressDecompilerService(BasicCatalog.GetCatalog(A2uiVersion.V10)));
 
 var app = builder.Build();
 
