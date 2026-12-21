@@ -306,6 +306,21 @@ app.Run();
 
 ---
 
+## Getting Started Samples
+
+Prefer to run small, self-contained projects right away? [`samples/getting-started/`](../samples/getting-started/README.md) mirrors this guide in six standalone `.NET 10` apps (no Node.js, `pnpm`, Aspire, or Glider MCP required):
+
+| Sample | Concept | LLM Required |
+| --- | --- | --- |
+| [`01-HelloA2ui`](../samples/getting-started/01-HelloA2ui) | Offline `ParseResponse` and `OpenStream` | No |
+| [`02-FluentBuilders`](../samples/getting-started/02-FluentBuilders) | `Builder.V10` tree authoring, validation & round-trip | No |
+| [`03-CustomCatalogSourceGen`](../samples/getting-started/03-CustomCatalogSourceGen) | Custom `catalog.json` compiled with `SourceGenerator` | No |
+| [`04-ChatClientMiddleware`](../samples/getting-started/04-ChatClientMiddleware) | `IChatClient` + `.UseA2ui(...)` streaming & fallback | Yes (or Ollama) |
+| [`05-CustomMacrosAndPruning`](../samples/getting-started/05-CustomMacrosAndPruning) | `ComponentPruningTransformer` + `MacroExpander` | Yes (or Ollama) |
+| [`06-AgUiServer`](../samples/getting-started/06-AgUiServer) | Minimal ASP.NET Core AG-UI SSE host + vanilla UI | Optional *(demo offline)* |
+
+---
+
 ## Try the Interactive Playground
 
 The repository includes a full-featured **Surfacekraft Playground** in `samples/Surfacekraft.A2ui.Playground` with a .NET 10 AG-UI backend, a Next.js A2UI 1.0 renderer, live Express/JSON/C# inspection tabs, OpenTelemetry pipeline spans, a runtime **Model providers** manager, and a switchable **Code Analyzer** catalog powered by Roslyn MCP tools.

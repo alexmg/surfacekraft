@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>FluentBuilders</RootNamespace>
+    <AssemblyName>FluentBuilders</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\src\Surfacekraft.A2ui.AgentSdk\Surfacekraft.A2ui.AgentSdk.csproj" />
+  </ItemGroup>
+
+</Project>

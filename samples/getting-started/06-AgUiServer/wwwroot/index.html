@@ -1,0 +1,856 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Surfacekraft — AG-UI Basic Catalog</title>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --surface: #ffffff;
+      --border: #dfe3ea;
+      --text: #1b2230;
+      --muted: #606a7d;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --code-bg: #121722;
+      --code-fg: #e2e8f0;
+      --radius: 10px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font: 14px/1.5 system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      color: var(--text);
+      background: var(--bg);
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      min-height: 100vh;
+    }
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    header h1 { margin: 0; font-size: 16px; font-weight: 650; }
+    header .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    main {
+      max-width: 1080px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 20px;
+      display: grid;
+      gap: 16px;
+      align-content: start;
+    }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+    }
+    .assistant-log {
+      display: grid;
+      gap: 8px;
+    }
+    .msg {
+      padding: 8px 12px;
+      border-radius: 8px;
+      white-space: pre-wrap;
+    }
+    .msg.user { background: #eff6ff; border: 1px solid #bfdbfe; justify-self: end; max-width: 80%; }
+    .msg.assistant { background: #f8fafc; border: 1px solid var(--border); }
+    .msg.error { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; }
+    .surfaces { display: grid; gap: 16px; }
+    .a2ui-surface-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+    .badge {
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #eef2ff;
+      color: #3730a3;
+      font-weight: 600;
+      font-size: 11px;
+    }
+    .badge.ready { background: #ecfdf5; color: #065f46; }
+    .a2ui-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+    }
+    .a2ui-col { display: flex; flex-direction: column; gap: 10px; }
+    .a2ui-row { display: flex; flex-direction: row; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .a2ui-list { display: flex; flex-direction: column; gap: 8px; }
+    .a2ui-text { margin: 0; }
+    .a2ui-text.caption { font-size: 12px; color: var(--muted); }
+    .a2ui-text.h1 { font-size: 24px; font-weight: 700; }
+    .a2ui-text.h2 { font-size: 20px; font-weight: 650; }
+    .a2ui-text.h3 { font-size: 17px; font-weight: 600; }
+    .a2ui-text.h4 { font-size: 15px; font-weight: 600; }
+    .a2ui-text.h5 { font-size: 13px; font-weight: 600; }
+    .a2ui-divider { border: 0; border-top: 1px solid var(--border); margin: 4px 0; width: 100%; }
+    .a2ui-divider.vertical { border-top: 0; border-left: 1px solid var(--border); align-self: stretch; width: 1px; margin: 0 4px; }
+    .a2ui-field { display: flex; flex-direction: column; gap: 4px; }
+    .a2ui-field label { font-size: 12px; font-weight: 600; color: var(--muted); }
+    .a2ui-field input, .a2ui-field textarea, .a2ui-field select {
+      font: inherit;
+      padding: 7px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #fff;
+      color: var(--text);
+    }
+    .a2ui-checkbox { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+    .a2ui-tabs-bar { display: flex; gap: 6px; border-bottom: 1px solid var(--border); margin-bottom: 10px; }
+    .a2ui-tab-btn {
+      background: transparent; border: 0; border-bottom: 2px solid transparent;
+      padding: 6px 10px; cursor: pointer; font: inherit; color: var(--muted);
+    }
+    .a2ui-tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+    .btn {
+      font: inherit;
+      padding: 7px 14px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+    }
+    .btn:hover { background: #f1f5f9; }
+    .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn.primary:hover { background: var(--accent-hover); }
+    .btn.borderless { border-color: transparent; background: transparent; color: var(--accent); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    dialog.a2ui-modal {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      max-width: 480px;
+      width: 92vw;
+      box-shadow: 0 20px 45px rgba(15, 23, 42, 0.22);
+    }
+    details.inspector summary { cursor: pointer; font-weight: 600; }
+    .inspector-tabs { display: flex; gap: 8px; margin: 12px 0 8px; align-items: center; }
+    pre.code {
+      margin: 0;
+      padding: 12px;
+      border-radius: 8px;
+      background: var(--code-bg);
+      color: var(--code-fg);
+      font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      max-height: 280px;
+      overflow: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    footer {
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      padding: 12px 20px;
+    }
+    form.composer {
+      max-width: 1080px;
+      margin: 0 auto;
+      display: flex;
+      gap: 8px;
+    }
+    form.composer input {
+      flex: 1;
+      font: inherit;
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Surfacekraft · 06 AgUiServer</h1>
+    <div class="actions">
+      <button class="btn" id="demoBtn" type="button">Load Demo Surface</button>
+      <button class="btn" id="expressBtn" type="button">Decompile Express</button>
+      <button class="btn" id="resetBtn" type="button">Reset</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="panel">
+      <div id="messages" class="assistant-log">
+        <div class="msg assistant">Send a prompt to stream A2UI v1.0 surfaces from <code>/api/agui/agent/default/run</code>, or click <strong>Load Demo Surface</strong> to test rendering and <code>/api/express</code> offline.</div>
+      </div>
+    </section>
+
+    <section id="surfaces" class="surfaces"></section>
+
+    <details class="panel inspector" id="inspector">
+      <summary>Wire protocol inspector (SSE events, surface JSON &amp; Express DSL)</summary>
+      <div class="inspector-tabs">
+        <button class="btn primary" data-tab="sse" type="button">SSE Events</button>
+        <button class="btn" data-tab="json" type="button">Surface JSON</button>
+        <button class="btn" data-tab="express" type="button">Express DSL</button>
+      </div>
+      <pre class="code" id="inspectorOutput">(no events yet)</pre>
+    </details>
+  </main>
+
+  <footer>
+    <form class="composer" id="composer">
+      <input id="promptInput" type="text" placeholder="Ask for a UI (e.g., Create a trip summary card for Kyoto)..." />
+      <button class="btn primary" id="sendBtn" type="submit">Send</button>
+    </form>
+  </footer>
+
+  <script>
+    const BASIC_CATALOG_ID = "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json";
+    const state = {
+      threadId: "thread-" + crypto.randomUUID().slice(0, 8),
+      history: [],
+      surfaces: new Map(), // surfaceId -> { surfaceId, catalogId, status, operations, components: Map, dataModel: {} }
+      sseEvents: [],
+      expressOutput: "",
+      activeTab: "sse",
+      streaming: false,
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    function clone(v) { return v == null ? v : JSON.parse(JSON.stringify(v)); }
+
+    function unescapePtr(seg) { return seg.replace(/~1/g, "/").replace(/~0/g, "~"); }
+
+    function getAtPath(obj, ptr) {
+      if (!ptr || ptr === "/") return obj;
+      const parts = ptr.replace(/^\//, "").split("/").map(unescapePtr);
+      let cur = obj;
+      for (const p of parts) {
+        if (cur == null || typeof cur !== "object") return undefined;
+        cur = cur[p];
+      }
+      return cur;
+    }
+
+    function setAtPath(obj, ptr, value) {
+      if (!ptr || ptr === "/") {
+        if (value && typeof value === "object" && !Array.isArray(value)) {
+          Object.keys(obj).forEach((k) => delete obj[k]);
+          Object.assign(obj, clone(value));
+        }
+        return;
+      }
+      const parts = ptr.replace(/^\//, "").split("/").map(unescapePtr);
+      let cur = obj;
+      for (let i = 0; i < parts.length - 1; i++) {
+        const k = parts[i];
+        if (!cur[k] || typeof cur[k] !== "object") cur[k] = {};
+        cur = cur[k];
+      }
+      const leaf = parts[parts.length - 1];
+      if (value === null) delete cur[leaf];
+      else cur[leaf] = clone(value);
+    }
+
+    function applyJsonPatch(doc, ops) {
+      if (!Array.isArray(ops)) return;
+      for (const op of ops) {
+        const parts = (op.path || "").replace(/^\//, "").split("/").map(unescapePtr);
+        if (!parts.length || (parts.length === 1 && parts[0] === "")) continue;
+        let cur = doc;
+        for (let i = 0; i < parts.length - 1; i++) {
+          const k = parts[i];
+          if (cur[k] === undefined) cur[k] = {};
+          cur = cur[k];
+        }
+        const leaf = parts[parts.length - 1];
+        if (op.op === "add") {
+          if (Array.isArray(cur) && leaf === "-") cur.push(clone(op.value));
+          else if (Array.isArray(cur)) cur.splice(Number(leaf), 0, clone(op.value));
+          else cur[leaf] = clone(op.value);
+        } else if (op.op === "replace") {
+          cur[leaf] = clone(op.value);
+        } else if (op.op === "remove") {
+          if (Array.isArray(cur)) cur.splice(Number(leaf), 1);
+          else delete cur[leaf];
+        }
+      }
+    }
+
+    function getAtScopedPath(dataModel, scope, ptr) {
+      if (!ptr || ptr === "/" || ptr === ".") return scope ?? dataModel;
+      if (ptr.startsWith("/")) return getAtPath(dataModel, ptr);
+      const rel = ptr.replace(/^\.\//, "");
+      if (scope != null && typeof scope === "object") {
+        return getAtPath(scope, rel);
+      }
+      return getAtPath(dataModel, rel);
+    }
+
+    function resolveValue(val, dataModel, scope) {
+      if (val == null || typeof val !== "object" || Array.isArray(val)) return val;
+      if ("@path" in val) return getAtScopedPath(dataModel, scope, val["@path"]);
+      if ("path" in val && Object.keys(val).length === 1) return getAtScopedPath(dataModel, scope, val.path);
+      if (val["@call"] === "formatString" && val.args && typeof val.args.value === "string") {
+        return val.args.value.replace(/\$\{([^}]+)\}/g, (_, p) => {
+          const v = getAtScopedPath(dataModel, scope, p.trim());
+          return v == null ? "" : String(v);
+        });
+      }
+      return val;
+    }
+
+    function getBindingPath(val) {
+      if (val && typeof val === "object") {
+        if (typeof val["@path"] === "string") return val["@path"];
+        if (typeof val.path === "string" && Object.keys(val).length === 1) return val.path;
+      }
+      return null;
+    }
+
+    function setScopedValue(dataModel, scope, ptr, value) {
+      if (!ptr) return;
+      if (ptr.startsWith("/") || !scope || typeof scope !== "object") {
+        setAtPath(dataModel, ptr, value);
+      } else {
+        setAtPath(scope, ptr.replace(/^\.\//, ""), value);
+      }
+    }
+
+    function applyOperation(surface, op) {
+      if (!op || typeof op !== "object") return;
+      if (op.createSurface) {
+        const cs = op.createSurface;
+        surface.catalogId = cs.catalogId || BASIC_CATALOG_ID;
+        if (Array.isArray(cs.components)) {
+          surface.components.clear();
+          cs.components.forEach((c) => surface.components.set(c.id, c));
+        }
+        if (cs.dataModel && typeof cs.dataModel === "object") {
+          surface.dataModel = clone(cs.dataModel);
+        }
+      } else if (op.updateComponents) {
+        if (Array.isArray(op.updateComponents.components)) {
+          for (const c of op.updateComponents.components) {
+            surface.components.set(c.id, c);
+          }
+        }
+      } else if (op.updateDataModel) {
+        const dm = op.updateDataModel;
+        setAtPath(surface.dataModel, dm.path || "/", dm.value);
+      } else if (op.deleteSurface) {
+        state.surfaces.delete(surface.surfaceId);
+      }
+    }
+
+    function syncSurfaceFromContent(content) {
+      const id = content.surfaceId;
+      if (!id) return;
+      const surface = {
+        surfaceId: id,
+        catalogId: content.catalogId || BASIC_CATALOG_ID,
+        status: content.status || "ready",
+        operations: Array.isArray(content.operations) ? clone(content.operations) : [],
+        components: new Map(),
+        dataModel: {},
+      };
+      state.surfaces.set(id, surface);
+      for (const op of surface.operations) applyOperation(surface, op);
+    }
+
+    function safeUrl(url) {
+      if (typeof url !== "string") return "";
+      try {
+        const parsed = new URL(url, location.origin);
+        return ["http:", "https:"].includes(parsed.protocol) ? parsed.href : "";
+      } catch {
+        return url.startsWith("data:image/") ? url : "";
+      }
+    }
+
+    function renderComponent(surface, id, scope) {
+      const c = surface.components.get(id);
+      if (!c) return document.createTextNode("");
+      const dm = surface.dataModel;
+      const type = c.component;
+
+      if (type === "Card") {
+        const el = document.createElement("div");
+        el.className = "a2ui-card";
+        if (c.child) el.appendChild(renderComponent(surface, c.child, scope));
+        return el;
+      }
+      if (type === "Column" || type === "Row" || type === "List") {
+        const el = document.createElement("div");
+        el.className = type === "Row" ? "a2ui-row" : (type === "List" ? "a2ui-list" : "a2ui-col");
+        if (Array.isArray(c.children)) {
+          for (const childId of c.children) el.appendChild(renderComponent(surface, childId, scope));
+        } else if (c.children && typeof c.children === "object" && typeof c.children.componentId === "string" && typeof c.children.path === "string") {
+          const items = getAtScopedPath(dm, scope, c.children.path);
+          if (Array.isArray(items)) {
+            for (const item of items) el.appendChild(renderComponent(surface, c.children.componentId, item));
+          }
+        }
+        return el;
+      }
+      if (type === "Tabs") {
+        const wrap = document.createElement("div");
+        const bar = document.createElement("div");
+        bar.className = "a2ui-tabs-bar";
+        const body = document.createElement("div");
+        const items = Array.isArray(c.tabs) ? c.tabs : (Array.isArray(c.tabItems) ? c.tabItems : []);
+        let active = 0;
+        const paint = () => {
+          bar.replaceChildren();
+          body.replaceChildren();
+          items.forEach((tab, idx) => {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.className = "a2ui-tab-btn" + (idx === active ? " active" : "");
+            b.textContent = String(resolveValue(tab.title, dm, scope) ?? `Tab ${idx + 1}`);
+            b.onclick = () => { active = idx; paint(); };
+            bar.appendChild(b);
+          });
+          if (items[active]?.child) body.appendChild(renderComponent(surface, items[active].child, scope));
+        };
+        paint();
+        wrap.append(bar, body);
+        return wrap;
+      }
+      if (type === "Modal") {
+        const wrap = document.createElement("div");
+        const dlg = document.createElement("dialog");
+        dlg.className = "a2ui-modal";
+        if (c.contentChild) dlg.appendChild(renderComponent(surface, c.contentChild, scope));
+        const closeBtn = document.createElement("button");
+        closeBtn.type = "button";
+        closeBtn.className = "btn";
+        closeBtn.textContent = "Close";
+        closeBtn.style.marginTop = "12px";
+        closeBtn.onclick = () => dlg.close();
+        dlg.appendChild(closeBtn);
+        if (c.entryPointChild) {
+          const trigger = document.createElement("div");
+          trigger.style.cursor = "pointer";
+          trigger.appendChild(renderComponent(surface, c.entryPointChild, scope));
+          trigger.onclick = () => dlg.showModal();
+          wrap.appendChild(trigger);
+        }
+        wrap.appendChild(dlg);
+        return wrap;
+      }
+      if (type === "Text") {
+        const el = document.createElement("p");
+        const variant = String(c.variant || "body").toLowerCase();
+        el.className = `a2ui-text ${variant}`;
+        el.textContent = String(resolveValue(c.text, dm, scope) ?? "");
+        return el;
+      }
+      if (type === "Divider") {
+        const hr = document.createElement("hr");
+        hr.className = c.axis === "vertical" ? "a2ui-divider vertical" : "a2ui-divider";
+        return hr;
+      }
+      if (type === "Image") {
+        const img = document.createElement("img");
+        img.src = safeUrl(resolveValue(c.url, dm, scope));
+        img.alt = String(resolveValue(c.alt, dm, scope) ?? "");
+        img.style.maxWidth = "100%";
+        img.style.borderRadius = "8px";
+        return img;
+      }
+      if (type === "Icon") {
+        const span = document.createElement("span");
+        const name = typeof c.name === "object" ? ((c.name?.["@path"] || c.name?.path) ? resolveValue(c.name, dm, scope) : "icon") : c.name;
+        span.textContent = `[${name || "icon"}]`;
+        span.className = "badge";
+        return span;
+      }
+      if (type === "Button") {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        const variant = String(c.variant || "default").toLowerCase();
+        btn.className = `btn ${variant === "primary" ? "primary" : (variant === "borderless" ? "borderless" : "")}`;
+        if (c.child) btn.appendChild(renderComponent(surface, c.child, scope));
+        else btn.textContent = "Action";
+        btn.onclick = () => dispatchAction(surface, c.action, scope);
+        return btn;
+      }
+      if (type === "TextField" || type === "DateTimeInput") {
+        const wrap = document.createElement("div");
+        wrap.className = "a2ui-field";
+        if (c.label) {
+          const label = document.createElement("label");
+          label.textContent = String(resolveValue(c.label, dm, scope) ?? "");
+          wrap.appendChild(label);
+        }
+        const input = c.variant === "longText" ? document.createElement("textarea") : document.createElement("input");
+        if (type === "DateTimeInput") input.type = "date";
+        else if (c.variant === "number") input.type = "number";
+        else if (c.variant === "obscured") input.type = "password";
+        else if (input.tagName === "INPUT") input.type = "text";
+        if (c.placeholder) input.placeholder = String(resolveValue(c.placeholder, dm, scope) ?? "");
+        input.value = String(resolveValue(c.value, dm, scope) ?? "");
+        const path = getBindingPath(c.value);
+        input.oninput = () => {
+          if (path) {
+            setScopedValue(surface.dataModel, scope, path, input.value);
+            renderInspector();
+          }
+        };
+        wrap.appendChild(input);
+        return wrap;
+      }
+      if (type === "CheckBox") {
+        const label = document.createElement("label");
+        label.className = "a2ui-checkbox";
+        const cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.checked = Boolean(resolveValue(c.value, dm, scope));
+        const path = getBindingPath(c.value);
+        cb.onchange = () => {
+          if (path) {
+            setScopedValue(surface.dataModel, scope, path, cb.checked);
+            renderInspector();
+          }
+        };
+        const span = document.createElement("span");
+        span.textContent = String(resolveValue(c.label, dm, scope) ?? "");
+        label.append(cb, span);
+        return label;
+      }
+      if (type === "Slider") {
+        const wrap = document.createElement("div");
+        wrap.className = "a2ui-field";
+        const label = document.createElement("label");
+        const val = Number(resolveValue(c.value, dm, scope) ?? c.min ?? 0);
+        label.textContent = `${resolveValue(c.label, dm, scope) ?? "Value"}: ${val}`;
+        const input = document.createElement("input");
+        input.type = "range";
+        input.min = c.min ?? 0;
+        input.max = c.max ?? 100;
+        input.value = val;
+        const path = getBindingPath(c.value);
+        input.oninput = () => {
+          label.textContent = `${resolveValue(c.label, dm, scope) ?? "Value"}: ${input.value}`;
+          if (path) {
+            setScopedValue(surface.dataModel, scope, path, Number(input.value));
+            renderInspector();
+          }
+        };
+        wrap.append(label, input);
+        return wrap;
+      }
+      if (type === "ChoicePicker") {
+        const wrap = document.createElement("div");
+        wrap.className = "a2ui-field";
+        if (c.label) {
+          const label = document.createElement("label");
+          label.textContent = String(resolveValue(c.label, dm, scope) ?? "");
+          wrap.appendChild(label);
+        }
+        const select = document.createElement("select");
+        const isMulti = c.variant === "multipleSelection";
+        select.multiple = isMulti;
+        const current = resolveValue(c.value, dm, scope);
+        const selectedSet = new Set(Array.isArray(current) ? current : (current != null ? [String(current)] : []));
+        for (const opt of (Array.isArray(c.options) ? c.options : [])) {
+          const o = document.createElement("option");
+          o.value = String(opt.value ?? "");
+          o.textContent = String(resolveValue(opt.label, dm, scope) ?? opt.value ?? "");
+          o.selected = selectedSet.has(o.value);
+          select.appendChild(o);
+        }
+        const path = getBindingPath(c.value);
+        select.onchange = () => {
+          if (path) {
+            const vals = Array.from(select.selectedOptions).map((o) => o.value);
+            setScopedValue(surface.dataModel, scope, path, vals);
+            renderInspector();
+          }
+        };
+        wrap.appendChild(select);
+        return wrap;
+      }
+
+      const fallback = document.createElement("pre");
+      fallback.className = "code";
+      fallback.textContent = JSON.stringify(c, null, 2);
+      return fallback;
+    }
+
+    function renderSurfaces() {
+      const container = $("surfaces");
+      container.replaceChildren();
+      for (const surface of state.surfaces.values()) {
+        const card = document.createElement("section");
+        card.className = "panel";
+        const hdr = document.createElement("div");
+        hdr.className = "a2ui-surface-header";
+        const title = document.createElement("span");
+        title.textContent = `Surface: ${surface.surfaceId}`;
+        const badge = document.createElement("span");
+        badge.className = "badge" + (surface.status === "ready" ? " ready" : "");
+        badge.textContent = surface.status;
+        hdr.append(title, badge);
+        card.appendChild(hdr);
+        if (surface.components.has("root")) {
+          card.appendChild(renderComponent(surface, "root"));
+        }
+        container.appendChild(card);
+      }
+      renderInspector();
+    }
+
+    function renderInspector() {
+      const out = $("inspectorOutput");
+      if (state.activeTab === "sse") {
+        out.textContent = state.sseEvents.length
+          ? state.sseEvents.map((e) => JSON.stringify(e)).join("\n")
+          : "(no events yet)";
+      } else if (state.activeTab === "json") {
+        const dump = {};
+        for (const [id, s] of state.surfaces.entries()) {
+          dump[id] = { catalogId: s.catalogId, status: s.status, dataModel: s.dataModel, operations: s.operations };
+        }
+        out.textContent = Object.keys(dump).length ? JSON.stringify(dump, null, 2) : "(no surfaces yet)";
+      } else {
+        out.textContent = state.expressOutput || "(click Decompile Express to call /api/express)";
+      }
+    }
+
+    function appendMessage(role, text) {
+      const el = document.createElement("div");
+      el.className = `msg ${role}`;
+      el.textContent = text;
+      $("messages").appendChild(el);
+      return el;
+    }
+
+    function dispatchAction(surface, action, scope) {
+      if (!action?.event) return;
+      const resolvedContext = {};
+      if (action.event.context && typeof action.event.context === "object") {
+        for (const [k, v] of Object.entries(action.event.context)) {
+          resolvedContext[k] = resolveValue(v, surface.dataModel, scope);
+        }
+      }
+      const msg = action.event.userMessage
+        ? String(resolveValue(action.event.userMessage, surface.dataModel, scope))
+        : `Action '${action.event.name}' with ${JSON.stringify(resolvedContext)}`;
+      sendPrompt(msg);
+    }
+
+    function buildHistoryWithSnapshots() {
+      const msgs = clone(state.history);
+      for (const s of state.surfaces.values()) {
+        msgs.push({
+          id: `a2ui:${s.surfaceId}`,
+          role: "activity",
+          activityType: "a2ui-surface",
+          content: {
+            surfaceId: s.surfaceId,
+            catalogId: s.catalogId,
+            status: s.status,
+            operations: s.operations,
+          },
+        });
+      }
+      return msgs;
+    }
+
+    async function sendPrompt(text) {
+      const prompt = text.trim();
+      if (!prompt || state.streaming) return;
+      state.streaming = true;
+      $("sendBtn").disabled = true;
+      appendMessage("user", prompt);
+
+      const messages = buildHistoryWithSnapshots();
+      messages.push({ id: "u-" + crypto.randomUUID().slice(0, 8), role: "user", content: prompt });
+      state.history.push({ id: "u-" + crypto.randomUUID().slice(0, 8), role: "user", content: prompt });
+
+      let assistantEl = null;
+      let assistantText = "";
+      const activeActivityDocs = new Map();
+
+      try {
+        const res = await fetch("/api/agui/agent/default/run", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Accept": "text/event-stream" },
+          body: JSON.stringify({
+            threadId: state.threadId,
+            runId: "run-" + crypto.randomUUID().slice(0, 8),
+            messages,
+            tools: [],
+            context: [],
+            forwardedProps: {},
+          }),
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}: ${await res.text()}`);
+
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = "";
+
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const frames = buffer.split(/\r?\n\r?\n/);
+          buffer = frames.pop() || "";
+
+          for (const frame of frames) {
+            const dataLines = frame.split(/\r?\n/).filter((l) => l.startsWith("data:")).map((l) => l.slice(5).trim());
+            if (!dataLines.length) continue;
+            const raw = dataLines.join("\n");
+            if (raw === "[DONE]") continue;
+            const ev = JSON.parse(raw);
+            state.sseEvents.push(ev);
+
+            if (ev.type === "ACTIVITY_SNAPSHOT" && ev.content) {
+              activeActivityDocs.set(ev.messageId, clone(ev.content));
+              syncSurfaceFromContent(activeActivityDocs.get(ev.messageId));
+              renderSurfaces();
+            } else if (ev.type === "ACTIVITY_DELTA" && ev.patch) {
+              const doc = activeActivityDocs.get(ev.messageId);
+              if (doc) {
+                applyJsonPatch(doc, ev.patch);
+                syncSurfaceFromContent(doc);
+                renderSurfaces();
+              }
+            } else if (ev.type === "TEXT_MESSAGE_CONTENT" && ev.delta) {
+              if (!assistantEl) assistantEl = appendMessage("assistant", "");
+              assistantText += ev.delta;
+              assistantEl.textContent = assistantText;
+            } else if (ev.type === "RUN_ERROR") {
+              appendMessage("error", ev.message || "Agent run failed.");
+            }
+          }
+        }
+
+        if (assistantText) {
+          state.history.push({ id: "a-" + crypto.randomUUID().slice(0, 8), role: "assistant", content: assistantText });
+        }
+      } catch (err) {
+        appendMessage("error", String(err.message || err));
+      } finally {
+        state.streaming = false;
+        $("sendBtn").disabled = false;
+        renderInspector();
+      }
+    }
+
+    function loadDemoSurface() {
+      const snapshot = {
+        surfaceId: "demo-trip",
+        catalogId: BASIC_CATALOG_ID,
+        status: "ready",
+        operations: [
+          {
+            version: "1.0",
+            createSurface: {
+              surfaceId: "demo-trip",
+              catalogId: BASIC_CATALOG_ID,
+              components: [
+                { id: "root", component: "Card", child: "col" },
+                { id: "col", component: "Column", children: ["title", "sub", "div", "name", "notify", "theme", "submit"] },
+                { id: "title", component: "Text", text: { "@call": "formatString", args: { value: "Trip to ${/destination}" } }, variant: "h2" },
+                { id: "sub", component: "Text", text: "Interactive offline Basic Catalog v1.0 demo surface.", variant: "caption" },
+                { id: "div", component: "Divider" },
+                { id: "name", component: "TextField", label: "Destination", value: { "@path": "/destination" } },
+                { id: "notify", component: "CheckBox", label: "Send price alerts", value: { "@path": "/alerts" } },
+                {
+                  id: "theme",
+                  component: "ChoicePicker",
+                  label: "Pace",
+                  variant: "mutuallyExclusive",
+                  options: [{ label: "Relaxed", value: "relaxed" }, { label: "Packed", value: "packed" }],
+                  value: { "@path": "/pace" },
+                },
+                {
+                  id: "submit",
+                  component: "Button",
+                  variant: "primary",
+                  child: "submitText",
+                  action: {
+                    event: {
+                      name: "confirm_trip",
+                      context: { destination: { "@path": "/destination" }, alerts: { "@path": "/alerts" }, pace: { "@path": "/pace" } },
+                    },
+                  },
+                },
+                { id: "submitText", component: "Text", text: "Confirm Itinerary" },
+              ],
+              dataModel: { destination: "Kyoto, Japan", alerts: true, pace: ["relaxed"] },
+            },
+          },
+        ],
+      };
+      state.sseEvents.push({ type: "ACTIVITY_SNAPSHOT", messageId: "a2ui:demo-trip", activityType: "a2ui-surface", content: snapshot });
+      syncSurfaceFromContent(snapshot);
+      renderSurfaces();
+    }
+
+    async function decompileExpress() {
+      const first = state.surfaces.values().next().value;
+      if (!first) {
+        state.expressOutput = "(no surface loaded — click Load Demo Surface or send a prompt first)";
+        state.activeTab = "express";
+        $("inspector").open = true;
+        renderInspector();
+        return;
+      }
+      try {
+        const res = await fetch("/api/express", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ops: first.operations }),
+        });
+        const data = await res.json();
+        state.expressOutput = res.ok ? data.express : `Error ${res.status}: ${data.error}`;
+      } catch (err) {
+        state.expressOutput = String(err.message || err);
+      }
+      state.activeTab = "express";
+      $("inspector").open = true;
+      renderInspector();
+    }
+
+    $("composer").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const input = $("promptInput");
+      const val = input.value;
+      input.value = "";
+      sendPrompt(val);
+    });
+    $("demoBtn").onclick = loadDemoSurface;
+    $("expressBtn").onclick = decompileExpress;
+    $("resetBtn").onclick = () => {
+      state.history = [];
+      state.surfaces.clear();
+      state.sseEvents = [];
+      state.expressOutput = "";
+      $("messages").replaceChildren();
+      renderSurfaces();
+    };
+    document.querySelectorAll("[data-tab]").forEach((btn) => {
+      btn.onclick = () => {
+        state.activeTab = btn.dataset.tab;
+        document.querySelectorAll("[data-tab]").forEach((b) => b.classList.toggle("primary", b === btn));
+        renderInspector();
+      };
+    });
+  </script>
+</body>
+</html>
