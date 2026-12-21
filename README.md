@@ -79,7 +79,7 @@ pnpm --dir samples/Surfacekraft.A2ui.Playground/ClientApp build:static
 dotnet run -c Release --project samples/Surfacekraft.A2ui.Playground/Surfacekraft.A2ui.Playground.csproj
 ```
 
-See [Interactive Playground & Model Providers](docs/playground-and-providers.md) and [`samples/Surfacekraft.A2ui.Playground/README.md`](samples/Surfacekraft.A2ui.Playground/README.md) for configuring OpenAI, Azure AI Foundry, OpenRouter, or local Ollama/LM Studio/vLLM providers.
+See [Interactive Playground & Model Providers](https://surfacekraft.dev/docs/playground-and-providers/) and [`samples/Surfacekraft.A2ui.Playground/README.md`](samples/Surfacekraft.A2ui.Playground/README.md) for configuring OpenAI, Azure AI Foundry, OpenRouter, or local Ollama/LM Studio/vLLM providers.
 
 ## AG-UI Hosting (`Surfacekraft.A2ui.Hosting.AgUi`)
 

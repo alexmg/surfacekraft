@@ -13,27 +13,7 @@ This guide walks you through installing **Surfacekraft** and building your first
 
 ## Installation
 
-Packages are published to the GitHub Packages NuGet feed for `alexmg/surfacekraft`.
-
-### 1. Configure the NuGet Source
-
-Authenticate once using a GitHub Personal Access Token (PAT) with `read:packages` scope:
-
-```powershell
-dotnet nuget add source "https://nuget.pkg.github.com/alexmg/index.json" `
-  --name github-alexmg `
-  --username <GITHUB_USERNAME> `
-  --password <GITHUB_PAT>
-```
-
-> [!TIP]
-> Working from a local clone of this repository? You can pack all libraries locally into a folder feed without a GitHub token:
-> ```powershell
-> ./scripts/Update-A2uiSubmodule.ps1 -SkipRemoteUpdate
-> dotnet pack Surfacekraft.slnx -c Release -o ./artifacts/packages
-> ```
-
-### 2. Add the Package(s) You Need
+Packages are published to [NuGet.org](https://www.nuget.org/packages/Surfacekraft.A2ui.AgentSdk), so no extra NuGet source configuration is needed.
 
 ```powershell
 # Core protocol SDK (zero web/AI framework lock-in)
@@ -51,6 +31,13 @@ dotnet add package Surfacekraft.A2ui.Hosting.CopilotKit --prerelease
 # Optional: Compile-time C# builder generator for custom catalog JSON files
 dotnet add package Surfacekraft.A2ui.SourceGenerator --prerelease
 ```
+
+> [!TIP]
+> Working from a local clone of this repository? You can pack all libraries locally into a folder feed:
+> ```powershell
+> ./scripts/Update-A2uiSubmodule.ps1 -SkipRemoteUpdate
+> dotnet pack Surfacekraft.slnx -c Release -o ./artifacts/packages
+> ```
 
 ---
 
