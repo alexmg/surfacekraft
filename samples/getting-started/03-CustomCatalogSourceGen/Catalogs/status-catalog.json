@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.com/a2ui/status/v1.0/catalog.json",
+  "title": "Service Status Catalog",
+  "description": "Minimal custom A2UI v1.0 catalog for service health summaries.",
+  "catalogId": "https://example.com/a2ui/status/v1.0/catalog.json",
+  "$defs": {
+    "HealthStatus": {
+      "type": "string",
+      "enum": ["operational", "degraded", "outage"]
+    }
+  },
+  "components": {
+    "StatusBanner": {
+      "type": "object",
+      "description": "Top-level banner displaying overall system health and service rows.",
+      "allOf": [
+        { "$ref": "common_types.json#/$defs/ComponentCommon" },
+        {
+          "type": "object",
+          "properties": {
+            "component": { "const": "StatusBanner" },
+            "title": { "$ref": "common_types.json#/$defs/DynamicString" },
+            "status": { "$ref": "#/$defs/HealthStatus" },
+            "rows": { "$ref": "common_types.json#/$defs/ChildList" }
+          },
+          "required": ["component", "title", "status", "rows"]
+        }
+      ]
+    },
+    "ServiceRow": {
+      "type": "object",
+      "description": "Single service row showing name, health status, and optional latency note.",
+      "allOf": [
+        { "$ref": "common_types.json#/$defs/ComponentCommon" },
+        {
+          "type": "object",
+          "properties": {
+            "component": { "const": "ServiceRow" },
+            "name": { "$ref": "common_types.json#/$defs/DynamicString" },
+            "status": { "$ref": "#/$defs/HealthStatus" },
+            "latency": { "$ref": "common_types.json#/$defs/DynamicString" }
+          },
+          "required": ["component", "name", "status"]
+        }
+      ]
+    }
+  }
+}

@@ -76,6 +76,19 @@ Target a different submodule path:
 ./scripts/Update-A2uiSubmodule.ps1 -SubmodulePath A2UI
 ```
 
+## Getting Started Samples
+
+Start with six small, standalone .NET 10 projects in [`samples/getting-started`](samples/getting-started/README.md) before diving into the full Playground:
+
+| Sample | Focus | LLM Required |
+| --- | --- | --- |
+| [`01-HelloA2ui`](samples/getting-started/01-HelloA2ui) | Offline `ParseResponse` and `OpenStream` with `BasicCatalog` | No |
+| [`02-FluentBuilders`](samples/getting-started/02-FluentBuilders) | `Builder.V10` trees, flattening, schema validation, `FromJson` | No |
+| [`03-CustomCatalogSourceGen`](samples/getting-started/03-CustomCatalogSourceGen) | Custom `catalog.json` compiled via `SourceGenerator` | No |
+| [`04-ChatClientMiddleware`](samples/getting-started/04-ChatClientMiddleware) | `IChatClient` + `.UseA2ui(...)` streaming, retries & fallback | Yes (or Ollama) |
+| [`05-CustomMacrosAndPruning`](samples/getting-started/05-CustomMacrosAndPruning) | `ComponentPruningTransformer`, `MacroDefinition` & `MacroExpander` | Yes (or Ollama) |
+| [`06-AgUiServer`](samples/getting-started/06-AgUiServer) | Minimal ASP.NET Core AG-UI SSE host, `/api/express` & vanilla HTML/JS UI | Optional *(demo offline)* |
+
 ## Surfacekraft Playground
 
 The interactive Playground sample lives in [`samples/Surfacekraft.A2ui.Playground`](samples/Surfacekraft.A2ui.Playground) (.NET AG-UI backend + static/proxy host) with its Next.js A2UI 1.0 frontend nested under [`samples/Surfacekraft.A2ui.Playground/ClientApp`](samples/Surfacekraft.A2ui.Playground/ClientApp). It includes both the **Playground v1.0** catalog and a switchable **Code Analyzer v1** catalog backed by the [Glider](https://glidermcp.com/) Roslyn MCP server (`dotnet tool exec "glider@*"`, verified automatically during build) for live `.sln`/`.slnx`/`.csproj` static analysis, runtime workspace switching/reloading, Run-tab tool telemetry, and unified multi-provider model switching (`OPENAI_*` / `OPENAI_API_MODE`, `appsettings.json` `Providers:Profiles`, and the runtime **Model providers** drawer):

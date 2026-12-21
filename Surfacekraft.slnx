@@ -16,6 +16,15 @@
     <Project Path="samples/Surfacekraft.A2ui.ServiceDefaults/Surfacekraft.A2ui.ServiceDefaults.csproj" />
     <Project Path="samples/Surfacekraft.A2ui.Playground/Surfacekraft.A2ui.Playground.csproj" />
   </Folder>
+  <Folder Name="/samples/getting-started/">
+    <File Path="samples/getting-started/README.md" />
+    <Project Path="samples/getting-started/01-HelloA2ui/01-HelloA2ui.csproj" />
+    <Project Path="samples/getting-started/02-FluentBuilders/02-FluentBuilders.csproj" />
+    <Project Path="samples/getting-started/03-CustomCatalogSourceGen/03-CustomCatalogSourceGen.csproj" />
+    <Project Path="samples/getting-started/04-ChatClientMiddleware/04-ChatClientMiddleware.csproj" />
+    <Project Path="samples/getting-started/05-CustomMacrosAndPruning/05-CustomMacrosAndPruning.csproj" />
+    <Project Path="samples/getting-started/06-AgUiServer/06-AgUiServer.csproj" />
+  </Folder>
   <Folder Name="/.github/" />
   <Folder Name="/.github/workflows/">
     <File Path=".github/workflows/ci.yml" />

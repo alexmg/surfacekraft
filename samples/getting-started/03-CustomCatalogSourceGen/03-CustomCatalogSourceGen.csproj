@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>CustomCatalogSourceGen</RootNamespace>
+    <AssemblyName>CustomCatalogSourceGen</AssemblyName>
+  </PropertyGroup>
+
+  <!-- Repo-internal import. External users get this automatically via NuGet PackageReference. -->
+  <Import Project="..\..\..\src\Surfacekraft.A2ui.SourceGenerator\buildTransitive\Surfacekraft.A2ui.SourceGenerator.props" />
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\src\Surfacekraft.A2ui.AgentSdk\Surfacekraft.A2ui.AgentSdk.csproj" />
+    <ProjectReference Include="..\..\..\src\Surfacekraft.A2ui.SourceGenerator\Surfacekraft.A2ui.SourceGenerator.csproj" />
+  </ItemGroup>
+
+  <!-- Repo-internal wiring to run the compiled ProjectReference as a Roslyn analyzer. -->
+  <Target Name="AddSourceGeneratorAsAnalyzer" AfterTargets="ResolveAssemblyReferences">
+    <ItemGroup>
+      <Analyzer Include="@(ReferencePath)" Condition="'%(ReferencePath.Filename)' == 'Surfacekraft.A2ui.SourceGenerator'" />
+    </ItemGroup>
+  </Target>
+
+  <ItemGroup>
+    <AdditionalFiles Include="Catalogs\status-catalog.json"
+                     A2uiCatalog="true"
+                     A2uiNamespace="CustomCatalogSourceGen.Generated"
+                     A2uiClassName="StatusCatalog"
+                     A2uiProtocolVersion="1.0"
+                     CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>
