@@ -141,7 +141,6 @@ jobs:
     name: Publish to NuGet.org
     needs: build
     runs-on: ubuntu-latest
-    environment: staging
     permissions:
       id-token: write
       contents: read
@@ -165,7 +164,7 @@ jobs:
           NUGET_USER_VAR: ${{ vars.NUGET_USER }}
         run: |
           if ([string]::IsNullOrWhiteSpace($env:NUGET_USER_SECRET) -and [string]::IsNullOrWhiteSpace($env:NUGET_USER_VAR)) {
-              throw "NUGET_USER is not configured. Set the NUGET_USER secret (or variable) in the 'staging' GitHub environment to your NuGet.org profile name (not email)."
+              throw "NUGET_USER is not configured. Set the NUGET_USER repository secret (or variable) to your NuGet.org profile name (not email)."
           }
 
       - name: NuGet login (OIDC)
