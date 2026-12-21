@@ -21,7 +21,7 @@
 
     <!-- NuGet package metadata -->
     <IsPackable>true</IsPackable>
-    <Version Condition="'$(Version)' == ''">0.1.0-preview.0</Version> <!-- x-release-please-version -->
+    <Version Condition="'$(Version)' == ''">0.1.0-preview.1</Version> <!-- x-release-please-version -->
     <Authors>Alex Meyer-Gleaves</Authors>
     <Copyright>Copyright (c) 2026 Alex Meyer-Gleaves</Copyright>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
