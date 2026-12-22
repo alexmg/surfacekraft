@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.0-preview.2](https://github.com/alexmg/surfacekraft/compare/v0.1.0-preview.1...v0.1.0-preview.2) (2026-12-22)
+
+
+### 🐛 Bug Fixes
+
+* **site:** rewrite relative repo doc links to GitHub URLs ([#30](https://github.com/alexmg/surfacekraft/issues/30)) ([38c2bc7](https://github.com/alexmg/surfacekraft/commit/38c2bc717bb8545c06a05f2cb1b577f2bee63552))
+
 ## [0.1.0-preview.1](https://github.com/alexmg/surfacekraft/compare/v0.1.0-preview.0...v0.1.0-preview.1) (2026-12-21)
 
 
