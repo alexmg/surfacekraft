@@ -1,8 +1,12 @@
+import { statSync } from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineCollection } from 'astro:content';
 import { docsSchema } from '@astrojs/starlight/schema';
+
+const REPO_URL = 'https://github.com/alexmg/surfacekraft';
+const REPO_BRANCH = 'main';
 
 const GUIDE_META: Record<
   string,
@@ -113,15 +117,86 @@ function convertGithubAlerts(markdown: string): string {
   return out.join('\n');
 }
 
-function rewriteRelativeDocLinks(markdown: string, baseUrl: string): string {
+const GUIDE_ID_BY_FILENAME = new Map(
+  Object.entries(GUIDE_META).map(([fileName, meta]) => [fileName.toLowerCase(), meta.id])
+);
+
+function getGitHubPathKind(absPath: string, rawPath: string): 'blob' | 'tree' {
+  if (rawPath.endsWith('/')) {
+    return 'tree';
+  }
+  try {
+    return statSync(absPath).isDirectory() ? 'tree' : 'blob';
+  } catch {
+    return 'blob';
+  }
+}
+
+function rewriteRelativeLinks(
+  markdown: string,
+  baseUrl: string,
+  sourceAbsPath: string,
+  repoRoot: string
+): string {
   const prefix = baseUrl === '/' ? '' : baseUrl.replace(/\/$/, '');
-  return markdown.replace(
-    /\]\(\.\/([a-z0-9-]+)\.md(#[^)]+)?\)/gi,
-    (_match, slug: string, hash = '') => {
-      const target = slug.toLowerCase() === 'readme' ? `${prefix}/docs/` : `${prefix}/docs/${slug}/`;
-      return `](${target}${hash})`;
-    }
-  );
+  const sourceDir = path.dirname(sourceAbsPath);
+  const lines = markdown.split('\n');
+  let activeFence: string | null = null;
+
+  return lines
+    .map((line) => {
+      const fenceMatch = line.match(/^\s*(`{3,}|~{3,})/);
+      if (fenceMatch) {
+        const marker = fenceMatch[1];
+        if (!activeFence) {
+          activeFence = marker;
+        } else if (
+          marker[0] === activeFence[0] &&
+          marker.length >= activeFence.length &&
+          /^\s*(`{3,}|~{3,})\s*$/.test(line)
+        ) {
+          activeFence = null;
+        }
+        return line;
+      }
+      if (activeFence) {
+        return line;
+      }
+
+      return line.replace(
+        /\]\(([^)\s]+)((?:\s+"[^"]*")?)\)/g,
+        (match, rawTarget: string, title = '') => {
+          if (/^(?:[a-z][a-z0-9+.-]*:|\/\/|\/|#)/i.test(rawTarget)) {
+            return match;
+          }
+
+          const suffixIndex = rawTarget.search(/[?#]/);
+          const rawPath = suffixIndex >= 0 ? rawTarget.slice(0, suffixIndex) : rawTarget;
+          const suffix = suffixIndex >= 0 ? rawTarget.slice(suffixIndex) : '';
+          if (!rawPath) {
+            return match;
+          }
+
+          const resolvedAbsPath = path.resolve(sourceDir, rawPath);
+          const repoRelPath = path.relative(repoRoot, resolvedAbsPath).replace(/\\/g, '/');
+          if (!repoRelPath || repoRelPath.startsWith('..') || path.isAbsolute(repoRelPath)) {
+            return match;
+          }
+
+          if (repoRelPath.startsWith('docs/')) {
+            const docFileName = repoRelPath.slice('docs/'.length).toLowerCase();
+            const guideId = GUIDE_ID_BY_FILENAME.get(docFileName);
+            if (guideId) {
+              return `](${prefix}/${guideId}/${suffix}${title})`;
+            }
+          }
+
+          const kind = getGitHubPathKind(resolvedAbsPath, rawPath);
+          return `](${REPO_URL}/${kind}/${REPO_BRANCH}/${repoRelPath}${suffix}${title})`;
+        }
+      );
+    })
+    .join('\n');
 }
 
 function extractTitleAndBody(raw: string, fallbackTitle: string): { title: string; body: string } {
@@ -141,6 +216,7 @@ const repoDocsLoader = {
   load: async (context: any) => {
     const docsDirUrl = new URL('../docs/', context.config.root);
     const docsDir = fileURLToPath(docsDirUrl);
+    const repoRoot = path.resolve(docsDir, '..');
     const baseUrl = context.config.base || '/';
 
     const mdEntryType = context.entryTypes.get('.md');
@@ -152,7 +228,12 @@ const repoDocsLoader = {
       const absPath = path.join(docsDir, fileName);
       const raw = await fs.readFile(absPath, 'utf-8');
       const { title, body: strippedBody } = extractTitleAndBody(raw, fileName.replace(/\.md$/, ''));
-      const transformed = rewriteRelativeDocLinks(convertGithubAlerts(strippedBody), baseUrl);
+      const transformed = rewriteRelativeLinks(
+        convertGithubAlerts(strippedBody),
+        baseUrl,
+        absPath,
+        repoRoot
+      );
 
       const relativePath = path.relative(fileURLToPath(context.config.root), absPath).replace(/\\/g, '/');
       const digest = context.generateDigest(raw);
@@ -162,7 +243,7 @@ const repoDocsLoader = {
         data: {
           title,
           description: meta.description,
-          editUrl: `https://github.com/alexmg/surfacekraft/edit/main/docs/${fileName}`,
+          editUrl: `${REPO_URL}/edit/${REPO_BRANCH}/docs/${fileName}`,
           sidebar: {
             order: meta.order,
           },
