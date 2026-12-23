@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/docs/">
     <File Path="docs/README.md" />
+    <File Path="docs/supported-protocols.md" />
     <File Path="docs/getting-started.md" />
     <File Path="docs/concepts-and-formats.md" />
     <File Path="docs/catalogs-and-validation.md" />
@@ -8,6 +9,7 @@
     <File Path="docs/extensions-ai.md" />
     <File Path="docs/hosting-agui-and-copilotkit.md" />
     <File Path="docs/intelligent-ui.md" />
+    <File Path="docs/mcp-apps.md" />
     <File Path="docs/agents-a2a-and-rpc.md" />
     <File Path="docs/observability.md" />
   </Folder>
@@ -26,6 +28,7 @@
     <Project Path="samples/getting-started/05-CustomMacrosAndPruning/05-CustomMacrosAndPruning.csproj" />
     <Project Path="samples/getting-started/06-AgUiServer/06-AgUiServer.csproj" />
     <Project Path="samples/getting-started/07-IntelligentUiServer/07-IntelligentUiServer.csproj" />
+    <Project Path="samples/getting-started/08-McpAppsServer/08-McpAppsServer.csproj" />
   </Folder>
   <Folder Name="/.github/" />
   <Folder Name="/.github/workflows/">
@@ -63,6 +66,7 @@
     <Project Path="src/Surfacekraft.A2ui.Hosting.CopilotKit/Surfacekraft.A2ui.Hosting.CopilotKit.csproj" />
     <Project Path="src/Surfacekraft.A2ui.SourceGenerator/Surfacekraft.A2ui.SourceGenerator.csproj" />
     <Project Path="src/Surfacekraft.IntelligentUi/Surfacekraft.IntelligentUi.csproj" />
+    <Project Path="src/Surfacekraft.McpApps/Surfacekraft.McpApps.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <File Path="tests/Directory.Build.props" />
@@ -75,5 +79,6 @@
     <Project Path="tests/Surfacekraft.A2ui.Playground.Tests/Surfacekraft.A2ui.Playground.Tests.csproj" />
     <Project Path="tests/Surfacekraft.A2ui.SourceGenerator.Tests/Surfacekraft.A2ui.SourceGenerator.Tests.csproj" />
     <Project Path="tests/Surfacekraft.IntelligentUi.Tests/Surfacekraft.IntelligentUi.Tests.csproj" />
+    <Project Path="tests/Surfacekraft.McpApps.Tests/Surfacekraft.McpApps.Tests.csproj" />
   </Folder>
 </Solution>

@@ -8,14 +8,12 @@ import {
   SANDBOX_RUN_TYPE,
   SANDBOX_THEME_TYPE,
 } from "./frame-content";
+import {
+  clampReportedHeight,
+  createIsolatedSandboxIframe,
+} from "@/components/sandbox/sandbox-utils";
 
-const MIN_HEIGHT = 50;
-const MAX_HEIGHT = 4000;
-
-export function clampReportedHeight(height: unknown): number | null {
-  if (typeof height !== "number" || !Number.isFinite(height)) return null;
-  return Math.max(MIN_HEIGHT, Math.min(Math.ceil(height), MAX_HEIGHT));
-}
+export { clampReportedHeight };
 
 export type SandboxRemoteApi = Record<string, (args: unknown) => Promise<unknown> | unknown>;
 
@@ -43,14 +41,7 @@ export function createSandboxFrame(options: {
 }): SandboxFrameHandle {
   const { container, srcDoc, nonce, remoteApi, onHeight, onScriptError } = options;
 
-  const iframe = document.createElement("iframe");
-  iframe.setAttribute("sandbox", "allow-scripts");
-  iframe.setAttribute("referrerpolicy", "no-referrer");
-  iframe.style.width = "100%";
-  iframe.style.height = "100%";
-  iframe.style.border = "none";
-  iframe.style.display = "block";
-  iframe.style.backgroundColor = "transparent";
+  const iframe = createIsolatedSandboxIframe();
 
   let destroyed = false;
   let readyResolved = false;

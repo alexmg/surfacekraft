@@ -1,0 +1,29 @@
+namespace Surfacekraft.McpApps;
+
+/// <summary>
+/// Configuration options for MCP Apps hosting, AG-UI activity emission, and mediated host RPC endpoints.
+/// </summary>
+public sealed class McpAppHostOptions
+{
+    /// <summary>Gets or sets the base route prefix for host bridge endpoints (default <c>"/api/mcp-apps"</c>).</summary>
+    public string RoutePrefix { get; set; } = "/api/mcp-apps";
+
+    /// <summary>
+    /// Gets or sets the maximum UTF-8 HTML byte size inlined directly inside an AG-UI <c>ACTIVITY_SNAPSHOT</c>
+    /// (default 64 KiB). Larger HTML bundles set <c>resourcePending: true</c> and load lazily from
+    /// <c>GET {RoutePrefix}/resource?appId=...</c>.
+    /// </summary>
+    public int InlineHtmlMaxBytes { get; set; } = McpAppConstants.DefaultInlineHtmlMaxBytes;
+
+    /// <summary>Gets or sets the maximum accepted JSON request body size in bytes for host bridge POST endpoints (default 256 KiB).</summary>
+    public int MaxRequestBodyBytes { get; set; } = 256 * 1024;
+
+    /// <summary>Gets or sets the maximum number of active MCP App invocations retained in <see cref="InMemoryMcpAppHostRegistry"/> (default 512).</summary>
+    public int MaxRegistryEntries { get; set; } = 512;
+
+    /// <summary>When <see langword="true"/>, allows <c>http://localhost</c>/<c>http://127.0.0.1</c> origins in resource CSP declarations.</summary>
+    public bool AllowLoopbackHttpCsp { get; set; }
+
+    /// <summary>Gets the deny-by-default mediation policy applied to guest-initiated RPC calls.</summary>
+    public McpAppBridgePolicy Policy { get; } = new();
+}

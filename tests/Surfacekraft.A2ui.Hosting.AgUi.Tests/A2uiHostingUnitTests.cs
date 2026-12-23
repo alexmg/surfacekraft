@@ -591,4 +591,41 @@ public sealed class A2uiHostingUnitTests
         summary.Should().Contain("assistant: [Rendered interactive widget]");
         summary.Should().NotContain("RAW_HTML_BODY");
     }
+
+    [Fact]
+    public void ConversationInspector_SummarizesMcpAppActivitiesWithoutPollutingA2uiSurfaces()
+    {
+        var inputJson = new JsonObject
+        {
+            ["threadId"] = "t-mcp-app",
+            ["runId"] = "r-mcp-app",
+            ["messages"] = new JsonArray
+            {
+                new JsonObject { ["id"] = "u1", ["role"] = "user", ["content"] = "Open weather app" },
+                new JsonObject
+                {
+                    ["id"] = "mcp-app:app-1",
+                    ["role"] = "activity",
+                    ["activityType"] = AguiConversationInspector.McpAppActivityType,
+                    ["content"] = new JsonObject
+                    {
+                        ["appId"] = "app-1",
+                        ["toolName"] = "get_forecast",
+                        ["html"] = "<div>SECRET_MCP_HTML</div>",
+                    },
+                },
+                new JsonObject { ["id"] = "u2", ["role"] = "user", ["content"] = "Check Sydney next" },
+            },
+        };
+
+        var rewrittenBytes = AguiActivityMessageMiddleware.RewriteIfContainsActivityMessages(
+            Encoding.UTF8.GetBytes(inputJson.ToJsonString()));
+        var runInput = System.Text.Json.JsonSerializer.Deserialize<RunAgentInput>(rewrittenBytes)!;
+
+        AguiConversationInspector.ExtractSurfacesFromHistory(runInput).Should().BeEmpty();
+
+        var summary = AguiConversationInspector.BuildConversationSummary(runInput, []);
+        summary.Should().Contain("assistant: [Rendered MCP App \"get_forecast\"]");
+        summary.Should().NotContain("SECRET_MCP_HTML");
+    }
 }

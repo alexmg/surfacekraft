@@ -27,6 +27,7 @@ import { runStore } from "@/lib/run-store";
 import { forgetChat } from "./agent-tap";
 import { surfaceRenderer } from "./surface-renderer";
 import { intelligentUiRenderer } from "@/components/intelligent-ui/intelligent-ui-renderer";
+import { mcpAppRenderer } from "@/components/mcp-apps/mcp-app-renderer";
 
 export type Mode = "compose" | "dynamic" | "auto";
 export type Rail = "a2ui" | "intelligent-ui" | "auto";
@@ -349,7 +350,7 @@ function useStoredChoice() {
   };
 }
 
-const RENDERERS = [surfaceRenderer, intelligentUiRenderer];
+const RENDERERS = [surfaceRenderer, intelligentUiRenderer, mcpAppRenderer];
 
 export function Providers({ children }: { children: React.ReactNode }) {
   const { id: designSystemId } = useDesignSystem();

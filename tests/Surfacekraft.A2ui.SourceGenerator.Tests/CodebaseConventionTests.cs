@@ -52,6 +52,8 @@ public sealed class CodebaseConventionTests
         ["src/Surfacekraft.IntelligentUi/Routing"] = "Surfacekraft.IntelligentUi",
         ["src/Surfacekraft.IntelligentUi/Streaming"] = "Surfacekraft.IntelligentUi",
         ["src/Surfacekraft.IntelligentUi/Tools"] = "Surfacekraft.IntelligentUi",
+        ["src/Surfacekraft.McpApps/Hosting"] = "Surfacekraft.McpApps",
+        ["src/Surfacekraft.McpApps/Protocol"] = "Surfacekraft.McpApps",
         ["src/Surfacekraft.A2ui.SourceGenerator/Polyfills"] = "System.Runtime.CompilerServices",
         ["tests/Surfacekraft.A2ui.AgentSdk.Tests/Builder"] = "Surfacekraft.A2ui.AgentSdk.Tests",
         ["tests/Surfacekraft.A2ui.AgentSdk.Tests/Diagnostics"] = "Surfacekraft.A2ui.AgentSdk.Tests",

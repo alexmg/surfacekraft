@@ -299,6 +299,7 @@ public static class McpEndpointExtensions
         idempotentHint = tool.IdempotentHint,
         openWorldHint = tool.OpenWorldHint,
         isDryRunPreview = tool.IsDryRunPreview,
+        uiResourceUri = tool.UiResourceUri,
     };
 
     private static object SerializeTestResult(McpTestConnectionResult result) => new

@@ -11,6 +11,7 @@ import {
   a2uiSurfaceMessageId,
 } from "@/a2ui/protocol";
 import { INTELLIGENT_UI_ACTIVITY_TYPE } from "@/components/intelligent-ui/schema";
+import { MCP_APP_ACTIVITY_TYPE } from "@/components/mcp-apps/schema";
 import { useAgent } from "@/lib/agui-client";
 import type { RunRecord } from "@/lib/run-store";
 
@@ -52,7 +53,8 @@ function turnsOf(messages: readonly Message[]): Turn[] {
     if (
       m.role === "activity" &&
       (m.activityType === A2UI_ACTIVITY_TYPE ||
-        m.activityType === INTELLIGENT_UI_ACTIVITY_TYPE)
+        m.activityType === INTELLIGENT_UI_ACTIVITY_TYPE ||
+        m.activityType === MCP_APP_ACTIVITY_TYPE)
     ) {
       cur.surfaceKey = m.id;
       cur.activityType = m.activityType;

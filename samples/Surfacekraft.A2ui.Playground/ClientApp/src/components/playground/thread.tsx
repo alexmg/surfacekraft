@@ -13,6 +13,7 @@ import type { RefObject } from "react";
 import type { ActivityMessage } from "@ag-ui/client";
 import { A2UI_ACTIVITY_TYPE } from "@/a2ui/protocol";
 import { INTELLIGENT_UI_ACTIVITY_TYPE } from "@/components/intelligent-ui/schema";
+import { MCP_APP_ACTIVITY_TYPE } from "@/components/mcp-apps/schema";
 import { useAgent, useRenderActivityMessage } from "@/lib/agui-client";
 import { ChevronDown, Code2, Scan } from "lucide-react";
 import { DotOutline } from "@/a2ui/catalog/renderers/blueprint";
@@ -530,6 +531,10 @@ function SurfaceBlock({
   const running = run?.status === "running";
   const isIntelligentUi =
     message?.message.activityType === INTELLIGENT_UI_ACTIVITY_TYPE;
+  const isMcpApp = message?.message.activityType === MCP_APP_ACTIVITY_TYPE;
+  const mcpAppToolName = isMcpApp
+    ? ((message?.message.content as { toolName?: string } | undefined)?.toolName ?? "app")
+    : "";
   const intelligentUiGenerating =
     isIntelligentUi &&
     (message?.message.content as { generating?: boolean } | undefined)
@@ -539,6 +544,7 @@ function SurfaceBlock({
   const waiting =
     !message ||
     (!isIntelligentUi &&
+      !isMcpApp &&
       running &&
       !latestComponents(
         ((message.message.content as { operations?: A2UIOp[] }).operations ??
@@ -552,7 +558,9 @@ function SurfaceBlock({
         label={
           isIntelligentUi
             ? `Intelligent UI · ${intelligentUiGenerating ? "streaming" : "sandbox"}`
-            : `${format === "json" ? "JSON" : "Express"}${count ? ` · ${count} ${count === 1 ? "line" : "lines"}` : ""}`
+            : isMcpApp
+              ? `MCP App · ${mcpAppToolName}`
+              : `${format === "json" ? "JSON" : "Express"}${count ? ` · ${count} ${count === 1 ? "line" : "lines"}` : ""}`
         }
         onOpen={() => onSelect(turnId, true)}
         status={run?.status}
@@ -806,6 +814,16 @@ function LinkOverlay({
 
 /** What changes a surface or Intelligent UI widget activity message. */
 function surfaceVersion(message: ActivityMessage) {
+  if (message.activityType === MCP_APP_ACTIVITY_TYPE) {
+    const c = message.content as {
+      appId?: string;
+      status?: string;
+      isError?: boolean;
+      toolResult?: unknown;
+      html?: string;
+    };
+    return `mcp|${c.appId ?? ""}|${c.status ?? ""}|${c.isError ?? false}|${c.html?.length ?? 0}|${hash(JSON.stringify(c.toolResult ?? null))}`;
+  }
   if (message.activityType === INTELLIGENT_UI_ACTIVITY_TYPE) {
     const c = message.content as {
       initialHeight?: number;
@@ -891,7 +909,8 @@ function useSurfaceMessage(
               x.id === key &&
               x.role === "activity" &&
               (x.activityType === A2UI_ACTIVITY_TYPE ||
-                x.activityType === INTELLIGENT_UI_ACTIVITY_TYPE),
+                x.activityType === INTELLIGENT_UI_ACTIVITY_TYPE ||
+                x.activityType === MCP_APP_ACTIVITY_TYPE),
           ) as ActivityMessage | undefined)
         : undefined;
       const version = m ? surfaceVersion(m) : "";

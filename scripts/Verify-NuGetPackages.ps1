@@ -30,6 +30,7 @@ $expectedPackages = [ordered]@{
     "Surfacekraft.A2ui.Hosting.CopilotKit"      = @{ Kind = "Runtime" }
     "Surfacekraft.A2ui.SourceGenerator"         = @{ Kind = "Analyzer" }
     "Surfacekraft.IntelligentUi"                = @{ Kind = "Runtime" }
+    "Surfacekraft.McpApps"                      = @{ Kind = "Runtime" }
 }
 
 $expectedTfms = @("net10.0")
@@ -310,6 +311,7 @@ if (-not $SkipSmokeTest) {
     <PackageReference Include="Surfacekraft.A2ui.Hosting.CopilotKit" Version="$pkgVersion" />
     <PackageReference Include="Surfacekraft.A2ui.SourceGenerator" Version="$pkgVersion" PrivateAssets="all" />
     <PackageReference Include="Surfacekraft.IntelligentUi" Version="$pkgVersion" />
+    <PackageReference Include="Surfacekraft.McpApps" Version="$pkgVersion" />
   </ItemGroup>
   <ItemGroup>
     <AdditionalFiles Include="smoke-catalog.json"
@@ -334,6 +336,7 @@ using Surfacekraft.A2ui.Extensions.AI;
 using Surfacekraft.A2ui.Hosting.AgUi;
 using Surfacekraft.A2ui.Hosting.CopilotKit;
 using Surfacekraft.IntelligentUi;
+using Surfacekraft.McpApps;
 using SmokeConsumer;
 
 var catalogConfig = BasicCatalog.GetConfig(A2uiVersion.V10);
@@ -359,6 +362,8 @@ var chatOptions = new A2uiChatClientOptions { Generator = generator };
 var hostingOptions = new A2uiAguiAgentOptions { Catalog = catalog, ChatClientOptions = chatOptions }.UseCopilotKit();
 var iuiTool = new IntelligentUiToolDeclaration();
 var iuiOptions = new IntelligentUiWidgetAguiAgentOptions();
+var mcpAppOptions = new McpAppHostOptions();
+var mcpAppCsp = McpAppCspBuilder.Build(McpAppResourceMetadata.Empty);
 var banner = new SmokeBanner("Hello", id: "banner-1");
 var bannerJson = banner.ToJsonObject();
 if (SmokeCatalog.CatalogId != "https://example.com/smoke/v1/catalog.json"
@@ -367,7 +372,9 @@ if (SmokeCatalog.CatalogId != "https://example.com/smoke/v1/catalog.json"
     || chatOptions.Generator is null
     || hostingOptions.Catalog is null
     || iuiTool.Name != IntelligentUiConstants.ToolName
-    || iuiOptions.Name != "default")
+    || iuiOptions.Name != "default"
+    || mcpAppOptions.RoutePrefix != "/api/mcp-apps"
+    || mcpAppCsp.HasErrors)
 {
     throw new InvalidOperationException("Consumer smoke wiring failed.");
 }

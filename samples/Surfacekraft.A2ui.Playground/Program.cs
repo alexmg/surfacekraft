@@ -9,6 +9,7 @@ using Surfacekraft.A2ui.Playground.Mcp;
 using Surfacekraft.A2ui.Playground.Providers;
 using Surfacekraft.A2ui.Playground.Telemetry;
 using Surfacekraft.A2ui.ServiceDefaults;
+using Surfacekraft.McpApps;
 using Microsoft.Agents.AI.Hosting.AGUI.AspNetCore;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.FileProviders;
@@ -41,6 +42,8 @@ builder.Services.AddSingleton<ModelProviderClientFactory>();
 builder.Services.AddSingleton<ModelProviderRegistryService>();
 builder.Services.AddSingleton<IModelProviderRegistry>(sp => sp.GetRequiredService<ModelProviderRegistryService>());
 builder.Services.AddA2uiAguiHosting();
+builder.Services.AddMcpAppsHosting();
+builder.Services.AddSingleton<IMcpAppHostBackend>(sp => sp.GetRequiredService<McpServerRegistryService>());
 
 builder.Services.ConfigureHttpJsonOptions(options =>
 {
@@ -52,6 +55,8 @@ builder.Services.AddSingleton<IChatClient, ModelProviderRoutingChatClient>();
 
 builder.Services.AddSingleton<A2uiPlaygroundAgent>();
 builder.Services.AddSingleton<PlaygroundIntelligentUiAgent>();
+builder.Services.AddSingleton<McpAppAguiBridgeAgent>(sp =>
+    new McpAppAguiBridgeAgent(sp.GetRequiredService<PlaygroundIntelligentUiAgent>()));
 
 if (!useStaticFrontend)
 {
@@ -87,10 +92,13 @@ var app = builder.Build();
 app.UseAguiActivityMessageCompatibility("/api/agui/agent/default/run");
 
 // Standard Microsoft Agent Framework AG-UI endpoint powering the Playground frontend
-// (hybrid IntelligentUiAguiAgent: A2UI by default, Intelligent UI widgets, or automatic routing).
+// (hybrid IntelligentUiAguiAgent + McpAppAguiBridgeAgent: A2UI, Intelligent UI widgets, automatic routing, and MCP Apps).
 app.MapAGUIServer(
     "/api/agui/agent/default/run",
-    (HttpContext ctx) => ctx.RequestServices.GetRequiredService<PlaygroundIntelligentUiAgent>());
+    (HttpContext ctx) => ctx.RequestServices.GetRequiredService<McpAppAguiBridgeAgent>());
+
+// Mediated MCP Apps host endpoints (/api/mcp-apps/resource, /api/mcp-apps/tools/call, /api/mcp-apps/resources/read).
+app.MapMcpAppHostEndpoints();
 
 // AG-UI companion endpoints (/info, /agent/{id}/connect, /agent/{id}/stop/{threadId})
 app.MapGet("/api/agui/info", () => Results.Json(new
@@ -101,7 +109,7 @@ app.MapGet("/api/agui/info", () => Results.Json(new
         ["default"] = new
         {
             name = "default",
-            description = "Surfacekraft Playground .NET Agent (A2UI + Open Intelligent UI)",
+            description = "Surfacekraft Playground .NET Agent (A2UI + Open Intelligent UI + MCP Apps)",
             className = nameof(PlaygroundIntelligentUiAgent),
         },
     },
@@ -109,6 +117,7 @@ app.MapGet("/api/agui/info", () => Results.Json(new
     a2uiEnabled = true,
     a2ui = new { enabled = true },
     openGenerativeUIEnabled = true,
+    mcpAppsEnabled = true,
 }));
 
 app.MapPost("/api/agui/agent/{agentId}/connect", async (string agentId, HttpContext ctx) =>

@@ -1,0 +1,211 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { ShieldAlert } from "lucide-react";
+import type { ActivityMessageRenderer } from "@/lib/agui-client";
+import { useDesignSystem } from "@/design-systems/context";
+import { useSend } from "@/components/app/use-send";
+import { buildDesignSystemSandboxCss } from "@/components/intelligent-ui/theme-css";
+import {
+  createMcpAppFrame,
+  type McpAppFrameHandle,
+  type PendingToolConfirmation,
+} from "./jsonrpc-bridge";
+import {
+  MCP_APP_ACTIVITY_TYPE,
+  McpAppContentSchema,
+  type McpAppContent,
+} from "./schema";
+
+function useIsDarkTheme(): boolean {
+  const [dark, setDark] = useState(false);
+
+  useEffect(() => {
+    const read = () => document.documentElement.classList.contains("dark");
+    setDark(read());
+    const observer = new MutationObserver(() => setDark(read()));
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["class"],
+    });
+    return () => observer.disconnect();
+  }, []);
+
+  return dark;
+}
+
+export function McpAppActivityView({ content }: { content: McpAppContent }) {
+  const { id: designSystemId } = useDesignSystem();
+  const isDark = useIsDarkTheme();
+  const { send } = useSend();
+
+  const containerRef = useRef<HTMLDivElement>(null);
+  const frameRef = useRef<McpAppFrameHandle | null>(null);
+  const sendRef = useRef(send);
+  sendRef.current = send;
+
+  const [height, setHeight] = useState(260);
+  const [resolvedHtml, setResolvedHtml] = useState<string | null>(content.html ?? null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [pendingConfirmation, setPendingConfirmation] = useState<PendingToolConfirmation | null>(null);
+
+  useEffect(() => {
+    if (content.html) {
+      setResolvedHtml(content.html);
+      setLoadError(null);
+      return;
+    }
+
+    if (!content.resourcePending || !content.resourceUrl) {
+      return;
+    }
+
+    let cancelled = false;
+    fetch(content.resourceUrl)
+      .then(async (res) => {
+        if (!res.ok) throw new Error(`Failed to load MCP App resource (HTTP ${res.status}).`);
+        return await res.text();
+      })
+      .then((text) => {
+        if (!cancelled) {
+          setResolvedHtml(text);
+          setLoadError(null);
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setLoadError(err instanceof Error ? err.message : "Failed to load MCP App.");
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [content.html, content.resourcePending, content.resourceUrl]);
+
+  // Mount iframe once HTML is available for this appId
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container || !resolvedHtml) return;
+
+    const themeCss = buildDesignSystemSandboxCss(designSystemId, isDark);
+    const handle = createMcpAppFrame({
+      container,
+      appId: content.appId,
+      serverName: content.serverName ?? content.serverId,
+      bridgeBaseUrl: content.bridgeBaseUrl ?? "/api/mcp-apps",
+      html: resolvedHtml,
+      csp: content.csp,
+      permissions: content.permissions,
+      themeCss,
+      isDark,
+      initialToolInput: content.toolInput,
+      initialToolResult: content.toolResult,
+      onHeight: (h) => setHeight(h),
+      onSendMessage: (text) => {
+        void sendRef.current(text);
+      },
+      onConfirmationRequest: (pending) => {
+        setPendingConfirmation(pending);
+      },
+    });
+    frameRef.current = handle;
+
+    return () => {
+      handle.destroy();
+      frameRef.current = null;
+    };
+    // Mount only when appId or resolvedHtml changes; toolResult & theme sync incrementally below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [content.appId, resolvedHtml]);
+
+  // Push updated toolResult deltas without rebuilding the iframe
+  useEffect(() => {
+    if (content.toolResult !== undefined) {
+      frameRef.current?.pushToolResult(content.toolResult);
+    }
+  }, [content.toolResult]);
+
+  // Live theme CSS updates without destroying iframe state
+  useEffect(() => {
+    const css = buildDesignSystemSandboxCss(designSystemId, isDark);
+    frameRef.current?.updateTheme(css);
+  }, [designSystemId, isDark]);
+
+  return (
+    <div
+      className="w-full space-y-2"
+      data-mcp-app-frame
+      data-mcp-app-id={content.appId}
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] text-[var(--pg-dim)]">
+        <span className="font-mono">
+          {content.serverName ?? content.serverId} · {content.toolName}
+        </span>
+        <span className="truncate font-mono opacity-80">{content.resourceUri}</span>
+      </div>
+
+      {pendingConfirmation ? (
+        <div
+          role="alert"
+          data-mcp-app-confirm
+          className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-[13px] text-foreground"
+        >
+          <div className="flex min-w-0 items-center gap-2">
+            <ShieldAlert className="size-4 flex-none text-amber-500" aria-hidden />
+            <span className="min-w-0">
+              <strong className="font-medium">{pendingConfirmation.toolName}</strong>:{" "}
+              {pendingConfirmation.reason}
+            </span>
+          </div>
+          <div className="flex flex-none items-center gap-2">
+            <button
+              type="button"
+              data-mcp-app-deny
+              onClick={() => {
+                pendingConfirmation.deny();
+                setPendingConfirmation(null);
+              }}
+              className="rounded-md border border-[var(--pg-line)] bg-[var(--pg-surface)] px-2.5 py-1 text-[12px] font-medium hover:bg-[var(--pg-raised)]"
+            >
+              Deny
+            </button>
+            <button
+              type="button"
+              data-mcp-app-allow
+              onClick={() => {
+                pendingConfirmation.approve();
+                setPendingConfirmation(null);
+              }}
+              className="rounded-md bg-amber-600 px-2.5 py-1 text-[12px] font-medium text-white hover:bg-amber-700"
+            >
+              Allow once
+            </button>
+          </div>
+        </div>
+      ) : null}
+
+      {loadError ? (
+        <div className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-[13px] text-red-600 dark:text-red-400">
+          {loadError}
+        </div>
+      ) : (
+        <div
+          ref={containerRef}
+          style={{ height: `${height}px` }}
+          className={
+            content.prefersBorder === false
+              ? "w-full overflow-hidden"
+              : "w-full overflow-hidden rounded-lg border border-[var(--pg-line)]"
+          }
+        />
+      )}
+    </div>
+  );
+}
+
+export const mcpAppRenderer: ActivityMessageRenderer<McpAppContent> = {
+  activityType: MCP_APP_ACTIVITY_TYPE,
+  content: McpAppContentSchema,
+  render: ({ content }) => <McpAppActivityView content={content} />,
+};

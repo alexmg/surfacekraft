@@ -1,4 +1,8 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using ModelContextProtocol.Client;
+using ModelContextProtocol.Protocol;
+using Surfacekraft.McpApps;
 
 namespace Surfacekraft.A2ui.Playground.Mcp;
 
@@ -42,7 +46,11 @@ public sealed class McpClientFactory(ILoggerFactory loggerFactory) : IMcpClientF
         McpClient? client = null;
         try
         {
-            client = await McpClient.CreateAsync(transport, loggerFactory: _loggerFactory, cancellationToken: timeoutCts.Token)
+            var clientOptions = new McpClientOptions
+            {
+                Capabilities = McpAppMetadataReader.CreateClientCapabilities(),
+            };
+            client = await McpClient.CreateAsync(transport, clientOptions, _loggerFactory, timeoutCts.Token)
                 .ConfigureAwait(false);
             var tools = await client.ListToolsAsync(cancellationToken: timeoutCts.Token).ConfigureAwait(false);
 
@@ -50,6 +58,7 @@ public sealed class McpClientFactory(ILoggerFactory loggerFactory) : IMcpClientF
             foreach (var tool in tools.OrderBy(t => t.Name, StringComparer.Ordinal))
             {
                 var annotations = tool.ProtocolTool?.Annotations;
+                McpAppMetadataReader.TryReadToolMetadata(tool.ProtocolTool, out var uiMetadata);
                 var wrapped = new TracedCustomMcpTool(
                     innerFunction: tool,
                     serverId: definition.Id,
@@ -66,10 +75,11 @@ public sealed class McpClientFactory(ILoggerFactory loggerFactory) : IMcpClientF
                     ReadOnlyHint: annotations?.ReadOnlyHint,
                     DestructiveHint: annotations?.DestructiveHint,
                     IdempotentHint: annotations?.IdempotentHint,
-                    OpenWorldHint: annotations?.OpenWorldHint));
+                    OpenWorldHint: annotations?.OpenWorldHint,
+                    UiMetadata: uiMetadata));
             }
 
-            return new McpClientHandle(client, discovered, warnings);
+            return new McpClientHandle(client, discovered, warnings, toolTimeout);
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested && timeoutCts.IsCancellationRequested)
         {
@@ -208,10 +218,75 @@ public sealed class McpClientFactory(ILoggerFactory loggerFactory) : IMcpClientF
     private sealed class McpClientHandle(
         McpClient client,
         IReadOnlyList<McpDiscoveredTool> tools,
-        IReadOnlyList<string> warnings) : IMcpClientHandle
+        IReadOnlyList<string> warnings,
+        TimeSpan toolTimeout) : IMcpClientHandle
     {
         public IReadOnlyList<McpDiscoveredTool> Tools { get; } = tools;
         public IReadOnlyList<string> Warnings { get; } = warnings;
+
+        public async Task<McpAppResourceSnapshot?> ReadResourceAsync(
+            string resourceUri,
+            CancellationToken cancellationToken = default)
+        {
+            using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            timeoutCts.CancelAfter(toolTimeout > TimeSpan.Zero ? toolTimeout : TimeSpan.FromSeconds(30));
+
+            var result = await client.ReadResourceAsync(resourceUri, cancellationToken: timeoutCts.Token)
+                .ConfigureAwait(false);
+            var textContent = result.Contents?.OfType<TextResourceContents>().FirstOrDefault();
+            if (textContent is null || string.IsNullOrWhiteSpace(textContent.Text))
+            {
+                return null;
+            }
+
+            var mimeType = string.IsNullOrWhiteSpace(textContent.MimeType)
+                ? McpAppConstants.HtmlMimeType
+                : textContent.MimeType;
+            var meta = McpAppMetadataReader.ReadResourceMetadata(textContent.Meta);
+            var csp = McpAppCspBuilder.Build(meta);
+
+            return new McpAppResourceSnapshot(
+                ResourceUri: textContent.Uri ?? resourceUri,
+                Html: textContent.Text,
+                MimeType: mimeType,
+                Metadata: meta,
+                Csp: csp);
+        }
+
+        public async Task<McpAppToolExecutionResult> CallToolAsync(
+            string toolName,
+            JsonObject? arguments,
+            CancellationToken cancellationToken = default)
+        {
+            using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            timeoutCts.CancelAfter(toolTimeout > TimeSpan.Zero ? toolTimeout : TimeSpan.FromSeconds(60));
+
+            Dictionary<string, object?>? argDict = null;
+            if (arguments is { Count: > 0 })
+            {
+                argDict = new Dictionary<string, object?>(StringComparer.Ordinal);
+                foreach (var (key, value) in arguments)
+                {
+                    if (value is null)
+                    {
+                        argDict[key] = null;
+                    }
+                    else
+                    {
+                        using var doc = JsonDocument.Parse(value.ToJsonString());
+                        argDict[key] = doc.RootElement.Clone();
+                    }
+                }
+            }
+
+            var callResult = await client.CallToolAsync(
+                toolName,
+                arguments: argDict,
+                cancellationToken: timeoutCts.Token).ConfigureAwait(false);
+
+            var (node, isError) = McpAppToolWrapper.ConvertToolResultToJson(callResult);
+            return new McpAppToolExecutionResult(node, isError);
+        }
 
         public ValueTask DisposeAsync() => client.DisposeAsync();
     }

@@ -1,9 +1,11 @@
 using System.Diagnostics;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using Surfacekraft.A2ui.Playground.Catalogs;
 using Surfacekraft.A2ui.Playground.CodeAnalyzer;
 using Surfacekraft.A2ui.Playground.Configuration;
+using Surfacekraft.McpApps;
 using Microsoft.Extensions.AI;
 
 namespace Surfacekraft.A2ui.Playground.Mcp;
@@ -12,7 +14,7 @@ namespace Surfacekraft.A2ui.Playground.Mcp;
 /// Unified registry &amp; connection manager over built-in Glider MCP, appsettings-seeded MCP servers,
 /// and user-configured MCP servers persisted to a local user-profile JSON file.
 /// </summary>
-public sealed class McpServerRegistryService : IMcpServerRegistry, IHostedService, IAsyncDisposable
+public sealed class McpServerRegistryService : IMcpServerRegistry, IMcpAppHostBackend, IHostedService, IAsyncDisposable
 {
     public const string BuiltInGliderId = "glider";
 
@@ -28,6 +30,8 @@ public sealed class McpServerRegistryService : IMcpServerRegistry, IHostedServic
     private readonly ICodeAnalyzerMcpService _analyzerService;
     private readonly IMcpClientFactory _clientFactory;
     private readonly ILogger<McpServerRegistryService> _logger;
+    private readonly IMcpAppHostRegistry? _mcpAppRegistry;
+    private readonly McpAppHostOptions _mcpAppOptions;
     private readonly string _configPath;
 
     private readonly Lock _stateLock = new();
@@ -45,12 +49,16 @@ public sealed class McpServerRegistryService : IMcpServerRegistry, IHostedServic
         PlaygroundOptions options,
         ICodeAnalyzerMcpService analyzerService,
         IMcpClientFactory clientFactory,
-        ILogger<McpServerRegistryService> logger)
+        ILogger<McpServerRegistryService> logger,
+        IMcpAppHostRegistry? mcpAppRegistry = null,
+        McpAppHostOptions? mcpAppOptions = null)
     {
         _options = options;
         _analyzerService = analyzerService;
         _clientFactory = clientFactory;
         _logger = logger;
+        _mcpAppRegistry = mcpAppRegistry;
+        _mcpAppOptions = mcpAppOptions ?? new McpAppHostOptions();
         _configPath = options.Mcp.ResolveConfigPath();
 
         InitializeFromConfig();
@@ -134,7 +142,7 @@ public sealed class McpServerRegistryService : IMcpServerRegistry, IHostedServic
 
     public McpActiveToolset GetActiveToolset(string catalogId)
     {
-        var candidates = new List<(string ServerId, string ServerName, McpServerOrigin Origin, string? Instructions, string RawName, AIFunction Function, bool IsCustomTraced)>();
+        var candidates = new List<(string ServerId, string ServerName, McpServerOrigin Origin, string? Instructions, string RawName, AIFunction Function, bool IsCustomTraced, McpAppToolMetadata? UiMetadata)>();
         var activeServerOrder = new List<(string Id, string Name, McpServerOrigin Origin, string? Instructions)>();
         var seenServers = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
@@ -164,7 +172,7 @@ public sealed class McpServerRegistryService : IMcpServerRegistry, IHostedServic
                         activeServerOrder.Add((BuiltInGliderId, GliderMcpService.ProviderDisplayName, McpServerOrigin.BuiltIn, gliderInstructions));
                     }
 
-                    candidates.Add((BuiltInGliderId, GliderMcpService.ProviderDisplayName, McpServerOrigin.BuiltIn, gliderInstructions, tool.Name, tool, false));
+                    candidates.Add((BuiltInGliderId, GliderMcpService.ProviderDisplayName, McpServerOrigin.BuiltIn, gliderInstructions, tool.Name, tool, false, null));
                 }
             }
 
@@ -198,7 +206,7 @@ public sealed class McpServerRegistryService : IMcpServerRegistry, IHostedServic
                         activeServerOrder.Add((managed.Definition.Id, managed.Definition.Name, managed.Origin, instructions));
                     }
 
-                    candidates.Add((managed.Definition.Id, managed.Definition.Name, managed.Origin, instructions, tool.Name, tool.Function, true));
+                    candidates.Add((managed.Definition.Id, managed.Definition.Name, managed.Origin, instructions, tool.Name, tool.Function, true, tool.UiMetadata));
                 }
             }
         }
@@ -238,6 +246,21 @@ public sealed class McpServerRegistryService : IMcpServerRegistry, IHostedServic
                 exposedFn = new RenamedAIFunction(c.Function, exposedName);
             }
 
+            if (c.UiMetadata is { } uiMetadata && _mcpAppRegistry is not null)
+            {
+                var capturedServerId = c.ServerId;
+                exposedFn = new McpAppToolWrapper(
+                    innerFunction: exposedFn,
+                    serverId: c.ServerId,
+                    serverName: c.ServerName,
+                    rawToolName: c.RawName,
+                    toolMetadata: uiMetadata,
+                    resourceLoader: (uri, ct) => ReadResourceAsync(capturedServerId, uri, ct),
+                    registry: _mcpAppRegistry,
+                    options: _mcpAppOptions,
+                    logger: _logger);
+            }
+
             tools.Add(exposedFn);
             attribution[exposedName] = new McpToolAttribution(c.ServerId, c.ServerName, c.RawName, exposedName);
 
@@ -261,6 +284,87 @@ public sealed class McpServerRegistryService : IMcpServerRegistry, IHostedServic
             .ToList();
 
         return new McpActiveToolset(tools, attribution, summaries);
+    }
+
+    public Task<McpAppToolDescriptor?> FindToolAsync(
+        string serverId,
+        string toolName,
+        CancellationToken cancellationToken = default)
+    {
+        lock (_stateLock)
+        {
+            if (!_servers.TryGetValue(serverId, out var managed) ||
+                managed.Status != McpServerConnectionStatus.Ready ||
+                !GetEffectiveEnabled(managed))
+            {
+                return Task.FromResult<McpAppToolDescriptor?>(null);
+            }
+
+            var disabled = GetEffectiveDisabledTools(managed);
+            if (disabled.Contains(toolName))
+            {
+                return Task.FromResult<McpAppToolDescriptor?>(null);
+            }
+
+            var tool = managed.Tools.FirstOrDefault(t => string.Equals(t.Name, toolName, StringComparison.Ordinal));
+            if (tool is null)
+            {
+                return Task.FromResult<McpAppToolDescriptor?>(null);
+            }
+
+            return Task.FromResult<McpAppToolDescriptor?>(new McpAppToolDescriptor(
+                ServerId: managed.Definition.Id,
+                ServerName: managed.Definition.Name,
+                ToolName: tool.Name,
+                ReadOnlyHint: tool.ReadOnlyHint,
+                DestructiveHint: tool.DestructiveHint,
+                IsVisibleToApp: tool.UiMetadata?.IsVisibleToApp ?? true));
+        }
+    }
+
+    public async Task<McpAppToolExecutionResult> CallToolAsync(
+        string serverId,
+        string toolName,
+        JsonObject? arguments,
+        CancellationToken cancellationToken = default)
+    {
+        IMcpClientHandle? handle;
+        lock (_stateLock)
+        {
+            handle = _servers.TryGetValue(serverId, out var managed) &&
+                     managed.Status == McpServerConnectionStatus.Ready
+                ? managed.Handle
+                : null;
+        }
+
+        if (handle is null)
+        {
+            return new McpAppToolExecutionResult(null, IsError: true, ErrorMessage: $"MCP server '{serverId}' is not connected.");
+        }
+
+        return await handle.CallToolAsync(toolName, arguments, cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<McpAppResourceSnapshot?> ReadResourceAsync(
+        string serverId,
+        string resourceUri,
+        CancellationToken cancellationToken = default)
+    {
+        IMcpClientHandle? handle;
+        lock (_stateLock)
+        {
+            handle = _servers.TryGetValue(serverId, out var managed) &&
+                     managed.Status == McpServerConnectionStatus.Ready
+                ? managed.Handle
+                : null;
+        }
+
+        if (handle is null)
+        {
+            return null;
+        }
+
+        return await handle.ReadResourceAsync(resourceUri, cancellationToken).ConfigureAwait(false);
     }
 
     public McpToolAttribution? ResolveToolAttribution(string catalogId, string exposedToolName)
@@ -626,7 +730,8 @@ public sealed class McpServerRegistryService : IMcpServerRegistry, IHostedServic
                     ReadOnlyHint: t.ReadOnlyHint,
                     DestructiveHint: t.DestructiveHint,
                     IdempotentHint: t.IdempotentHint,
-                    OpenWorldHint: t.OpenWorldHint))
+                    OpenWorldHint: t.OpenWorldHint,
+                    UiResourceUri: t.UiMetadata?.ResourceUri))
                 .ToList();
 
             return new McpTestConnectionResult(
@@ -1333,7 +1438,8 @@ public sealed class McpServerRegistryService : IMcpServerRegistry, IHostedServic
                 ReadOnlyHint: t.ReadOnlyHint,
                 DestructiveHint: t.DestructiveHint,
                 IdempotentHint: t.IdempotentHint,
-                OpenWorldHint: t.OpenWorldHint));
+                OpenWorldHint: t.OpenWorldHint,
+                UiResourceUri: t.UiMetadata?.ResourceUri));
         }
 
         return new McpServerSnapshot(
