@@ -82,6 +82,13 @@ const GUIDE_META: Record<
     description:
       'Launch the interactive Playground and configure OpenAI, Azure AI Foundry, OpenRouter, or local providers via env vars, appsettings.json, or the runtime UI drawer.',
   },
+  'intelligent-ui.md': {
+    id: 'docs/intelligent-ui',
+    order: 10,
+    station: '10',
+    description:
+      'Compare A2UI vs Intelligent UI, stream sandboxed HTML/CSS/JS widgets natively from .NET, and route across Text, A2UI, and Intelligent UI with IntelligentUiAguiAgent.',
+  },
 };
 
 const ALERT_MAP: Record<string, string> = {

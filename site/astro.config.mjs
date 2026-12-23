@@ -71,6 +71,7 @@ export default defineConfig({
             { label: '07 · Agents, A2A, Skills & RPC', slug: 'docs/agents-a2a-and-rpc' },
             { label: '08 · Observability & Errors', slug: 'docs/observability' },
             { label: '09 · Playground & Providers', slug: 'docs/playground-and-providers' },
+            { label: '10 · Open Intelligent UI', slug: 'docs/intelligent-ui' },
           ],
         },
       ],

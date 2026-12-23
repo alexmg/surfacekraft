@@ -8,6 +8,29 @@
 
 ---
 
+## How Intelligent UI Compares to A2UI
+
+A2UI and Intelligent UI are complementary rails rather than replacements for each other: A2UI builds structured app UI from your component catalog, while Intelligent UI renders bespoke HTML/CSS/JS inside an isolated iframe sandbox.
+
+| Dimension | A2UI (`Surfacekraft.A2ui.*`) | Intelligent UI (`Surfacekraft.IntelligentUi`) |
+| --- | --- | --- |
+| **What the model generates** | Declarative component tree + data model (Express DSL or DirectJson) constrained to a fixed catalog | Freeform HTML, CSS, inline SVG/Canvas, and JavaScript via `generateSandboxedUi` |
+| **Where it renders** | Natively in your host app's React/web/desktop component tree | Isolated `<iframe sandbox="allow-scripts">` (never `allow-same-origin`) with a strict CSP allowlist |
+| **Security / trust model** | Safe by construction — model cannot execute arbitrary JS in your UI | Executes model-authored JS; relies on iframe isolation, CSP, `IntelligentUiValidator` (`IUI001`–`IUI006`), and a validated `postMessage` bridge (`sendPrompt`, HTTPS-only `openLink`) |
+| **Design-system fidelity** | Guaranteed — uses your real components, design tokens, accessibility, and interactions | Approximate — styled via injected CSS variables and design skill instructions (`theme-css.ts` syncs tokens and light/dark mode) |
+| **Cross-turn edits & state** | First-class — incremental `ACTIVITY_DELTA` surface patches, two-way bound `dataModel`, and structured `Event(...)` actions | Self-contained widget per turn; follow-up changes typically regenerate the widget, and callbacks go back through `sendPrompt` |
+| **Host integration** | Direct — typed actions, validation rules, and client functions (e.g., file pickers, host queries, navigation) | Narrow bridge — only explicitly exposed sandbox callbacks |
+| **Validation & repair** | Strict schema validation against the active catalog + automatic repair/retry + Express→DirectJson fallback | Static guardrails (`IUI001`–`IUI006` for empty HTML, storage/cookie access, relative `fetch`, top-level `await`, height bounds, `DOMContentLoaded`) + optional buffered retry |
+| **Progressive streaming** | Streams component nodes as Express/DirectJson tokens arrive | Streams ordered `generateSandboxedUi` parameters (`css` → chunked `/html/-` → `jsFunctions` → `jsExpressions`) into the iframe |
+| **Expressiveness ceiling** | Limited to what is in your catalog | Essentially anything a browser can run (Three.js 3D models, physics/algorithm sims, custom SVG/Canvas diagrams, calculators, D3/Chart.js, animated maps) |
+
+**Rule of thumb:**
+- Choose **A2UI** when the UI belongs inside your product's component library or needs structured two-way state, tight host integration, or in-place edits across turns (`StickyA2uiSurfaceUpdates = true` keeps follow-up edits to an existing A2UI surface on A2UI).
+- Choose **Intelligent UI** for bespoke visualizations or one-off micro-tools that would never justify adding a permanent catalog component.
+- Choose **Text** for direct facts, prose, code snippets, or clarifying questions.
+
+---
+
 ## Wire Protocol & Progressive Streaming
 
 `IntelligentUiWidgetAguiAgent` implements CopilotKit's `OpenGenerativeUIMiddleware` wire contract natively in .NET—no Node.js `CopilotRuntime` proxy is required:
