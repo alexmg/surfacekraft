@@ -61,7 +61,16 @@ public sealed class PlaygroundIntelligentUiAgent : IntelligentUiAguiAgent
         new ChatClientPresentationRouter(
             chatClient,
             fallbackMode: PresentationMode.A2ui,
-            loggerFactory: loggerFactory);
+            loggerFactory: loggerFactory,
+            configureChatOptions: (context, chatOptions) =>
+            {
+                var requestedModel = A2uiPlaygroundAgent.ExtractRequestedModelId(context.RunInput);
+                if (!string.IsNullOrWhiteSpace(requestedModel))
+                {
+                    chatOptions.AdditionalProperties ??= [];
+                    chatOptions.AdditionalProperties[ModelProviderRoutingChatClient.ProviderIdPropertyKey] = requestedModel;
+                }
+            });
 
     private static IntelligentUiAguiAgentOptions CreateOptions(
         CatalogService catalogService,

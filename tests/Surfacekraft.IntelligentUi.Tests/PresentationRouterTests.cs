@@ -9,11 +9,16 @@ public sealed class PresentationRouterTests
 {
     private sealed class StaticResponseChatClient(string reply) : IChatClient
     {
+        public ChatOptions? LastOptions { get; private set; }
+
         public Task<ChatResponse> GetResponseAsync(
             IEnumerable<ChatMessage> messages,
             ChatOptions? options = null,
-            CancellationToken cancellationToken = default) =>
-            Task.FromResult(new ChatResponse(new ChatMessage(ChatRole.Assistant, reply)));
+            CancellationToken cancellationToken = default)
+        {
+            LastOptions = options;
+            return Task.FromResult(new ChatResponse(new ChatMessage(ChatRole.Assistant, reply)));
+        }
 
         public IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(
             IEnumerable<ChatMessage> messages,
@@ -71,6 +76,25 @@ public sealed class PresentationRouterTests
         decision.Confidence.Should().BeApproximately(0.93, 0.001);
         decision.Source.Should().Be("chat-client");
         decision.Guidance.Should().Be("Add pitch/roll/yaw sliders.");
+        okClient.LastOptions.Should().NotBeNull();
+        okClient.LastOptions!.Temperature.Should().BeNull();
+        okClient.LastOptions!.MaxOutputTokens.Should().BeNull();
+
+        var configuredClient = new StaticResponseChatClient(
+            """{"mode":"a2ui","visualization":"table","confidence":0.9}""");
+        var configuredRouter = new ChatClientPresentationRouter(
+            configuredClient,
+            configureChatOptions: (ctx, opts) =>
+            {
+                opts.AdditionalProperties ??= [];
+                opts.AdditionalProperties["surfacekraft.provider_id"] = "selected-provider";
+            });
+        var configuredDecision = await configuredRouter.RouteAsync(new PresentationRoutingContext
+        {
+            LatestUserPrompt = "Show a table",
+        });
+        configuredDecision.Mode.Should().Be(PresentationMode.A2ui);
+        configuredClient.LastOptions!.AdditionalProperties!["surfacekraft.provider_id"].Should().Be("selected-provider");
 
         var badClient = new StaticResponseChatClient("not json at all");
         var badRouter = new ChatClientPresentationRouter(badClient, fallbackMode: PresentationMode.A2ui);

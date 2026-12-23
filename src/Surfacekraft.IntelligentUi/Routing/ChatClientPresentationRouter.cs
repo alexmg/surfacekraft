@@ -52,6 +52,7 @@ public sealed class ChatClientPresentationRouter : IPresentationRouter
     private readonly IChatClient _chatClient;
     private readonly PresentationMode _fallbackMode;
     private readonly string? _modelId;
+    private readonly Action<PresentationRoutingContext, ChatOptions>? _configureChatOptions;
     private readonly ILogger _logger;
 
     /// <summary>Initializes a new <see cref="ChatClientPresentationRouter"/>.</summary>
@@ -59,13 +60,15 @@ public sealed class ChatClientPresentationRouter : IPresentationRouter
         IChatClient chatClient,
         PresentationMode fallbackMode = PresentationMode.A2ui,
         string? modelId = null,
-        ILoggerFactory? loggerFactory = null)
+        ILoggerFactory? loggerFactory = null,
+        Action<PresentationRoutingContext, ChatOptions>? configureChatOptions = null)
     {
         ArgumentNullException.ThrowIfNull(chatClient);
 
         _chatClient = chatClient;
         _fallbackMode = fallbackMode;
         _modelId = string.IsNullOrWhiteSpace(modelId) ? null : modelId.Trim();
+        _configureChatOptions = configureChatOptions;
         _logger = loggerFactory is not null
             ? loggerFactory.CreateLogger<ChatClientPresentationRouter>()
             : NullLogger.Instance;
@@ -79,13 +82,14 @@ public sealed class ChatClientPresentationRouter : IPresentationRouter
         ArgumentNullException.ThrowIfNull(context);
 
         var prompt = BuildUserPrompt(context);
+        // Leave Temperature and MaxOutputTokens unset by default so reasoning/Responses models
+        // (which reject `temperature` or consume hidden reasoning tokens) route reliably.
         var chatOptions = new ChatOptions
         {
-            Temperature = 0f,
-            MaxOutputTokens = 200,
             ResponseFormat = ChatResponseFormat.Json,
             ModelId = _modelId,
         };
+        _configureChatOptions?.Invoke(context, chatOptions);
 
         try
         {
