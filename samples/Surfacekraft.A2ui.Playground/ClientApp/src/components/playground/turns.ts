@@ -10,12 +10,12 @@ import {
   A2UI_ACTIVITY_TYPE,
   a2uiSurfaceMessageId,
 } from "@/a2ui/protocol";
-import { OPEN_GEN_UI_ACTIVITY_TYPE } from "@/components/open-gen-ui/schema";
+import { INTELLIGENT_UI_ACTIVITY_TYPE } from "@/components/intelligent-ui/schema";
 import { useAgent } from "@/lib/agui-client";
 import type { RunRecord } from "@/lib/run-store";
 
 /**
- * `surfaceKey`: the activity message of the surface or Open GenUI widget this prompt created
+ * `surfaceKey`: the activity message of the surface or Intelligent UI widget this prompt created
  * (an update changes an earlier A2UI surface in place).
  * `updatedKey`: the activity message of the earlier surface it updated, read from its tool result (`{ surface, updated: true }`).
  */
@@ -52,7 +52,7 @@ function turnsOf(messages: readonly Message[]): Turn[] {
     if (
       m.role === "activity" &&
       (m.activityType === A2UI_ACTIVITY_TYPE ||
-        m.activityType === OPEN_GEN_UI_ACTIVITY_TYPE)
+        m.activityType === INTELLIGENT_UI_ACTIVITY_TYPE)
     ) {
       cur.surfaceKey = m.id;
       cur.activityType = m.activityType;

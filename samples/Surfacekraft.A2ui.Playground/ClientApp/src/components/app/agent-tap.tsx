@@ -296,7 +296,7 @@ export function AgentTap() {
             typeof v.elapsedMs === "number" ? `${v.elapsedMs}ms` : "";
           const label =
             mode === "open_generative_ui"
-              ? "Routed to Open GenUI"
+              ? "Routed to Intelligent UI"
               : mode === "text"
                 ? "Routed to Text"
                 : "Routed to A2UI";

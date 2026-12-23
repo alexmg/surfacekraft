@@ -5,7 +5,7 @@ namespace Surfacekraft.IntelligentUi;
 /// </summary>
 public static class IntelligentUiConstants
 {
-    /// <summary>AG-UI <c>activityType</c> used by Open Generative UI activity events.</summary>
+    /// <summary>AG-UI wire <c>activityType</c> used for CopilotKit-compatible Intelligent UI activity events.</summary>
     public const string ActivityType = "open-generative-ui";
 
     /// <summary>Canonical tool name invoked by agents to emit sandboxed HTML/CSS/JS widgets.</summary>

@@ -19,7 +19,7 @@ public static partial class IntelligentUiValidator
         if (string.IsNullOrWhiteSpace(payload.Html))
         {
             issues.Add(new IntelligentUiValidationIssue(
-                "OGUI001",
+                "IUI001",
                 "Generated widget payload has empty or missing 'html'.",
                 IntelligentUiValidationSeverity.Error));
         }
@@ -30,7 +30,7 @@ public static partial class IntelligentUiValidator
              height > IntelligentUiConstants.MaxInitialHeight))
         {
             issues.Add(new IntelligentUiValidationIssue(
-                "OGUI005",
+                "IUI005",
                 $"'initialHeight' ({height}) is outside the allowed [{IntelligentUiConstants.MinInitialHeight}, {IntelligentUiConstants.MaxInitialHeight}] px range.",
                 IntelligentUiValidationSeverity.Warning));
         }
@@ -70,7 +70,7 @@ public static partial class IntelligentUiValidator
         if (ForbiddenStorageRegex().IsMatch(source))
         {
             issues.Add(new IntelligentUiValidationIssue(
-                "OGUI002",
+                "IUI002",
                 $"Channel '{channel}' references same-origin browser storage or cookies (localStorage/sessionStorage/document.cookie/indexedDB), which are blocked in the sandbox.",
                 IntelligentUiValidationSeverity.Error));
         }
@@ -78,7 +78,7 @@ public static partial class IntelligentUiValidator
         if (SameOriginFetchRegex().IsMatch(source))
         {
             issues.Add(new IntelligentUiValidationIssue(
-                "OGUI003",
+                "IUI003",
                 $"Channel '{channel}' invokes fetch/XMLHttpRequest with a relative same-origin path; use Websandbox.connection.remote.* instead.",
                 IntelligentUiValidationSeverity.Error));
         }
@@ -97,7 +97,7 @@ public static partial class IntelligentUiValidator
         if (HasTopLevelAwait(source))
         {
             issues.Add(new IntelligentUiValidationIssue(
-                "OGUI004",
+                "IUI004",
                 $"Channel '{channel}' uses top-level 'await', which is invalid because jsFunctions and jsExpressions execute as classic scripts. Wrap async imports inside an async function.",
                 IntelligentUiValidationSeverity.Error));
         }
@@ -105,7 +105,7 @@ public static partial class IntelligentUiValidator
         if (DomReadyListenerRegex().IsMatch(source))
         {
             issues.Add(new IntelligentUiValidationIssue(
-                "OGUI006",
+                "IUI006",
                 $"Channel '{channel}' waits for DOMContentLoaded or window.onload, which may already have fired when jsFunctions/jsExpressions execute.",
                 IntelligentUiValidationSeverity.Warning));
         }

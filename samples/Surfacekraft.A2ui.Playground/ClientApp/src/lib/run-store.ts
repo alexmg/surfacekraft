@@ -7,14 +7,14 @@
  * path view).
  */
 import { useSyncExternalStore } from "react";
-import type { OpenGenUiContent } from "@/components/open-gen-ui/schema";
+import type { IntelligentUiContent } from "@/components/intelligent-ui/schema";
 import type { ValidationMode } from "./model-options";
 
 export type A2UIOp = Record<string, unknown>;
 
 export type WidgetRecord = {
   key: string;
-  content: OpenGenUiContent;
+  content: IntelligentUiContent;
   runId: string | null;
   updatedAt: number;
 };
@@ -496,7 +496,7 @@ export const runStore = {
     set({ selected: key });
   },
 
-  upsertWidget(key: string, content: OpenGenUiContent) {
+  upsertWidget(key: string, content: IntelligentUiContent) {
     const run = state.runs[state.runs.length - 1];
     const activeRun = run && run.status === "running" ? run : null;
     const prev = state.widgets[key];

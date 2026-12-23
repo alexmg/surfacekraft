@@ -1,13 +1,13 @@
-import type { OpenGenUiContent } from "./schema";
+import type { IntelligentUiContent } from "./schema";
 
-export const SANDBOX_RESIZE_TYPE = "__sk_ogui_resize";
-export const SANDBOX_READY_TYPE = "__sk_ogui_ready";
-export const SANDBOX_RPC_CALL_TYPE = "__sk_ogui_rpc_call";
-export const SANDBOX_RPC_RESULT_TYPE = "__sk_ogui_rpc_result";
-export const SANDBOX_RUN_TYPE = "__sk_ogui_run";
-export const SANDBOX_RUN_RESULT_TYPE = "__sk_ogui_run_result";
-export const SANDBOX_THEME_TYPE = "__sk_ogui_theme";
-export const SANDBOX_PREVIEW_UPDATE_TYPE = "__sk_ogui_preview_update";
+export const SANDBOX_RESIZE_TYPE = "__sk_iui_resize";
+export const SANDBOX_READY_TYPE = "__sk_iui_ready";
+export const SANDBOX_RPC_CALL_TYPE = "__sk_iui_rpc_call";
+export const SANDBOX_RPC_RESULT_TYPE = "__sk_iui_rpc_result";
+export const SANDBOX_RUN_TYPE = "__sk_iui_run";
+export const SANDBOX_RUN_RESULT_TYPE = "__sk_iui_run_result";
+export const SANDBOX_THEME_TYPE = "__sk_iui_theme";
+export const SANDBOX_PREVIEW_UPDATE_TYPE = "__sk_iui_preview_update";
 
 /**
  * Strict CSP enforced inside the sandboxed iframe: scripts and fetch/connect
@@ -198,7 +198,7 @@ export function buildFinalSrcDoc(
 }
 
 export function assembleStandaloneHtml(
-  content: OpenGenUiContent,
+  content: IntelligentUiContent,
   themeCss: string,
 ): string {
   const fullHtml = content.html?.join("") ?? "";

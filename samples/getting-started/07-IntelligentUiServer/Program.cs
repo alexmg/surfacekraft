@@ -13,7 +13,7 @@ using Surfacekraft.IntelligentUi;
 var builder = WebApplication.CreateBuilder(args);
 
 var endpoint = Environment.GetEnvironmentVariable("OPENAI_ENDPOINT");
-var model = Environment.GetEnvironmentVariable("OPENAI_MODEL") ?? "gpt-5.4-mini";
+var model = Environment.GetEnvironmentVariable("OPENAI_MODEL") ?? "gpt-6-luna";
 var apiKey = Environment.GetEnvironmentVariable("OPENAI_API_KEY");
 var hasLlmConfig = !string.IsNullOrWhiteSpace(apiKey) || !string.IsNullOrWhiteSpace(endpoint);
 
@@ -37,7 +37,7 @@ builder.Services.AddSingleton<IChatClient>(_ =>
             .GetChatClient(model).AsIChatClient();
 });
 
-// 3. Register the hybrid IntelligentUiAguiAgent (Text + A2UI + Open Generative UI).
+// 3. Register the hybrid IntelligentUiAguiAgent (Text + A2UI + Intelligent UI Widgets).
 builder.Services.AddSingleton(sp =>
 {
     var chatClient = sp.GetRequiredService<IChatClient>();
@@ -64,7 +64,7 @@ builder.Services.AddSingleton(sp =>
         registry,
         loggerFactory);
 
-    var openGenUiAgent = new IntelligentUiWidgetAguiAgent(
+    var widgetAgent = new IntelligentUiWidgetAguiAgent(
         chatClient,
         new IntelligentUiWidgetAguiAgentOptions
         {
@@ -81,13 +81,13 @@ builder.Services.AddSingleton(sp =>
 
     return new IntelligentUiAguiAgent(
         a2uiAgent,
-        openGenUiAgent,
+        widgetAgent,
         chatClient,
         router,
         new IntelligentUiAguiAgentOptions
         {
             Name = "default",
-            Description = "Hybrid Open Intelligent UI .NET Agent (Text + A2UI + Open Generative UI)",
+            Description = "Hybrid Intelligent UI .NET Agent (Text + A2UI + Intelligent UI Widgets)",
             CatalogSummaryResolver = _ => "A2UI Basic Catalog v1.0 (cards, tables, lists, buttons, forms, text).",
         },
         registry,
@@ -109,14 +109,14 @@ app.MapAGUIServer(
     "/api/copilotkit/agent/default/run",
     (HttpContext ctx) => ctx.RequestServices.GetRequiredService<IntelligentUiAguiAgent>());
 
-// Advertise both A2UI and Open Generative UI so CopilotKit v2 frontends connect directly with zero Node proxy.
+// Advertise both A2UI and Intelligent UI (wire flag openGenerativeUIEnabled) so CopilotKit v2 frontends connect directly with zero Node proxy.
 app.MapCopilotKitRuntimeEndpoints(rt =>
 {
     rt.RoutePrefix = "/api/copilotkit";
     rt.AgentId = "default";
-    rt.AgentDescription = "Hybrid Open Intelligent UI .NET Agent (Text + A2UI + Open Generative UI)";
+    rt.AgentDescription = "Hybrid Intelligent UI .NET Agent (Text + A2UI + Intelligent UI Widgets)";
     rt.A2uiEnabled = true;
-    rt.OpenGenerativeUIEnabled = true;
+    rt.IntelligentUiEnabled = true;
 });
 
 app.MapGet("/", () => Results.Json(new
@@ -124,7 +124,7 @@ app.MapGet("/", () => Results.Json(new
     service = "Surfacekraft 07-IntelligentUiServer",
     info = "/api/copilotkit/info",
     run = "/api/copilotkit/agent/default/run",
-    rails = new[] { "auto", "a2ui", "open-gen-ui", "text" },
+    rails = new[] { "auto", "a2ui", "intelligent-ui", "text" },
 }));
 
 app.Run();

@@ -14,7 +14,7 @@ public sealed class IntelligentUiAguiAgentOptions
     public string Name { get; set; } = "default";
 
     /// <summary>Gets or sets the human-readable AG-UI agent description.</summary>
-    public string Description { get; set; } = "Surfacekraft Intelligent UI Agent (Text + A2UI + Open Generative UI)";
+    public string Description { get; set; } = "Surfacekraft Intelligent UI Agent (Text + A2UI + Intelligent UI Widgets)";
 
     /// <summary>
     /// Gets or sets the system prompt used when a turn routes to <see cref="PresentationMode.Text"/>.
@@ -68,7 +68,8 @@ public sealed class IntelligentUiAguiAgentOptions
 
     /// <summary>
     /// Default explicit rail resolver reading <c>forwardedProps.rail</c>
-    /// (<c>"a2ui"</c>, <c>"open-gen-ui"</c> / <c>"open_generative_ui"</c> / <c>"opengenui"</c>, <c>"text"</c>, or <c>"auto"</c>).
+    /// (<c>"a2ui"</c>, <c>"intelligent-ui"</c>, <c>"text"</c>, or <c>"auto"</c>).
+    /// Also accepts legacy wire aliases (<c>"open-gen-ui"</c>, <c>"open_generative_ui"</c>, <c>"open-generative-ui"</c>, <c>"opengenui"</c>).
     /// </summary>
     public static PresentationMode? DefaultResolveExplicitMode(RunAgentInput? runInput)
     {
@@ -86,7 +87,7 @@ public sealed class IntelligentUiAguiAgentOptions
         return raw switch
         {
             "a2ui" => PresentationMode.A2ui,
-            "open-gen-ui" or "open_generative_ui" or "open-generative-ui" or "opengenui" => PresentationMode.IntelligentUi,
+            "intelligent-ui" or "intelligent_ui" or "open-gen-ui" or "open_generative_ui" or "open-generative-ui" or "opengenui" => PresentationMode.IntelligentUi,
             "text" => PresentationMode.Text,
             "auto" or "" or null => null,
             _ => null,

@@ -3,8 +3,8 @@
     <PackageId>Surfacekraft.IntelligentUi</PackageId>
     <RootNamespace>Surfacekraft.IntelligentUi</RootNamespace>
     <AssemblyName>Surfacekraft.IntelligentUi</AssemblyName>
-    <Description>Surfacekraft: Open Intelligent UI (Open Generative UI) support for .NET and ASP.NET Core AG-UI — streaming generateSandboxedUi tool-call parsing, open-generative-ui ACTIVITY_SNAPSHOT / ACTIVITY_DELTA emission, OpenAI raw delta extraction, and sandbox guardrails.</Description>
-    <PackageTags>$(PackageTags);intelligent-ui;open-generative-ui;AG-UI;AGUI;CopilotKit;AspNetCore;Hosting</PackageTags>
+    <Description>Surfacekraft: Intelligent UI support for .NET and ASP.NET Core AG-UI — streaming generateSandboxedUi tool-call parsing, ACTIVITY_SNAPSHOT / ACTIVITY_DELTA emission, OpenAI raw delta extraction, sandbox guardrails, and hybrid presentation routing.</Description>
+    <PackageTags>$(PackageTags);intelligent-ui;AG-UI;AGUI;CopilotKit;AspNetCore;Hosting</PackageTags>
   </PropertyGroup>
 
   <ItemGroup>

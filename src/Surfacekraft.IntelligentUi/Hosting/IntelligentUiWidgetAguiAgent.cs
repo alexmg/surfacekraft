@@ -14,7 +14,7 @@ namespace Surfacekraft.IntelligentUi;
 
 /// <summary>
 /// Reusable Microsoft Agent Framework <see cref="AIAgent"/> hosted via <c>MapAGUIServer</c> that implements
-/// the Open Intelligent UI / CopilotKit <c>open-generative-ui</c> streaming protocol natively in .NET.
+/// the Intelligent UI streaming protocol (wire activity type <c>open-generative-ui</c>) natively in .NET.
 /// Streams live <c>generateSandboxedUi</c> tool-call argument deltas through <see cref="IntelligentUiArgsParser"/>
 /// when available (including OpenAI Chat Completions and Responses API via <see cref="OpenAiToolArgsDeltaExtractor"/>),
 /// and automatically falls back to buffered <see cref="FunctionCallContent"/> emission otherwise.
@@ -417,7 +417,7 @@ public class IntelligentUiWidgetAguiAgent : DelegatingAIAgent
     {
         var callId = !string.IsNullOrWhiteSpace(toolCall.CallId)
             ? toolCall.CallId
-            : $"ogui-{Guid.NewGuid().ToString("N")[..12]}";
+            : $"iui-{Guid.NewGuid().ToString("N")[..12]}";
 
         // If this tool call was already progressively streamed, finalize it once and validate for diagnostics.
         if (state.ActiveCalls.TryGetValue(callId, out var activeCall))
@@ -526,7 +526,7 @@ public class IntelligentUiWidgetAguiAgent : DelegatingAIAgent
             if (issue.Severity == IntelligentUiValidationSeverity.Error)
             {
                 _logger.LogWarning(
-                    "OpenGenUI validation error on call {CallId} ({Code}): {Message}",
+                    "Intelligent UI validation error on call {CallId} ({Code}): {Message}",
                     callId,
                     issue.Code,
                     issue.Message);
@@ -534,7 +534,7 @@ public class IntelligentUiWidgetAguiAgent : DelegatingAIAgent
             else
             {
                 _logger.LogDebug(
-                    "OpenGenUI validation warning on call {CallId} ({Code}): {Message}",
+                    "Intelligent UI validation warning on call {CallId} ({Code}): {Message}",
                     callId,
                     issue.Code,
                     issue.Message);

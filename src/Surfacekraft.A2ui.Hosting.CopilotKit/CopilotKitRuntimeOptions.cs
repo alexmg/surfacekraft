@@ -36,10 +36,10 @@ public sealed class CopilotKitRuntimeOptions
     public IReadOnlyList<string>? A2uiAgentIds { get; set; }
 
     /// <summary>
-    /// Gets or sets a value indicating whether Open Generative UI (<c>open-generative-ui</c> / <c>generateSandboxedUi</c>)
+    /// Gets or sets a value indicating whether Intelligent UI (wire activity <c>open-generative-ui</c> / <c>generateSandboxedUi</c>)
     /// is advertised as enabled via <c>openGenerativeUIEnabled</c> in <c>/info</c>. Defaults to <see langword="false"/>.
     /// </summary>
-    public bool OpenGenerativeUIEnabled { get; set; }
+    public bool IntelligentUiEnabled { get; set; }
 
     /// <summary>Gets or sets the maximum accepted request body size in bytes for stop requests (default 16 KiB).</summary>
     public int MaxStopBodyBytes { get; set; } = 16 * 1024;

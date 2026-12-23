@@ -42,10 +42,10 @@ public sealed class IntelligentUiValidatorTests
         };
 
         var issues = IntelligentUiValidator.Validate(payload);
-        issues.Select(i => i.Code).Should().Contain(["OGUI001", "OGUI002", "OGUI003", "OGUI004", "OGUI005", "OGUI006"]);
-        issues.Where(i => i.Code is "OGUI001" or "OGUI002" or "OGUI003" or "OGUI004")
+        issues.Select(i => i.Code).Should().Contain(["IUI001", "IUI002", "IUI003", "IUI004", "IUI005", "IUI006"]);
+        issues.Where(i => i.Code is "IUI001" or "IUI002" or "IUI003" or "IUI004")
             .Should().OnlyContain(i => i.Severity == IntelligentUiValidationSeverity.Error);
-        issues.Where(i => i.Code is "OGUI005" or "OGUI006")
+        issues.Where(i => i.Code is "IUI005" or "IUI006")
             .Should().OnlyContain(i => i.Severity == IntelligentUiValidationSeverity.Warning);
     }
 }

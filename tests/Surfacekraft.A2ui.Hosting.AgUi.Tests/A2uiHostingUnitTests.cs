@@ -547,12 +547,12 @@ public sealed class A2uiHostingUnitTests
     }
 
     [Fact]
-    public void ConversationInspector_ExtractsContextAndSummarizesOpenGenUiWithoutPollutingA2uiSurfaces()
+    public void ConversationInspector_ExtractsContextAndSummarizesIntelligentUiWithoutPollutingA2uiSurfaces()
     {
         var inputJson = new JsonObject
         {
-            ["threadId"] = "t-ogui",
-            ["runId"] = "r-ogui",
+            ["threadId"] = "t-iui",
+            ["runId"] = "r-iui",
             ["context"] = new JsonArray
             {
                 new JsonObject { ["description"] = "Design guidelines", ["value"] = "Minimal borders" },
@@ -565,7 +565,7 @@ public sealed class A2uiHostingUnitTests
                 {
                     ["id"] = "call1-activity",
                     ["role"] = "activity",
-                    ["activityType"] = AguiConversationInspector.OpenGenerativeUiActivityType,
+                    ["activityType"] = AguiConversationInspector.IntelligentUiActivityType,
                     ["content"] = new JsonObject
                     {
                         ["initialHeight"] = 400,

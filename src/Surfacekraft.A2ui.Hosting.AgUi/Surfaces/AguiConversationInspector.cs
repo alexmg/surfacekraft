@@ -19,8 +19,8 @@ public static partial class AguiConversationInspector
     /// <summary>Default maximum character length retained for extracted user prompt text.</summary>
     public const int DefaultMaxPromptChars = 8_000;
 
-    /// <summary>AG-UI activity type emitted by Open Generative UI / Open Intelligent UI widgets.</summary>
-    public const string OpenGenerativeUiActivityType = "open-generative-ui";
+    /// <summary>AG-UI activity type emitted by Intelligent UI widgets (<c>open-generative-ui</c>).</summary>
+    public const string IntelligentUiActivityType = "open-generative-ui";
 
     /// <summary>
     /// Extracts non-empty AG-UI <see cref="AGUIContext"/> entries from <paramref name="runInput"/>
@@ -225,7 +225,7 @@ public static partial class AguiConversationInspector
                             lines.Add($"assistant: [Rendered surface \"{sid.GetString()}\"]");
                         }
                         break;
-                    case AGUIActivityMessage act when string.Equals(act.ActivityType, OpenGenerativeUiActivityType, StringComparison.Ordinal):
+                    case AGUIActivityMessage act when string.Equals(act.ActivityType, IntelligentUiActivityType, StringComparison.Ordinal):
                         lines.Add("assistant: [Rendered interactive widget]");
                         break;
                 }
@@ -235,7 +235,7 @@ public static partial class AguiConversationInspector
             {
                 if (activityEl.TryGetProperty("activityType", out var actType) &&
                     actType.ValueKind == JsonValueKind.String &&
-                    string.Equals(actType.GetString(), OpenGenerativeUiActivityType, StringComparison.Ordinal))
+                    string.Equals(actType.GetString(), IntelligentUiActivityType, StringComparison.Ordinal))
                 {
                     lines.Add("assistant: [Rendered interactive widget]");
                 }

@@ -12,10 +12,10 @@ import { useDesignSystem } from "@/design-systems/context";
 import { useSend } from "@/components/app/use-send";
 import { runStore } from "@/lib/run-store";
 import {
-  OPEN_GEN_UI_ACTIVITY_TYPE,
-  OpenGenUiContentSchema,
+  INTELLIGENT_UI_ACTIVITY_TYPE,
+  IntelligentUiContentSchema,
 } from "./schema";
-import type { OpenGenUiContent } from "./schema";
+import type { IntelligentUiContent } from "./schema";
 import { extractCompleteStyles, processPartialHtml } from "./process-partial-html";
 import { buildDesignSystemSandboxCss } from "./theme-css";
 import {
@@ -44,8 +44,8 @@ const DEFAULT_LOADING_PHRASES = [
 ];
 
 function shouldFlushImmediately(
-  prev: OpenGenUiContent | null,
-  next: OpenGenUiContent,
+  prev: IntelligentUiContent | null,
+  next: IntelligentUiContent,
 ): boolean {
   if (next.cssComplete && (!prev || !prev.cssComplete)) return true;
   if (next.htmlComplete) return true;
@@ -57,12 +57,12 @@ function shouldFlushImmediately(
   return false;
 }
 
-function OpenGenUiActivityView({
+function IntelligentUiActivityView({
   content,
   message,
-}: ActivityMessageRenderProps<OpenGenUiContent>) {
-  const [throttled, setThrottled] = useState<OpenGenUiContent>(content);
-  const [prevContent, setPrevContent] = useState<OpenGenUiContent>(content);
+}: ActivityMessageRenderProps<IntelligentUiContent>) {
+  const [throttled, setThrottled] = useState<IntelligentUiContent>(content);
+  const [prevContent, setPrevContent] = useState<IntelligentUiContent>(content);
   const latestRef = useRef(content);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -102,17 +102,17 @@ function OpenGenUiActivityView({
   }, []);
 
   // Mirror widget payload into runStore for the inspector drawer.
-  const widgetKey = message?.id ?? "open-gen-ui";
+  const widgetKey = message?.id ?? "intelligent-ui";
   const contentSig = JSON.stringify(content);
   useEffect(() => {
     runStore.upsertWidget(widgetKey, content);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [widgetKey, contentSig]);
 
-  return <OpenGenUiSandboxView content={throttled} />;
+  return <IntelligentUiSandboxView content={throttled} />;
 }
 
-function OpenGenUiSandboxView({ content }: { content: OpenGenUiContent }) {
+function IntelligentUiSandboxView({ content }: { content: IntelligentUiContent }) {
   const { id: designSystemId } = useDesignSystem();
   const { resolvedTheme } = useTheme();
   const isDark = resolvedTheme === "dark";
@@ -344,7 +344,7 @@ function OpenGenUiSandboxView({ content }: { content: OpenGenUiContent }) {
   };
 
   return (
-    <div className="group relative w-full" data-open-gen-ui-frame>
+    <div className="group relative w-full" data-intelligent-ui-frame>
       <div
         ref={containerRef}
         style={{
@@ -393,8 +393,8 @@ function OpenGenUiSandboxView({ content }: { content: OpenGenUiContent }) {
   );
 }
 
-export const openGenUiRenderer: ActivityMessageRenderer<OpenGenUiContent> = {
-  activityType: OPEN_GEN_UI_ACTIVITY_TYPE,
-  content: OpenGenUiContentSchema,
-  render: OpenGenUiActivityView,
+export const intelligentUiRenderer: ActivityMessageRenderer<IntelligentUiContent> = {
+  activityType: INTELLIGENT_UI_ACTIVITY_TYPE,
+  content: IntelligentUiContentSchema,
+  render: IntelligentUiActivityView,
 };

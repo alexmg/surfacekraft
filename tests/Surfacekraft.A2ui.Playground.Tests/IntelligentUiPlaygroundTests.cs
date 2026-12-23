@@ -39,14 +39,14 @@ public sealed class IntelligentUiPlaygroundTests
         {
             var hasGenerateUiTool = options?.Tools?.Any(t => t.Name == IntelligentUiConstants.ToolName) == true;
             return hasGenerateUiTool
-                ? StreamOpenGenUi(cancellationToken)
+                ? StreamIntelligentUi(cancellationToken)
                 : StreamA2ui(cancellationToken);
         }
 
         public object? GetService(Type serviceType, object? serviceKey = null) => null;
         public void Dispose() { }
 
-        private static async IAsyncEnumerable<ChatResponseUpdate> StreamOpenGenUi(
+        private static async IAsyncEnumerable<ChatResponseUpdate> StreamIntelligentUi(
             [EnumeratorCancellation] CancellationToken ct)
         {
             await Task.Yield();
@@ -112,13 +112,13 @@ public sealed class IntelligentUiPlaygroundTests
     }
 
     [Fact]
-    public async Task PlaygroundHost_InfoAndRails_SupportA2uiOpenGenUiAndAutoRouting()
+    public async Task PlaygroundHost_InfoAndRails_SupportA2uiIntelligentUiAndAutoRouting()
     {
         var fake = new DualRailFakeChatClient();
         using var factory = new IntelligentUiFactory(fake);
         using var client = factory.CreateClient();
 
-        // 1. /api/agui/info advertises both A2UI and Open Generative UI
+        // 1. /api/agui/info advertises both A2UI and Intelligent UI (wire flag openGenerativeUIEnabled)
         var infoResp = await client.GetAsync("/api/agui/info");
         infoResp.StatusCode.Should().Be(HttpStatusCode.OK);
         var info = JsonNode.Parse(await infoResp.Content.ReadAsStringAsync())!.AsObject();
@@ -140,8 +140,8 @@ public sealed class IntelligentUiPlaygroundTests
             e["type"]!.GetValue<string>() == "ACTIVITY_SNAPSHOT" &&
             e["activityType"]!.GetValue<string>() == A2uiSurfaceEnvelopeOptions.DefaultActivityType);
 
-        // 3. rail="open-gen-ui" routes directly to IntelligentUiWidgetAguiAgent without invoking the classifier
-        var oguiEvents = await PostAndReadSseAsync(client, new JsonObject
+        // 3. rail="intelligent-ui" routes directly to IntelligentUiWidgetAguiAgent without invoking the classifier
+        var widgetEvents = await PostAndReadSseAsync(client, new JsonObject
         {
             ["threadId"] = "pg-rail-2",
             ["runId"] = "pg-r2",
@@ -149,10 +149,26 @@ public sealed class IntelligentUiPlaygroundTests
             {
                 new JsonObject { ["id"] = "u1", ["role"] = "user", ["content"] = "Build a tip calculator" },
             },
+            ["forwardedProps"] = new JsonObject { ["rail"] = "intelligent-ui" },
+        });
+        fake.RouterCallCount.Should().Be(0);
+        widgetEvents.Should().Contain(e =>
+            e["type"]!.GetValue<string>() == "ACTIVITY_SNAPSHOT" &&
+            e["activityType"]!.GetValue<string>() == IntelligentUiConstants.ActivityType);
+
+        // 3b. Legacy wire alias rail="open-gen-ui" continues to route cleanly
+        var legacyWidgetEvents = await PostAndReadSseAsync(client, new JsonObject
+        {
+            ["threadId"] = "pg-rail-2b",
+            ["runId"] = "pg-r2b",
+            ["messages"] = new JsonArray
+            {
+                new JsonObject { ["id"] = "u1", ["role"] = "user", ["content"] = "Build a tip calculator" },
+            },
             ["forwardedProps"] = new JsonObject { ["rail"] = "open-gen-ui" },
         });
         fake.RouterCallCount.Should().Be(0);
-        oguiEvents.Should().Contain(e =>
+        legacyWidgetEvents.Should().Contain(e =>
             e["type"]!.GetValue<string>() == "ACTIVITY_SNAPSHOT" &&
             e["activityType"]!.GetValue<string>() == IntelligentUiConstants.ActivityType);
 

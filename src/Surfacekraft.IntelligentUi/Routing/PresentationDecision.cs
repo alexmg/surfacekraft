@@ -36,7 +36,7 @@ public sealed record PresentationDecision(
         string? guidance = null) =>
         new(PresentationMode.A2ui, visualizationKind, confidence, source, guidance);
 
-    /// <summary>Creates an Open Generative UI <see cref="PresentationDecision"/>.</summary>
+    /// <summary>Creates an Intelligent UI widget <see cref="PresentationDecision"/>.</summary>
     public static PresentationDecision IntelligentUi(
         string visualizationKind = "interactive_diagram",
         string source = "fixed",

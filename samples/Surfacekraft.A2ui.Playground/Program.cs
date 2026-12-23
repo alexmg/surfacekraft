@@ -87,7 +87,7 @@ var app = builder.Build();
 app.UseAguiActivityMessageCompatibility("/api/agui/agent/default/run");
 
 // Standard Microsoft Agent Framework AG-UI endpoint powering the Playground frontend
-// (hybrid IntelligentUiAguiAgent: A2UI by default, Open Generative UI, or automatic routing).
+// (hybrid IntelligentUiAguiAgent: A2UI by default, Intelligent UI widgets, or automatic routing).
 app.MapAGUIServer(
     "/api/agui/agent/default/run",
     (HttpContext ctx) => ctx.RequestServices.GetRequiredService<PlaygroundIntelligentUiAgent>());

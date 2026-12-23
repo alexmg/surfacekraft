@@ -12,7 +12,7 @@ import {
 import type { RefObject } from "react";
 import type { ActivityMessage } from "@ag-ui/client";
 import { A2UI_ACTIVITY_TYPE } from "@/a2ui/protocol";
-import { OPEN_GEN_UI_ACTIVITY_TYPE } from "@/components/open-gen-ui/schema";
+import { INTELLIGENT_UI_ACTIVITY_TYPE } from "@/components/intelligent-ui/schema";
 import { useAgent, useRenderActivityMessage } from "@/lib/agui-client";
 import { ChevronDown, Code2, Scan } from "lucide-react";
 import { DotOutline } from "@/a2ui/catalog/renderers/blueprint";
@@ -528,17 +528,17 @@ function SurfaceBlock({
       (run?.format === "json" ? "json" : "express"));
   const count = sel ? sel.count : written.length;
   const running = run?.status === "running";
-  const isOpenGenUi =
-    message?.message.activityType === OPEN_GEN_UI_ACTIVITY_TYPE;
-  const openGenUiGenerating =
-    isOpenGenUi &&
+  const isIntelligentUi =
+    message?.message.activityType === INTELLIGENT_UI_ACTIVITY_TYPE;
+  const intelligentUiGenerating =
+    isIntelligentUi &&
     (message?.message.content as { generating?: boolean } | undefined)
       ?.generating !== false;
   // Nothing to show yet: no surface, or a composed A2UI one, which exists from the moment the model starts and is
   // empty until its first statement compiles.
   const waiting =
     !message ||
-    (!isOpenGenUi &&
+    (!isIntelligentUi &&
       running &&
       !latestComponents(
         ((message.message.content as { operations?: A2UIOp[] }).operations ??
@@ -550,8 +550,8 @@ function SurfaceBlock({
         chip={!!surfaceKey}
         selected={!!sel}
         label={
-          isOpenGenUi
-            ? `Open GenUI · ${openGenUiGenerating ? "streaming" : "sandbox"}`
+          isIntelligentUi
+            ? `Intelligent UI · ${intelligentUiGenerating ? "streaming" : "sandbox"}`
             : `${format === "json" ? "JSON" : "Express"}${count ? ` · ${count} ${count === 1 ? "line" : "lines"}` : ""}`
         }
         onOpen={() => onSelect(turnId, true)}
@@ -804,9 +804,9 @@ function LinkOverlay({
 
 /* ───────────────────────── surfaces ───────────────────────── */
 
-/** What changes a surface or Open GenUI widget activity message. */
+/** What changes a surface or Intelligent UI widget activity message. */
 function surfaceVersion(message: ActivityMessage) {
-  if (message.activityType === OPEN_GEN_UI_ACTIVITY_TYPE) {
+  if (message.activityType === INTELLIGENT_UI_ACTIVITY_TYPE) {
     const c = message.content as {
       initialHeight?: number;
       generating?: boolean;
@@ -818,7 +818,7 @@ function surfaceVersion(message: ActivityMessage) {
       jsExpressionsComplete?: boolean;
       placeholderMessages?: string[];
     };
-    return `ogui|${c.initialHeight ?? ""}|${c.generating}|${c.cssComplete}|${c.html?.length ?? 0}|${c.htmlComplete}|${c.jsFunctionsComplete}|${c.jsExpressions?.length ?? 0}|${c.jsExpressionsComplete}|${c.placeholderMessages?.length ?? 0}`;
+    return `iui|${c.initialHeight ?? ""}|${c.generating}|${c.cssComplete}|${c.html?.length ?? 0}|${c.htmlComplete}|${c.jsFunctionsComplete}|${c.jsExpressions?.length ?? 0}|${c.jsExpressionsComplete}|${c.placeholderMessages?.length ?? 0}`;
   }
   const c = message.content as {
     operations?: unknown[];
@@ -891,7 +891,7 @@ function useSurfaceMessage(
               x.id === key &&
               x.role === "activity" &&
               (x.activityType === A2UI_ACTIVITY_TYPE ||
-                x.activityType === OPEN_GEN_UI_ACTIVITY_TYPE),
+                x.activityType === INTELLIGENT_UI_ACTIVITY_TYPE),
           ) as ActivityMessage | undefined)
         : undefined;
       const version = m ? surfaceVersion(m) : "";

@@ -8,7 +8,7 @@ namespace Surfacekraft.IntelligentUi;
 
 /// <summary>
 /// Builds AG-UI <see cref="ActivitySnapshotEvent"/>, <see cref="ActivityDeltaEvent"/>, and tool-call
-/// lifecycle events for Open Generative UI (<c>open-generative-ui</c>), wrapped as
+/// lifecycle events for Intelligent UI (wire activity type <c>open-generative-ui</c>), wrapped as
 /// <see cref="AgentResponseUpdate"/> for pass-through by <c>MapAGUIServer</c>.
 /// </summary>
 public static class IntelligentUiSurfaceEmitter

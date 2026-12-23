@@ -49,7 +49,7 @@ public static class CopilotKitRuntimeEndpointExtensions
                 },
                 ["audioFileTranscriptionEnabled"] = options.AudioFileTranscriptionEnabled,
                 ["a2uiEnabled"] = options.A2uiEnabled,
-                ["openGenerativeUIEnabled"] = options.OpenGenerativeUIEnabled,
+                ["openGenerativeUIEnabled"] = options.IntelligentUiEnabled,
             };
 
             if (options.A2uiEnabled)

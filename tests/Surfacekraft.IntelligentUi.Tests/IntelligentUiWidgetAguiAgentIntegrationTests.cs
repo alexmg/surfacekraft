@@ -79,7 +79,7 @@ public sealed class IntelligentUiWidgetAguiAgentIntegrationTests
             (HttpContext ctx) => ctx.RequestServices.GetRequiredService<IntelligentUiWidgetAguiAgent>());
         app.MapCopilotKitRuntimeEndpoints(rt =>
         {
-            rt.OpenGenerativeUIEnabled = true;
+            rt.IntelligentUiEnabled = true;
         });
 
         await app.StartAsync();
@@ -143,7 +143,7 @@ public sealed class IntelligentUiWidgetAguiAgentIntegrationTests
     }
 
     [Fact]
-    public async Task LiveOpenAiDeltaStream_EmitsProgressiveOpenGenUiEventsAndDoesNotDuplicateOnFunctionCallContent()
+    public async Task LiveOpenAiDeltaStream_EmitsProgressiveIntelligentUiEventsAndDoesNotDuplicateOnFunctionCallContent()
     {
         var fake = new FakeChatClient();
         fake.Enqueue(StreamOpenAiToolCall);
@@ -191,8 +191,8 @@ public sealed class IntelligentUiWidgetAguiAgentIntegrationTests
 
         var runBody = new JsonObject
         {
-            ["threadId"] = "ogui-t1",
-            ["runId"] = "ogui-r1",
+            ["threadId"] = "iui-t1",
+            ["runId"] = "iui-r1",
             ["messages"] = new JsonArray
             {
                 new JsonObject { ["id"] = "u1", ["role"] = "user", ["content"] = "Build a calculator" },
@@ -261,7 +261,7 @@ public sealed class IntelligentUiWidgetAguiAgentIntegrationTests
     {
         var fake = new FakeChatClient();
 
-        // Attempt 1: buffered FunctionCallContent violating OGUI002 (localStorage)
+        // Attempt 1: buffered FunctionCallContent violating IUI002 (localStorage)
         fake.Enqueue(BufferedInvalidCall);
         // Attempt 2: clean buffered FunctionCallContent
         fake.Enqueue(BufferedValidCall);
@@ -308,8 +308,8 @@ public sealed class IntelligentUiWidgetAguiAgentIntegrationTests
 
         var runBody = new JsonObject
         {
-            ["threadId"] = "ogui-retry",
-            ["runId"] = "ogui-retry-1",
+            ["threadId"] = "iui-retry",
+            ["runId"] = "iui-retry-1",
             ["messages"] = new JsonArray
             {
                 new JsonObject { ["id"] = "u1", ["role"] = "user", ["content"] = "Make a widget" },
@@ -322,7 +322,7 @@ public sealed class IntelligentUiWidgetAguiAgentIntegrationTests
         var events = await ParseSseEventsAsync(resp);
 
         fake.RecordedMessages.Should().HaveCount(2);
-        fake.RecordedMessages[1].Last().Text.Should().Contain("OGUI002");
+        fake.RecordedMessages[1].Last().Text.Should().Contain("IUI002");
 
         var snapshot = events.Single(e => e["type"]?.GetValue<string>() == "ACTIVITY_SNAPSHOT");
         snapshot["messageId"]!.GetValue<string>().Should().Be("call_good-activity");
@@ -332,7 +332,7 @@ public sealed class IntelligentUiWidgetAguiAgentIntegrationTests
     }
 
     [Fact]
-    public async Task MultiTurnHistory_WithPriorOpenGenUiActivity_SummarizesWidgetSafelyThroughMiddleware()
+    public async Task MultiTurnHistory_WithPriorIntelligentUiActivity_SummarizesWidgetSafelyThroughMiddleware()
     {
         var fake = new FakeChatClient();
         fake.Enqueue(PlainTextReply);
@@ -352,8 +352,8 @@ public sealed class IntelligentUiWidgetAguiAgentIntegrationTests
 
         var runBody = new JsonObject
         {
-            ["threadId"] = "ogui-hist",
-            ["runId"] = "ogui-hist-2",
+            ["threadId"] = "iui-hist",
+            ["runId"] = "iui-hist-2",
             ["messages"] = new JsonArray
             {
                 new JsonObject { ["id"] = "u1", ["role"] = "user", ["content"] = "Plot sine wave" },

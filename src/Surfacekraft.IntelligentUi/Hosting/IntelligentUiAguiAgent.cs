@@ -15,12 +15,12 @@ namespace Surfacekraft.IntelligentUi;
 /// <summary>
 /// Composite AG-UI <see cref="AIAgent"/> that implements hybrid Open Intelligent UI routing across three rails:
 /// plain text (<see cref="IChatClient"/>), structured A2UI surfaces (<see cref="A2uiAguiAgent"/>),
-/// and sandboxed Open Generative UI widgets (<see cref="IntelligentUiWidgetAguiAgent"/>).
+/// and sandboxed Intelligent UI widgets (<see cref="IntelligentUiWidgetAguiAgent"/>).
 /// </summary>
 public class IntelligentUiAguiAgent : DelegatingAIAgent
 {
     private readonly AIAgent _a2uiAgent;
-    private readonly AIAgent _openGenUiAgent;
+    private readonly AIAgent _widgetAgent;
     private readonly IChatClient _textChatClient;
     private readonly IPresentationRouter _router;
     private readonly IntelligentUiAguiAgentOptions _options;
@@ -29,20 +29,20 @@ public class IntelligentUiAguiAgent : DelegatingAIAgent
 
     /// <summary>
     /// Initializes a new <see cref="IntelligentUiAguiAgent"/> composing <paramref name="a2uiAgent"/>,
-    /// <paramref name="openGenUiAgent"/>, and <paramref name="textChatClient"/> behind <paramref name="router"/>.
+    /// <paramref name="widgetAgent"/>, and <paramref name="textChatClient"/> behind <paramref name="router"/>.
     /// </summary>
     public IntelligentUiAguiAgent(
         AIAgent a2uiAgent,
-        AIAgent openGenUiAgent,
+        AIAgent widgetAgent,
         IChatClient textChatClient,
         IPresentationRouter router,
         IntelligentUiAguiAgentOptions options,
         ActiveRunRegistry runRegistry,
         ILoggerFactory? loggerFactory = null)
-        : base(ValidateAndSelectBase(a2uiAgent, openGenUiAgent, textChatClient, router, options, runRegistry))
+        : base(ValidateAndSelectBase(a2uiAgent, widgetAgent, textChatClient, router, options, runRegistry))
     {
         _a2uiAgent = a2uiAgent;
-        _openGenUiAgent = openGenUiAgent;
+        _widgetAgent = widgetAgent;
         _textChatClient = textChatClient;
         _router = router;
         _options = options;
@@ -171,9 +171,9 @@ public class IntelligentUiAguiAgent : DelegatingAIAgent
                 yield break;
 
             case PresentationMode.IntelligentUi:
-                var oguiOptions = AttachRoutingDecision(options, decision);
-                await foreach (var update in _openGenUiAgent
-                    .RunStreamingAsync(historyList, session, oguiOptions, cancellationToken)
+                var widgetOptions = AttachRoutingDecision(options, decision);
+                await foreach (var update in _widgetAgent
+                    .RunStreamingAsync(historyList, session, widgetOptions, cancellationToken)
                     .ConfigureAwait(false))
                 {
                     yield return update;
@@ -385,14 +385,14 @@ public class IntelligentUiAguiAgent : DelegatingAIAgent
 
     private static AIAgent ValidateAndSelectBase(
         AIAgent a2uiAgent,
-        AIAgent openGenUiAgent,
+        AIAgent widgetAgent,
         IChatClient textChatClient,
         IPresentationRouter router,
         IntelligentUiAguiAgentOptions options,
         ActiveRunRegistry runRegistry)
     {
         ArgumentNullException.ThrowIfNull(a2uiAgent);
-        ArgumentNullException.ThrowIfNull(openGenUiAgent);
+        ArgumentNullException.ThrowIfNull(widgetAgent);
         ArgumentNullException.ThrowIfNull(textChatClient);
         ArgumentNullException.ThrowIfNull(router);
         ArgumentNullException.ThrowIfNull(options);

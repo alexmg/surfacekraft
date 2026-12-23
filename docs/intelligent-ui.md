@@ -1,10 +1,10 @@
 # Open Intelligent UI (`Surfacekraft.IntelligentUi`)
 
-**`Surfacekraft.IntelligentUi`** extends Surfacekraft with native .NET 10 support for the **Open Intelligent UI** / CopilotKit **Open Generative UI** protocol (`activityType: "open-generative-ui"`, `generateSandboxedUi` tool contract) alongside Surfacekraft's A2UI v1.0 rail.
+**`Surfacekraft.IntelligentUi`** extends Surfacekraft with native .NET 10 support for **Open Intelligent UI** (wire-compatible with CopilotKit v2's `open-generative-ui` / `generateSandboxedUi` protocol) alongside Surfacekraft's A2UI v1.0 rail.
 
 - **Use A2UI (`Surfacekraft.A2ui.*`)** when you want schema-validated, design-system-independent application UIs (dashboards, tables, forms, KPI cards) that update in place across turns.
-- **Use Open Generative UI (`Surfacekraft.IntelligentUi`)** as a companion rail when an answer benefits from bespoke interactive visuals outside a fixed component catalog—such as 3D models (`three`), custom physics/algorithm diagrams, calculators, D3/Chart.js visualizations, or interactive maps—rendered inside an isolated iframe sandbox.
-- **Use `IntelligentUiAguiAgent`** to combine direct text, A2UI, and Open Generative UI behind a single AG-UI endpoint with per-turn presentation routing.
+- **Use Intelligent UI Widgets (`Surfacekraft.IntelligentUi`)** as a companion rail when an answer benefits from bespoke interactive visuals outside a fixed component catalog—such as 3D models (`three`), custom physics/algorithm diagrams, calculators, D3/Chart.js visualizations, or interactive maps—rendered inside an isolated iframe sandbox.
+- **Use `IntelligentUiAguiAgent`** to combine direct text, A2UI, and Intelligent UI widgets behind a single AG-UI endpoint with per-turn presentation routing.
 
 ---
 
@@ -12,7 +12,7 @@
 
 `IntelligentUiWidgetAguiAgent` implements CopilotKit's `OpenGenerativeUIMiddleware` wire contract natively in .NET—no Node.js `CopilotRuntime` proxy is required:
 
-1. **Runtime discovery (`GET /info`):** Set `rt.OpenGenerativeUIEnabled = true` in `MapCopilotKitRuntimeEndpoints(...)` (`Surfacekraft.A2ui.Hosting.CopilotKit`) so `<CopilotKit>` v2 frontends advertise `generateSandboxedUi` and inject `designSkill` and `sandboxFunctions` into AG-UI `context`.
+1. **Runtime discovery (`GET /info`):** Set `rt.IntelligentUiEnabled = true` in `MapCopilotKitRuntimeEndpoints(...)` (`Surfacekraft.A2ui.Hosting.CopilotKit`) so `<CopilotKit>` v2 frontends advertise `generateSandboxedUi` and inject `designSkill` and `sandboxFunctions` into AG-UI `context`.
 2. **Ordered `generateSandboxedUi` parameters:** `initialHeight` → `placeholderMessages` → `css` → `html` → `jsFunctions` → `jsExpressions`.
 3. **Incremental AG-UI events (`activityType: "open-generative-ui"`):**
    - `ACTIVITY_SNAPSHOT` (`messageId: "{toolCallId}-activity"`, `{ initialHeight, generating: true }`) emitted lazily on the first parsed parameter so clients never drop early `ACTIVITY_DELTA` patches.
@@ -30,7 +30,7 @@ Standard `Microsoft.Extensions.AI` (`IChatClient.GetStreamingResponseAsync`) ada
 
 ---
 
-## Standalone Open Generative UI Host
+## Standalone Intelligent UI Host
 
 ```csharp
 using Microsoft.Agents.AI.Hosting.AGUI.AspNetCore;
@@ -65,7 +65,7 @@ app.MapCopilotKitRuntimeEndpoints(rt =>
 {
     rt.RoutePrefix = "/api/copilotkit";
     rt.A2uiEnabled = false;
-    rt.OpenGenerativeUIEnabled = true;
+    rt.IntelligentUiEnabled = true;
 });
 
 app.Run();
@@ -91,7 +91,7 @@ IPresentationRouter router = new ChatClientPresentationRouter(
 
 var hybridAgent = new IntelligentUiAguiAgent(
     a2uiAgent,
-    openGenUiAgent,
+    widgetAgent,
     chatClient,
     router,
     new IntelligentUiAguiAgentOptions
@@ -103,7 +103,7 @@ var hybridAgent = new IntelligentUiAguiAgent(
     loggerFactory);
 ```
 
-Clients can override routing per turn via `forwardedProps.rail`: `"a2ui"`, `"open-gen-ui"`, `"text"`, or `"auto"`. See [`samples/getting-started/07-IntelligentUiServer`](../samples/getting-started/07-IntelligentUiServer) for a complete runnable host.
+Clients can override routing per turn via `forwardedProps.rail`: `"a2ui"`, `"intelligent-ui"`, `"text"`, or `"auto"` (legacy wire alias `"open-gen-ui"` is also accepted). See [`samples/getting-started/07-IntelligentUiServer`](../samples/getting-started/07-IntelligentUiServer) for a complete runnable host.
 
 ---
 
@@ -113,14 +113,14 @@ Clients can override routing per turn via `forwardedProps.rail`: `"a2ui"`, `"ope
 
 | Code | Severity | Check |
 | --- | --- | --- |
-| `OGUI001` | Error | Missing or empty `html` |
-| `OGUI002` | Error | Forbidden same-origin storage/cookies (`localStorage`, `sessionStorage`, `document.cookie`, `indexedDB`) |
-| `OGUI003` | Error | Relative same-origin `fetch("/...")` |
-| `OGUI004` | Error | Top-level `await` in classic-script `jsFunctions` / `jsExpressions` |
-| `OGUI005` | Warning | `initialHeight` outside `[50, 4000]` px |
-| `OGUI006` | Warning | `DOMContentLoaded` / `window.onload` listener inside `jsFunctions` / `jsExpressions` |
+| `IUI001` | Error | Missing or empty `html` |
+| `IUI002` | Error | Forbidden same-origin storage/cookies (`localStorage`, `sessionStorage`, `document.cookie`, `indexedDB`) |
+| `IUI003` | Error | Relative same-origin `fetch("/...")` |
+| `IUI004` | Error | Top-level `await` in classic-script `jsFunctions` / `jsExpressions` |
+| `IUI005` | Warning | `initialHeight` outside `[50, 4000]` px |
+| `IUI006` | Warning | `DOMContentLoaded` / `window.onload` listener inside `jsFunctions` / `jsExpressions` |
 
 > [!WARNING]
-> Because Open Generative UI executes model-authored JavaScript in the browser, clients must always render widgets inside an isolated `<iframe sandbox="allow-scripts">` (never `allow-same-origin`), enforce a strict Content-Security-Policy CDN allowlist, clamp reported resize heights, and validate all `Websandbox.connection.remote.*` host callbacks (`sendPrompt`, HTTPS-only `openLink`).
+> Because Intelligent UI widgets execute model-authored JavaScript in the browser, clients must always render widgets inside an isolated `<iframe sandbox="allow-scripts">` (never `allow-same-origin`), enforce a strict Content-Security-Policy CDN allowlist, clamp reported resize heights, and validate all `Websandbox.connection.remote.*` host callbacks (`sendPrompt`, HTTPS-only `openLink`).
 
-The Surfacekraft Playground (`samples/Surfacekraft.A2ui.Playground/ClientApp/src/components/open-gen-ui/`) implements this full sandbox boundary with a nonce-authenticated `postMessage` bridge and live CSS token synchronization across all four Playground design systems (`surfacekraft`, `shadcn`, `material`, `byoc`) and light/dark themes.
+The Surfacekraft Playground (`samples/Surfacekraft.A2ui.Playground/ClientApp/src/components/intelligent-ui/`) implements this full sandbox boundary with a nonce-authenticated `postMessage` bridge and live CSS token synchronization across all four Playground design systems (`surfacekraft`, `shadcn`, `material`, `byoc`) and light/dark themes.

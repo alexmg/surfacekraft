@@ -66,7 +66,7 @@ public sealed class IntelligentUiAguiAgentTests
         var generator = new A2uiGenerator([new CatalogConfig(catalog)]);
 
         var a2uiClient = new ScriptedChatClient((_, _, ct) => StreamA2ui(ct));
-        var oguiClient = new ScriptedChatClient((_, _, ct) => StreamOpenGenUi(ct));
+        var widgetClient = new ScriptedChatClient((_, _, ct) => StreamIntelligentUi(ct));
         var textClient = new ScriptedChatClient((_, _, ct) => StreamText(ct));
 
         var builder = WebApplication.CreateBuilder();
@@ -83,15 +83,15 @@ public sealed class IntelligentUiAguiAgentTests
                 registry,
                 loggerFactory);
 
-            var oguiAgent = new IntelligentUiWidgetAguiAgent(
-                oguiClient,
+            var widgetAgent = new IntelligentUiWidgetAguiAgent(
+                widgetClient,
                 new IntelligentUiWidgetAguiAgentOptions { EmitToolCallEvents = false },
                 registry,
                 loggerFactory);
 
             return new IntelligentUiAguiAgent(
                 a2uiAgent,
-                oguiAgent,
+                widgetAgent,
                 textClient,
                 router,
                 new IntelligentUiAguiAgentOptions(),
@@ -114,7 +114,7 @@ public sealed class IntelligentUiAguiAgentTests
             yield return new ChatResponseUpdate(ChatRole.Assistant, "<a2ui>\nroot = Text(\"A2UI Surface\")\n</a2ui>");
         }
 
-        static async IAsyncEnumerable<ChatResponseUpdate> StreamOpenGenUi([EnumeratorCancellation] CancellationToken ct)
+        static async IAsyncEnumerable<ChatResponseUpdate> StreamIntelligentUi([EnumeratorCancellation] CancellationToken ct)
         {
             await Task.Yield();
             yield return new ChatResponseUpdate(ChatRole.Assistant, [
@@ -122,7 +122,7 @@ public sealed class IntelligentUiAguiAgentTests
                 {
                     ["initialHeight"] = 360,
                     ["css"] = "div{color:blue}",
-                    ["html"] = "<div>OpenGenUI Widget</div>",
+                    ["html"] = "<div>Intelligent UI Widget</div>",
                 }),
             ]);
         }
@@ -156,7 +156,7 @@ public sealed class IntelligentUiAguiAgentTests
     }
 
     [Fact]
-    public async Task HybridAgent_RoutesAcrossTextA2uiOpenGenUiAndExplicitRailOverrides()
+    public async Task HybridAgent_RoutesAcrossTextA2uiIntelligentUiAndExplicitRailOverrides()
     {
         var router = new RecordingRouter(ctx =>
         {
@@ -207,23 +207,23 @@ public sealed class IntelligentUiAguiAgentTests
             e["type"]!.GetValue<string>() == "ACTIVITY_SNAPSHOT" &&
             e["activityType"]!.GetValue<string>() == A2uiSurfaceEnvelopeOptions.DefaultActivityType);
 
-        // 3. Router -> OpenGenUI
-        var oguiEvents = await PostAndParseSseAsync(client, new JsonObject
+        // 3. Router -> Intelligent UI
+        var widgetEvents = await PostAndParseSseAsync(client, new JsonObject
         {
             ["threadId"] = "hyb-3",
-            ["runId"] = "r-ogui",
+            ["runId"] = "r-iui",
             ["messages"] = new JsonArray
             {
                 new JsonObject { ["id"] = "u1", ["role"] = "user", ["content"] = "Explain 3D airplane axes" },
             },
         });
-        oguiEvents.Should().Contain(e =>
+        widgetEvents.Should().Contain(e =>
             e["type"]!.GetValue<string>() == "ACTIVITY_SNAPSHOT" &&
             e["activityType"]!.GetValue<string>() == IntelligentUiConstants.ActivityType);
 
         router.CallCount.Should().Be(3);
 
-        // 4. Explicit forwardedProps.rail = "open-gen-ui" bypasses router
+        // 4. Explicit forwardedProps.rail = "intelligent-ui" bypasses router
         var forcedEvents = await PostAndParseSseAsync(client, new JsonObject
         {
             ["threadId"] = "hyb-4",
@@ -232,7 +232,7 @@ public sealed class IntelligentUiAguiAgentTests
             {
                 new JsonObject { ["id"] = "u1", ["role"] = "user", ["content"] = "What is 2 + 2?" },
             },
-            ["forwardedProps"] = new JsonObject { ["rail"] = "open-gen-ui" },
+            ["forwardedProps"] = new JsonObject { ["rail"] = "intelligent-ui" },
         });
         router.CallCount.Should().Be(3, "explicit rail override must bypass IPresentationRouter");
         forcedEvents.Should().Contain(e =>

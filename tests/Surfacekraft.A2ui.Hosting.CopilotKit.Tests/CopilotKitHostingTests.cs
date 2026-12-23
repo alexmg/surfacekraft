@@ -460,7 +460,7 @@ public sealed class CopilotKitHostingTests
         var app = builder.Build();
         app.MapCopilotKitRuntimeEndpoints(rt =>
         {
-            rt.OpenGenerativeUIEnabled = true;
+            rt.IntelligentUiEnabled = true;
             rt.A2uiEnabled = true;
             rt.A2uiAgentIds = ["default", "analytics"];
         });

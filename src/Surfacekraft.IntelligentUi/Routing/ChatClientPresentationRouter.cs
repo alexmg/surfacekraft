@@ -219,6 +219,8 @@ public sealed class ChatClientPresentationRouter : IPresentationRouter
                 mode = PresentationMode.A2ui;
                 return true;
 
+            case "intelligent-ui":
+            case "intelligent_ui":
             case "open_generative_ui":
             case "open-generative-ui":
             case "open-gen-ui":

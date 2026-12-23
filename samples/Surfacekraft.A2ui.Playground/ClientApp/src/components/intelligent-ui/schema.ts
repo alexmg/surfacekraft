@@ -1,8 +1,8 @@
 import { z } from "zod";
 
-export const OPEN_GEN_UI_ACTIVITY_TYPE = "open-generative-ui";
+export const INTELLIGENT_UI_ACTIVITY_TYPE = "open-generative-ui";
 
-export const OpenGenUiContentSchema = z.object({
+export const IntelligentUiContentSchema = z.object({
   initialHeight: z.number().optional(),
   placeholderMessages: z.array(z.string()).optional(),
   generating: z.boolean().optional(),
@@ -16,4 +16,4 @@ export const OpenGenUiContentSchema = z.object({
   jsExpressionsComplete: z.boolean().optional(),
 });
 
-export type OpenGenUiContent = z.infer<typeof OpenGenUiContentSchema>;
+export type IntelligentUiContent = z.infer<typeof IntelligentUiContentSchema>;

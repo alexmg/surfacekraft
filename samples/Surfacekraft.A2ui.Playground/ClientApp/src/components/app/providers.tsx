@@ -26,10 +26,10 @@ import type {
 import { runStore } from "@/lib/run-store";
 import { forgetChat } from "./agent-tap";
 import { surfaceRenderer } from "./surface-renderer";
-import { openGenUiRenderer } from "@/components/open-gen-ui/open-gen-ui-renderer";
+import { intelligentUiRenderer } from "@/components/intelligent-ui/intelligent-ui-renderer";
 
 export type Mode = "compose" | "dynamic" | "auto";
-export type Rail = "a2ui" | "open-gen-ui" | "auto";
+export type Rail = "a2ui" | "intelligent-ui" | "auto";
 export type CatalogChoiceId = "playground" | "code-analyzer";
 
 export const RAIL_CHOICES: Array<{
@@ -45,16 +45,16 @@ export const RAIL_CHOICES: Array<{
     hint: "Schema-validated catalog surfaces with multi-design-system switching",
   },
   {
-    id: "open-gen-ui",
-    label: "Open GenUI",
-    shortLabel: "Open GenUI",
+    id: "intelligent-ui",
+    label: "Intelligent UI",
+    shortLabel: "Intelligent UI",
     hint: "Sandboxed HTML/CSS/SVG/JS widgets for 3D, diagrams, charts & calculators",
   },
   {
     id: "auto",
-    label: "Intelligent UI (Auto)",
+    label: "Auto Route",
     shortLabel: "Auto",
-    hint: "Automatically routes each prompt to Text, A2UI, or Open GenUI",
+    hint: "Automatically routes each prompt to Text, A2UI, or Intelligent UI",
   },
 ];
 
@@ -245,10 +245,12 @@ function useStoredChoice() {
         setValidationModeState(saved.validationMode);
       if (
         saved.rail === "a2ui" ||
-        saved.rail === "open-gen-ui" ||
+        saved.rail === "intelligent-ui" ||
         saved.rail === "auto"
       )
         setRailState(saved.rail);
+      else if ((saved.rail as string | undefined) === "open-gen-ui")
+        setRailState("intelligent-ui");
       // Clear any legacy catalogId persisted by earlier builds so UI Playground stays the default on open.
       if ("catalogId" in saved) {
         delete saved.catalogId;
@@ -347,7 +349,7 @@ function useStoredChoice() {
   };
 }
 
-const RENDERERS = [surfaceRenderer, openGenUiRenderer];
+const RENDERERS = [surfaceRenderer, intelligentUiRenderer];
 
 export function Providers({ children }: { children: React.ReactNode }) {
   const { id: designSystemId } = useDesignSystem();

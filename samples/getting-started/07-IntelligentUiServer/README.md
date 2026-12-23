@@ -4,8 +4,8 @@ Minimal ASP.NET Core AG-UI + CopilotKit Runtime v2 host combining:
 
 - **Direct text** responses via `IChatClient`
 - **A2UI v1.0** structured surfaces via `A2uiAguiAgent`
-- **Open Generative UI** (`open-generative-ui` / `generateSandboxedUi`) sandboxed widgets via `IntelligentUiWidgetAguiAgent`
-- **Automatic presentation routing** via `IntelligentUiAguiAgent` + `ChatClientPresentationRouter` (with per-request `forwardedProps.rail` override: `"auto"`, `"a2ui"`, `"open-gen-ui"`, or `"text"`).
+- **Intelligent UI Widgets** (`generateSandboxedUi` / wire activity `open-generative-ui`) sandboxed widgets via `IntelligentUiWidgetAguiAgent`
+- **Automatic presentation routing** via `IntelligentUiAguiAgent` + `ChatClientPresentationRouter` (with per-request `forwardedProps.rail` override: `"auto"`, `"a2ui"`, `"intelligent-ui"`, or `"text"`).
 
 ## Run
 

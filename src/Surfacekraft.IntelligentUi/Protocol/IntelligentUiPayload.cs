@@ -5,7 +5,7 @@ using System.Text.Json.Nodes;
 namespace Surfacekraft.IntelligentUi;
 
 /// <summary>
-/// Parsed parameter payload for a <c>generateSandboxedUi</c> Open Generative UI tool call.
+/// Parsed parameter payload for a <c>generateSandboxedUi</c> Intelligent UI tool call.
 /// </summary>
 public sealed class IntelligentUiPayload
 {

@@ -7,7 +7,7 @@ import { focusRing } from "@/components/playground/composer";
 
 type Section = "html" | "css" | "js";
 
-export function OpenGenUiCodeView({ widget }: { widget: WidgetRecord }) {
+export function IntelligentUiCodeView({ widget }: { widget: WidgetRecord }) {
   const [section, setSection] = useState<Section>("html");
   const c = widget.content;
   const html = c.html?.join("") ?? "";

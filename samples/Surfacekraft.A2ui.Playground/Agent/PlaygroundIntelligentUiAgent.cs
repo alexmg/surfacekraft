@@ -13,7 +13,7 @@ namespace Surfacekraft.A2ui.Playground.Agent;
 /// Hybrid Playground AG-UI agent composing <see cref="A2uiPlaygroundAgent"/>, <see cref="IntelligentUiWidgetAguiAgent"/>,
 /// and plain-text responses behind <see cref="IntelligentUiAguiAgent"/>.
 /// Defaults to A2UI when <c>forwardedProps.rail</c> is omitted for full backwards compatibility,
-/// switches directly to Open Generative UI when <c>rail="open-gen-ui"</c>, and uses
+/// switches directly to Intelligent UI widgets when <c>rail="intelligent-ui"</c> (or legacy wire alias <c>rail="open-gen-ui"</c>), and uses
 /// <see cref="ChatClientPresentationRouter"/> when <c>rail="auto"</c>.
 /// </summary>
 public sealed class PlaygroundIntelligentUiAgent : IntelligentUiAguiAgent
@@ -27,7 +27,7 @@ public sealed class PlaygroundIntelligentUiAgent : IntelligentUiAguiAgent
         ILoggerFactory loggerFactory)
         : base(
             a2uiAgent,
-            CreateOpenGenUiAgent(chatClient, catalogService, mcpRegistry, runRegistry, loggerFactory),
+            CreateWidgetAgent(chatClient, catalogService, mcpRegistry, runRegistry, loggerFactory),
             chatClient,
             CreateRouter(chatClient, loggerFactory),
             CreateOptions(catalogService, mcpRegistry),
@@ -36,7 +36,7 @@ public sealed class PlaygroundIntelligentUiAgent : IntelligentUiAguiAgent
     {
     }
 
-    private static IntelligentUiWidgetAguiAgent CreateOpenGenUiAgent(
+    private static IntelligentUiWidgetAguiAgent CreateWidgetAgent(
         IChatClient chatClient,
         CatalogService catalogService,
         IMcpServerRegistry mcpRegistry,
@@ -46,7 +46,7 @@ public sealed class PlaygroundIntelligentUiAgent : IntelligentUiAguiAgent
         var options = new IntelligentUiWidgetAguiAgentOptions
         {
             Name = "default",
-            Description = "Surfacekraft Playground Open Generative UI Agent",
+            Description = "Surfacekraft Playground Intelligent UI Widget Agent",
             EmitToolCallEvents = false,
             ValidateOutput = true,
             MaxValidationRetries = 1,
@@ -68,7 +68,7 @@ public sealed class PlaygroundIntelligentUiAgent : IntelligentUiAguiAgent
         IMcpServerRegistry mcpRegistry) => new()
     {
         Name = "default",
-        Description = "Surfacekraft Playground Intelligent UI Agent (Text + A2UI + Open Generative UI)",
+        Description = "Surfacekraft Playground Intelligent UI Agent (Text + A2UI + Intelligent UI Widgets)",
         EmitRoutingEvent = true,
         StickyA2uiSurfaceUpdates = true,
         ExplicitModeResolver = ResolvePlaygroundRail,
@@ -95,7 +95,7 @@ public sealed class PlaygroundIntelligentUiAgent : IntelligentUiAguiAgent
         return raw switch
         {
             "auto" => null,
-            "open-gen-ui" or "open_generative_ui" or "open-generative-ui" or "opengenui" => PresentationMode.IntelligentUi,
+            "intelligent-ui" or "intelligent_ui" or "open-gen-ui" or "open_generative_ui" or "open-generative-ui" or "opengenui" => PresentationMode.IntelligentUi,
             "text" => PresentationMode.Text,
             _ => PresentationMode.A2ui,
         };

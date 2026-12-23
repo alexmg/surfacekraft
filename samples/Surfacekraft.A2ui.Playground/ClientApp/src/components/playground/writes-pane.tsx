@@ -11,7 +11,7 @@ import {
 import type { KeyboardEvent, Ref } from "react";
 import { ArrowLeft, BookOpen, PanelRightClose } from "lucide-react";
 import { highlightExpress, highlightJson } from "@/components/app/json-view";
-import { OpenGenUiCodeView } from "@/components/open-gen-ui/open-gen-ui-code-view";
+import { IntelligentUiCodeView } from "@/components/intelligent-ui/intelligent-ui-code-view";
 import { useRunStore } from "@/lib/run-store";
 import { cn } from "@/lib/utils";
 import { BuildPanel } from "./build-panel";
@@ -297,7 +297,7 @@ export const WritesPane = forwardRef<HTMLButtonElement, WritesPaneProps>(
         >
           {tab === "lines" ? (
             selectedWidget ? (
-              <OpenGenUiCodeView widget={selectedWidget} />
+              <IntelligentUiCodeView widget={selectedWidget} />
             ) : (
               <LinesView
                 shown={shown}
