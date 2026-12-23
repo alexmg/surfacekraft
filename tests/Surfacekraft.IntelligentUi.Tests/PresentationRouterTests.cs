@@ -10,12 +10,14 @@ public sealed class PresentationRouterTests
     private sealed class StaticResponseChatClient(string reply) : IChatClient
     {
         public ChatOptions? LastOptions { get; private set; }
+        public IReadOnlyList<ChatMessage>? LastMessages { get; private set; }
 
         public Task<ChatResponse> GetResponseAsync(
             IEnumerable<ChatMessage> messages,
             ChatOptions? options = null,
             CancellationToken cancellationToken = default)
         {
+            LastMessages = messages.ToList();
             LastOptions = options;
             return Task.FromResult(new ChatResponse(new ChatMessage(ChatRole.Assistant, reply)));
         }
@@ -92,9 +94,11 @@ public sealed class PresentationRouterTests
         var configuredDecision = await configuredRouter.RouteAsync(new PresentationRoutingContext
         {
             LatestUserPrompt = "Show a table",
+            HasPriorA2uiSurface = true,
         });
         configuredDecision.Mode.Should().Be(PresentationMode.A2ui);
         configuredClient.LastOptions!.AdditionalProperties!["surfacekraft.provider_id"].Should().Be("selected-provider");
+        configuredClient.LastMessages!.Last().Text.Should().Contain("Prior A2UI surface in conversation: yes");
 
         var badClient = new StaticResponseChatClient("not json at all");
         var badRouter = new ChatClientPresentationRouter(badClient, fallbackMode: PresentationMode.A2ui);

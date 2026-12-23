@@ -244,4 +244,104 @@ public sealed class IntelligentUiAguiAgentTests
             e["type"]!.GetValue<string>() == "ACTIVITY_SNAPSHOT" &&
             e["activityType"]!.GetValue<string>() == IntelligentUiConstants.ActivityType);
     }
+
+    [Fact]
+    public async Task HybridAgent_StickyA2ui_BypassesRouterOnlyForExplicitTargets()
+    {
+        var seenHasPrior = new List<bool>();
+        var router = new RecordingRouter(ctx =>
+        {
+            seenHasPrior.Add(ctx.HasPriorA2uiSurface);
+            return PresentationDecision.IntelligentUi("interactive_diagram", source: "test-router");
+        });
+
+        var (app, client) = await CreateHybridHostAsync(router);
+        await using var _ = app;
+        using var __ = client;
+
+        static JsonObject PriorA2uiActivityMessage(string surfaceId) => new()
+        {
+            ["id"] = $"a2ui:{surfaceId}",
+            ["role"] = "activity",
+            ["activityType"] = A2uiSurfaceEnvelopeOptions.DefaultActivityType,
+            ["content"] = new JsonObject
+            {
+                ["surfaceId"] = surfaceId,
+                ["operations"] = new JsonArray
+                {
+                    new JsonObject
+                    {
+                        ["version"] = "1.0",
+                        ["createSurface"] = new JsonObject
+                        {
+                            ["surfaceId"] = surfaceId,
+                            ["components"] = new JsonArray
+                            {
+                                new JsonObject { ["id"] = "root", ["component"] = "Text", ["text"] = "Prior" },
+                            },
+                        },
+                    },
+                },
+            },
+        };
+
+        // 1. Generic edit-intent verb ("add a", "change") with a prior A2UI surface must STILL hit the router
+        //    with HasPriorA2uiSurface = true instead of forcing sticky-a2ui.
+        var newVisEvents = await PostAndParseSseAsync(client, new JsonObject
+        {
+            ["threadId"] = "sticky-1",
+            ["runId"] = "r-new-vis",
+            ["messages"] = new JsonArray
+            {
+                new JsonObject { ["id"] = "u1", ["role"] = "user", ["content"] = "Show Q1 KPIs" },
+                PriorA2uiActivityMessage("ui-prior-1"),
+                new JsonObject { ["id"] = "u2", ["role"] = "user", ["content"] = "Make it an interactive 3D solar system and add a speed slider" },
+            },
+        });
+        router.CallCount.Should().Be(1);
+        seenHasPrior.Should().Equal([true]);
+        newVisEvents.Should().Contain(e =>
+            e["type"]!.GetValue<string>() == "CUSTOM" &&
+            e["name"]!.GetValue<string>() == IntelligentUiConstants.RoutingEventName &&
+            e["value"]!["source"]!.GetValue<string>() == "test-router" &&
+            e["value"]!["mode"]!.GetValue<string>() == "open_generative_ui");
+
+        // 2. Explicitly naming the prior surface ID keeps sticky-a2ui.
+        var namedEvents = await PostAndParseSseAsync(client, new JsonObject
+        {
+            ["threadId"] = "sticky-2",
+            ["runId"] = "r-named",
+            ["messages"] = new JsonArray
+            {
+                new JsonObject { ["id"] = "u1", ["role"] = "user", ["content"] = "Show Q1 KPIs" },
+                PriorA2uiActivityMessage("ui-prior-1"),
+                new JsonObject { ["id"] = "u2", ["role"] = "user", ["content"] = "Update ui-prior-1 to include Q2" },
+            },
+        });
+        router.CallCount.Should().Be(1, "explicit surface ID reference should stay sticky on A2UI");
+        namedEvents.Should().Contain(e =>
+            e["type"]!.GetValue<string>() == "CUSTOM" &&
+            e["name"]!.GetValue<string>() == IntelligentUiConstants.RoutingEventName &&
+            e["value"]!["source"]!.GetValue<string>() == "sticky-a2ui");
+
+        // 3. Explicit forwardedProps.a2ui.action keeps sticky-a2ui.
+        var actionEvents = await PostAndParseSseAsync(client, new JsonObject
+        {
+            ["threadId"] = "sticky-3",
+            ["runId"] = "r-action",
+            ["messages"] = new JsonArray
+            {
+                new JsonObject { ["id"] = "u1", ["role"] = "user", ["content"] = "Click refresh" },
+            },
+            ["forwardedProps"] = new JsonObject
+            {
+                ["a2ui"] = new JsonObject { ["surfaceId"] = "ui-prior-1" },
+            },
+        });
+        router.CallCount.Should().Be(1, "explicit forwardedProps.a2ui target should stay sticky on A2UI");
+        actionEvents.Should().Contain(e =>
+            e["type"]!.GetValue<string>() == "CUSTOM" &&
+            e["name"]!.GetValue<string>() == IntelligentUiConstants.RoutingEventName &&
+            e["value"]!["source"]!.GetValue<string>() == "sticky-a2ui");
+    }
 }

@@ -313,11 +313,14 @@ public class IntelligentUiAguiAgent : DelegatingAIAgent
             return true;
         }
 
+        // Only bypass the router for explicit A2UI targets (action/surfaceId props or a named prior surface ID).
+        // Generic edit-intent verbs alone must still flow through IPresentationRouter with HasPriorA2uiSurface set.
         return AguiConversationInspector.FindTargetPriorSurface(
             runInput,
             A2uiSurfaceEnvelopeOptions.DefaultActivityType,
             explicitTargetSurfaceId: null,
-            latestUserPrompt) is not null;
+            latestUserPrompt,
+            enableEditIntentHeuristic: false) is not null;
     }
 
     private static bool HasExplicitA2uiActionTarget(JsonElement? forwardedProps)

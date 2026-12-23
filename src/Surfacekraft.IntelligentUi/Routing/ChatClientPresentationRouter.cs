@@ -261,6 +261,12 @@ public sealed class ChatClientPresentationRouter : IPresentationRouter
             sb.AppendLine();
         }
 
+        if (context.HasPriorA2uiSurface)
+        {
+            sb.AppendLine("Prior A2UI surface in conversation: yes (route follow-up edits to that surface to \"a2ui\"; route new or unrelated requests normally).");
+            sb.AppendLine();
+        }
+
         if (context.RecentMessages.Count > 0)
         {
             sb.AppendLine("Recent conversation:");

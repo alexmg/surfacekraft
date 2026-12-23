@@ -29,9 +29,11 @@ public sealed class IntelligentUiAguiAgentOptions
     public bool EmitRoutingEvent { get; set; } = true;
 
     /// <summary>
-    /// When <see langword="true"/> and no explicit rail override is set, turns targeting an existing A2UI surface
-    /// (via <c>forwardedProps.a2ui.action</c>, <c>forwardedProps.copilotkit.ui.action</c>, or prior-surface edit intent)
-    /// route directly to <see cref="PresentationMode.A2ui"/> so in-place surface updates stay intact.
+    /// When <see langword="true"/> and no explicit rail override is set, turns explicitly targeting an existing A2UI surface
+    /// (via <c>forwardedProps.a2ui.action</c>, <c>forwardedProps.a2ui.surfaceId</c>, <c>forwardedProps.copilotkit.ui</c>,
+    /// or naming a prior surface ID in the prompt) route directly to <see cref="PresentationMode.A2ui"/> so in-place surface
+    /// updates stay intact. Heuristic edit-intent verbs alone still flow through <see cref="IPresentationRouter"/> with
+    /// <see cref="PresentationRoutingContext.HasPriorA2uiSurface"/> set.
     /// Defaults to <see langword="true"/>.
     /// </summary>
     public bool StickyA2uiSurfaceUpdates { get; set; } = true;
