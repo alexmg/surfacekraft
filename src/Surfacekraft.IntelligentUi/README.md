@@ -1,0 +1,38 @@
+# Surfacekraft.IntelligentUi
+
+**Open Intelligent UI** (`open-generative-ui` / `generateSandboxedUi`) support for .NET 10, `Microsoft.Extensions.AI`, and ASP.NET Core AG-UI hosts.
+
+## What's Included
+
+- **AG-UI `open-generative-ui` emitter (`OpenGenUiSurfaceEmitter`):** Emits CopilotKit-compatible `ACTIVITY_SNAPSHOT` and RFC 6902 `ACTIVITY_DELTA` events (`initialHeight`, `placeholderMessages`, `css`/`cssComplete`, chunked `html`/`htmlComplete`, `jsFunctions`/`jsFunctionsComplete`, `jsExpressions`/`jsExpressionsComplete`, and `generating: false`).
+- **Native .NET progressive streaming (`OpenGenUiArgsParser` + `OpenAiToolArgsDeltaExtractor`):** AOT-safe character-level incremental JSON parser that streams `html` chunks live from OpenAI Chat Completions (`StreamingChatCompletionUpdate.ToolCallUpdates`) and Responses API (`StreamingResponseFunctionCallArgumentsDeltaUpdate`) without a Node.js proxy, falling back automatically to buffered `FunctionCallContent` on providers that do not expose raw deltas.
+- **Open Intelligent UI agent (`OpenGenUiAguiAgent`):** Reusable `AIAgent` for `MapAGUIServer` with `generateSandboxedUi` declaration-only tool injection, AG-UI `context` (`designSkill` / `sandboxFunctions`) forwarding, static sandbox validation (`OpenGenUiValidator`), and `ActiveRunRegistry` cancellation.
+
+## Quick Start
+
+```csharp
+using Surfacekraft.A2ui.Hosting.AgUi;
+using Surfacekraft.A2ui.Hosting.CopilotKit;
+using Surfacekraft.IntelligentUi;
+using Microsoft.Agents.AI.Hosting.AGUI.AspNetCore;
+using Microsoft.Extensions.AI;
+
+var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddIntelligentUiHosting();
+builder.Services.AddSingleton(sp => new OpenGenUiAguiAgent(
+    sp.GetRequiredService<IChatClient>(),
+    new OpenGenUiAguiAgentOptions(),
+    sp.GetRequiredService<ActiveRunRegistry>(),
+    sp.GetService<ILoggerFactory>()));
+
+var app = builder.Build();
+app.UseAguiActivityMessageCompatibility("/api/copilotkit/agent/default/run");
+app.MapAGUIServer(
+    "/api/copilotkit/agent/default/run",
+    (HttpContext ctx) => ctx.RequestServices.GetRequiredService<OpenGenUiAguiAgent>());
+app.MapCopilotKitRuntimeEndpoints(rt =>
+{
+    rt.OpenGenerativeUIEnabled = true;
+});
+app.Run();
+```

@@ -1225,8 +1225,8 @@ public sealed class CodeAnalyzerPlaygroundTests
             NullLoggerFactory.Instance);
 
         var scan = service.ScanSolutionManifest(slnxPath);
-        scan.ProjectCount.Should().Be(24);
-        scan.ProjectNames.Should().Contain(["Surfacekraft.A2ui.AgentSdk", "Surfacekraft.A2ui.AgentSdk.A2a", "Surfacekraft.A2ui.AgentSdk.AgentFramework", "Surfacekraft.A2ui.Hosting.AgUi", "Surfacekraft.A2ui.Playground"]);
+        scan.ProjectCount.Should().Be(26);
+        scan.ProjectNames.Should().Contain(["Surfacekraft.A2ui.AgentSdk", "Surfacekraft.A2ui.AgentSdk.A2a", "Surfacekraft.A2ui.AgentSdk.AgentFramework", "Surfacekraft.A2ui.Hosting.AgUi", "Surfacekraft.IntelligentUi", "Surfacekraft.A2ui.Playground"]);
 
         // Ensure read-only analysis tools are allowed while mutating, lifecycle, and batch tools are excluded.
         GliderMcpService.ReadOnlyLlmToolAllowlist.Should().Contain([

@@ -19,6 +19,33 @@ public static partial class AguiConversationInspector
     /// <summary>Default maximum character length retained for extracted user prompt text.</summary>
     public const int DefaultMaxPromptChars = 8_000;
 
+    /// <summary>AG-UI activity type emitted by Open Generative UI / Open Intelligent UI widgets.</summary>
+    public const string OpenGenerativeUiActivityType = "open-generative-ui";
+
+    /// <summary>
+    /// Extracts non-empty AG-UI <see cref="AGUIContext"/> entries from <paramref name="runInput"/>
+    /// (for example, CopilotKit <c>designSkill</c> or <c>sandboxFunctions</c> context descriptors).
+    /// </summary>
+    public static IReadOnlyList<AGUIContext> ExtractContextEntries(RunAgentInput? runInput)
+    {
+        if (runInput?.Context is not { Count: > 0 } context)
+        {
+            return [];
+        }
+
+        var entries = new List<AGUIContext>(context.Count);
+        foreach (var item in context)
+        {
+            if (item is not null &&
+                (!string.IsNullOrWhiteSpace(item.Description) || !string.IsNullOrWhiteSpace(item.Value)))
+            {
+                entries.Add(item);
+            }
+        }
+
+        return entries;
+    }
+
     /// <summary>Extracts and truncates the most recent non-empty user message text from <paramref name="runInput"/> or <paramref name="fallbackMessages"/>.</summary>
     public static string ExtractLatestUserText(
         RunAgentInput? runInput,
@@ -198,6 +225,19 @@ public static partial class AguiConversationInspector
                             lines.Add($"assistant: [Rendered surface \"{sid.GetString()}\"]");
                         }
                         break;
+                    case AGUIActivityMessage act when string.Equals(act.ActivityType, OpenGenerativeUiActivityType, StringComparison.Ordinal):
+                        lines.Add("assistant: [Rendered interactive widget]");
+                        break;
+                }
+            }
+
+            foreach (var (_, activityEl) in EnumerateStashedActivityMessages(runInput.ForwardedProperties))
+            {
+                if (activityEl.TryGetProperty("activityType", out var actType) &&
+                    actType.ValueKind == JsonValueKind.String &&
+                    string.Equals(actType.GetString(), OpenGenerativeUiActivityType, StringComparison.Ordinal))
+                {
+                    lines.Add("assistant: [Rendered interactive widget]");
                 }
             }
         }

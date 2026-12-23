@@ -342,6 +342,9 @@ public sealed class CopilotKitHostingTests
         infoResp.StatusCode.Should().Be(HttpStatusCode.OK);
         var infoJson = JsonNode.Parse(await infoResp.Content.ReadAsStringAsync())!.AsObject();
         infoJson["agents"]?["default"]?["name"]?.GetValue<string>().Should().Be("default");
+        infoJson["a2uiEnabled"]!.GetValue<bool>().Should().BeTrue();
+        infoJson["a2ui"]?["enabled"]?.GetValue<bool>().Should().BeTrue();
+        infoJson["openGenerativeUIEnabled"]!.GetValue<bool>().Should().BeFalse();
 
         // POST /api/copilotkit/agent/default/connect
         var connectResp = await client.PostAsync(
@@ -445,5 +448,34 @@ public sealed class CopilotKitHostingTests
             "/api/copilotkit/agent/default/stop/t-idle",
             new UnboundedLengthJsonContent(overBody));
         overStreamResp.StatusCode.Should().Be(HttpStatusCode.RequestEntityTooLarge);
+    }
+
+    [Fact]
+    public async Task CopilotKitHost_InfoEndpoint_AdvertisesOpenGenerativeUiAndA2uiCapabilities()
+    {
+        var builder = WebApplication.CreateBuilder();
+        builder.WebHost.UseTestServer();
+        builder.Services.AddA2uiCopilotKitHosting();
+
+        var app = builder.Build();
+        app.MapCopilotKitRuntimeEndpoints(rt =>
+        {
+            rt.OpenGenerativeUIEnabled = true;
+            rt.A2uiEnabled = true;
+            rt.A2uiAgentIds = ["default", "analytics"];
+        });
+        await app.StartAsync();
+
+        await using var _ = app;
+        using var client = app.GetTestClient();
+
+        var infoResp = await client.GetAsync("/api/copilotkit/info");
+        infoResp.StatusCode.Should().Be(HttpStatusCode.OK);
+        var infoJson = JsonNode.Parse(await infoResp.Content.ReadAsStringAsync())!.AsObject();
+        infoJson["openGenerativeUIEnabled"]!.GetValue<bool>().Should().BeTrue();
+        infoJson["a2uiEnabled"]!.GetValue<bool>().Should().BeTrue();
+        infoJson["a2ui"]!["enabled"]!.GetValue<bool>().Should().BeTrue();
+        infoJson["a2ui"]!["agents"]!.AsArray().Select(n => n!.GetValue<string>())
+            .Should().Equal("default", "analytics");
     }
 }

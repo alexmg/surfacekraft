@@ -60,6 +60,7 @@
     <Project Path="src/Surfacekraft.A2ui.Hosting.AgUi/Surfacekraft.A2ui.Hosting.AgUi.csproj" />
     <Project Path="src/Surfacekraft.A2ui.Hosting.CopilotKit/Surfacekraft.A2ui.Hosting.CopilotKit.csproj" />
     <Project Path="src/Surfacekraft.A2ui.SourceGenerator/Surfacekraft.A2ui.SourceGenerator.csproj" />
+    <Project Path="src/Surfacekraft.IntelligentUi/Surfacekraft.IntelligentUi.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <File Path="tests/Directory.Build.props" />
@@ -71,5 +72,6 @@
     <Project Path="tests/Surfacekraft.A2ui.Hosting.CopilotKit.Tests/Surfacekraft.A2ui.Hosting.CopilotKit.Tests.csproj" />
     <Project Path="tests/Surfacekraft.A2ui.Playground.Tests/Surfacekraft.A2ui.Playground.Tests.csproj" />
     <Project Path="tests/Surfacekraft.A2ui.SourceGenerator.Tests/Surfacekraft.A2ui.SourceGenerator.Tests.csproj" />
+    <Project Path="tests/Surfacekraft.IntelligentUi.Tests/Surfacekraft.IntelligentUi.Tests.csproj" />
   </Folder>
 </Solution>

@@ -26,6 +26,21 @@ public sealed class CopilotKitRuntimeOptions
     /// <summary>Gets or sets a value indicating whether audio file transcription is advertised as enabled in <c>/info</c>.</summary>
     public bool AudioFileTranscriptionEnabled { get; set; }
 
+    /// <summary>Gets or sets a value indicating whether A2UI generative UI is advertised as enabled in <c>/info</c>. Defaults to <see langword="true"/>.</summary>
+    public bool A2uiEnabled { get; set; } = true;
+
+    /// <summary>
+    /// Optional agent IDs to advertise under <c>a2ui.agents</c> in <c>/info</c> when <see cref="A2uiEnabled"/> is <see langword="true"/>.
+    /// When <see langword="null"/> or empty, A2UI applies to all runtime agents.
+    /// </summary>
+    public IReadOnlyList<string>? A2uiAgentIds { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether Open Generative UI (<c>open-generative-ui</c> / <c>generateSandboxedUi</c>)
+    /// is advertised as enabled via <c>openGenerativeUIEnabled</c> in <c>/info</c>. Defaults to <see langword="false"/>.
+    /// </summary>
+    public bool OpenGenerativeUIEnabled { get; set; }
+
     /// <summary>Gets or sets the maximum accepted request body size in bytes for stop requests (default 16 KiB).</summary>
     public int MaxStopBodyBytes { get; set; } = 16 * 1024;
 }

@@ -545,4 +545,50 @@ public sealed class A2uiHostingUnitTests
         var end = Unwrap(A2uiSurfaceEmitter.ReasoningEnd("reason-1")).Should().BeOfType<ReasoningEndEvent>().Subject;
         end.MessageId.Should().Be("reason-1");
     }
+
+    [Fact]
+    public void ConversationInspector_ExtractsContextAndSummarizesOpenGenUiWithoutPollutingA2uiSurfaces()
+    {
+        var inputJson = new JsonObject
+        {
+            ["threadId"] = "t-ogui",
+            ["runId"] = "r-ogui",
+            ["context"] = new JsonArray
+            {
+                new JsonObject { ["description"] = "Design guidelines", ["value"] = "Minimal borders" },
+                new JsonObject { ["description"] = "   ", ["value"] = "" },
+            },
+            ["messages"] = new JsonArray
+            {
+                new JsonObject { ["id"] = "u1", ["role"] = "user", ["content"] = "Build chart" },
+                new JsonObject
+                {
+                    ["id"] = "call1-activity",
+                    ["role"] = "activity",
+                    ["activityType"] = AguiConversationInspector.OpenGenerativeUiActivityType,
+                    ["content"] = new JsonObject
+                    {
+                        ["initialHeight"] = 400,
+                        ["html"] = new JsonArray("<div>RAW_HTML_BODY</div>"),
+                    },
+                },
+                new JsonObject { ["id"] = "u2", ["role"] = "user", ["content"] = "Update it" },
+            },
+        };
+
+        var rewrittenBytes = AguiActivityMessageMiddleware.RewriteIfContainsActivityMessages(
+            Encoding.UTF8.GetBytes(inputJson.ToJsonString()));
+        var runInput = System.Text.Json.JsonSerializer.Deserialize<RunAgentInput>(rewrittenBytes)!;
+
+        var ctx = AguiConversationInspector.ExtractContextEntries(runInput);
+        ctx.Should().ContainSingle();
+        ctx[0].Description.Should().Be("Design guidelines");
+        ctx[0].Value.Should().Be("Minimal borders");
+
+        AguiConversationInspector.ExtractSurfacesFromHistory(runInput).Should().BeEmpty();
+
+        var summary = AguiConversationInspector.BuildConversationSummary(runInput, []);
+        summary.Should().Contain("assistant: [Rendered interactive widget]");
+        summary.Should().NotContain("RAW_HTML_BODY");
+    }
 }

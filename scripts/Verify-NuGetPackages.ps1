@@ -29,6 +29,7 @@ $expectedPackages = [ordered]@{
     "Surfacekraft.A2ui.Hosting.AgUi"            = @{ Kind = "Runtime" }
     "Surfacekraft.A2ui.Hosting.CopilotKit"      = @{ Kind = "Runtime" }
     "Surfacekraft.A2ui.SourceGenerator"         = @{ Kind = "Analyzer" }
+    "Surfacekraft.IntelligentUi"                = @{ Kind = "Runtime" }
 }
 
 $expectedTfms = @("net10.0")
@@ -308,6 +309,7 @@ if (-not $SkipSmokeTest) {
     <PackageReference Include="Surfacekraft.A2ui.Hosting.AgUi" Version="$pkgVersion" />
     <PackageReference Include="Surfacekraft.A2ui.Hosting.CopilotKit" Version="$pkgVersion" />
     <PackageReference Include="Surfacekraft.A2ui.SourceGenerator" Version="$pkgVersion" PrivateAssets="all" />
+    <PackageReference Include="Surfacekraft.IntelligentUi" Version="$pkgVersion" />
   </ItemGroup>
   <ItemGroup>
     <AdditionalFiles Include="smoke-catalog.json"
@@ -331,6 +333,7 @@ using Surfacekraft.A2ui.AgentSdk.Schema;
 using Surfacekraft.A2ui.Extensions.AI;
 using Surfacekraft.A2ui.Hosting.AgUi;
 using Surfacekraft.A2ui.Hosting.CopilotKit;
+using Surfacekraft.IntelligentUi;
 using SmokeConsumer;
 
 var catalogConfig = BasicCatalog.GetConfig(A2uiVersion.V10);
@@ -354,13 +357,17 @@ if (string.IsNullOrWhiteSpace(prompt))
 
 var chatOptions = new A2uiChatClientOptions { Generator = generator };
 var hostingOptions = new A2uiAguiAgentOptions { Catalog = catalog, ChatClientOptions = chatOptions }.UseCopilotKit();
+var oguiTool = new OpenGenUiToolDeclaration();
+var oguiOptions = new OpenGenUiAguiAgentOptions();
 var banner = new SmokeBanner("Hello", id: "banner-1");
 var bannerJson = banner.ToJsonObject();
 if (SmokeCatalog.CatalogId != "https://example.com/smoke/v1/catalog.json"
     || SmokeCatalog.TryGetComponentType("SmokeBanner") != typeof(SmokeBanner)
     || bannerJson["title"]?.GetValue<string>() != "Hello"
     || chatOptions.Generator is null
-    || hostingOptions.Catalog is null)
+    || hostingOptions.Catalog is null
+    || oguiTool.Name != OpenGenUiConstants.ToolName
+    || oguiOptions.Name != "default")
 {
     throw new InvalidOperationException("Consumer smoke wiring failed.");
 }
