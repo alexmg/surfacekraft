@@ -238,10 +238,15 @@ app.MapCopilotKitRuntimeEndpoints(rt =>
     rt.RoutePrefix = "/api/copilotkit";
     rt.AgentId = "default";
     rt.AgentDescription = "A2UI .NET CopilotKit Agent";
+    rt.A2uiEnabled = true;                 // advertises a2uiEnabled + a2ui in /info
+    rt.OpenGenerativeUIEnabled = false;    // set true when hosting OpenGenUiAguiAgent / IntelligentUiAguiAgent
 });
 
 app.Run();
 ```
+
+> [!TIP]
+> To host CopilotKit **Open Generative UI** (`open-generative-ui` / `generateSandboxedUi`) or hybrid Text + A2UI + Open GenUI routing directly from ASP.NET Core without a Node.js `CopilotRuntime` proxy, install `Surfacekraft.IntelligentUi` and set `rt.OpenGenerativeUIEnabled = true`. See [Open Intelligent UI](./open-generative-ui.md).
 
 > [!WARNING]
 > `.UseCopilotKit(...)` replaces `options.Envelope` with `CopilotKitSurfaceEnvelope.CreateOptions(...)` (which defaults `OperationsPropertyName` to `"operations"`). If your CopilotKit renderer expects `"a2ui_operations"`, assign `options.Envelope.OperationsPropertyName = "a2ui_operations"` **after** calling `.UseCopilotKit()`.

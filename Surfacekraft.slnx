@@ -7,6 +7,7 @@
     <File Path="docs/builders-and-source-generator.md" />
     <File Path="docs/extensions-ai.md" />
     <File Path="docs/hosting-agui-and-copilotkit.md" />
+    <File Path="docs/open-generative-ui.md" />
     <File Path="docs/agents-a2a-and-rpc.md" />
     <File Path="docs/observability.md" />
   </Folder>

@@ -37,8 +37,8 @@ End-to-end, AOT-friendly .NET 10 support for A2UI that pairs incremental `A2UI E
 
 ## Capabilities and Constraints
 
-- **Packable .NET Libraries (Apache-2.0):** `Surfacekraft.A2ui.AgentSdk`, `Surfacekraft.A2ui.AgentSdk.A2a`, `Surfacekraft.A2ui.AgentSdk.AgentFramework`, `Surfacekraft.A2ui.Extensions.AI`, `Surfacekraft.A2ui.Hosting.AgUi`, `Surfacekraft.A2ui.Hosting.CopilotKit` (`net10.0`, with trimming/Native AOT compatibility, XML docs, deterministic builds, and embedded SourceLink symbols), plus `Surfacekraft.A2ui.SourceGenerator` (`netstandard2.0` incremental Roslyn generator).
-- **Protocol Interoperability:** Supports A2UI `v0.8`–`v1.0`, `A2UI Express` and `DirectJson` inference formats, server-side macro expansion, Express decompilation, A2A version negotiation, and configurable AG-UI envelope property names (`OperationsPropertyName`, supporting both `operations` and upstream `a2ui_operations`).
+- **Packable .NET Libraries (Apache-2.0):** `Surfacekraft.A2ui.AgentSdk`, `Surfacekraft.A2ui.AgentSdk.A2a`, `Surfacekraft.A2ui.AgentSdk.AgentFramework`, `Surfacekraft.A2ui.Extensions.AI`, `Surfacekraft.A2ui.Hosting.AgUi`, `Surfacekraft.A2ui.Hosting.CopilotKit`, `Surfacekraft.IntelligentUi` (`net10.0`, with trimming/Native AOT compatibility, XML docs, deterministic builds, and embedded SourceLink symbols), plus `Surfacekraft.A2ui.SourceGenerator` (`netstandard2.0` incremental Roslyn generator).
+- **Protocol Interoperability:** Supports A2UI `v0.8`–`v1.0`, `A2UI Express` and `DirectJson` inference formats, server-side macro expansion, Express decompilation, A2A version negotiation, configurable AG-UI envelope property names (`OperationsPropertyName`, supporting both `operations` and upstream `a2ui_operations`), and CopilotKit-compatible Open Intelligent UI (`open-generative-ui` / `generateSandboxedUi`) with hybrid Text/A2UI/OpenGenUI presentation routing.
 - **Dual Hosting Modes for Web UI:** Next.js 16 (App Router) + React 19 + Tailwind CSS 4 frontend runs either via a development-only HMR proxy (`:3100` behind the ASP.NET Core host at `:5100` or Aspire) or as a pre-built static export (`pnpm build:static`) served directly by the .NET backend with zero Node runtime dependency. Non-development environments always use the static export. Web UI changes must preserve static-export compatibility where applicable.
 - **Multi-Design-System Rendering:** Surfaces render across four selectable systems—`a2ui`, `shadcn`, `material`, and `byoc`—in both light and dark themes.
 - **Read-Only Code Analyzer Boundary:** Glider Roslyn MCP tools exposed to `code-analyzer/v1` are strictly read-only (`applyChanges: false` diff previews only; mutating refactorings, package writes, and workspace-mutating tools are excluded).
@@ -52,7 +52,7 @@ End-to-end, AOT-friendly .NET 10 support for A2UI that pairs incremental `A2UI E
 
 ## Evidence on Hand
 
-- Seven library/generator projects under `src/`, test suites under `tests/`, and NuGet package verification (`scripts/Verify-NuGetPackages.ps1`).
+- Eight library/generator projects under `src/`, test suites under `tests/`, and NuGet package verification (`scripts/Verify-NuGetPackages.ps1`).
 - Runnable Playground host (`samples/Surfacekraft.A2ui.Playground`) and .NET Aspire AppHost (`samples/Surfacekraft.A2ui.AppHost`) with 121 `playground/v1` catalog components (69 standard A2UI v1.0 + 52 custom components across charts, maps, data, inputs, layout, feedback, and domain cards), 116 `code-analyzer/v1` components, macros, C# codegen (`/api/csharp`), and Express decompilation (`/api/express`).
 - Deterministic recorded streaming replays (`samples/Surfacekraft.A2ui.Playground/ClientApp/src/data/replay*.json`) enabling live-feeling inspection without model API keys.
 - Upstream A2UI protocol submodule (`A2UI/`) and user-facing documentation guides (`docs/`).

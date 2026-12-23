@@ -4,9 +4,9 @@
 [![NuGet](https://img.shields.io/nuget/vpre/Surfacekraft.A2ui.AgentSdk.svg?label=NuGet)](https://www.nuget.org/packages/Surfacekraft.A2ui.AgentSdk)
 [![License](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
 
-Surfacekraft is an independent .NET SDK for the [A2UI](https://a2ui.org/) generative UI protocol (`v0.8`, `v0.9`, `v0.9.1`, and `v1.0`). It includes `Microsoft.Extensions.AI` middleware, ASP.NET Core AG-UI and CopilotKit hosting packages, and a Roslyn source generator.
+Surfacekraft is an independent .NET SDK for the [A2UI](https://a2ui.org/) generative UI protocol (`v0.8`, `v0.9`, `v0.9.1`, and `v1.0`) and **Open Intelligent UI** (`open-generative-ui` / `generateSandboxedUi`). It includes `Microsoft.Extensions.AI` middleware, ASP.NET Core AG-UI and CopilotKit hosting packages, hybrid presentation routing, and a Roslyn source generator.
 
-All packages live under `Surfacekraft.A2ui.*`. Docs are at [surfacekraft.dev](https://surfacekraft.dev).
+Core A2UI packages live under `Surfacekraft.A2ui.*`, with Open Intelligent UI support in `Surfacekraft.IntelligentUi`. Docs are at [surfacekraft.dev](https://surfacekraft.dev).
 
 ## Packages
 
@@ -21,6 +21,7 @@ Runtime libraries target `net10.0` with trimming/Native AOT annotations, XML doc
 | [`Surfacekraft.A2ui.Hosting.AgUi`](src/Surfacekraft.A2ui.Hosting.AgUi) | `net10.0` | ASP.NET Core AG-UI progressive surface streaming (`A2uiAguiAgent`, `A2uiSurfaceEmitter`, `MapA2uiExpressEndpoint`) |
 | [`Surfacekraft.A2ui.Hosting.CopilotKit`](src/Surfacekraft.A2ui.Hosting.CopilotKit) | `net10.0` | CopilotKit Runtime v2 companion endpoints (`MapCopilotKitRuntimeEndpoints`) and `generative-ui-surface` envelope helpers |
 | [`Surfacekraft.A2ui.SourceGenerator`](src/Surfacekraft.A2ui.SourceGenerator) | `netstandard2.0` (Analyzer) | Incremental Roslyn source generator emitting strongly-typed C# catalog builders and models at compile time |
+| [`Surfacekraft.IntelligentUi`](src/Surfacekraft.IntelligentUi) | `net10.0` | Open Intelligent UI (`open-generative-ui` / `generateSandboxedUi`) progressive streaming, OpenAI raw tool-call delta extraction, sandbox validation, and hybrid Text/A2UI/OpenGenUI presentation routing |
 
 ### Installation
 
@@ -55,7 +56,7 @@ dotnet pack Surfacekraft.slnx -c Release --no-build -o ./artifacts/packages
 
 ## Getting started samples
 
-Start with these six standalone .NET 10 projects in [`samples/getting-started`](samples/getting-started/README.md) before running the full Playground:
+Start with these seven standalone .NET 10 projects in [`samples/getting-started`](samples/getting-started/README.md) before running the full Playground:
 
 | Sample | Focus | LLM Required |
 | --- | --- | --- |
@@ -65,6 +66,7 @@ Start with these six standalone .NET 10 projects in [`samples/getting-started`](
 | [`04-ChatClientMiddleware`](samples/getting-started/04-ChatClientMiddleware) | `IChatClient` + `.UseA2ui(...)` streaming, retries & fallback | Yes (or Ollama) |
 | [`05-CustomMacrosAndPruning`](samples/getting-started/05-CustomMacrosAndPruning) | `ComponentPruningTransformer`, `MacroDefinition` & `MacroExpander` | Yes (or Ollama) |
 | [`06-AgUiServer`](samples/getting-started/06-AgUiServer) | Minimal ASP.NET Core AG-UI SSE host, `/api/express` & vanilla HTML/JS UI | Optional *(demo offline)* |
+| [`07-OpenGenUiServer`](samples/getting-started/07-OpenGenUiServer) | Hybrid Open Intelligent UI ASP.NET Core host (Text + A2UI + `open-generative-ui`) & CopilotKit `/info` | Yes (or Ollama) |
 
 ## Surfacekraft Playground
 

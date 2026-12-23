@@ -1,8 +1,8 @@
 # Getting Started Samples
 
-Six small, standalone .NET 10 projects that introduce **Surfacekraft** one concept at a time—no Node.js, `pnpm`, Aspire, or Glider MCP required.
+Seven small, standalone .NET 10 projects that introduce **Surfacekraft** one concept at a time—no Node.js, `pnpm`, Aspire, or Glider MCP required.
 
-Samples **01–03** run completely offline with zero API keys. Samples **04–06** connect to any OpenAI-compatible chat endpoint (including local Ollama).
+Samples **01–03** run completely offline with zero API keys. Samples **04–07** connect to any OpenAI-compatible chat endpoint (including local Ollama).
 
 ## Learning path
 
@@ -14,6 +14,7 @@ Samples **01–03** run completely offline with zero API keys. Samples **04–06
 | [`04-ChatClientMiddleware`](04-ChatClientMiddleware/) | Console | OpenAI-compatible LLM or Ollama | `AgentSdk`, `Extensions.AI`, `Microsoft.Extensions.AI.OpenAI`, `OpenAI` | `.UseA2ui(...)` streaming, retries, Express → DirectJson fallback |
 | [`05-CustomMacrosAndPruning`](05-CustomMacrosAndPruning/) | Console | OpenAI-compatible LLM or Ollama | `AgentSdk`, `Extensions.AI`, `Microsoft.Extensions.AI.OpenAI`, `OpenAI` | `ComponentPruningTransformer`, `MacroDefinition`, `MacroExpander` |
 | [`06-AgUiServer`](06-AgUiServer/) | Web | OpenAI-compatible LLM or Ollama *(demo & `/api/express` work offline)* | `AgentSdk`, `Extensions.AI`, `Hosting.AgUi`, `Microsoft.Extensions.AI.OpenAI`, `OpenAI` | ASP.NET Core AG-UI SSE host, `/api/express`, interactive Basic Catalog HTML/JS UI |
+| [`07-OpenGenUiServer`](07-OpenGenUiServer/) | Web | OpenAI-compatible LLM or Ollama *(`/api/copilotkit/info` works offline)* | `AgentSdk`, `Extensions.AI`, `Hosting.AgUi`, `Hosting.CopilotKit`, `IntelligentUi`, `Microsoft.Extensions.AI.OpenAI`, `OpenAI` | Hybrid Open Intelligent UI AG-UI host (Text + A2UI + `open-generative-ui`) with `ChatClientPresentationRouter` |
 
 ## Quick start (offline)
 

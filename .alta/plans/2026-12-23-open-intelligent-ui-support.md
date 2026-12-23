@@ -1,6 +1,6 @@
 ---
 title: Extend Surfacekraft with Open Intelligent UI Support
-status: in-progress
+status: done
 created: 2026-12-23
 summary: Add CopilotKit-compatible Open Generative UI (open-generative-ui / generateSandboxedUi), native .NET progressive streaming, hybrid text/A2UI/OpenGenUI presentation routing, and a sandboxed Playground renderer.
 ---
@@ -107,13 +107,13 @@ Extend Surfacekraft with a companion **Open Generative UI** rail (`activityType:
 
 ## Phase 5 — Documentation, Packaging & Verification
 
-- [ ] **5.1 Documentation**
-  - Add `docs/open-generative-ui.md` covering wire protocol, security/CSP model, streaming modes (`TextBlocks` vs `ToolCall`), CopilotKit v2 direct interop, and hybrid `IntelligentUiAguiAgent` routing.
-  - Update `docs/hosting-agui-and-copilotkit.md`, `docs/README.md`, `README.md`, and `PRODUCT.md`.
+- [x] **5.1 Documentation**
+  - Added `docs/open-generative-ui.md` covering wire protocol, native .NET streaming (`OpenGenUiArgsParser` + `OpenAiToolArgsDeltaExtractor`), static guardrails, CopilotKit v2 `/info` interop, hybrid `IntelligentUiAguiAgent` routing, and sandbox security.
+  - Updated `docs/README.md`, `docs/hosting-agui-and-copilotkit.md`, `README.md`, `samples/getting-started/README.md`, `PRODUCT.md`, and `Surfacekraft.slnx`.
 
-- [ ] **5.2 Full build, test, package & static-export verification**
-  - Run `dotnet restore Surfacekraft.slnx && dotnet build Surfacekraft.slnx -c Release --no-restore`.
-  - Run `dotnet test Surfacekraft.slnx -c Release --no-build` (confirming `CodebaseConventionTests`, `Surfacekraft.OpenGenUi.Tests`, `Hosting.AgUi.Tests`, `Hosting.CopilotKit.Tests`, and `Playground.Tests` all pass).
-  - Run `dotnet pack Surfacekraft.slnx -c Release --no-build -o ./artifacts/packages && ./scripts/Verify-NuGetPackages.ps1 -PackagesDirectory ./artifacts/packages`.
-  - Run `pnpm --dir samples/Surfacekraft.A2ui.Playground/ClientApp typecheck && pnpm --dir samples/Surfacekraft.A2ui.Playground/ClientApp build:static`.
-  - Verify live browser behavior in the Playground (CSP enforcement, no same-origin leak, progressive preview morphing, `sendPrompt` round-trip, design-system theme sync, and hybrid routing).
+- [x] **5.2 Full build, test, package, static-export & live browser verification**
+  - `dotnet restore Surfacekraft.slnx && dotnet build Surfacekraft.slnx -c Release --no-restore -p:VerifyGliderTool=false` (`0` warnings, `0` errors).
+  - `dotnet test --solution Surfacekraft.slnx -c Release --no-build` (`Passed: 1974, Failed: 0, Skipped: 0`).
+  - `dotnet pack` + `./scripts/Verify-NuGetPackages.ps1` (all 8 NuGet packages + `net10.0` consumer smoke test passed).
+  - `pnpm typecheck` and `pnpm build:static` (`137/137` static pages generated cleanly).
+  - Live headless Edge CDP verification against static Playground on `http://127.0.0.1:5199/playground`: verified `/api/agui/info` capability flags, `UI Rail` picker (`a2ui` / `open-gen-ui`), `<iframe sandbox="allow-scripts">` isolation, strict CSP + importmap + `Websandbox` bridge + `__sk-theme` CSS variables, ResizeObserver autosizing (`160px` → `260px`), `OpenGenUiCodeView` inspector (`HTML`/`CSS`/`JS` tabs), standalone HTML download button, and zero runtime errors.
