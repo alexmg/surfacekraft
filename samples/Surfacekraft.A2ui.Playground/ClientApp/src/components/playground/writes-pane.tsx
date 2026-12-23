@@ -11,6 +11,8 @@ import {
 import type { KeyboardEvent, Ref } from "react";
 import { ArrowLeft, BookOpen, PanelRightClose } from "lucide-react";
 import { highlightExpress, highlightJson } from "@/components/app/json-view";
+import { OpenGenUiCodeView } from "@/components/open-gen-ui/open-gen-ui-code-view";
+import { useRunStore } from "@/lib/run-store";
 import { cn } from "@/lib/utils";
 import { BuildPanel } from "./build-panel";
 import { focusRing } from "./composer";
@@ -157,6 +159,9 @@ export const WritesPane = forwardRef<HTMLButtonElement, WritesPaneProps>(
     },
     backRef,
   ) {
+    const selectedWidget = useRunStore((s) =>
+      s.selected ? s.widgets[s.selected] : undefined,
+    );
     const tabs: Array<[WritesTab, string]> = [
       ["lines", linesLabel],
       ["json", "JSON"],
@@ -291,11 +296,15 @@ export const WritesPane = forwardRef<HTMLButtonElement, WritesPaneProps>(
           className="flex min-h-0 flex-1 flex-col"
         >
           {tab === "lines" ? (
-            <LinesView
-              shown={shown}
-              lineView={lineView}
-              onLineView={onLineView}
-            />
+            selectedWidget ? (
+              <OpenGenUiCodeView widget={selectedWidget} />
+            ) : (
+              <LinesView
+                shown={shown}
+                lineView={lineView}
+                onLineView={onLineView}
+              />
+            )
           ) : tab === "json" ? (
             <JsonTab
               key={jsonKey}

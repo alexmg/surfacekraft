@@ -11,6 +11,15 @@ public static class OpenGenUiConstants
     /// <summary>Canonical tool name invoked by agents to emit sandboxed HTML/CSS/JS widgets.</summary>
     public const string ToolName = "generateSandboxedUi";
 
+    /// <summary>AG-UI custom event name emitted by <see cref="IntelligentUiAguiAgent"/> when reporting a turn's routing decision.</summary>
+    public const string RoutingEventName = "surfacekraft.routing";
+
+    /// <summary>
+    /// <see cref="Microsoft.Extensions.AI.ChatOptions.AdditionalProperties"/> key used by
+    /// <see cref="IntelligentUiAguiAgent"/> to pass a turn's <see cref="PresentationDecision"/> to <see cref="OpenGenUiAguiAgent"/>.
+    /// </summary>
+    public const string RoutingDecisionPropertyKey = "surfacekraft.intelligent_ui.routing_decision";
+
     /// <summary>Default initial iframe height in pixels when omitted by the model.</summary>
     public const double DefaultInitialHeight = 480;
 

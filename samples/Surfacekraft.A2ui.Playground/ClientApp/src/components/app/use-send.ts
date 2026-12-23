@@ -18,7 +18,7 @@ import type { Mode } from "./providers";
 export function useSend() {
   const { agent } = useAgent({ agentId: "default" });
   const { client } = useAguiClient();
-  const { mode: current, model, format, validationMode, activeCatalogUri } =
+  const { mode: current, rail, model, format, validationMode, activeCatalogUri } =
     useMode();
 
   const send = useCallback(
@@ -40,6 +40,7 @@ export function useSend() {
         agent: live,
         forwardedProps: {
           mode,
+          rail,
           model,
           format,
           validationMode,
@@ -48,7 +49,7 @@ export function useSend() {
         },
       });
     },
-    [agent, client, current, model, format, validationMode, activeCatalogUri],
+    [agent, client, current, rail, model, format, validationMode, activeCatalogUri],
   );
 
   return { send, running: !!agent?.isRunning };

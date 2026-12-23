@@ -7,9 +7,17 @@
  * path view).
  */
 import { useSyncExternalStore } from "react";
+import type { OpenGenUiContent } from "@/components/open-gen-ui/schema";
 import type { ValidationMode } from "./model-options";
 
 export type A2UIOp = Record<string, unknown>;
+
+export type WidgetRecord = {
+  key: string;
+  content: OpenGenUiContent;
+  runId: string | null;
+  updatedAt: number;
+};
 
 export type SurfaceRecord = {
   key: string; // activity message id (`a2ui:<surfaceId>`)
@@ -181,6 +189,7 @@ export type RunRecord = {
 
 type State = {
   surfaces: Record<string, SurfaceRecord>;
+  widgets: Record<string, WidgetRecord>;
   surfaceOrder: string[];
   runs: RunRecord[];
   actions: UserActionRecord[];
@@ -189,6 +198,7 @@ type State = {
 
 let state: State = {
   surfaces: {},
+  widgets: {},
   surfaceOrder: [],
   runs: [],
   actions: [],
@@ -486,6 +496,28 @@ export const runStore = {
     set({ selected: key });
   },
 
+  upsertWidget(key: string, content: OpenGenUiContent) {
+    const run = state.runs[state.runs.length - 1];
+    const activeRun = run && run.status === "running" ? run : null;
+    const prev = state.widgets[key];
+    const rec: WidgetRecord = {
+      key,
+      content,
+      runId: prev?.runId ?? activeRun?.id ?? null,
+      updatedAt: performance.now(),
+    };
+    set({
+      widgets: { ...state.widgets, [key]: rec },
+      selected: state.selected ?? key,
+    });
+    if (activeRun && !activeRun.surfaceKey) {
+      runStore.patchRun(activeRun.id, {
+        surfaceKey: key,
+        path: activeRun.path ?? "dynamic",
+      });
+    }
+  },
+
   /**
    * Ends a running run, once: `done` (an error the agent reported along the
    * way turns it into `error`), `error` with a visitor message, or `stopped`.
@@ -557,6 +589,7 @@ export const runStore = {
   reset() {
     set({
       surfaces: {},
+      widgets: {},
       surfaceOrder: [],
       runs: [],
       actions: [],

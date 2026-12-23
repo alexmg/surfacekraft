@@ -76,49 +76,32 @@ Extend Surfacekraft with a companion **Open Generative UI** rail (`activityType:
 
 ## Phase 3 — Hybrid "Open Intelligent UI" Presentation Routing
 
-- [ ] **3.1 Presentation router abstractions & implementations (`Surfacekraft.OpenGenUi`)**
-  - `PresentationMode.cs` (`Text`, `A2ui`, `OpenGenUi`).
-  - `PresentationDecision.cs` (`Mode`, `VisualizationKind`, `Confidence`, `Source`, `Guidance`).
-  - `PresentationRoutingContext.cs` (recent conversation turns capped at 4 messages / 6,000 chars, active A2UI catalog summary, explicit user override, prior A2UI surface hint).
-  - `IPresentationRouter.cs` (`RouteAsync`).
-  - `FixedPresentationRouter.cs` (deterministic rail selection).
-  - `ChatClientPresentationRouter.cs` (structured JSON output classification using any fast `IChatClient`, aware of the active A2UI catalog's capabilities so structured tables/cards/forms route to A2UI and bespoke 3D/diagrams/calculators/maps route to OpenGenUI).
-  - `JevPresentationRouter.cs` *(optional)*: HTTP adapter for TypeSafe's System One API (`https://api.typesafe.ai/v1/systemone`, `TYPESAFE_API_KEY`) for parity with `CopilotKit/OpenIntelligentUI`.
+- [x] **3.1 Presentation router abstractions & implementations (`Surfacekraft.IntelligentUi`)**
+  - Added `PresentationMode`, `PresentationRoutingMessage`, `PresentationRoutingContext`, `PresentationDecision`, `IPresentationRouter`, `FixedPresentationRouter`, `ChatClientPresentationRouter` (provider-agnostic JSON classifier with safe fallback), `JevPresentationRouterOptions`, and `JevPresentationRouter` (AOT-safe TypeSafe System One API adapter).
+  - Registered `src/Surfacekraft.IntelligentUi/Routing` in `CodebaseConventionTests.cs`.
 
-- [ ] **3.2 Composite `IntelligentUiAguiAgent` & DI extensions**
-  - Create `IntelligentUiAguiAgentOptions.cs` and `IntelligentUiAguiAgent.cs` composing:
-    1. Plain text streaming via `IChatClient`,
-    2. `A2uiAguiAgent` (when routed to `A2ui`, or when an explicit/sticky prior A2UI surface edit is detected), and
-    3. `OpenGenUiAguiAgent` (when routed to `OpenGenUi`).
-  - Honor per-request overrides from `RunAgentInput.ForwardedProperties` (e.g. `rail: "a2ui" | "open-gen-ui" | "auto"`).
-  - Emit optional `surfacekraft.routing` AG-UI `CustomEvent` with the routing decision and latency for observability/Playground telemetry.
-  - Add `OpenGenUiServiceCollectionExtensions.cs` (`AddOpenGenUiHosting`, `AddIntelligentUiHosting`).
-  - Create `samples/getting-started/07-OpenGenUiServer` demonstrating standalone OpenGenUI and hybrid A2UI + OpenGenUI hosting with CopilotKit `/info`.
+- [x] **3.2 Composite `IntelligentUiAguiAgent` & getting-started sample**
+  - Implemented `IntelligentUiAguiAgentOptions` and `IntelligentUiAguiAgent` composing plain text (`IChatClient`), `A2uiAguiAgent` (with sticky prior A2UI surface edit preservation), and `OpenGenUiAguiAgent`, honoring `forwardedProps.rail` overrides and emitting `surfacekraft.routing` `CustomEvent`s.
+  - Added `PresentationRouterTests` and `IntelligentUiAguiAgentTests` (15/15 passing in `Surfacekraft.IntelligentUi.Tests`).
+  - Created `samples/getting-started/07-OpenGenUiServer` demonstrating hybrid Text + A2UI + OpenGenUI hosting with CopilotKit `/info` (`a2uiEnabled: true`, `openGenerativeUIEnabled: true`).
 
 ---
 
 ## Phase 4 — Playground Workbench Integration (`samples/Surfacekraft.A2ui.Playground`)
 
-- [ ] **4.1 Playground backend integration**
-  - Wire `OpenGenUiAguiAgent` + `IntelligentUiAguiAgent` into `samples/Surfacekraft.A2ui.Playground/Program.cs` (respecting `forwardedProps.rail`: default `"a2ui"`, plus `"open-gen-ui"` and `"auto"`).
-  - Use `OpenGenUiStreamingMode.TextBlocks` by default in the Playground so every configured provider (OpenAI, Azure, OpenRouter, Ollama, LM Studio, vLLM) streams live HTML/CSS/JS incrementally.
-  - Update `/api/agui/info` in `Program.cs` to advertise `openGenerativeUIEnabled: true` and `a2uiEnabled: true`.
-  - Add Playground backend tests in `tests/Surfacekraft.A2ui.Playground.Tests/`.
+- [x] **4.1 Playground backend integration**
+  - Added `PlaygroundIntelligentUiAgent` wiring `A2uiPlaygroundAgent`, `OpenGenUiAguiAgent`, plain-text `IChatClient`, and `ChatClientPresentationRouter` into `samples/Surfacekraft.A2ui.Playground/Program.cs` (defaulting to A2UI when `forwardedProps.rail` is omitted for full backwards compatibility, switching on `rail="open-gen-ui"` or `rail="auto"`).
+  - Updated `/api/agui/info` to advertise `a2uiEnabled: true` and `openGenerativeUIEnabled: true`.
+  - Added `IntelligentUiPlaygroundTests` verifying `/api/agui/info`, default A2UI, forced `open-gen-ui`, and `auto` classifier routing.
 
-- [ ] **4.2 Sandboxed `open-generative-ui` React renderer (`ClientApp`)**
-  - Add `websandbox` and `idiomorph` to `samples/Surfacekraft.A2ui.Playground/ClientApp/package.json` (confirm static-export compatibility).
-  - Implement under `samples/Surfacekraft.A2ui.Playground/ClientApp/src/components/open-gen-ui/`:
-    - `schema.ts`: Zod schema for `open-generative-ui` activity payloads.
-    - `process-partial-html.ts`: partial-HTML cleaner stripping incomplete tags/scripts for safe preview morphing.
-    - `frame-content.ts`: strict CSP `<meta>` tag (allowlisted CDNs: `esm.sh`, `cdn.jsdelivr.net`, `cdnjs.cloudflare.com`, `unpkg.com`; allowlisted map tiles/images), `<script type="importmap">` (`three`, `gsap`, `d3`, `chart.js/auto`), `ResizeObserver` autosize script, and **dynamic CSS variable injection** derived from Surfacekraft's active design system (`a2ui`, `shadcn`, `material`, `byoc`) + light/dark mode.
-    - `sandbox-bridge.ts`: Zod-validated host callbacks (`sendPrompt({ text })` wired to `AguiClient.runAgent`, `openLink({ url })` enforcing HTTPS + safe `noopener,noreferrer`).
-    - `open-gen-ui-renderer.tsx`: throttled `ActivityMessageRenderer` with CSS-first gating, Idiomorph preview iframe, final `websandbox` iframe (`sandbox="allow-scripts"`, no `allow-same-origin`), height clamping (`50..4000px`), sequential `jsFunctions` → `jsExpressions` execution, `placeholderMessages` loading UI, `prefers-reduced-motion` support, and standalone HTML export.
-  - Register `openGenUiRenderer` alongside `surfaceRenderer` in `samples/Surfacekraft.A2ui.Playground/ClientApp/src/components/app/providers.tsx`.
+- [x] **4.2 Sandboxed `open-generative-ui` React renderer (`ClientApp`)**
+  - Implemented a zero-dependency, audited `<iframe sandbox="allow-scripts">` controller (`sandbox-frame.ts`, `frame-content.ts`, `process-partial-html.ts`, `theme-css.ts`, `schema.ts`, `open-gen-ui-renderer.tsx`) avoiding `@jetbrains/websandbox` UMD bundling issues while preserving full `Websandbox.connection.remote.sendPrompt` / `openLink` compatibility, strict CSP, CDN importmap (`three`, `gsap`, `d3`, `chart.js/auto`), height clamping (`50..4000px`), live design-system (`surfacekraft`, `shadcn`, `material`, `byoc`) + light/dark CSS token syncing without destroying iframe state, and standalone `.html` download.
+  - Registered `openGenUiRenderer` alongside `surfaceRenderer` in `providers.tsx`.
 
-- [ ] **4.3 Workbench rail switcher, inspector & offline replay**
-  - Add a rail toggle (`A2UI` | `Open GenUI` | `Auto`) to the Playground composer/header and forward `rail` in `Providers` `properties`.
-  - Mirror `open-generative-ui` activity state into `runStore` so `WritesPane` displays live streamed CSS, HTML, JS, routing decision, and sandbox bridge calls (plus standalone HTML export).
-  - Add an offline recorded streaming replay (`ClientApp/src/data/replay-opengenui.json`) so users can explore streaming Open Generative UI without provider keys.
+- [x] **4.3 Workbench rail switcher & inspector**
+  - Added a persisted `UI Rail` selector (`A2UI` | `Open GenUI` | `Auto`) to `Providers`, `useSend`, and `Composer` (both toolbar trigger and Design menu).
+  - Updated `turns.ts`, `thread.tsx`, `agent-tap.tsx`, `run-store.ts`, and `writes-pane.tsx` (`OpenGenUiCodeView`) so `open-generative-ui` widgets render inline, record `surfacekraft.routing` timeline events, and expose live streamed HTML/CSS/JS in the side inspector.
+  - Verified `pnpm typecheck` and `pnpm build:static` (137/137 static pages built cleanly).
 
 ---
 

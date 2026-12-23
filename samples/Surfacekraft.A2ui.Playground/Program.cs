@@ -51,6 +51,7 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 builder.Services.AddSingleton<IChatClient, ModelProviderRoutingChatClient>();
 
 builder.Services.AddSingleton<A2uiPlaygroundAgent>();
+builder.Services.AddSingleton<PlaygroundIntelligentUiAgent>();
 
 if (!useStaticFrontend)
 {
@@ -85,10 +86,11 @@ var app = builder.Build();
 // (AGUI.Abstractions 1.0.0 throws on role "activity" in MapChatRole).
 app.UseAguiActivityMessageCompatibility("/api/agui/agent/default/run");
 
-// Standard Microsoft Agent Framework AG-UI endpoint powering the Playground frontend.
+// Standard Microsoft Agent Framework AG-UI endpoint powering the Playground frontend
+// (hybrid IntelligentUiAguiAgent: A2UI by default, Open Generative UI, or automatic routing).
 app.MapAGUIServer(
     "/api/agui/agent/default/run",
-    (HttpContext ctx) => ctx.RequestServices.GetRequiredService<A2uiPlaygroundAgent>());
+    (HttpContext ctx) => ctx.RequestServices.GetRequiredService<PlaygroundIntelligentUiAgent>());
 
 // AG-UI companion endpoints (/info, /agent/{id}/connect, /agent/{id}/stop/{threadId})
 app.MapGet("/api/agui/info", () => Results.Json(new
@@ -99,11 +101,14 @@ app.MapGet("/api/agui/info", () => Results.Json(new
         ["default"] = new
         {
             name = "default",
-            description = "A2UI Playground .NET Agent (Microsoft Agent Framework + Surfacekraft.A2ui.AgentSdk)",
-            className = nameof(A2uiPlaygroundAgent),
+            description = "Surfacekraft Playground .NET Agent (A2UI + Open Intelligent UI)",
+            className = nameof(PlaygroundIntelligentUiAgent),
         },
     },
     audioFileTranscriptionEnabled = false,
+    a2uiEnabled = true,
+    a2ui = new { enabled = true },
+    openGenerativeUIEnabled = true,
 }));
 
 app.MapPost("/api/agui/agent/{agentId}/connect", async (string agentId, HttpContext ctx) =>

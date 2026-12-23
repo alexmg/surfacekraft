@@ -29,13 +29,14 @@ import {
   Lightbulb,
   Plug,
   ShieldAlert,
+  Sparkles,
   Square,
   SwatchBook,
   Wrench,
 } from "lucide-react";
 import { forgetChat } from "@/components/app/agent-tap";
-import { CATALOG_CHOICES, useMode } from "@/components/app/providers";
-import type { CatalogChoiceId } from "@/components/app/providers";
+import { CATALOG_CHOICES, RAIL_CHOICES, useMode } from "@/components/app/providers";
+import type { CatalogChoiceId, Rail } from "@/components/app/providers";
 import { useSend } from "@/components/app/use-send";
 import { DesignSystemLogo } from "@/components/site/design-system-logo";
 import { useDesignSystem } from "@/design-systems/context";
@@ -181,6 +182,7 @@ const pickerTrigger = cn(pickerTriggerBase, "inline-flex flex-none");
 
 /** The lists the menus open. */
 type List =
+  | "rail"
   | "catalog"
   | "design-system"
   | "model"
@@ -188,6 +190,7 @@ type List =
   | "validation"
   | "prompts";
 const LIST_TITLE: Record<List, string> = {
+  rail: "UI Rail",
   catalog: "Catalog",
   "design-system": "Design system",
   model: "Model",
@@ -341,6 +344,8 @@ export function Composer({
   newChatRef?: MutableRefObject<(() => void) | null>;
 }) {
   const {
+    rail,
+    setRail,
     model,
     setModel,
     format,
@@ -497,6 +502,8 @@ export function Composer({
     (models.length ? "Select model" : modelsLoaded ? "No model" : "Loading…");
   const currentCatalog =
     CATALOG_CHOICES.find((c) => c.id === catalogId) ?? CATALOG_CHOICES[0];
+  const currentRail =
+    RAIL_CHOICES.find((r) => r.id === rail) ?? RAIL_CHOICES[0];
 
   const starters = startersForCatalog(catalogId);
   const suggestions = suggestionsForCatalog(catalogId);
@@ -506,8 +513,35 @@ export function Composer({
       ? groupedPrompts.filter((g) => g.category !== "Quick Starters")
       : groupedExtraPromptsForCatalog(catalogId);
 
-  // What the menus open: the catalog, design system, format, validation policy, model pickers, and starter prompts.
+  // What the menus open: the rail, catalog, design system, format, validation policy, model pickers, and starter prompts.
   const lists: Record<List, ReactNode> = {
+    rail: (
+      <DropdownMenu.RadioGroup
+        value={rail}
+        onValueChange={(v) => {
+          toPrompt.current = true;
+          setRail(v as Rail);
+        }}
+      >
+        {RAIL_CHOICES.map((r) => (
+          <DropdownMenu.RadioItem
+            key={r.id}
+            value={r.id}
+            data-rail-choice={r.id}
+            className={cn(menuItem, "items-start")}
+          >
+            <Sparkles className="mt-0.5 size-4" aria-hidden />
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span className="font-medium text-foreground">{r.label}</span>
+              <span className="text-[12px] text-[var(--pg-dim)]">{r.hint}</span>
+            </span>
+            <DropdownMenu.ItemIndicator className="ml-auto mt-0.5 text-foreground">
+              <Check className="size-3.5" aria-hidden />
+            </DropdownMenu.ItemIndicator>
+          </DropdownMenu.RadioItem>
+        ))}
+      </DropdownMenu.RadioGroup>
+    ),
     catalog: (
       <DropdownMenu.RadioGroup
         value={catalogId}
@@ -968,6 +1002,16 @@ export function Composer({
                   ) : (
                     <>
                       <Opens
+                        list="rail"
+                        icon={<Sparkles aria-hidden />}
+                        value={currentRail.shortLabel}
+                        inPlace={narrow}
+                        onOpen={setList}
+                        portal={portal}
+                      >
+                        {lists.rail}
+                      </Opens>
+                      <Opens
                         list="catalog"
                         icon={<Boxes aria-hidden />}
                         value={currentCatalog.shortLabel}
@@ -1075,6 +1119,45 @@ export function Composer({
               </DropdownMenu.Portal>
             </DropdownMenu.Root>
             <div className="ml-auto flex min-w-0 items-center gap-1">
+              <DropdownMenu.Root>
+                <DropdownMenu.Trigger
+                  aria-label={`UI Rail: ${currentRail.label}`}
+                  title={currentRail.hint}
+                  data-wb-rail
+                  data-rail={rail}
+                  className={cn(
+                    pickerTriggerBase,
+                    focusRing,
+                    "hidden flex-none @[440px]:inline-flex",
+                    rail !== "a2ui" &&
+                      "border border-[var(--wb-violet-line)] bg-[var(--wb-violet-wash)] text-foreground",
+                  )}
+                >
+                  <Sparkles className="size-3.5 opacity-80" aria-hidden />
+                  <span>{currentRail.shortLabel}</span>
+                  <ChevronDown className="size-3.5 opacity-60" aria-hidden />
+                </DropdownMenu.Trigger>
+                <DropdownMenu.Portal container={portal}>
+                  <DropdownMenu.Content
+                    side="top"
+                    align="end"
+                    sideOffset={8}
+                    onPointerDown={(e) => {
+                      touched.current = e.pointerType === "touch";
+                    }}
+                    onKeyDown={() => {
+                      touched.current = false;
+                    }}
+                    onCloseAutoFocus={onMenuClose}
+                    className={cn(menu, "w-[19rem]")}
+                  >
+                    <DropdownMenu.Label className="px-2 pb-1 pt-1.5 text-[12px] font-medium text-[var(--pg-dim)]">
+                      UI Rail
+                    </DropdownMenu.Label>
+                    {lists.rail}
+                  </DropdownMenu.Content>
+                </DropdownMenu.Portal>
+              </DropdownMenu.Root>
               <button
                 type="button"
                 aria-pressed={strict}

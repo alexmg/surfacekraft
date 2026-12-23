@@ -26,9 +26,37 @@ import type {
 import { runStore } from "@/lib/run-store";
 import { forgetChat } from "./agent-tap";
 import { surfaceRenderer } from "./surface-renderer";
+import { openGenUiRenderer } from "@/components/open-gen-ui/open-gen-ui-renderer";
 
 export type Mode = "compose" | "dynamic" | "auto";
+export type Rail = "a2ui" | "open-gen-ui" | "auto";
 export type CatalogChoiceId = "playground" | "code-analyzer";
+
+export const RAIL_CHOICES: Array<{
+  id: Rail;
+  label: string;
+  shortLabel: string;
+  hint: string;
+}> = [
+  {
+    id: "a2ui",
+    label: "A2UI v1.0",
+    shortLabel: "A2UI",
+    hint: "Schema-validated catalog surfaces with multi-design-system switching",
+  },
+  {
+    id: "open-gen-ui",
+    label: "Open GenUI",
+    shortLabel: "Open GenUI",
+    hint: "Sandboxed HTML/CSS/SVG/JS widgets for 3D, diagrams, charts & calculators",
+  },
+  {
+    id: "auto",
+    label: "Intelligent UI (Auto)",
+    shortLabel: "Auto",
+    hint: "Automatically routes each prompt to Text, A2UI, or Open GenUI",
+  },
+];
 
 export const CATALOG_CHOICES: Array<{
   id: CatalogChoiceId;
@@ -60,6 +88,8 @@ export function catalogUriFor(id: CatalogChoiceId): string {
 type Settings = {
   mode: Mode;
   setMode: (m: Mode) => void;
+  rail: Rail;
+  setRail: (r: Rail) => void;
   model: ModelId;
   setModel: (m: ModelId) => void;
   format: Format;
@@ -80,6 +110,8 @@ type Settings = {
 const ModeContext = createContext<Settings>({
   mode: "compose",
   setMode: () => {},
+  rail: "a2ui",
+  setRail: () => {},
   model: "",
   setModel: () => {},
   format: "express",
@@ -175,20 +207,23 @@ function useStoredChoice() {
   const [format, setFormatState] = useState<Format>("express");
   const [validationMode, setValidationModeState] =
     useState<ValidationMode>("repair");
+  const [rail, setRailState] = useState<Rail>("a2ui");
   const [catalogId, setCatalogIdState] =
     useState<CatalogChoiceId>("playground");
   const latestRef = useRef<{
     model: ModelId;
     format: Format;
     validationMode: ValidationMode;
+    rail: Rail;
     catalogId: CatalogChoiceId;
   }>({
     model: "",
     format: "express",
     validationMode: "repair",
+    rail: "a2ui",
     catalogId: "playground",
   });
-  latestRef.current = { model, format, validationMode, catalogId };
+  latestRef.current = { model, format, validationMode, rail, catalogId };
 
   useEffect(() => {
     try {
@@ -196,6 +231,7 @@ function useStoredChoice() {
         model?: ModelId;
         format?: Format;
         validationMode?: ValidationMode;
+        rail?: Rail;
         catalogId?: unknown;
       };
       if (typeof saved.model === "string" && saved.model.length > 0)
@@ -207,6 +243,12 @@ function useStoredChoice() {
         saved.validationMode === "repair"
       )
         setValidationModeState(saved.validationMode);
+      if (
+        saved.rail === "a2ui" ||
+        saved.rail === "open-gen-ui" ||
+        saved.rail === "auto"
+      )
+        setRailState(saved.rail);
       // Clear any legacy catalogId persisted by earlier builds so UI Playground stays the default on open.
       if ("catalogId" in saved) {
         delete saved.catalogId;
@@ -228,6 +270,7 @@ function useStoredChoice() {
       model?: ModelId;
       format?: Format;
       validationMode?: ValidationMode;
+      rail?: Rail;
     }) => {
       try {
         localStorage.setItem(
@@ -236,6 +279,7 @@ function useStoredChoice() {
             model: latestRef.current.model,
             format: latestRef.current.format,
             validationMode: latestRef.current.validationMode,
+            rail: latestRef.current.rail,
             ...next,
           }),
         );
@@ -268,6 +312,14 @@ function useStoredChoice() {
     [saveSettings],
   );
 
+  const setRail = useCallback(
+    (r: Rail) => {
+      setRailState(r);
+      saveSettings({ rail: r });
+    },
+    [saveSettings],
+  );
+
   const setCatalogId = useCallback((c: CatalogChoiceId) => {
     if (c === latestRef.current.catalogId) return;
     setCatalogIdState(c);
@@ -284,16 +336,18 @@ function useStoredChoice() {
     model,
     format,
     validationMode,
+    rail,
     catalogId,
     setModelForNow: setModelState,
     setModel,
     setFormat,
     setValidationMode,
+    setRail,
     setCatalogId,
   };
 }
 
-const RENDERERS = [surfaceRenderer];
+const RENDERERS = [surfaceRenderer, openGenUiRenderer];
 
 export function Providers({ children }: { children: React.ReactNode }) {
   const { id: designSystemId } = useDesignSystem();
@@ -305,6 +359,8 @@ export function Providers({ children }: { children: React.ReactNode }) {
     setFormat,
     validationMode,
     setValidationMode,
+    rail,
+    setRail,
     catalogId,
     setCatalogId,
     setModelForNow,
@@ -368,19 +424,22 @@ export function Providers({ children }: { children: React.ReactNode }) {
   const properties = useMemo(
     () => ({
       mode,
+      rail,
       model,
       format,
       catalogId: activeCatalogUri,
       validationMode,
       strict: validationMode === "strict",
     }),
-    [mode, model, format, activeCatalogUri, validationMode],
+    [mode, rail, model, format, activeCatalogUri, validationMode],
   );
   return (
     <ModeContext.Provider
       value={{
         mode,
         setMode,
+        rail,
+        setRail,
         model,
         setModel,
         format,

@@ -286,6 +286,34 @@ export function AgentTap() {
             };
           });
         }
+        if (e.type === "CUSTOM" && e.name === "surfacekraft.routing") {
+          const v = (e.value ?? {}) as Record<string, unknown>;
+          const mode = typeof v.mode === "string" ? v.mode : "a2ui";
+          const visualization =
+            typeof v.visualization === "string" ? v.visualization : "";
+          const source = typeof v.source === "string" ? v.source : "router";
+          const elapsedMs =
+            typeof v.elapsedMs === "number" ? `${v.elapsedMs}ms` : "";
+          const label =
+            mode === "open_generative_ui"
+              ? "Routed to Open GenUI"
+              : mode === "text"
+                ? "Routed to Text"
+                : "Routed to A2UI";
+          const detail = [visualization, source, elapsedMs]
+            .filter(Boolean)
+            .join(" · ");
+          runStore.patchRun(run.id, {
+            router: source,
+            ...(mode === "text" ? { path: "text" } : {}),
+          });
+          runStore.addEvent({
+            kind: "route",
+            label,
+            detail,
+            tone: mode === "open_generative_ui" ? "dynamic" : "muted",
+          });
+        }
         if (e.type === "CUSTOM" && e.name === "a2ui.pipeline") {
           const v = e.value as Pipeline;
           switch (v.stage) {

@@ -10,17 +10,20 @@ import {
   A2UI_ACTIVITY_TYPE,
   a2uiSurfaceMessageId,
 } from "@/a2ui/protocol";
+import { OPEN_GEN_UI_ACTIVITY_TYPE } from "@/components/open-gen-ui/schema";
 import { useAgent } from "@/lib/agui-client";
 import type { RunRecord } from "@/lib/run-store";
 
 /**
- * `surfaceKey`: the activity message of the surface this prompt created (an update changes an earlier one in place).
+ * `surfaceKey`: the activity message of the surface or Open GenUI widget this prompt created
+ * (an update changes an earlier A2UI surface in place).
  * `updatedKey`: the activity message of the earlier surface it updated, read from its tool result (`{ surface, updated: true }`).
  */
 export type Turn = {
   id: string;
   prompt: string;
   surfaceKey: string | null;
+  activityType: string | null;
   reasoning: string | null;
   text: string | null;
   updatedKey: string | null;
@@ -37,6 +40,7 @@ function turnsOf(messages: readonly Message[]): Turn[] {
         id: m.id,
         prompt: typeof m.content === "string" ? m.content : "",
         surfaceKey: null,
+        activityType: null,
         reasoning: null,
         text: null,
         updatedKey: null,
@@ -45,9 +49,14 @@ function turnsOf(messages: readonly Message[]): Turn[] {
     }
     const cur = out[out.length - 1];
     if (!cur) continue;
-    if (m.role === "activity" && m.activityType === A2UI_ACTIVITY_TYPE)
+    if (
+      m.role === "activity" &&
+      (m.activityType === A2UI_ACTIVITY_TYPE ||
+        m.activityType === OPEN_GEN_UI_ACTIVITY_TYPE)
+    ) {
       cur.surfaceKey = m.id;
-    else if (m.role === "tool")
+      cur.activityType = m.activityType;
+    } else if (m.role === "tool")
       cur.updatedKey = updatedSurface(m.content) ?? cur.updatedKey;
     else if (
       m.role === "reasoning" &&

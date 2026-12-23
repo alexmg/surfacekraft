@@ -76,7 +76,8 @@ public class OpenGenUiAguiAgent : DelegatingAIAgent
         var ct = runRegistration.Token;
 
         var historyMessages = messages.ToList();
-        var conversation = BuildConversation(runInput, historyMessages);
+        var routingDecision = ResolveRoutingDecision(options);
+        var conversation = BuildConversation(runInput, historyMessages, routingDecision);
         var chatOptions = BuildChatOptions(runInput);
 
         _logger.LogInformation(
@@ -218,11 +219,28 @@ public class OpenGenUiAguiAgent : DelegatingAIAgent
         }
     }
 
-    private List<ChatMessage> BuildConversation(RunAgentInput? runInput, IReadOnlyList<ChatMessage> fallbackMessages)
+    private List<ChatMessage> BuildConversation(
+        RunAgentInput? runInput,
+        IReadOnlyList<ChatMessage> fallbackMessages,
+        PresentationDecision? routingDecision)
     {
         var clientContext = AguiConversationInspector.ExtractContextEntries(runInput);
+        var basePrompt = _options.SystemPrompt;
+        if (routingDecision is not null)
+        {
+            var hint = $"Selected presentation for this turn: visualization={routingDecision.VisualizationKind}.";
+            if (!string.IsNullOrWhiteSpace(routingDecision.Guidance))
+            {
+                hint = $"{hint} {routingDecision.Guidance}";
+            }
+
+            basePrompt = string.IsNullOrWhiteSpace(basePrompt)
+                ? $"{OpenGenUiPrompts.DefaultSystemPrompt}\n\n{hint}"
+                : $"{basePrompt.Trim()}\n\n{hint}";
+        }
+
         var instructions = OpenGenUiPrompts.BuildSystemInstructions(
-            _options.SystemPrompt,
+            basePrompt,
             _options.DefaultDesignSkill,
             clientContext);
 
@@ -603,6 +621,18 @@ public class OpenGenUiAguiAgent : DelegatingAIAgent
 
     private static bool IsGenerateSandboxedUi(string? toolName) =>
         string.Equals(toolName, OpenGenUiConstants.ToolName, StringComparison.Ordinal);
+
+    private static PresentationDecision? ResolveRoutingDecision(AgentRunOptions? options)
+    {
+        if (options is ChatClientAgentRunOptions { ChatOptions.AdditionalProperties: { } props } &&
+            props.TryGetValue(OpenGenUiConstants.RoutingDecisionPropertyKey, out var value) &&
+            value is PresentationDecision decision)
+        {
+            return decision;
+        }
+
+        return null;
+    }
 
     private static (RunAgentInput? RunInput, string ThreadId, string RunId) ResolveRunIdentity(AgentRunOptions? options)
     {
