@@ -1,5 +1,8 @@
 {
   "appHost": {
     "path": "samples/Surfacekraft.A2ui.AppHost/Surfacekraft.A2ui.AppHost.csproj"
+  },
+  "sdk": {
+    "version": "17.0.2"
   }
 }
