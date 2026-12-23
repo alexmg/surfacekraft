@@ -11,13 +11,13 @@ namespace Surfacekraft.IntelligentUi;
 /// (<see cref="StreamingChatCompletionUpdate"/>) and the Responses API
 /// (<see cref="StreamingResponseOutputItemAddedUpdate"/> / <see cref="StreamingResponseFunctionCallArgumentsDeltaUpdate"/>).
 /// </summary>
-public sealed class OpenAiToolArgsDeltaExtractor : IOpenGenUiToolArgsDeltaExtractor
+public sealed class OpenAiToolArgsDeltaExtractor : IIntelligentUiToolArgsDeltaExtractor
 {
     private readonly Dictionary<int, CallMetadata> _chatCompletionsByIndex = [];
     private readonly Dictionary<string, CallMetadata> _responsesByItemId = new(StringComparer.Ordinal);
 
     /// <inheritdoc />
-    public IEnumerable<OpenGenUiToolArgsDeltaContent> Extract(ChatResponseUpdate update)
+    public IEnumerable<IntelligentUiToolArgsDeltaContent> Extract(ChatResponseUpdate update)
     {
         ArgumentNullException.ThrowIfNull(update);
 
@@ -36,7 +36,7 @@ public sealed class OpenAiToolArgsDeltaExtractor : IOpenGenUiToolArgsDeltaExtrac
         return [];
     }
 
-    private IEnumerable<OpenGenUiToolArgsDeltaContent> ExtractChatCompletionDeltas(
+    private IEnumerable<IntelligentUiToolArgsDeltaContent> ExtractChatCompletionDeltas(
         StreamingChatCompletionUpdate chatUpdate)
     {
         if (chatUpdate.ToolCallUpdates is not { Count: > 0 } toolCallUpdates)
@@ -76,7 +76,7 @@ public sealed class OpenAiToolArgsDeltaExtractor : IOpenGenUiToolArgsDeltaExtrac
             if (delta is not null || !meta.StartEmitted)
             {
                 meta.StartEmitted = true;
-                yield return new OpenGenUiToolArgsDeltaContent(
+                yield return new IntelligentUiToolArgsDeltaContent(
                     meta.CallId,
                     meta.ToolName,
                     delta,
@@ -86,7 +86,7 @@ public sealed class OpenAiToolArgsDeltaExtractor : IOpenGenUiToolArgsDeltaExtrac
     }
 
 #pragma warning disable OPENAI001
-    private IEnumerable<OpenGenUiToolArgsDeltaContent> ExtractResponsesApiDeltas(
+    private IEnumerable<IntelligentUiToolArgsDeltaContent> ExtractResponsesApiDeltas(
         StreamingResponseUpdate responseUpdate)
     {
         switch (responseUpdate)
@@ -107,7 +107,7 @@ public sealed class OpenAiToolArgsDeltaExtractor : IOpenGenUiToolArgsDeltaExtrac
                 };
                 _responsesByItemId[fcri.Id] = meta;
 
-                yield return new OpenGenUiToolArgsDeltaContent(
+                yield return new IntelligentUiToolArgsDeltaContent(
                     callId,
                     fcri.FunctionName,
                     argumentsDelta: null,
@@ -127,7 +127,7 @@ public sealed class OpenAiToolArgsDeltaExtractor : IOpenGenUiToolArgsDeltaExtrac
                 var deltaText = DecodeBinaryOrString(deltaUpdate.Delta);
                 if (!string.IsNullOrEmpty(deltaText))
                 {
-                    yield return new OpenGenUiToolArgsDeltaContent(
+                    yield return new IntelligentUiToolArgsDeltaContent(
                         meta.CallId,
                         meta.ToolName,
                         deltaText,
@@ -146,7 +146,7 @@ public sealed class OpenAiToolArgsDeltaExtractor : IOpenGenUiToolArgsDeltaExtrac
                     yield break;
                 }
 
-                yield return new OpenGenUiToolArgsDeltaContent(
+                yield return new IntelligentUiToolArgsDeltaContent(
                     meta.CallId,
                     meta.ToolName,
                     argumentsDelta: null,

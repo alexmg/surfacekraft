@@ -11,7 +11,7 @@ namespace Surfacekraft.IntelligentUi;
 /// <c>ACTIVITY_SNAPSHOT</c> and RFC 6902 <c>ACTIVITY_DELTA</c> events as parameters complete and
 /// flushing <c>html</c> string chunks incrementally as tokens arrive.
 /// </summary>
-public sealed class OpenGenUiArgsParser
+public sealed class IntelligentUiArgsParser
 {
     private enum ContainerKind
     {
@@ -58,13 +58,13 @@ public sealed class OpenGenUiArgsParser
     private string? _jsFunctions;
     private bool _hasJsExpressions;
 
-    /// <summary>Initializes a new <see cref="OpenGenUiArgsParser"/> for <paramref name="toolCallId"/>.</summary>
-    public OpenGenUiArgsParser(string toolCallId)
+    /// <summary>Initializes a new <see cref="IntelligentUiArgsParser"/> for <paramref name="toolCallId"/>.</summary>
+    public IntelligentUiArgsParser(string toolCallId)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(toolCallId);
 
         ToolCallId = toolCallId;
-        MessageId = OpenGenUiConstants.FormatActivityMessageId(toolCallId);
+        MessageId = IntelligentUiConstants.FormatActivityMessageId(toolCallId);
     }
 
     /// <summary>Gets the tool call ID associated with this parser.</summary>
@@ -79,8 +79,8 @@ public sealed class OpenGenUiArgsParser
     /// <summary>Gets a value indicating whether any malformed JSON syntax was encountered and recovered from.</summary>
     public bool HasParseWarning { get; private set; }
 
-    /// <summary>Gets a snapshot of the parsed <see cref="OpenGenUiPayload"/> accumulated so far.</summary>
-    public OpenGenUiPayload BuildPayloadSnapshot() => new()
+    /// <summary>Gets a snapshot of the parsed <see cref="IntelligentUiPayload"/> accumulated so far.</summary>
+    public IntelligentUiPayload BuildPayloadSnapshot() => new()
     {
         InitialHeight = _initialHeight,
         PlaceholderMessages = _hasPlaceholderMessages ? [.. _placeholderMessages] : null,
@@ -175,7 +175,7 @@ public sealed class OpenGenUiArgsParser
 
         if (_snapshotEmitted)
         {
-            emitted.Add(OpenGenUiSurfaceEmitter.Complete(MessageId));
+            emitted.Add(IntelligentUiSurfaceEmitter.Complete(MessageId));
         }
 
         return emitted;
@@ -595,19 +595,19 @@ public sealed class OpenGenUiArgsParser
         }
 
         _snapshotEmitted = true;
-        emitted.Add(OpenGenUiSurfaceEmitter.Snapshot(MessageId, _initialHeight, generating: true));
+        emitted.Add(IntelligentUiSurfaceEmitter.Snapshot(MessageId, _initialHeight, generating: true));
     }
 
     private void EmitParamDelta(List<AgentResponseUpdate> emitted, string key, JsonNode value)
     {
         EmitSnapshot(emitted);
-        emitted.Add(OpenGenUiSurfaceEmitter.AddProperty(MessageId, key, value));
+        emitted.Add(IntelligentUiSurfaceEmitter.AddProperty(MessageId, key, value));
     }
 
     private void EmitArrayItemDelta(List<AgentResponseUpdate> emitted, string arrayKey, string value)
     {
         EmitSnapshot(emitted);
-        emitted.Add(OpenGenUiSurfaceEmitter.AppendArrayItem(MessageId, arrayKey, value));
+        emitted.Add(IntelligentUiSurfaceEmitter.AppendArrayItem(MessageId, arrayKey, value));
     }
 
     private static bool IsPrimitiveStart(char c) =>

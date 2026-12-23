@@ -12,5 +12,5 @@ public enum PresentationMode
     A2ui = 1,
 
     /// <summary>Generate a sandboxed HTML/CSS/SVG/JS widget via <c>open-generative-ui</c>.</summary>
-    OpenGenUi = 2,
+    IntelligentUi = 2,
 }

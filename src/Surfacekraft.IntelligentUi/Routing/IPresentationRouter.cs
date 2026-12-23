@@ -2,7 +2,7 @@ namespace Surfacekraft.IntelligentUi;
 
 /// <summary>
 /// Selects the presentation rail (<see cref="PresentationMode.Text"/>, <see cref="PresentationMode.A2ui"/>,
-/// or <see cref="PresentationMode.OpenGenUi"/>) for a user turn.
+/// or <see cref="PresentationMode.IntelligentUi"/>) for a user turn.
 /// </summary>
 public interface IPresentationRouter
 {

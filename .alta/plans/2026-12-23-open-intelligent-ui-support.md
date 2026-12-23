@@ -23,7 +23,7 @@ Extend Surfacekraft with a companion **Open Generative UI** rail (`activityType:
 | `src/Surfacekraft.A2ui.Hosting.CopilotKit` *(extend)* | Advertise `openGenerativeUIEnabled` & `a2uiEnabled`/`a2ui` on `GET /info` | Existing |
 | `src/Surfacekraft.IntelligentUi` *(new, packable)* | `open-generative-ui` emitter, AOT-safe streaming JSON `ArgsParser`, OpenAI raw tool-call arg delta tap, `generateSandboxedUi` tool/skill/validator, `OpenGenUiAguiAgent`, plus Phase 3 `IPresentationRouter` & `IntelligentUiAguiAgent` | `Surfacekraft.A2ui.Hosting.AgUi`, `Microsoft.Extensions.AI`, `Microsoft.Agents.AI.Hosting.AGUI.AspNetCore`, `OpenAI` *(for streaming tool-arg delta tap)* |
 | `tests/Surfacekraft.IntelligentUi.Tests` *(new)* | Wire-protocol parity, chunk-boundary fuzzing, validation, streaming delta tap, and ASP.NET Core AG-UI SSE integration tests | `Surfacekraft.IntelligentUi`, xUnit v3, AwesomeAssertions |
-| `samples/getting-started/07-OpenGenUiServer` *(Phase 3)* | Minimal ASP.NET Core Open Generative UI & hybrid Intelligent UI sample | `Surfacekraft.IntelligentUi`, `Surfacekraft.A2ui.Hosting.CopilotKit` |
+| `samples/getting-started/07-IntelligentUiServer` *(Phase 3)* | Minimal ASP.NET Core Open Generative UI & hybrid Intelligent UI sample | `Surfacekraft.IntelligentUi`, `Surfacekraft.A2ui.Hosting.CopilotKit` |
 | `samples/Surfacekraft.A2ui.Playground` *(Phase 4)* | Optional `Open GenUI` & `Auto` rails, theme-bridged `websandbox` + `idiomorph` renderer, inspector tab, offline replay fixture | `Surfacekraft.IntelligentUi`, `websandbox`, `idiomorph` |
 
 ### Confirmed Decisions
@@ -83,7 +83,7 @@ Extend Surfacekraft with a companion **Open Generative UI** rail (`activityType:
 - [x] **3.2 Composite `IntelligentUiAguiAgent` & getting-started sample**
   - Implemented `IntelligentUiAguiAgentOptions` and `IntelligentUiAguiAgent` composing plain text (`IChatClient`), `A2uiAguiAgent` (with sticky prior A2UI surface edit preservation), and `OpenGenUiAguiAgent`, honoring `forwardedProps.rail` overrides and emitting `surfacekraft.routing` `CustomEvent`s.
   - Added `PresentationRouterTests` and `IntelligentUiAguiAgentTests` (15/15 passing in `Surfacekraft.IntelligentUi.Tests`).
-  - Created `samples/getting-started/07-OpenGenUiServer` demonstrating hybrid Text + A2UI + OpenGenUI hosting with CopilotKit `/info` (`a2uiEnabled: true`, `openGenerativeUIEnabled: true`).
+  - Created `samples/getting-started/07-IntelligentUiServer` demonstrating hybrid Text + A2UI + OpenGenUI hosting with CopilotKit `/info` (`a2uiEnabled: true`, `openGenerativeUIEnabled: true`).
 
 ---
 
@@ -108,7 +108,7 @@ Extend Surfacekraft with a companion **Open Generative UI** rail (`activityType:
 ## Phase 5 — Documentation, Packaging & Verification
 
 - [x] **5.1 Documentation**
-  - Added `docs/open-generative-ui.md` covering wire protocol, native .NET streaming (`OpenGenUiArgsParser` + `OpenAiToolArgsDeltaExtractor`), static guardrails, CopilotKit v2 `/info` interop, hybrid `IntelligentUiAguiAgent` routing, and sandbox security.
+  - Added `docs/intelligent-ui.md` covering wire protocol, native .NET streaming (`IntelligentUiArgsParser` + `OpenAiToolArgsDeltaExtractor`), static guardrails, CopilotKit v2 `/info` interop, hybrid `IntelligentUiAguiAgent` routing, and sandbox security.
   - Updated `docs/README.md`, `docs/hosting-agui-and-copilotkit.md`, `README.md`, `samples/getting-started/README.md`, `PRODUCT.md`, and `Surfacekraft.slnx`.
 
 - [x] **5.2 Full build, test, package, static-export & live browser verification**

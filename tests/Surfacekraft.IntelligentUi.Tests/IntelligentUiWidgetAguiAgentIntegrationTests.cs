@@ -19,7 +19,7 @@ using ChatMessage = Microsoft.Extensions.AI.ChatMessage;
 
 namespace Surfacekraft.IntelligentUi.Tests;
 
-public sealed class OpenGenUiAguiAgentIntegrationTests
+public sealed class IntelligentUiWidgetAguiAgentIntegrationTests
 {
     private sealed class FakeChatClient : IChatClient
     {
@@ -55,7 +55,7 @@ public sealed class OpenGenUiAguiAgentIntegrationTests
 
     private static async Task<(WebApplication App, HttpClient Client)> CreateHostAsync(
         FakeChatClient fakeClient,
-        Action<OpenGenUiAguiAgentOptions>? configureAgent = null)
+        Action<IntelligentUiWidgetAguiAgentOptions>? configureAgent = null)
     {
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseTestServer();
@@ -63,9 +63,9 @@ public sealed class OpenGenUiAguiAgentIntegrationTests
         builder.Services.AddSingleton<IChatClient>(fakeClient);
         builder.Services.AddSingleton(sp =>
         {
-            var opts = new OpenGenUiAguiAgentOptions();
+            var opts = new IntelligentUiWidgetAguiAgentOptions();
             configureAgent?.Invoke(opts);
-            return new OpenGenUiAguiAgent(
+            return new IntelligentUiWidgetAguiAgent(
                 sp.GetRequiredService<IChatClient>(),
                 opts,
                 sp.GetRequiredService<ActiveRunRegistry>(),
@@ -76,7 +76,7 @@ public sealed class OpenGenUiAguiAgentIntegrationTests
         app.UseAguiActivityMessageCompatibility("/api/copilotkit/agent/default/run");
         app.MapAGUIServer(
             "/api/copilotkit/agent/default/run",
-            (HttpContext ctx) => ctx.RequestServices.GetRequiredService<OpenGenUiAguiAgent>());
+            (HttpContext ctx) => ctx.RequestServices.GetRequiredService<IntelligentUiWidgetAguiAgent>());
         app.MapCopilotKitRuntimeEndpoints(rt =>
         {
             rt.OpenGenerativeUIEnabled = true;
@@ -220,7 +220,7 @@ public sealed class OpenGenUiAguiAgentIntegrationTests
         // Exactly one ACTIVITY_SNAPSHOT (no duplicate from trailing FunctionCallContent).
         var snapshots = events.Where(e => e["type"]?.GetValue<string>() == "ACTIVITY_SNAPSHOT").ToList();
         snapshots.Should().ContainSingle();
-        snapshots[0]["activityType"]!.GetValue<string>().Should().Be(OpenGenUiConstants.ActivityType);
+        snapshots[0]["activityType"]!.GetValue<string>().Should().Be(IntelligentUiConstants.ActivityType);
         snapshots[0]["messageId"]!.GetValue<string>().Should().Be("call_live_1-activity");
 
         // ACTIVITY_SNAPSHOT must precede held TOOL_CALL_START.
@@ -252,8 +252,8 @@ public sealed class OpenGenUiAguiAgentIntegrationTests
         systemText.Should().NotContain("## Design Guidelines");
 
         // Verify declaration-only generateSandboxedUi tool was attached.
-        fake.RecordedOptions[0]!.Tools.Should().ContainSingle(t => t.Name == OpenGenUiConstants.ToolName);
-        fake.RecordedOptions[0]!.Tools![0].Should().BeOfType<OpenGenUiToolDeclaration>();
+        fake.RecordedOptions[0]!.Tools.Should().ContainSingle(t => t.Name == IntelligentUiConstants.ToolName);
+        fake.RecordedOptions[0]!.Tools![0].Should().BeOfType<IntelligentUiToolDeclaration>();
     }
 
     [Fact]
@@ -361,7 +361,7 @@ public sealed class OpenGenUiAguiAgentIntegrationTests
                 {
                     ["id"] = "call_1-activity",
                     ["role"] = "activity",
-                    ["activityType"] = OpenGenUiConstants.ActivityType,
+                    ["activityType"] = IntelligentUiConstants.ActivityType,
                     ["content"] = new JsonObject
                     {
                         ["initialHeight"] = 480,

@@ -1,9 +1,9 @@
 namespace Surfacekraft.IntelligentUi;
 
 /// <summary>
-/// Severity level for an <see cref="OpenGenUiValidationIssue"/>.
+/// Severity level for an <see cref="IntelligentUiValidationIssue"/>.
 /// </summary>
-public enum OpenGenUiValidationSeverity
+public enum IntelligentUiValidationSeverity
 {
     /// <summary>Non-fatal quality or compatibility warning.</summary>
     Warning = 0,

@@ -3,7 +3,7 @@ namespace Surfacekraft.IntelligentUi;
 /// <summary>
 /// Typed routing decision emitted by an <see cref="IPresentationRouter"/> for a single user turn.
 /// </summary>
-/// <param name="Mode">Target presentation rail (<see cref="PresentationMode.Text"/>, <see cref="PresentationMode.A2ui"/>, or <see cref="PresentationMode.OpenGenUi"/>).</param>
+/// <param name="Mode">Target presentation rail (<see cref="PresentationMode.Text"/>, <see cref="PresentationMode.A2ui"/>, or <see cref="PresentationMode.IntelligentUi"/>).</param>
 /// <param name="VisualizationKind">Canonical visualization category (for example, <c>"text"</c>, <c>"table"</c>, <c>"bar_chart"</c>, <c>"interactive_diagram"</c>, or <c>"calculator"</c>).</param>
 /// <param name="Confidence">Classifier confidence in <c>[0.0, 1.0]</c>.</param>
 /// <param name="Source">Identifier of the router or override that produced the decision (for example, <c>"explicit"</c>, <c>"sticky-a2ui"</c>, <c>"chat-client"</c>, or <c>"jev"</c>).</param>
@@ -20,7 +20,7 @@ public sealed record PresentationDecision(
     {
         PresentationMode.Text => "text",
         PresentationMode.A2ui => "a2ui",
-        PresentationMode.OpenGenUi => "open_generative_ui",
+        PresentationMode.IntelligentUi => "open_generative_ui",
         _ => "text",
     };
 
@@ -37,10 +37,10 @@ public sealed record PresentationDecision(
         new(PresentationMode.A2ui, visualizationKind, confidence, source, guidance);
 
     /// <summary>Creates an Open Generative UI <see cref="PresentationDecision"/>.</summary>
-    public static PresentationDecision OpenGenUi(
+    public static PresentationDecision IntelligentUi(
         string visualizationKind = "interactive_diagram",
         string source = "fixed",
         double confidence = 1.0,
         string? guidance = null) =>
-        new(PresentationMode.OpenGenUi, visualizationKind, confidence, source, guidance);
+        new(PresentationMode.IntelligentUi, visualizationKind, confidence, source, guidance);
 }

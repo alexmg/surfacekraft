@@ -3,36 +3,36 @@ using System.Text.RegularExpressions;
 namespace Surfacekraft.IntelligentUi;
 
 /// <summary>
-/// Performs fast static guardrail validation against an <see cref="OpenGenUiPayload"/> to catch common
+/// Performs fast static guardrail validation against an <see cref="IntelligentUiPayload"/> to catch common
 /// sandbox-contract violations (same-origin storage/fetch calls, top-level <c>await</c> in classic script
 /// channels, missing HTML, or invalid heights).
 /// </summary>
-public static partial class OpenGenUiValidator
+public static partial class IntelligentUiValidator
 {
     /// <summary>Validates <paramref name="payload"/> and returns all detected issues.</summary>
-    public static IReadOnlyList<OpenGenUiValidationIssue> Validate(OpenGenUiPayload payload)
+    public static IReadOnlyList<IntelligentUiValidationIssue> Validate(IntelligentUiPayload payload)
     {
         ArgumentNullException.ThrowIfNull(payload);
 
-        var issues = new List<OpenGenUiValidationIssue>();
+        var issues = new List<IntelligentUiValidationIssue>();
 
         if (string.IsNullOrWhiteSpace(payload.Html))
         {
-            issues.Add(new OpenGenUiValidationIssue(
+            issues.Add(new IntelligentUiValidationIssue(
                 "OGUI001",
                 "Generated widget payload has empty or missing 'html'.",
-                OpenGenUiValidationSeverity.Error));
+                IntelligentUiValidationSeverity.Error));
         }
 
         if (payload.InitialHeight is { } height &&
             (!double.IsFinite(height) ||
-             height < OpenGenUiConstants.MinInitialHeight ||
-             height > OpenGenUiConstants.MaxInitialHeight))
+             height < IntelligentUiConstants.MinInitialHeight ||
+             height > IntelligentUiConstants.MaxInitialHeight))
         {
-            issues.Add(new OpenGenUiValidationIssue(
+            issues.Add(new IntelligentUiValidationIssue(
                 "OGUI005",
-                $"'initialHeight' ({height}) is outside the allowed [{OpenGenUiConstants.MinInitialHeight}, {OpenGenUiConstants.MaxInitialHeight}] px range.",
-                OpenGenUiValidationSeverity.Warning));
+                $"'initialHeight' ({height}) is outside the allowed [{IntelligentUiConstants.MinInitialHeight}, {IntelligentUiConstants.MaxInitialHeight}] px range.",
+                IntelligentUiValidationSeverity.Warning));
         }
 
         CheckForbiddenSandboxApis(payload.Html, "html", issues);
@@ -60,7 +60,7 @@ public static partial class OpenGenUiValidator
     private static void CheckForbiddenSandboxApis(
         string? source,
         string channel,
-        List<OpenGenUiValidationIssue> issues)
+        List<IntelligentUiValidationIssue> issues)
     {
         if (string.IsNullOrWhiteSpace(source))
         {
@@ -69,25 +69,25 @@ public static partial class OpenGenUiValidator
 
         if (ForbiddenStorageRegex().IsMatch(source))
         {
-            issues.Add(new OpenGenUiValidationIssue(
+            issues.Add(new IntelligentUiValidationIssue(
                 "OGUI002",
                 $"Channel '{channel}' references same-origin browser storage or cookies (localStorage/sessionStorage/document.cookie/indexedDB), which are blocked in the sandbox.",
-                OpenGenUiValidationSeverity.Error));
+                IntelligentUiValidationSeverity.Error));
         }
 
         if (SameOriginFetchRegex().IsMatch(source))
         {
-            issues.Add(new OpenGenUiValidationIssue(
+            issues.Add(new IntelligentUiValidationIssue(
                 "OGUI003",
                 $"Channel '{channel}' invokes fetch/XMLHttpRequest with a relative same-origin path; use Websandbox.connection.remote.* instead.",
-                OpenGenUiValidationSeverity.Error));
+                IntelligentUiValidationSeverity.Error));
         }
     }
 
     private static void CheckClassicScriptConstraints(
         string? source,
         string channel,
-        List<OpenGenUiValidationIssue> issues)
+        List<IntelligentUiValidationIssue> issues)
     {
         if (string.IsNullOrWhiteSpace(source))
         {
@@ -96,18 +96,18 @@ public static partial class OpenGenUiValidator
 
         if (HasTopLevelAwait(source))
         {
-            issues.Add(new OpenGenUiValidationIssue(
+            issues.Add(new IntelligentUiValidationIssue(
                 "OGUI004",
                 $"Channel '{channel}' uses top-level 'await', which is invalid because jsFunctions and jsExpressions execute as classic scripts. Wrap async imports inside an async function.",
-                OpenGenUiValidationSeverity.Error));
+                IntelligentUiValidationSeverity.Error));
         }
 
         if (DomReadyListenerRegex().IsMatch(source))
         {
-            issues.Add(new OpenGenUiValidationIssue(
+            issues.Add(new IntelligentUiValidationIssue(
                 "OGUI006",
                 $"Channel '{channel}' waits for DOMContentLoaded or window.onload, which may already have fired when jsFunctions/jsExpressions execute.",
-                OpenGenUiValidationSeverity.Warning));
+                IntelligentUiValidationSeverity.Warning));
         }
     }
 

@@ -3,7 +3,7 @@ namespace Surfacekraft.IntelligentUi;
 /// <summary>
 /// Wire-protocol constants for CopilotKit / Open Intelligent UI (<c>open-generative-ui</c>).
 /// </summary>
-public static class OpenGenUiConstants
+public static class IntelligentUiConstants
 {
     /// <summary>AG-UI <c>activityType</c> used by Open Generative UI activity events.</summary>
     public const string ActivityType = "open-generative-ui";
@@ -16,7 +16,7 @@ public static class OpenGenUiConstants
 
     /// <summary>
     /// <see cref="Microsoft.Extensions.AI.ChatOptions.AdditionalProperties"/> key used by
-    /// <see cref="IntelligentUiAguiAgent"/> to pass a turn's <see cref="PresentationDecision"/> to <see cref="OpenGenUiAguiAgent"/>.
+    /// <see cref="IntelligentUiAguiAgent"/> to pass a turn's <see cref="PresentationDecision"/> to <see cref="IntelligentUiWidgetAguiAgent"/>.
     /// </summary>
     public const string RoutingDecisionPropertyKey = "surfacekraft.intelligent_ui.routing_decision";
 

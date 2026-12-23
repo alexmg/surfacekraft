@@ -83,9 +83,9 @@ public sealed class IntelligentUiAguiAgentTests
                 registry,
                 loggerFactory);
 
-            var oguiAgent = new OpenGenUiAguiAgent(
+            var oguiAgent = new IntelligentUiWidgetAguiAgent(
                 oguiClient,
-                new OpenGenUiAguiAgentOptions { EmitToolCallEvents = false },
+                new IntelligentUiWidgetAguiAgentOptions { EmitToolCallEvents = false },
                 registry,
                 loggerFactory);
 
@@ -118,7 +118,7 @@ public sealed class IntelligentUiAguiAgentTests
         {
             await Task.Yield();
             yield return new ChatResponseUpdate(ChatRole.Assistant, [
-                new FunctionCallContent("call_hybrid_1", OpenGenUiConstants.ToolName, new Dictionary<string, object?>
+                new FunctionCallContent("call_hybrid_1", IntelligentUiConstants.ToolName, new Dictionary<string, object?>
                 {
                     ["initialHeight"] = 360,
                     ["css"] = "div{color:blue}",
@@ -162,7 +162,7 @@ public sealed class IntelligentUiAguiAgentTests
         {
             if (ctx.LatestUserPrompt.Contains("3D", StringComparison.OrdinalIgnoreCase))
             {
-                return PresentationDecision.OpenGenUi("interactive_diagram", source: "test-router");
+                return PresentationDecision.IntelligentUi("interactive_diagram", source: "test-router");
             }
 
             if (ctx.LatestUserPrompt.Contains("table", StringComparison.OrdinalIgnoreCase))
@@ -189,7 +189,7 @@ public sealed class IntelligentUiAguiAgentTests
         });
         textEvents.Should().Contain(e =>
             e["type"]!.GetValue<string>() == "CUSTOM" &&
-            e["name"]!.GetValue<string>() == OpenGenUiConstants.RoutingEventName &&
+            e["name"]!.GetValue<string>() == IntelligentUiConstants.RoutingEventName &&
             e["value"]!["mode"]!.GetValue<string>() == "text");
         textEvents.Should().Contain(e => e["type"]!.GetValue<string>() == "TEXT_MESSAGE_CONTENT");
 
@@ -219,7 +219,7 @@ public sealed class IntelligentUiAguiAgentTests
         });
         oguiEvents.Should().Contain(e =>
             e["type"]!.GetValue<string>() == "ACTIVITY_SNAPSHOT" &&
-            e["activityType"]!.GetValue<string>() == OpenGenUiConstants.ActivityType);
+            e["activityType"]!.GetValue<string>() == IntelligentUiConstants.ActivityType);
 
         router.CallCount.Should().Be(3);
 
@@ -237,11 +237,11 @@ public sealed class IntelligentUiAguiAgentTests
         router.CallCount.Should().Be(3, "explicit rail override must bypass IPresentationRouter");
         forcedEvents.Should().Contain(e =>
             e["type"]!.GetValue<string>() == "CUSTOM" &&
-            e["name"]!.GetValue<string>() == OpenGenUiConstants.RoutingEventName &&
+            e["name"]!.GetValue<string>() == IntelligentUiConstants.RoutingEventName &&
             e["value"]!["source"]!.GetValue<string>() == "explicit" &&
             e["value"]!["mode"]!.GetValue<string>() == "open_generative_ui");
         forcedEvents.Should().Contain(e =>
             e["type"]!.GetValue<string>() == "ACTIVITY_SNAPSHOT" &&
-            e["activityType"]!.GetValue<string>() == OpenGenUiConstants.ActivityType);
+            e["activityType"]!.GetValue<string>() == IntelligentUiConstants.ActivityType);
     }
 }

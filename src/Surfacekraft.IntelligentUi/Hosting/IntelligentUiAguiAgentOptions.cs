@@ -23,7 +23,7 @@ public sealed class IntelligentUiAguiAgentOptions
         "You are a helpful, concise assistant. Respond directly in clear text or Markdown without fabricating live data.";
 
     /// <summary>
-    /// When <see langword="true"/>, emits an AG-UI <see cref="CustomEvent"/> (<see cref="OpenGenUiConstants.RoutingEventName"/>)
+    /// When <see langword="true"/>, emits an AG-UI <see cref="CustomEvent"/> (<see cref="IntelligentUiConstants.RoutingEventName"/>)
     /// reporting the selected mode, visualization kind, confidence, source, and routing latency. Defaults to <see langword="true"/>.
     /// </summary>
     public bool EmitRoutingEvent { get; set; } = true;
@@ -86,7 +86,7 @@ public sealed class IntelligentUiAguiAgentOptions
         return raw switch
         {
             "a2ui" => PresentationMode.A2ui,
-            "open-gen-ui" or "open_generative_ui" or "open-generative-ui" or "opengenui" => PresentationMode.OpenGenUi,
+            "open-gen-ui" or "open_generative_ui" or "open-generative-ui" or "opengenui" => PresentationMode.IntelligentUi,
             "text" => PresentationMode.Text,
             "auto" or "" or null => null,
             _ => null,

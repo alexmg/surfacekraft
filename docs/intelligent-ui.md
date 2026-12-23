@@ -10,7 +10,7 @@
 
 ## Wire Protocol & Progressive Streaming
 
-`OpenGenUiAguiAgent` implements CopilotKit's `OpenGenerativeUIMiddleware` wire contract natively in .NET—no Node.js `CopilotRuntime` proxy is required:
+`IntelligentUiWidgetAguiAgent` implements CopilotKit's `OpenGenerativeUIMiddleware` wire contract natively in .NET—no Node.js `CopilotRuntime` proxy is required:
 
 1. **Runtime discovery (`GET /info`):** Set `rt.OpenGenerativeUIEnabled = true` in `MapCopilotKitRuntimeEndpoints(...)` (`Surfacekraft.A2ui.Hosting.CopilotKit`) so `<CopilotKit>` v2 frontends advertise `generateSandboxedUi` and inject `designSkill` and `sandboxFunctions` into AG-UI `context`.
 2. **Ordered `generateSandboxedUi` parameters:** `initialHeight` → `placeholderMessages` → `css` → `html` → `jsFunctions` → `jsExpressions`.
@@ -24,9 +24,9 @@
 Standard `Microsoft.Extensions.AI` (`IChatClient.GetStreamingResponseAsync`) adapters buffer tool-call arguments and emit `FunctionCallContent` only after a tool call finishes. `Surfacekraft.IntelligentUi` solves this without bypassing `IChatClient`:
 
 - **`OpenAiToolArgsDeltaExtractor`** inspects `ChatResponseUpdate.RawRepresentation` in real time for both **OpenAI Chat Completions** (`StreamingChatCompletionUpdate.ToolCallUpdates`, covering OpenAI, Azure OpenAI, OpenRouter, Ollama, LM Studio, and vLLM) and the **OpenAI Responses API** (`StreamingResponseOutputItemAddedUpdate` / `StreamingResponseFunctionCallArgumentsDeltaUpdate`).
-- **`OpenGenUiArgsParser`** is an AOT-safe, character-level streaming JSON parser that decodes RFC 8259 escapes, never splits UTF-16 surrogate pairs across chunks, and flushes `/html/-` deltas as tokens arrive.
-- **Automatic buffered fallback:** For providers that only yield materialized `FunctionCallContent`, `OpenGenUiAguiAgent` validates the payload via `OpenGenUiValidator`, optionally retries (`MaxValidationRetries`), and emits the ordered `open-generative-ui` event sequence via `OpenGenUiSurfaceEmitter.EmitPayload(...)`.
-- **Declaration-only tool injection:** `OpenGenUiToolDeclaration` inherits from `AIFunctionDeclaration` (not `AIFunction`), so `UseFunctionInvocation()` continues executing backend/MCP tools in the same pipeline without intercepting `generateSandboxedUi`.
+- **`IntelligentUiArgsParser`** is an AOT-safe, character-level streaming JSON parser that decodes RFC 8259 escapes, never splits UTF-16 surrogate pairs across chunks, and flushes `/html/-` deltas as tokens arrive.
+- **Automatic buffered fallback:** For providers that only yield materialized `FunctionCallContent`, `IntelligentUiWidgetAguiAgent` validates the payload via `IntelligentUiValidator`, optionally retries (`MaxValidationRetries`), and emits the ordered `open-generative-ui` event sequence via `IntelligentUiSurfaceEmitter.EmitPayload(...)`.
+- **Declaration-only tool injection:** `IntelligentUiToolDeclaration` inherits from `AIFunctionDeclaration` (not `AIFunction`), so `UseFunctionInvocation()` continues executing backend/MCP tools in the same pipeline without intercepting `generateSandboxedUi`.
 
 ---
 
@@ -43,9 +43,9 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddIntelligentUiHosting();
 
-builder.Services.AddSingleton(sp => new OpenGenUiAguiAgent(
+builder.Services.AddSingleton(sp => new IntelligentUiWidgetAguiAgent(
     sp.GetRequiredService<IChatClient>(),
-    new OpenGenUiAguiAgentOptions
+    new IntelligentUiWidgetAguiAgentOptions
     {
         Name = "default",
         MaxValidationRetries = 1,
@@ -59,7 +59,7 @@ app.UseAguiActivityMessageCompatibility("/api/copilotkit/agent/default/run");
 
 app.MapAGUIServer(
     "/api/copilotkit/agent/default/run",
-    (HttpContext ctx) => ctx.RequestServices.GetRequiredService<OpenGenUiAguiAgent>());
+    (HttpContext ctx) => ctx.RequestServices.GetRequiredService<IntelligentUiWidgetAguiAgent>());
 
 app.MapCopilotKitRuntimeEndpoints(rt =>
 {
@@ -75,7 +75,7 @@ app.Run();
 
 ## Hybrid Intelligent UI Routing (`IntelligentUiAguiAgent`)
 
-Compose plain text, `A2uiAguiAgent`, and `OpenGenUiAguiAgent` behind a single AG-UI endpoint with an `IPresentationRouter`:
+Compose plain text, `A2uiAguiAgent`, and `IntelligentUiWidgetAguiAgent` behind a single AG-UI endpoint with an `IPresentationRouter`:
 
 | Router | Purpose |
 | --- | --- |
@@ -103,13 +103,13 @@ var hybridAgent = new IntelligentUiAguiAgent(
     loggerFactory);
 ```
 
-Clients can override routing per turn via `forwardedProps.rail`: `"a2ui"`, `"open-gen-ui"`, `"text"`, or `"auto"`. See [`samples/getting-started/07-OpenGenUiServer`](../samples/getting-started/07-OpenGenUiServer) for a complete runnable host.
+Clients can override routing per turn via `forwardedProps.rail`: `"a2ui"`, `"open-gen-ui"`, `"text"`, or `"auto"`. See [`samples/getting-started/07-IntelligentUiServer`](../samples/getting-started/07-IntelligentUiServer) for a complete runnable host.
 
 ---
 
 ## Static Sandbox Guardrails & Client Security Model
 
-`OpenGenUiValidator` checks generated payloads server-side before buffered emission (and logs diagnostics on streamed calls):
+`IntelligentUiValidator` checks generated payloads server-side before buffered emission (and logs diagnostics on streamed calls):
 
 | Code | Severity | Check |
 | --- | --- | --- |

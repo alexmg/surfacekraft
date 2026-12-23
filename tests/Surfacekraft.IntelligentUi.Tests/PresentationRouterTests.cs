@@ -45,10 +45,10 @@ public sealed class PresentationRouterTests
     [Fact]
     public async Task FixedPresentationRouter_ReturnsConfiguredDecision()
     {
-        var router = new FixedPresentationRouter(PresentationMode.OpenGenUi, "calculator");
+        var router = new FixedPresentationRouter(PresentationMode.IntelligentUi, "calculator");
         var decision = await router.RouteAsync(new PresentationRoutingContext { LatestUserPrompt = "Split bill" });
 
-        decision.Mode.Should().Be(PresentationMode.OpenGenUi);
+        decision.Mode.Should().Be(PresentationMode.IntelligentUi);
         decision.ModeWireName.Should().Be("open_generative_ui");
         decision.VisualizationKind.Should().Be("calculator");
         decision.Confidence.Should().Be(1.0);
@@ -66,7 +66,7 @@ public sealed class PresentationRouterTests
             CatalogSummary = "Cards, tables, forms",
         });
 
-        decision.Mode.Should().Be(PresentationMode.OpenGenUi);
+        decision.Mode.Should().Be(PresentationMode.IntelligentUi);
         decision.VisualizationKind.Should().Be("interactive_diagram");
         decision.Confidence.Should().BeApproximately(0.93, 0.001);
         decision.Source.Should().Be("chat-client");
@@ -118,7 +118,7 @@ public sealed class PresentationRouterTests
         decision.Source.Should().Be("jev");
         decision.Confidence.Should().BeApproximately(0.91, 0.001);
 
-        // Non-table visuals map to OpenGenUi
+        // Non-table visuals map to IntelligentUi
         var chartDecision = JevPresentationRouter.ParseDecision("""
             {
               "answers": {
@@ -131,7 +131,7 @@ public sealed class PresentationRouterTests
               }
             }
             """);
-        chartDecision.Mode.Should().Be(PresentationMode.OpenGenUi);
+        chartDecision.Mode.Should().Be(PresentationMode.IntelligentUi);
         chartDecision.VisualizationKind.Should().Be("calculator");
     }
 }

@@ -9,7 +9,7 @@ namespace Surfacekraft.IntelligentUi;
 /// <summary>
 /// Provider-agnostic <see cref="IPresentationRouter"/> backed by any <see cref="IChatClient"/>.
 /// Classifies each user turn into <see cref="PresentationMode.Text"/>, <see cref="PresentationMode.A2ui"/>,
-/// or <see cref="PresentationMode.OpenGenUi"/> using structured JSON output with safe fallback handling.
+/// or <see cref="PresentationMode.IntelligentUi"/> using structured JSON output with safe fallback handling.
 /// </summary>
 public sealed class ChatClientPresentationRouter : IPresentationRouter
 {
@@ -223,7 +223,7 @@ public sealed class ChatClientPresentationRouter : IPresentationRouter
             case "open-generative-ui":
             case "open-gen-ui":
             case "opengenui":
-                mode = PresentationMode.OpenGenUi;
+                mode = PresentationMode.IntelligentUi;
                 return true;
 
             default:
@@ -241,7 +241,7 @@ public sealed class ChatClientPresentationRouter : IPresentationRouter
     {
         PresentationMode.Text => "text",
         PresentationMode.A2ui => "dashboard",
-        PresentationMode.OpenGenUi => "interactive_diagram",
+        PresentationMode.IntelligentUi => "interactive_diagram",
         _ => "text",
     };
 

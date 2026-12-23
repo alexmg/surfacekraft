@@ -357,8 +357,8 @@ if (string.IsNullOrWhiteSpace(prompt))
 
 var chatOptions = new A2uiChatClientOptions { Generator = generator };
 var hostingOptions = new A2uiAguiAgentOptions { Catalog = catalog, ChatClientOptions = chatOptions }.UseCopilotKit();
-var oguiTool = new OpenGenUiToolDeclaration();
-var oguiOptions = new OpenGenUiAguiAgentOptions();
+var oguiTool = new IntelligentUiToolDeclaration();
+var oguiOptions = new IntelligentUiWidgetAguiAgentOptions();
 var banner = new SmokeBanner("Hello", id: "banner-1");
 var bannerJson = banner.ToJsonObject();
 if (SmokeCatalog.CatalogId != "https://example.com/smoke/v1/catalog.json"
@@ -366,7 +366,7 @@ if (SmokeCatalog.CatalogId != "https://example.com/smoke/v1/catalog.json"
     || bannerJson["title"]?.GetValue<string>() != "Hello"
     || chatOptions.Generator is null
     || hostingOptions.Catalog is null
-    || oguiTool.Name != OpenGenUiConstants.ToolName
+    || oguiTool.Name != IntelligentUiConstants.ToolName
     || oguiOptions.Name != "default")
 {
     throw new InvalidOperationException("Consumer smoke wiring failed.");

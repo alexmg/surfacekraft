@@ -8,7 +8,7 @@ namespace Surfacekraft.IntelligentUi;
 /// <c>generateSandboxedUi</c> tool to an <see cref="IChatClient"/> without making it locally invocable by
 /// <see cref="FunctionInvokingChatClient"/>.
 /// </summary>
-public sealed class OpenGenUiToolDeclaration : AIFunctionDeclaration
+public sealed class IntelligentUiToolDeclaration : AIFunctionDeclaration
 {
     private static readonly JsonElement CanonicalSchema = ParseCanonicalSchema();
 
@@ -17,19 +17,19 @@ public sealed class OpenGenUiToolDeclaration : AIFunctionDeclaration
     private readonly JsonElement _jsonSchema;
 
     /// <summary>
-    /// Initializes a new <see cref="OpenGenUiToolDeclaration"/> using the canonical <c>generateSandboxedUi</c>
+    /// Initializes a new <see cref="IntelligentUiToolDeclaration"/> using the canonical <c>generateSandboxedUi</c>
     /// name, description, and JSON Schema.
     /// </summary>
-    public OpenGenUiToolDeclaration(
+    public IntelligentUiToolDeclaration(
         string? description = null,
         JsonElement? jsonSchema = null,
-        string name = OpenGenUiConstants.ToolName)
+        string name = IntelligentUiConstants.ToolName)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
 
         _name = name;
         _description = string.IsNullOrWhiteSpace(description)
-            ? OpenGenUiPrompts.GenerateSandboxedUiDescription
+            ? IntelligentUiPrompts.GenerateSandboxedUiDescription
             : description;
         _jsonSchema = jsonSchema is { ValueKind: JsonValueKind.Object } customSchema
             ? customSchema.Clone()

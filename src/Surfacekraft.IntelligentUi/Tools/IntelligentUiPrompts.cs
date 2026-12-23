@@ -7,7 +7,7 @@ namespace Surfacekraft.IntelligentUi;
 /// Shared prompt contracts and design-skill guidelines aligned with CopilotKit / Open Intelligent UI's
 /// <c>generateSandboxedUi</c> streaming protocol.
 /// </summary>
-public static class OpenGenUiPrompts
+public static class IntelligentUiPrompts
 {
     /// <summary>
     /// Canonical tool description for <c>generateSandboxedUi</c>, matching CopilotKit's

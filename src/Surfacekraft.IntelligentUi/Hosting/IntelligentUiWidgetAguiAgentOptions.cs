@@ -5,9 +5,9 @@ using Surfacekraft.A2ui.Hosting.AgUi;
 namespace Surfacekraft.IntelligentUi;
 
 /// <summary>
-/// Configuration options for <see cref="OpenGenUiAguiAgent"/>.
+/// Configuration options for <see cref="IntelligentUiWidgetAguiAgent"/>.
 /// </summary>
-public sealed class OpenGenUiAguiAgentOptions
+public sealed class IntelligentUiWidgetAguiAgentOptions
 {
     /// <summary>Gets or sets the exposed AG-UI agent name.</summary>
     public string Name { get; set; } = "default";
@@ -15,14 +15,14 @@ public sealed class OpenGenUiAguiAgentOptions
     /// <summary>Gets or sets the human-readable AG-UI agent description.</summary>
     public string Description { get; set; } = "Open Intelligent UI .NET Agent";
 
-    /// <summary>Gets or sets optional base system instructions. When unset, <see cref="OpenGenUiPrompts.DefaultSystemPrompt"/> is used.</summary>
+    /// <summary>Gets or sets optional base system instructions. When unset, <see cref="IntelligentUiPrompts.DefaultSystemPrompt"/> is used.</summary>
     public string? SystemPrompt { get; set; }
 
     /// <summary>
     /// Gets or sets the fallback design skill injected when the frontend does not provide one via AG-UI context.
-    /// Defaults to <see cref="OpenGenUiPrompts.DefaultDesignSkill"/>.
+    /// Defaults to <see cref="IntelligentUiPrompts.DefaultDesignSkill"/>.
     /// </summary>
-    public string? DefaultDesignSkill { get; set; } = OpenGenUiPrompts.DefaultDesignSkill;
+    public string? DefaultDesignSkill { get; set; } = IntelligentUiPrompts.DefaultDesignSkill;
 
     /// <summary>
     /// When <see langword="true"/>, emits held <c>TOOL_CALL_START</c>, <c>TOOL_CALL_ARGS</c>, and
@@ -38,7 +38,7 @@ public sealed class OpenGenUiAguiAgentOptions
     public bool EmitReasoningUpdates { get; set; } = true;
 
     /// <summary>
-    /// When <see langword="true"/>, runs <see cref="OpenGenUiValidator"/> against completed payloads and logs
+    /// When <see langword="true"/>, runs <see cref="IntelligentUiValidator"/> against completed payloads and logs
     /// warnings/errors (or retries in buffered mode when <see cref="MaxValidationRetries"/> &gt; 0).
     /// Defaults to <see langword="true"/>.
     /// </summary>
@@ -46,16 +46,16 @@ public sealed class OpenGenUiAguiAgentOptions
 
     /// <summary>
     /// Maximum number of retry attempts when a buffered <c>generateSandboxedUi</c> call fails static validation
-    /// with one or more <see cref="OpenGenUiValidationSeverity.Error"/> findings. Defaults to <c>0</c>.
+    /// with one or more <see cref="IntelligentUiValidationSeverity.Error"/> findings. Defaults to <c>0</c>.
     /// </summary>
     public int MaxValidationRetries { get; set; }
 
     /// <summary>
-    /// Optional factory creating a per-run <see cref="IOpenGenUiToolArgsDeltaExtractor"/> to stream live
+    /// Optional factory creating a per-run <see cref="IIntelligentUiToolArgsDeltaExtractor"/> to stream live
     /// tool-call argument fragments from provider-specific <see cref="ChatResponseUpdate.RawRepresentation"/>.
     /// Defaults to <see cref="OpenAiToolArgsDeltaExtractor"/>.
     /// </summary>
-    public Func<IOpenGenUiToolArgsDeltaExtractor>? ToolArgsDeltaExtractorFactory { get; set; } =
+    public Func<IIntelligentUiToolArgsDeltaExtractor>? ToolArgsDeltaExtractorFactory { get; set; } =
         static () => new OpenAiToolArgsDeltaExtractor();
 
     /// <summary>

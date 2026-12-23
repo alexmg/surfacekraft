@@ -15,7 +15,7 @@ namespace Surfacekraft.IntelligentUi;
 /// <summary>
 /// Composite AG-UI <see cref="AIAgent"/> that implements hybrid Open Intelligent UI routing across three rails:
 /// plain text (<see cref="IChatClient"/>), structured A2UI surfaces (<see cref="A2uiAguiAgent"/>),
-/// and sandboxed Open Generative UI widgets (<see cref="OpenGenUiAguiAgent"/>).
+/// and sandboxed Open Generative UI widgets (<see cref="IntelligentUiWidgetAguiAgent"/>).
 /// </summary>
 public class IntelligentUiAguiAgent : DelegatingAIAgent
 {
@@ -94,7 +94,7 @@ public class IntelligentUiAguiAgent : DelegatingAIAgent
             {
                 PresentationMode.Text => PresentationDecision.Text(source: "explicit"),
                 PresentationMode.A2ui => PresentationDecision.A2ui(source: "explicit"),
-                PresentationMode.OpenGenUi => PresentationDecision.OpenGenUi(source: "explicit"),
+                PresentationMode.IntelligentUi => PresentationDecision.IntelligentUi(source: "explicit"),
                 _ => PresentationDecision.A2ui(source: "explicit"),
             };
         }
@@ -156,7 +156,7 @@ public class IntelligentUiAguiAgent : DelegatingAIAgent
                 eventPayload["guidance"] = decision.Guidance;
             }
 
-            yield return A2uiSurfaceEmitter.CustomEvent(OpenGenUiConstants.RoutingEventName, eventPayload);
+            yield return A2uiSurfaceEmitter.CustomEvent(IntelligentUiConstants.RoutingEventName, eventPayload);
         }
 
         switch (decision.Mode)
@@ -170,7 +170,7 @@ public class IntelligentUiAguiAgent : DelegatingAIAgent
                 }
                 yield break;
 
-            case PresentationMode.OpenGenUi:
+            case PresentationMode.IntelligentUi:
                 var oguiOptions = AttachRoutingDecision(options, decision);
                 await foreach (var update in _openGenUiAgent
                     .RunStreamingAsync(historyList, session, oguiOptions, cancellationToken)
@@ -356,7 +356,7 @@ public class IntelligentUiAguiAgent : DelegatingAIAgent
         {
             var clonedChatOptions = existing.ChatOptions?.Clone() ?? new ChatOptions();
             clonedChatOptions.AdditionalProperties ??= [];
-            clonedChatOptions.AdditionalProperties[OpenGenUiConstants.RoutingDecisionPropertyKey] = decision;
+            clonedChatOptions.AdditionalProperties[IntelligentUiConstants.RoutingDecisionPropertyKey] = decision;
             return new ChatClientAgentRunOptions(clonedChatOptions);
         }
 
@@ -364,7 +364,7 @@ public class IntelligentUiAguiAgent : DelegatingAIAgent
         {
             AdditionalProperties = new AdditionalPropertiesDictionary
             {
-                [OpenGenUiConstants.RoutingDecisionPropertyKey] = decision,
+                [IntelligentUiConstants.RoutingDecisionPropertyKey] = decision,
             },
         };
         return new ChatClientAgentRunOptions(chatOptions);

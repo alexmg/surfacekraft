@@ -19,7 +19,7 @@ public sealed class FixedPresentationRouter : IPresentationRouter
             {
                 PresentationMode.Text => "text",
                 PresentationMode.A2ui => "a2ui_surface",
-                PresentationMode.OpenGenUi => "interactive_diagram",
+                PresentationMode.IntelligentUi => "interactive_diagram",
                 _ => "text",
             };
 

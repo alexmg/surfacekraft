@@ -7,7 +7,7 @@ using Microsoft.Extensions.AI;
 
 namespace Surfacekraft.IntelligentUi.Tests;
 
-public sealed class OpenGenUiArgsParserTests
+public sealed class IntelligentUiArgsParserTests
 {
     private static List<BaseEvent> Unwrap(IEnumerable<AgentResponseUpdate> updates) =>
         updates
@@ -56,7 +56,7 @@ public sealed class OpenGenUiArgsParserTests
     [Fact]
     public void Write_OrderedFullPayload_StreamsHtmlIncrementallyAndMatchesCopilotKitContract()
     {
-        var parser = new OpenGenUiArgsParser("call-1");
+        var parser = new IntelligentUiArgsParser("call-1");
         var allEvents = new List<BaseEvent>();
 
         // Chunk 1: initialHeight + placeholderMessages
@@ -70,7 +70,7 @@ public sealed class OpenGenUiArgsParserTests
         allEvents[0].Should().BeOfType<ActivitySnapshotEvent>();
         var snapshot = (ActivitySnapshotEvent)allEvents[0];
         snapshot.MessageId.Should().Be("call-1-activity");
-        snapshot.ActivityType.Should().Be(OpenGenUiConstants.ActivityType);
+        snapshot.ActivityType.Should().Be(IntelligentUiConstants.ActivityType);
 
         var appliedOps = ApplyPatches(allEvents, out var finalState);
         finalState["initialHeight"]!.GetValue<double>().Should().Be(420);
@@ -112,7 +112,7 @@ public sealed class OpenGenUiArgsParserTests
         // \uD83D\uDE80 is the rocket emoji (UTF-16 surrogate pair).
         const string json = """{"initialHeight":300,"css":"a{content:\"\n\t\"}","html":"<p>Hi \uD83D\uDE80 \"world\"\\ok</p>","jsExpressions":["go()"]}""";
 
-        var parser = new OpenGenUiArgsParser("call-char");
+        var parser = new IntelligentUiArgsParser("call-char");
         var allEvents = new List<BaseEvent>();
 
         foreach (var ch in json)
@@ -144,7 +144,7 @@ public sealed class OpenGenUiArgsParserTests
     {
         const string json = """{"css":"p{margin:0}","initialHeight":512.5,"extra":{"nested":[1,2]},"jsFunctions":null,"html":"<p>ok</p>"}""";
 
-        var parser = new OpenGenUiArgsParser("call-order");
+        var parser = new IntelligentUiArgsParser("call-order");
         var events = Unwrap(parser.Write(json));
         events.AddRange(Unwrap(parser.Complete()));
 
@@ -165,7 +165,7 @@ public sealed class OpenGenUiArgsParserTests
     [Fact]
     public void Complete_CalledTwice_IsIdempotent()
     {
-        var parser = new OpenGenUiArgsParser("call-idem");
+        var parser = new IntelligentUiArgsParser("call-idem");
         var e1 = Unwrap(parser.Write("""{"initialHeight":200,"html":"<div/>"}"""));
         var c1 = Unwrap(parser.Complete());
         var c2 = Unwrap(parser.Complete());

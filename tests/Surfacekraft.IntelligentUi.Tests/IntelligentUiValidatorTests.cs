@@ -2,12 +2,12 @@ using AwesomeAssertions;
 
 namespace Surfacekraft.IntelligentUi.Tests;
 
-public sealed class OpenGenUiValidatorTests
+public sealed class IntelligentUiValidatorTests
 {
     [Fact]
     public void Validate_CleanPayloadWithAsyncHelper_ReturnsNoIssues()
     {
-        var payload = new OpenGenUiPayload
+        var payload = new IntelligentUiPayload
         {
             InitialHeight = 480,
             Css = ".box { padding: 12px; }",
@@ -23,13 +23,13 @@ public sealed class OpenGenUiValidatorTests
             JsExpressions = ["loadChart()"],
         };
 
-        OpenGenUiValidator.Validate(payload).Should().BeEmpty();
+        IntelligentUiValidator.Validate(payload).Should().BeEmpty();
     }
 
     [Fact]
     public void Validate_DetectsMissingHtmlForbiddenApisTopLevelAwaitAndWarnings()
     {
-        var payload = new OpenGenUiPayload
+        var payload = new IntelligentUiPayload
         {
             InitialHeight = 10,
             Html = "   ",
@@ -41,11 +41,11 @@ public sealed class OpenGenUiValidatorTests
                 """,
         };
 
-        var issues = OpenGenUiValidator.Validate(payload);
+        var issues = IntelligentUiValidator.Validate(payload);
         issues.Select(i => i.Code).Should().Contain(["OGUI001", "OGUI002", "OGUI003", "OGUI004", "OGUI005", "OGUI006"]);
         issues.Where(i => i.Code is "OGUI001" or "OGUI002" or "OGUI003" or "OGUI004")
-            .Should().OnlyContain(i => i.Severity == OpenGenUiValidationSeverity.Error);
+            .Should().OnlyContain(i => i.Severity == IntelligentUiValidationSeverity.Error);
         issues.Where(i => i.Code is "OGUI005" or "OGUI006")
-            .Should().OnlyContain(i => i.Severity == OpenGenUiValidationSeverity.Warning);
+            .Should().OnlyContain(i => i.Severity == IntelligentUiValidationSeverity.Warning);
     }
 }

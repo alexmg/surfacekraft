@@ -66,7 +66,7 @@ Start with these seven standalone .NET 10 projects in [`samples/getting-started`
 | [`04-ChatClientMiddleware`](samples/getting-started/04-ChatClientMiddleware) | `IChatClient` + `.UseA2ui(...)` streaming, retries & fallback | Yes (or Ollama) |
 | [`05-CustomMacrosAndPruning`](samples/getting-started/05-CustomMacrosAndPruning) | `ComponentPruningTransformer`, `MacroDefinition` & `MacroExpander` | Yes (or Ollama) |
 | [`06-AgUiServer`](samples/getting-started/06-AgUiServer) | Minimal ASP.NET Core AG-UI SSE host, `/api/express` & vanilla HTML/JS UI | Optional *(demo offline)* |
-| [`07-OpenGenUiServer`](samples/getting-started/07-OpenGenUiServer) | Hybrid Open Intelligent UI ASP.NET Core host (Text + A2UI + `open-generative-ui`) & CopilotKit `/info` | Yes (or Ollama) |
+| [`07-IntelligentUiServer`](samples/getting-started/07-IntelligentUiServer) | Hybrid Open Intelligent UI ASP.NET Core host (Text + A2UI + `open-generative-ui`) & CopilotKit `/info` | Yes (or Ollama) |
 
 ## Surfacekraft Playground
 

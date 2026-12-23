@@ -10,7 +10,7 @@ using Surfacekraft.IntelligentUi;
 namespace Surfacekraft.A2ui.Playground.Agent;
 
 /// <summary>
-/// Hybrid Playground AG-UI agent composing <see cref="A2uiPlaygroundAgent"/>, <see cref="OpenGenUiAguiAgent"/>,
+/// Hybrid Playground AG-UI agent composing <see cref="A2uiPlaygroundAgent"/>, <see cref="IntelligentUiWidgetAguiAgent"/>,
 /// and plain-text responses behind <see cref="IntelligentUiAguiAgent"/>.
 /// Defaults to A2UI when <c>forwardedProps.rail</c> is omitted for full backwards compatibility,
 /// switches directly to Open Generative UI when <c>rail="open-gen-ui"</c>, and uses
@@ -36,14 +36,14 @@ public sealed class PlaygroundIntelligentUiAgent : IntelligentUiAguiAgent
     {
     }
 
-    private static OpenGenUiAguiAgent CreateOpenGenUiAgent(
+    private static IntelligentUiWidgetAguiAgent CreateOpenGenUiAgent(
         IChatClient chatClient,
         CatalogService catalogService,
         IMcpServerRegistry mcpRegistry,
         ActiveRunRegistry runRegistry,
         ILoggerFactory loggerFactory)
     {
-        var options = new OpenGenUiAguiAgentOptions
+        var options = new IntelligentUiWidgetAguiAgentOptions
         {
             Name = "default",
             Description = "Surfacekraft Playground Open Generative UI Agent",
@@ -54,7 +54,7 @@ public sealed class PlaygroundIntelligentUiAgent : IntelligentUiAguiAgent
                 ApplyPlaygroundModelAndMcpTools(runInput, chatOptions, catalogService, mcpRegistry),
         };
 
-        return new OpenGenUiAguiAgent(chatClient, options, runRegistry, loggerFactory);
+        return new IntelligentUiWidgetAguiAgent(chatClient, options, runRegistry, loggerFactory);
     }
 
     private static IPresentationRouter CreateRouter(IChatClient chatClient, ILoggerFactory loggerFactory) =>
@@ -95,7 +95,7 @@ public sealed class PlaygroundIntelligentUiAgent : IntelligentUiAguiAgent
         return raw switch
         {
             "auto" => null,
-            "open-gen-ui" or "open_generative_ui" or "open-generative-ui" or "opengenui" => PresentationMode.OpenGenUi,
+            "open-gen-ui" or "open_generative_ui" or "open-generative-ui" or "opengenui" => PresentationMode.IntelligentUi,
             "text" => PresentationMode.Text,
             _ => PresentationMode.A2ui,
         };

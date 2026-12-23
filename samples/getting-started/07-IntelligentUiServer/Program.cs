@@ -64,9 +64,9 @@ builder.Services.AddSingleton(sp =>
         registry,
         loggerFactory);
 
-    var openGenUiAgent = new OpenGenUiAguiAgent(
+    var openGenUiAgent = new IntelligentUiWidgetAguiAgent(
         chatClient,
-        new OpenGenUiAguiAgentOptions
+        new IntelligentUiWidgetAguiAgentOptions
         {
             Name = "default",
             MaxValidationRetries = 1,
@@ -76,7 +76,7 @@ builder.Services.AddSingleton(sp =>
 
     IPresentationRouter router = new ChatClientPresentationRouter(
         chatClient,
-        fallbackMode: PresentationMode.OpenGenUi,
+        fallbackMode: PresentationMode.IntelligentUi,
         loggerFactory: loggerFactory);
 
     return new IntelligentUiAguiAgent(
@@ -121,7 +121,7 @@ app.MapCopilotKitRuntimeEndpoints(rt =>
 
 app.MapGet("/", () => Results.Json(new
 {
-    service = "Surfacekraft 07-OpenGenUiServer",
+    service = "Surfacekraft 07-IntelligentUiServer",
     info = "/api/copilotkit/info",
     run = "/api/copilotkit/agent/default/run",
     rails = new[] { "auto", "a2ui", "open-gen-ui", "text" },

@@ -37,7 +37,7 @@ public sealed class IntelligentUiPlaygroundTests
             ChatOptions? options = null,
             CancellationToken cancellationToken = default)
         {
-            var hasGenerateUiTool = options?.Tools?.Any(t => t.Name == OpenGenUiConstants.ToolName) == true;
+            var hasGenerateUiTool = options?.Tools?.Any(t => t.Name == IntelligentUiConstants.ToolName) == true;
             return hasGenerateUiTool
                 ? StreamOpenGenUi(cancellationToken)
                 : StreamA2ui(cancellationToken);
@@ -51,7 +51,7 @@ public sealed class IntelligentUiPlaygroundTests
         {
             await Task.Yield();
             yield return new ChatResponseUpdate(ChatRole.Assistant, [
-                new FunctionCallContent("call_pg_1", OpenGenUiConstants.ToolName, new Dictionary<string, object?>
+                new FunctionCallContent("call_pg_1", IntelligentUiConstants.ToolName, new Dictionary<string, object?>
                 {
                     ["initialHeight"] = 360,
                     ["placeholderMessages"] = new[] { "Building calculator" },
@@ -140,7 +140,7 @@ public sealed class IntelligentUiPlaygroundTests
             e["type"]!.GetValue<string>() == "ACTIVITY_SNAPSHOT" &&
             e["activityType"]!.GetValue<string>() == A2uiSurfaceEnvelopeOptions.DefaultActivityType);
 
-        // 3. rail="open-gen-ui" routes directly to OpenGenUiAguiAgent without invoking the classifier
+        // 3. rail="open-gen-ui" routes directly to IntelligentUiWidgetAguiAgent without invoking the classifier
         var oguiEvents = await PostAndReadSseAsync(client, new JsonObject
         {
             ["threadId"] = "pg-rail-2",
@@ -154,7 +154,7 @@ public sealed class IntelligentUiPlaygroundTests
         fake.RouterCallCount.Should().Be(0);
         oguiEvents.Should().Contain(e =>
             e["type"]!.GetValue<string>() == "ACTIVITY_SNAPSHOT" &&
-            e["activityType"]!.GetValue<string>() == OpenGenUiConstants.ActivityType);
+            e["activityType"]!.GetValue<string>() == IntelligentUiConstants.ActivityType);
 
         // 4. rail="auto" invokes ChatClientPresentationRouter and emits surfacekraft.routing event
         var autoEvents = await PostAndReadSseAsync(client, new JsonObject
@@ -170,10 +170,10 @@ public sealed class IntelligentUiPlaygroundTests
         fake.RouterCallCount.Should().Be(1);
         autoEvents.Should().Contain(e =>
             e["type"]!.GetValue<string>() == "CUSTOM" &&
-            e["name"]!.GetValue<string>() == OpenGenUiConstants.RoutingEventName &&
+            e["name"]!.GetValue<string>() == IntelligentUiConstants.RoutingEventName &&
             e["value"]!["mode"]!.GetValue<string>() == "open_generative_ui");
         autoEvents.Should().Contain(e =>
             e["type"]!.GetValue<string>() == "ACTIVITY_SNAPSHOT" &&
-            e["activityType"]!.GetValue<string>() == OpenGenUiConstants.ActivityType);
+            e["activityType"]!.GetValue<string>() == IntelligentUiConstants.ActivityType);
     }
 }

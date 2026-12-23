@@ -6,10 +6,10 @@ namespace Surfacekraft.IntelligentUi;
 /// Represents an incremental tool-call argument delta streamed from an underlying model provider
 /// prior to materialized <see cref="FunctionCallContent"/> completion.
 /// </summary>
-public sealed class OpenGenUiToolArgsDeltaContent : AIContent
+public sealed class IntelligentUiToolArgsDeltaContent : AIContent
 {
-    /// <summary>Initializes a new <see cref="OpenGenUiToolArgsDeltaContent"/>.</summary>
-    public OpenGenUiToolArgsDeltaContent(
+    /// <summary>Initializes a new <see cref="IntelligentUiToolArgsDeltaContent"/>.</summary>
+    public IntelligentUiToolArgsDeltaContent(
         string callId,
         string? toolName = null,
         string? argumentsDelta = null,

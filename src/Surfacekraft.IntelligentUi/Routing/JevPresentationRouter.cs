@@ -197,7 +197,7 @@ public sealed class JevPresentationRouter : IPresentationRouter
             {
                 "text" => PresentationMode.Text,
                 "table" => PresentationMode.A2ui,
-                _ => PresentationMode.OpenGenUi,
+                _ => PresentationMode.IntelligentUi,
             };
 
             return new PresentationDecision(mode, choice, confidence, Source: "jev");

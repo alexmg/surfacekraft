@@ -7,7 +7,7 @@ namespace Surfacekraft.IntelligentUi;
 /// <summary>
 /// Parsed parameter payload for a <c>generateSandboxedUi</c> Open Generative UI tool call.
 /// </summary>
-public sealed class OpenGenUiPayload
+public sealed class IntelligentUiPayload
 {
     /// <summary>Gets or sets the initial placeholder height in pixels before sandbox auto-sizing.</summary>
     public double? InitialHeight { get; init; }
@@ -28,17 +28,17 @@ public sealed class OpenGenUiPayload
     public IReadOnlyList<string>? JsExpressions { get; init; }
 
     /// <summary>
-    /// Materializes an <see cref="OpenGenUiPayload"/> from a tool-call argument dictionary
+    /// Materializes an <see cref="IntelligentUiPayload"/> from a tool-call argument dictionary
     /// (such as <see cref="Microsoft.Extensions.AI.FunctionCallContent.Arguments"/>) without reflection.
     /// </summary>
-    public static OpenGenUiPayload FromArguments(IDictionary<string, object?>? arguments)
+    public static IntelligentUiPayload FromArguments(IDictionary<string, object?>? arguments)
     {
         if (arguments is null || arguments.Count == 0)
         {
-            return new OpenGenUiPayload();
+            return new IntelligentUiPayload();
         }
 
-        return new OpenGenUiPayload
+        return new IntelligentUiPayload
         {
             InitialHeight = TryGetDouble(arguments, "initialHeight"),
             PlaceholderMessages = TryGetStringList(arguments, "placeholderMessages"),

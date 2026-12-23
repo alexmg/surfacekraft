@@ -11,7 +11,7 @@ namespace Surfacekraft.IntelligentUi;
 /// lifecycle events for Open Generative UI (<c>open-generative-ui</c>), wrapped as
 /// <see cref="AgentResponseUpdate"/> for pass-through by <c>MapAGUIServer</c>.
 /// </summary>
-public static class OpenGenUiSurfaceEmitter
+public static class IntelligentUiSurfaceEmitter
 {
     /// <summary>
     /// Emits an AG-UI <see cref="ActivitySnapshotEvent"/> initializing an <c>open-generative-ui</c> activity.
@@ -34,7 +34,7 @@ public static class OpenGenUiSurfaceEmitter
         var snapshot = new ActivitySnapshotEvent
         {
             MessageId = messageId,
-            ActivityType = OpenGenUiConstants.ActivityType,
+            ActivityType = IntelligentUiConstants.ActivityType,
             Content = ToJsonElement(content),
             Replace = true,
         };
@@ -94,7 +94,7 @@ public static class OpenGenUiSurfaceEmitter
     /// <summary>Emits an AG-UI <see cref="ToolCallStartEvent"/> for a <c>generateSandboxedUi</c> invocation.</summary>
     public static AgentResponseUpdate ToolCallStart(
         string toolCallId,
-        string toolCallName = OpenGenUiConstants.ToolName,
+        string toolCallName = IntelligentUiConstants.ToolName,
         string? parentMessageId = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(toolCallId);
@@ -134,18 +134,18 @@ public static class OpenGenUiSurfaceEmitter
 
     /// <summary>
     /// Emits the complete, ordered CopilotKit-compatible <c>open-generative-ui</c> event sequence for a
-    /// materialized <see cref="OpenGenUiPayload"/> (used for buffered tool-call fallback and deterministic replay).
+    /// materialized <see cref="IntelligentUiPayload"/> (used for buffered tool-call fallback and deterministic replay).
     /// </summary>
     public static IEnumerable<AgentResponseUpdate> EmitPayload(
         string toolCallId,
-        OpenGenUiPayload payload,
+        IntelligentUiPayload payload,
         bool emitToolCallEvents = false,
         string? rawToolArgumentsJson = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(toolCallId);
         ArgumentNullException.ThrowIfNull(payload);
 
-        var messageId = OpenGenUiConstants.FormatActivityMessageId(toolCallId);
+        var messageId = IntelligentUiConstants.FormatActivityMessageId(toolCallId);
 
         // Emit ACTIVITY_SNAPSHOT first (matching OpenGenerativeUIMiddleware's hold-until-snapshot contract).
         yield return Snapshot(messageId, payload.InitialHeight, generating: true);
@@ -215,7 +215,7 @@ public static class OpenGenUiSurfaceEmitter
         var delta = new ActivityDeltaEvent
         {
             MessageId = messageId,
-            ActivityType = OpenGenUiConstants.ActivityType,
+            ActivityType = IntelligentUiConstants.ActivityType,
             Patch = ToJsonElement(patch),
         };
 

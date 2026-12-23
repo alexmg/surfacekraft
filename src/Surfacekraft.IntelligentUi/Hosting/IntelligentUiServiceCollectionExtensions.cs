@@ -6,11 +6,11 @@ namespace Surfacekraft.IntelligentUi;
 /// <summary>
 /// Dependency injection registration helpers for Open Intelligent UI AG-UI hosting.
 /// </summary>
-public static class OpenGenUiServiceCollectionExtensions
+public static class IntelligentUiServiceCollectionExtensions
 {
     /// <summary>
     /// Registers AG-UI server hosting (<c>AddAGUIServer()</c>) and <see cref="ActiveRunRegistry"/>
-    /// required by <see cref="OpenGenUiAguiAgent"/>.
+    /// required by <see cref="IntelligentUiWidgetAguiAgent"/>.
     /// </summary>
     public static IServiceCollection AddIntelligentUiHosting(this IServiceCollection services)
     {

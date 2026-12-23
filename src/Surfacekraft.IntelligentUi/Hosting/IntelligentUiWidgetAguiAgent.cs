@@ -15,23 +15,23 @@ namespace Surfacekraft.IntelligentUi;
 /// <summary>
 /// Reusable Microsoft Agent Framework <see cref="AIAgent"/> hosted via <c>MapAGUIServer</c> that implements
 /// the Open Intelligent UI / CopilotKit <c>open-generative-ui</c> streaming protocol natively in .NET.
-/// Streams live <c>generateSandboxedUi</c> tool-call argument deltas through <see cref="OpenGenUiArgsParser"/>
+/// Streams live <c>generateSandboxedUi</c> tool-call argument deltas through <see cref="IntelligentUiArgsParser"/>
 /// when available (including OpenAI Chat Completions and Responses API via <see cref="OpenAiToolArgsDeltaExtractor"/>),
 /// and automatically falls back to buffered <see cref="FunctionCallContent"/> emission otherwise.
 /// </summary>
-public class OpenGenUiAguiAgent : DelegatingAIAgent
+public class IntelligentUiWidgetAguiAgent : DelegatingAIAgent
 {
-    private static readonly OpenGenUiToolDeclaration DefaultToolDeclaration = new();
+    private static readonly IntelligentUiToolDeclaration DefaultToolDeclaration = new();
 
     private readonly IChatClient _chatClient;
-    private readonly OpenGenUiAguiAgentOptions _options;
+    private readonly IntelligentUiWidgetAguiAgentOptions _options;
     private readonly ActiveRunRegistry _runRegistry;
     private readonly ILogger _logger;
 
-    /// <summary>Initializes a new <see cref="OpenGenUiAguiAgent"/> wrapping <paramref name="chatClient"/>.</summary>
-    public OpenGenUiAguiAgent(
+    /// <summary>Initializes a new <see cref="IntelligentUiWidgetAguiAgent"/> wrapping <paramref name="chatClient"/>.</summary>
+    public IntelligentUiWidgetAguiAgent(
         IChatClient chatClient,
-        OpenGenUiAguiAgentOptions options,
+        IntelligentUiWidgetAguiAgentOptions options,
         ActiveRunRegistry runRegistry,
         ILoggerFactory? loggerFactory = null)
         : base(CreateInnerAgent(chatClient, options))
@@ -235,11 +235,11 @@ public class OpenGenUiAguiAgent : DelegatingAIAgent
             }
 
             basePrompt = string.IsNullOrWhiteSpace(basePrompt)
-                ? $"{OpenGenUiPrompts.DefaultSystemPrompt}\n\n{hint}"
+                ? $"{IntelligentUiPrompts.DefaultSystemPrompt}\n\n{hint}"
                 : $"{basePrompt.Trim()}\n\n{hint}";
         }
 
-        var instructions = OpenGenUiPrompts.BuildSystemInstructions(
+        var instructions = IntelligentUiPrompts.BuildSystemInstructions(
             basePrompt,
             _options.DefaultDesignSkill,
             clientContext);
@@ -297,7 +297,7 @@ public class OpenGenUiAguiAgent : DelegatingAIAgent
                 if (IsGenerateSandboxedUi(tool.Name))
                 {
                     hasGenerateTool = true;
-                    chatOptions.Tools.Add(new OpenGenUiToolDeclaration(
+                    chatOptions.Tools.Add(new IntelligentUiToolDeclaration(
                         description: string.IsNullOrWhiteSpace(tool.Description) ? null : tool.Description,
                         jsonSchema: tool.Parameters is { ValueKind: JsonValueKind.Object } parameters ? parameters : null,
                         name: tool.Name));
@@ -314,13 +314,13 @@ public class OpenGenUiAguiAgent : DelegatingAIAgent
         return chatOptions;
     }
 
-    private static IEnumerable<OpenGenUiToolArgsDeltaContent> ExtractDeltas(
+    private static IEnumerable<IntelligentUiToolArgsDeltaContent> ExtractDeltas(
         ChatResponseUpdate update,
         StreamingRunState state)
     {
         foreach (var content in update.Contents)
         {
-            if (content is OpenGenUiToolArgsDeltaContent directDelta)
+            if (content is IntelligentUiToolArgsDeltaContent directDelta)
             {
                 yield return directDelta;
             }
@@ -336,7 +336,7 @@ public class OpenGenUiAguiAgent : DelegatingAIAgent
     }
 
     private static IEnumerable<AgentResponseUpdate> ProcessToolArgsDelta(
-        OpenGenUiToolArgsDeltaContent delta,
+        IntelligentUiToolArgsDeltaContent delta,
         StreamingRunState state)
     {
         if (!string.IsNullOrEmpty(delta.ToolName))
@@ -363,7 +363,7 @@ public class OpenGenUiAguiAgent : DelegatingAIAgent
 
             if (state.EmitToolCallEvents)
             {
-                activeCall.HeldToolEvents.Add(OpenGenUiSurfaceEmitter.ToolCallStart(delta.CallId, toolName));
+                activeCall.HeldToolEvents.Add(IntelligentUiSurfaceEmitter.ToolCallStart(delta.CallId, toolName));
             }
         }
 
@@ -373,7 +373,7 @@ public class OpenGenUiAguiAgent : DelegatingAIAgent
 
             if (state.EmitToolCallEvents)
             {
-                var argsEvent = OpenGenUiSurfaceEmitter.ToolCallArgs(delta.CallId, delta.ArgumentsDelta);
+                var argsEvent = IntelligentUiSurfaceEmitter.ToolCallArgs(delta.CallId, delta.ArgumentsDelta);
                 if (!activeCall.ToolEventsFlushed)
                 {
                     activeCall.HeldToolEvents.Add(argsEvent);
@@ -431,7 +431,7 @@ public class OpenGenUiAguiAgent : DelegatingAIAgent
             if (_options.ValidateOutput)
             {
                 var payload = activeCall.Parser.BuildPayloadSnapshot();
-                LogValidationIssues(callId, OpenGenUiValidator.Validate(payload));
+                LogValidationIssues(callId, IntelligentUiValidator.Validate(payload));
             }
 
             return (updates, null);
@@ -439,16 +439,16 @@ public class OpenGenUiAguiAgent : DelegatingAIAgent
 
         // Buffered fallback path: provider only materialized FunctionCallContent at tool completion.
         state.BufferedCallCount++;
-        var bufferedPayload = OpenGenUiPayload.FromArguments(toolCall.Arguments);
+        var bufferedPayload = IntelligentUiPayload.FromArguments(toolCall.Arguments);
 
         if (_options.ValidateOutput)
         {
-            var issues = OpenGenUiValidator.Validate(bufferedPayload);
+            var issues = IntelligentUiValidator.Validate(bufferedPayload);
             LogValidationIssues(callId, issues);
 
             if (canRetry)
             {
-                var errors = issues.Where(i => i.Severity == OpenGenUiValidationSeverity.Error).ToList();
+                var errors = issues.Where(i => i.Severity == IntelligentUiValidationSeverity.Error).ToList();
                 if (errors.Count > 0)
                 {
                     var feedback =
@@ -461,7 +461,7 @@ public class OpenGenUiAguiAgent : DelegatingAIAgent
         }
 
         var rawArgsJson = state.EmitToolCallEvents ? SerializeArgumentsJson(bufferedPayload) : null;
-        var emitted = OpenGenUiSurfaceEmitter
+        var emitted = IntelligentUiSurfaceEmitter
             .EmitPayload(callId, bufferedPayload, state.EmitToolCallEvents, rawArgsJson)
             .ToList();
 
@@ -484,7 +484,7 @@ public class OpenGenUiAguiAgent : DelegatingAIAgent
 
             if (_options.ValidateOutput)
             {
-                LogValidationIssues(activeCall.CallId, OpenGenUiValidator.Validate(activeCall.Parser.BuildPayloadSnapshot()));
+                LogValidationIssues(activeCall.CallId, IntelligentUiValidator.Validate(activeCall.Parser.BuildPayloadSnapshot()));
             }
         }
     }
@@ -516,14 +516,14 @@ public class OpenGenUiAguiAgent : DelegatingAIAgent
             activeCall.HeldToolEvents.Clear();
         }
 
-        yield return OpenGenUiSurfaceEmitter.ToolCallEnd(activeCall.CallId);
+        yield return IntelligentUiSurfaceEmitter.ToolCallEnd(activeCall.CallId);
     }
 
-    private void LogValidationIssues(string callId, IReadOnlyList<OpenGenUiValidationIssue> issues)
+    private void LogValidationIssues(string callId, IReadOnlyList<IntelligentUiValidationIssue> issues)
     {
         foreach (var issue in issues)
         {
-            if (issue.Severity == OpenGenUiValidationSeverity.Error)
+            if (issue.Severity == IntelligentUiValidationSeverity.Error)
             {
                 _logger.LogWarning(
                     "OpenGenUI validation error on call {CallId} ({Code}): {Message}",
@@ -542,7 +542,7 @@ public class OpenGenUiAguiAgent : DelegatingAIAgent
         }
     }
 
-    private static string SerializeArgumentsJson(OpenGenUiPayload payload)
+    private static string SerializeArgumentsJson(IntelligentUiPayload payload)
     {
         var obj = new JsonObject();
         if (payload.InitialHeight is { } height && double.IsFinite(height))
@@ -620,12 +620,12 @@ public class OpenGenUiAguiAgent : DelegatingAIAgent
     }
 
     private static bool IsGenerateSandboxedUi(string? toolName) =>
-        string.Equals(toolName, OpenGenUiConstants.ToolName, StringComparison.Ordinal);
+        string.Equals(toolName, IntelligentUiConstants.ToolName, StringComparison.Ordinal);
 
     private static PresentationDecision? ResolveRoutingDecision(AgentRunOptions? options)
     {
         if (options is ChatClientAgentRunOptions { ChatOptions.AdditionalProperties: { } props } &&
-            props.TryGetValue(OpenGenUiConstants.RoutingDecisionPropertyKey, out var value) &&
+            props.TryGetValue(IntelligentUiConstants.RoutingDecisionPropertyKey, out var value) &&
             value is PresentationDecision decision)
         {
             return decision;
@@ -647,7 +647,7 @@ public class OpenGenUiAguiAgent : DelegatingAIAgent
         return (runInput, threadId, runId);
     }
 
-    private static AIAgent CreateInnerAgent(IChatClient chatClient, OpenGenUiAguiAgentOptions options)
+    private static AIAgent CreateInnerAgent(IChatClient chatClient, IntelligentUiWidgetAguiAgentOptions options)
     {
         ArgumentNullException.ThrowIfNull(chatClient);
         ArgumentNullException.ThrowIfNull(options);
@@ -661,11 +661,11 @@ public class OpenGenUiAguiAgent : DelegatingAIAgent
         public ActiveStreamCall(string callId)
         {
             CallId = callId;
-            Parser = new OpenGenUiArgsParser(callId);
+            Parser = new IntelligentUiArgsParser(callId);
         }
 
         public string CallId { get; }
-        public OpenGenUiArgsParser Parser { get; }
+        public IntelligentUiArgsParser Parser { get; }
         public List<AgentResponseUpdate> HeldToolEvents { get; } = [];
         public bool ToolEventsFlushed { get; set; }
         public bool Completed { get; set; }
@@ -674,7 +674,7 @@ public class OpenGenUiAguiAgent : DelegatingAIAgent
     private sealed class StreamingRunState
     {
         public StreamingRunState(
-            IOpenGenUiToolArgsDeltaExtractor? deltaExtractor,
+            IIntelligentUiToolArgsDeltaExtractor? deltaExtractor,
             bool emitToolCallEvents,
             bool emitReasoningUpdates)
         {
@@ -683,7 +683,7 @@ public class OpenGenUiAguiAgent : DelegatingAIAgent
             EmitReasoningUpdates = emitReasoningUpdates;
         }
 
-        public IOpenGenUiToolArgsDeltaExtractor? DeltaExtractor { get; }
+        public IIntelligentUiToolArgsDeltaExtractor? DeltaExtractor { get; }
         public bool EmitToolCallEvents { get; }
         public bool EmitReasoningUpdates { get; }
         public Dictionary<string, string> KnownToolNames { get; } = new(StringComparer.Ordinal);
