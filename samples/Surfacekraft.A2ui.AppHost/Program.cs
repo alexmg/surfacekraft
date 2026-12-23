@@ -1,3 +1,4 @@
+using Surfacekraft.A2ui.AppHost;
 
 var builder = DistributedApplication.CreateBuilder(args);
 
@@ -12,11 +13,17 @@ if (!File.Exists(Path.Combine(frontendPath, "package.json")))
 
 // Playground Next.js frontend managed via pnpm.
 // Uses `pnpm exec next dev --port <port>` rather than `pnpm run dev` so Next.js binds Aspire's
-// allocated port directly.
+// allocated port directly. Keep its URL out of the dashboard summary table so only the proxied
+// `playground` entry point is shown as the clickable link.
 var playgroundFrontend = builder
     .AddJavaScriptApp("playground-frontend", frontendPath, runScriptName: "dev")
     .WithPnpm(install: true, installArgs: ["--frozen-lockfile"])
     .WithHttpEndpoint(env: "PORT")
+    .WithUrlForEndpoint("http", url =>
+    {
+        url.DisplayText = "Next.js Dev Server (internal)";
+        url.DisplayLocation = UrlDisplayLocation.DetailsOnly;
+    })
     .WithEnvironment("TERM", "dumb");
 
 var frontendHttpEndpoint = playgroundFrontend.GetEndpoint("http");
@@ -77,7 +84,7 @@ var openAiApiKey = builder
 
 // A2UI Playground .NET backend (MAF AG-UI + CopilotKit Runtime v2 + development-only YARP proxy).
 var playground = builder
-    .AddProject<Projects.Surfacekraft_A2ui_Playground>("playground")
+    .AddDotnetProject("playground", @"..\Surfacekraft.A2ui.Playground\Surfacekraft.A2ui.Playground.csproj")
     .WithExternalHttpEndpoints()
     .WithHttpHealthCheck("/health")
     .WithEnvironment("PLAYGROUND_FRONTEND_URL", frontendHttpEndpoint)
@@ -85,6 +92,7 @@ var playground = builder
     .WithEnvironment("OPENAI_MODEL", openAiModel)
     .WithEnvironment("OPENAI_API_KEY", openAiApiKey)
     .WithUrlForEndpoint("http", url => url.DisplayText = "A2UI Playground")
+    .WithAutoOpenBrowser()
     .WaitFor(playgroundFrontend);
 
 // Forward optional Playground/OTel overrides from AppHost configuration, user secrets,

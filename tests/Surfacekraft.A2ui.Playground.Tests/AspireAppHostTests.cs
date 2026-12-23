@@ -1,5 +1,6 @@
 using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
+using Aspire.Hosting.Dotnet;
 using Aspire.Hosting.JavaScript;
 using Aspire.Hosting.Testing;
 using AwesomeAssertions;
@@ -60,7 +61,7 @@ public sealed class AspireAppHostTests
         argsContext.Args.Should().HaveCount(5);
 
         // Verify backend project resource wiring
-        var backend = model.Resources.OfType<ProjectResource>()
+        var backend = model.Resources.OfType<DotnetProjectResource>()
             .Should().ContainSingle(r => r.Name == "playground").Subject;
 
         backend.Annotations.OfType<WaitAnnotation>()
@@ -135,7 +136,7 @@ public sealed class AspireAppHostTests
             "OPENAI_API_KEY=test-secret",
             arg);
         var model = app.Services.GetRequiredService<DistributedApplicationModel>();
-        var backend = model.Resources.OfType<ProjectResource>()
+        var backend = model.Resources.OfType<DotnetProjectResource>()
             .Should().ContainSingle(r => r.Name == "playground").Subject;
 
         var envVars = new Dictionary<string, object>();
@@ -158,7 +159,7 @@ public sealed class AspireAppHostTests
             "OPENAI_API_KEY=test-secret",
             "OPENAI_API_MODE=responses");
         var model = app.Services.GetRequiredService<DistributedApplicationModel>();
-        var backend = model.Resources.OfType<ProjectResource>()
+        var backend = model.Resources.OfType<DotnetProjectResource>()
             .Should().ContainSingle(r => r.Name == "playground").Subject;
 
         var envVars = new Dictionary<string, object>();
@@ -170,5 +171,52 @@ public sealed class AspireAppHostTests
 
         envVars.Should().ContainKey("OPENAI_API_MODE");
         envVars["OPENAI_API_MODE"].Should().Be("responses");
+    }
+
+    [Fact]
+    public async Task AppHost_ShowsOnlyProxiedPlaygroundUrlInDashboardSummary()
+    {
+        await using var app = await BuildAppForModelInspectionAsync(
+            "OPENAI_ENDPOINT=https://example.invalid/v1",
+            "OPENAI_MODEL=gpt-test",
+            "OPENAI_API_KEY=test-secret");
+        var model = app.Services.GetRequiredService<DistributedApplicationModel>();
+        var executionContext = new DistributedApplicationExecutionContext(DistributedApplicationOperation.Run);
+
+        var frontend = model.Resources.OfType<JavaScriptAppResource>()
+            .Should().ContainSingle(r => r.Name == "playground-frontend").Subject;
+        var frontendEndpoint = frontend.GetEndpoint("http");
+        var frontendUrls = new List<ResourceUrlAnnotation>
+        {
+            new() { Url = "http://localhost:3100", Endpoint = frontendEndpoint },
+        };
+        var frontendUrlsContext = new ResourceUrlsCallbackContext(executionContext, frontend, frontendUrls, CancellationToken.None);
+        foreach (var callback in frontend.Annotations.OfType<ResourceUrlsCallbackAnnotation>())
+        {
+            await callback.Callback(frontendUrlsContext);
+        }
+
+        frontendUrls.Should().ContainSingle()
+            .Which.Should().Match<ResourceUrlAnnotation>(u =>
+                u.DisplayText == "Next.js Dev Server (internal)" &&
+                u.DisplayLocation == UrlDisplayLocation.DetailsOnly);
+
+        var backend = model.Resources.OfType<DotnetProjectResource>()
+            .Should().ContainSingle(r => r.Name == "playground").Subject;
+        var backendEndpoint = backend.GetEndpoint("http");
+        var backendUrls = new List<ResourceUrlAnnotation>
+        {
+            new() { Url = "http://localhost:5100", Endpoint = backendEndpoint },
+        };
+        var backendUrlsContext = new ResourceUrlsCallbackContext(executionContext, backend, backendUrls, CancellationToken.None);
+        foreach (var callback in backend.Annotations.OfType<ResourceUrlsCallbackAnnotation>())
+        {
+            await callback.Callback(backendUrlsContext);
+        }
+
+        backendUrls.Should().ContainSingle()
+            .Which.Should().Match<ResourceUrlAnnotation>(u =>
+                u.DisplayText == "A2UI Playground" &&
+                u.DisplayLocation == UrlDisplayLocation.SummaryAndDetails);
     }
 }
