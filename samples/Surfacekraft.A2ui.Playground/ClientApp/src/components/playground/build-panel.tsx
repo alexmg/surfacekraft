@@ -669,7 +669,7 @@ function ProtocolTimelineCard({ run }: { run: RunRecord }) {
               type="button"
               onClick={() => setShowAll((v) => !v)}
               className={cn(
-                "rounded-[4px] border border-[var(--pg-line)] px-1.5 py-0.5 text-[10.5px] text-foreground transition-colors hover:border-[var(--pg-line-strong)] hover:bg-[var(--pg-raised)]",
+                "rounded-[4px] border border-[var(--pg-line)] px-1.5 py-0.5 text-[11px] text-foreground transition-colors hover:border-[var(--pg-line-strong)] hover:bg-[var(--pg-raised)]",
                 focusRing,
               )}
             >
@@ -690,7 +690,7 @@ function ProtocolTimelineCard({ run }: { run: RunRecord }) {
             <div className="min-w-0">
               <span
                 className={cn(
-                  "mr-1.5 inline-block rounded-[4px] border px-1 py-0 text-[10px]",
+                  "mr-1.5 inline-block rounded-[4px] border px-1 py-0 text-[11px]",
                   e.tone === "error"
                     ? "border-red-500/40 bg-red-500/10 text-[var(--wb-red)]"
                     : e.tone === "paint" || e.tone === "fixed"

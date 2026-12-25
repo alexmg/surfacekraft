@@ -391,7 +391,7 @@ export function Workbench() {
                     </div>
                     <h1
                       style={{ "--rise": 1 } as React.CSSProperties}
-                      className="wb-rise font-display text-balance text-[34px] font-bold leading-[1.08] tracking-[-0.025em] max-[899px]:text-[26px]"
+                      className="wb-rise font-display text-balance text-[32px] font-bold leading-[1.08] tracking-[-0.025em] max-[899px]:text-[24px]"
                     >
                       {activeRail === "mcp-apps" ? (
                         <>Run isolated&nbsp;MCP&nbsp;Apps.</>

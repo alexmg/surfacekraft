@@ -395,7 +395,7 @@ export function SkipLink() {
           target.setAttribute("tabindex", "-1");
         target.focus();
       }}
-      className="sr-only rounded-md bg-foreground text-[14px] font-medium text-background focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-[60] focus:px-3 focus:py-2"
+      className="sr-only rounded-md bg-foreground px-3 py-2 text-[14px] font-medium text-background focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-[60]"
     >
       Skip to content
     </a>

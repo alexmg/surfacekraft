@@ -1111,7 +1111,7 @@ export function Composer({
                   <span className="pick-logo inline-flex flex-none">
                     <ModelLogo id={currentModelChoice?.model ?? model} small />
                   </span>
-                  <span className="hidden min-w-0 max-w-[18ch] truncate @[340px]:inline">
+                  <span className="hidden min-w-0 max-w-[18ch] truncate @[420px]:inline">
                     {currentModelLabel}
                   </span>
                   <ChevronDown

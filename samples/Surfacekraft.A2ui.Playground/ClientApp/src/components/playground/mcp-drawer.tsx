@@ -162,14 +162,14 @@ function ToolBadges({ tool }: { tool: McpToolInfo }) {
         <>
           <span
             data-mcp-app-badge
-            className="rounded-[4px] border border-[var(--wb-blue-line)] bg-[var(--wb-blue-wash)] px-1.5 py-0 font-mono text-[10px] font-medium text-[var(--wb-blue)]"
+            className="rounded-[4px] border border-[var(--wb-blue-line)] bg-[var(--wb-blue-wash)] px-1.5 py-0 font-mono text-[11px] font-medium text-[var(--wb-blue)]"
             title="UI-backed MCP App tool (SEP-1865)"
           >
             MCP App
           </span>
           <code
             data-mcp-app-uri
-            className="max-w-[240px] truncate rounded-[4px] border border-[var(--pg-line)] bg-[var(--pg-surface)] px-1.5 py-0 font-mono text-[10px] text-[var(--pg-dim)]"
+            className="max-w-[240px] truncate rounded-[4px] border border-[var(--pg-line)] bg-[var(--pg-surface)] px-1.5 py-0 font-mono text-[11px] text-[var(--pg-dim)]"
             title={tool.uiResourceUri}
           >
             {tool.uiResourceUri}
@@ -1235,7 +1235,7 @@ export function McpDrawer({
                               ({server.enabledToolCount}/{server.totalToolCount})
                             </span>
                             {mcpAppToolCount > 0 ? (
-                              <span className="rounded-[4px] border border-[var(--wb-blue-line)] bg-[var(--wb-blue-wash)] px-1.5 py-0 font-mono text-[10px] text-[var(--wb-blue)]">
+                              <span className="rounded-[4px] border border-[var(--wb-blue-line)] bg-[var(--wb-blue-wash)] px-1.5 py-0 font-mono text-[11px] text-[var(--wb-blue)]">
                                 {mcpAppToolCount}{" "}
                                 {mcpAppToolCount === 1 ? "MCP App" : "MCP Apps"}
                               </span>

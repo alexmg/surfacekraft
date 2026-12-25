@@ -85,7 +85,7 @@ function AppHtmlView({ app }: { app: McpAppRecord }) {
           <div className="flex flex-wrap items-center gap-1.5 font-mono text-[11px] text-[var(--pg-dim)]">
             <Shield className="size-3.5 text-[var(--wb-blue)]" aria-hidden />
             <span className="font-medium text-foreground">Sandbox:</span>
-            <code className="rounded-[4px] border border-[var(--pg-line)] bg-[var(--pg-surface)] px-1.5 py-0.5 text-[10.5px]">
+            <code className="rounded-[4px] border border-[var(--pg-line)] bg-[var(--pg-surface)] px-1.5 py-0.5 text-[11px]">
               allow-scripts
             </code>
             <span className="text-[var(--pg-faint)]">·</span>
@@ -94,7 +94,7 @@ function AppHtmlView({ app }: { app: McpAppRecord }) {
               permissions.map((p) => (
                 <code
                   key={p}
-                  className="rounded-[4px] border border-[var(--pg-line)] bg-[var(--pg-surface)] px-1.5 py-0.5 text-[10.5px]"
+                  className="rounded-[4px] border border-[var(--pg-line)] bg-[var(--pg-surface)] px-1.5 py-0.5 text-[11px]"
                 >
                   {p}
                 </code>
@@ -104,7 +104,7 @@ function AppHtmlView({ app }: { app: McpAppRecord }) {
             )}
           </div>
           {content.csp ? (
-            <p className="mt-1.5 break-all font-mono text-[10.5px] leading-relaxed text-[var(--pg-dim)]">
+            <p className="mt-1.5 break-all font-mono text-[11px] leading-relaxed text-[var(--pg-dim)]">
               <span className="text-foreground/80">CSP:</span> {content.csp}
             </p>
           ) : null}
@@ -173,7 +173,7 @@ function BridgeLogView({ log }: { log: McpBridgeMessage[] }) {
                   >
                     <span
                       className={cn(
-                        "inline-flex flex-none items-center gap-1 rounded-[4px] border px-1.5 py-0.5 text-[10.5px]",
+                        "inline-flex flex-none items-center gap-1 rounded-[4px] border px-1.5 py-0.5 text-[11px]",
                         isGuest
                           ? "border-[var(--wb-blue-line)] bg-[var(--wb-blue-wash)] text-[var(--wb-blue)]"
                           : "border-[var(--wb-violet-line)] bg-[var(--wb-violet-wash)] text-[var(--wb-violet)]",
@@ -190,11 +190,11 @@ function BridgeLogView({ log }: { log: McpBridgeMessage[] }) {
                       {m.method}
                     </span>
                     {m.status === "error" ? (
-                      <span className="rounded-[4px] border border-red-500/40 bg-red-500/10 px-1.5 py-0.5 text-[10px] text-[var(--wb-red)]">
+                      <span className="rounded-[4px] border border-red-500/40 bg-red-500/10 px-1.5 py-0.5 text-[11px] text-[var(--wb-red)]">
                         error
                       </span>
                     ) : m.status === "pending" ? (
-                      <span className="rounded-[4px] border border-[var(--wb-amber-line)] bg-[var(--wb-amber-wash)] px-1.5 py-0.5 text-[10px] text-[var(--wb-amber)]">
+                      <span className="rounded-[4px] border border-[var(--wb-amber-line)] bg-[var(--wb-amber-wash)] px-1.5 py-0.5 text-[11px] text-[var(--wb-amber)]">
                         confirm
                       </span>
                     ) : null}
