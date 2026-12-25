@@ -140,7 +140,7 @@ public sealed class McpServerRegistryService : IMcpServerRegistry, IMcpAppHostBa
         }
     }
 
-    public McpActiveToolset GetActiveToolset(string catalogId)
+    public McpActiveToolset GetActiveToolset(string catalogId, bool includeMcpApps = true)
     {
         var candidates = new List<(string ServerId, string ServerName, McpServerOrigin Origin, string? Instructions, string RawName, AIFunction Function, bool IsCustomTraced, McpAppToolMetadata? UiMetadata)>();
         var activeServerOrder = new List<(string Id, string Name, McpServerOrigin Origin, string? Instructions)>();
@@ -197,6 +197,11 @@ public sealed class McpServerRegistryService : IMcpServerRegistry, IMcpAppHostBa
                 foreach (var tool in managed.Tools)
                 {
                     if (disabled.Contains(tool.Name))
+                    {
+                        continue;
+                    }
+
+                    if (!includeMcpApps && tool.UiMetadata is not null)
                     {
                         continue;
                     }

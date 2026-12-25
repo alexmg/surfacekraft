@@ -29,6 +29,7 @@ export function useSend() {
       const mode = options.mode ?? current;
       const messageId = crypto.randomUUID();
       runStore.startRun(text, mode, {
+        rail,
         model,
         format,
         validationMode,

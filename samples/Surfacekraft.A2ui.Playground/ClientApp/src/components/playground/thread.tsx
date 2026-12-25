@@ -555,6 +555,7 @@ function SurfaceBlock({
       <SurfaceMeta
         chip={!!surfaceKey}
         selected={!!sel}
+        showHighlight={!isIntelligentUi && !isMcpApp}
         label={
           isIntelligentUi
             ? `Intelligent UI · ${intelligentUiGenerating ? "streaming" : "sandbox"}`
@@ -567,6 +568,9 @@ function SurfaceBlock({
         meta={
           run
             ? [
+                run.rail === "auto" && run.resolvedProtocol
+                  ? `Auto → ${run.resolvedProtocol}`
+                  : null,
                 run.model ? modelLabel(run.model, models) : null,
                 run.path === "fixed" ? "template" : null,
                 running ? runStatus(run) : STATUS[run.status],
@@ -616,6 +620,7 @@ const STATUS: Record<RunRecord["status"], string | null> = {
 function SurfaceMeta({
   chip = true,
   selected,
+  showHighlight = true,
   label,
   onOpen,
   status,
@@ -625,6 +630,7 @@ function SurfaceMeta({
   /** false: no surface yet, so no lines to show; the row keeps its height for the chip that comes. */
   chip?: boolean;
   selected: boolean;
+  showHighlight?: boolean;
   label: string;
   onOpen: () => void;
   status?: RunRecord["status"];
@@ -679,7 +685,7 @@ function SurfaceMeta({
           </span>
         </span>
       ) : null}
-      {chip && selected ? (
+      {chip && selected && showHighlight ? (
         <button
           type="button"
           data-toggle-highlight

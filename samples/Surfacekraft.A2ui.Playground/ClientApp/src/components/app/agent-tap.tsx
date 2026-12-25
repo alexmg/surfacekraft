@@ -94,12 +94,14 @@ function startRunFromWindow({
 }) {
   const w = window as {
     __a2uiMode?: string;
+    __a2uiRail?: string;
     __a2uiModel?: string;
     __a2uiFormat?: string;
     __a2uiValidationMode?: "repair" | "strict";
     __a2uiCatalogUri?: string;
   };
   return runStore.startRun(prompt, String(w.__a2uiMode ?? "compose"), {
+    rail: w.__a2uiRail,
     model: w.__a2uiModel,
     format: w.__a2uiFormat,
     validationMode: w.__a2uiValidationMode === "strict" ? "strict" : "repair",
@@ -294,24 +296,66 @@ export function AgentTap() {
           const source = typeof v.source === "string" ? v.source : "router";
           const elapsedMs =
             typeof v.elapsedMs === "number" ? `${v.elapsedMs}ms` : "";
+          const resolvedProtocol =
+            mode === "mcp_apps"
+              ? "mcp-apps"
+              : mode === "open_generative_ui"
+                ? "intelligent-ui"
+                : mode === "text"
+                  ? "text"
+                  : "a2ui";
           const label =
-            mode === "open_generative_ui"
-              ? "Routed to Intelligent UI"
-              : mode === "text"
-                ? "Routed to Text"
-                : "Routed to A2UI";
+            resolvedProtocol === "mcp-apps"
+              ? "Routed to MCP Apps"
+              : resolvedProtocol === "intelligent-ui"
+                ? "Routed to Intelligent UI"
+                : resolvedProtocol === "text"
+                  ? "Routed to Text"
+                  : "Routed to A2UI";
           const detail = [visualization, source, elapsedMs]
             .filter(Boolean)
             .join(" · ");
           runStore.patchRun(run.id, {
             router: source,
-            ...(mode === "text" ? { path: "text" } : {}),
+            resolvedProtocol,
+            routingReason: detail || null,
+            ...(resolvedProtocol === "text" ? { path: "text" } : {}),
           });
           runStore.addEvent({
             kind: "route",
             label,
             detail,
-            tone: mode === "open_generative_ui" ? "dynamic" : "muted",
+            tone:
+              resolvedProtocol === "mcp-apps"
+                ? "data"
+                : resolvedProtocol === "intelligent-ui"
+                  ? "dynamic"
+                  : "muted",
+          });
+        }
+        if (
+          e.type === "ACTIVITY_SNAPSHOT" &&
+          e.activityType === "mcp-app"
+        ) {
+          const c = (e.content ?? {}) as Record<string, unknown>;
+          const toolName =
+            typeof c.toolName === "string" ? c.toolName : "tool";
+          const resourceUri =
+            typeof c.resourceUri === "string" ? c.resourceUri : "";
+          runStore.patchRun(run.id, { resolvedProtocol: "mcp-apps" });
+          runStore.addEvent({
+            kind: "mcp-app",
+            label: `MCP App · ${toolName}`,
+            detail: resourceUri || undefined,
+            tone: "paint",
+          });
+        }
+        if (e.type === "ACTIVITY_DELTA" && e.activityType === "mcp-app") {
+          runStore.addEvent({
+            kind: "mcp-app",
+            label: "MCP App tool result",
+            detail: typeof e.messageId === "string" ? e.messageId : undefined,
+            tone: "data",
           });
         }
         if (e.type === "CUSTOM" && e.name === "a2ui.pipeline") {

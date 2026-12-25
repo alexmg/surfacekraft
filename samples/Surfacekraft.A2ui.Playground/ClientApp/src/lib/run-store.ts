@@ -8,9 +8,33 @@
  */
 import { useSyncExternalStore } from "react";
 import type { IntelligentUiContent } from "@/components/intelligent-ui/schema";
+import type { McpAppContent } from "@/components/mcp-apps/schema";
 import type { ValidationMode } from "./model-options";
 
 export type A2UIOp = Record<string, unknown>;
+
+export type ProtocolKind = "a2ui" | "intelligent-ui" | "mcp-apps" | "text";
+
+export type McpBridgeMessage = {
+  id: string;
+  t: number;
+  timestamp: number;
+  direction: "guest->host" | "host->guest";
+  method: string;
+  rpcId?: string | number;
+  status?: "ok" | "error" | "pending" | "notification";
+  payload?: unknown;
+};
+
+export type McpAppRecord = {
+  key: string; // activity message id (`mcp-app:<appId>`)
+  appId: string;
+  content: McpAppContent;
+  html: string | null;
+  runId: string | null;
+  updatedAt: number;
+  bridgeLog: McpBridgeMessage[];
+};
 
 export type WidgetRecord = {
   key: string;
@@ -134,6 +158,12 @@ export type RunRecord = {
   id: string;
   prompt: string;
   mode: string;
+  /** The protocol lab / rail selected for this run (`a2ui`, `intelligent-ui`, `mcp-apps`, `auto`). */
+  rail: string | null;
+  /** The resolved execution protocol for this run (especially informative when `rail === "auto"`). */
+  resolvedProtocol: ProtocolKind | null;
+  /** Optional summary of why the router chose the resolved protocol. */
+  routingReason?: string | null;
   /** The catalog URI active for this run (e.g. playground/v1 or code-analyzer/v1). */
   catalogId: string | null;
   /** The model picked for the run (`gemini`, `gemma`, `gpt`) and the format the composer wrote. */
@@ -190,6 +220,7 @@ export type RunRecord = {
 type State = {
   surfaces: Record<string, SurfaceRecord>;
   widgets: Record<string, WidgetRecord>;
+  mcpApps: Record<string, McpAppRecord>;
   surfaceOrder: string[];
   runs: RunRecord[];
   actions: UserActionRecord[];
@@ -199,6 +230,7 @@ type State = {
 let state: State = {
   surfaces: {},
   widgets: {},
+  mcpApps: {},
   surfaceOrder: [],
   runs: [],
   actions: [],
@@ -320,6 +352,7 @@ export const runStore = {
     prompt: string,
     mode: string,
     choice: {
+      rail?: string;
       model?: string;
       format?: string;
       validationMode?: ValidationMode;
@@ -327,10 +360,20 @@ export const runStore = {
       messageId?: string;
     } = {},
   ) {
+    const initialProtocol: ProtocolKind | null =
+      choice.rail === "a2ui" ||
+      choice.rail === "intelligent-ui" ||
+      choice.rail === "mcp-apps" ||
+      choice.rail === "text"
+        ? choice.rail
+        : null;
     const run: RunRecord = {
       id: `run-${Date.now()}`,
       prompt,
       mode,
+      rail: choice.rail ?? null,
+      resolvedProtocol: initialProtocol,
+      routingReason: null,
       catalogId: choice.catalogId ?? null,
       model: choice.model ?? null,
       format: choice.format ?? null,
@@ -442,6 +485,7 @@ export const runStore = {
     const patch: Partial<RunRecord> = {
       frames: [...run.frames, { t: ms, key, ops }].slice(-400),
       surfaceKey: key,
+      resolvedProtocol: run.resolvedProtocol ?? "a2ui",
     };
     if (run.firstFrameMs == null && (!prev || updatedInPlace)) {
       patch.firstFrameMs = ms;
@@ -510,12 +554,78 @@ export const runStore = {
       widgets: { ...state.widgets, [key]: rec },
       selected: state.selected ?? key,
     });
-    if (activeRun && !activeRun.surfaceKey) {
+    if (activeRun) {
+      const ms = Math.round(performance.now() - activeRun.startedAt);
       runStore.patchRun(activeRun.id, {
-        surfaceKey: key,
+        surfaceKey: activeRun.surfaceKey ?? key,
         path: activeRun.path ?? "dynamic",
+        resolvedProtocol: "intelligent-ui",
+        ...(activeRun.firstFrameMs == null ? { firstFrameMs: ms } : {}),
+        ...(activeRun.firstPaintMs == null && content.generating === false
+          ? { firstPaintMs: ms }
+          : {}),
       });
     }
+  },
+
+  upsertMcpApp(key: string, content: McpAppContent, html?: string | null) {
+    const run = state.runs[state.runs.length - 1];
+    const activeRun = run && run.status === "running" ? run : null;
+    const prev = state.mcpApps[key];
+    const now = performance.now();
+    const rec: McpAppRecord = {
+      key,
+      appId: content.appId,
+      content,
+      html: html ?? content.html ?? prev?.html ?? null,
+      runId: prev?.runId ?? activeRun?.id ?? null,
+      updatedAt: now,
+      bridgeLog: prev?.bridgeLog ?? [],
+    };
+    set({
+      mcpApps: { ...state.mcpApps, [key]: rec },
+      selected: prev ? (state.selected ?? key) : key,
+    });
+    if (activeRun) {
+      const ms = Math.round(now - activeRun.startedAt);
+      runStore.patchRun(activeRun.id, {
+        surfaceKey: activeRun.surfaceKey ?? key,
+        resolvedProtocol: "mcp-apps",
+        ...(activeRun.firstFrameMs == null ? { firstFrameMs: ms } : {}),
+        ...(activeRun.firstPaintMs == null && (rec.html || content.toolResult !== undefined)
+          ? { firstPaintMs: ms }
+          : {}),
+      });
+    }
+  },
+
+  addMcpBridgeMessage(
+    key: string,
+    msg: Omit<McpBridgeMessage, "id" | "t" | "timestamp">,
+  ) {
+    const prev = state.mcpApps[key];
+    if (!prev) return;
+    const run =
+      (prev.runId ? state.runs.find((r) => r.id === prev.runId) : undefined) ??
+      runStore.current();
+    const now = performance.now();
+    const t = run ? Math.max(0, Math.round(now - run.startedAt)) : 0;
+    const entry: McpBridgeMessage = {
+      ...msg,
+      id: `rpc-${Date.now()}-${prev.bridgeLog.length}`,
+      t,
+      timestamp: Date.now(),
+    };
+    set({
+      mcpApps: {
+        ...state.mcpApps,
+        [key]: {
+          ...prev,
+          updatedAt: now,
+          bridgeLog: [...prev.bridgeLog, entry].slice(-100),
+        },
+      },
+    });
   },
 
   /**
@@ -590,6 +700,7 @@ export const runStore = {
     set({
       surfaces: {},
       widgets: {},
+      mcpApps: {},
       surfaceOrder: [],
       runs: [],
       actions: [],

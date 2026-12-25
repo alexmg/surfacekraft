@@ -8,7 +8,7 @@ public interface IMcpServerRegistry
 {
     McpRegistrySnapshot GetSnapshot();
 
-    McpActiveToolset GetActiveToolset(string catalogId);
+    McpActiveToolset GetActiveToolset(string catalogId, bool includeMcpApps = true);
 
     McpToolAttribution? ResolveToolAttribution(string catalogId, string exposedToolName);
 

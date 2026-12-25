@@ -6,6 +6,7 @@ import type { ActivityMessageRenderer } from "@/lib/agui-client";
 import { useDesignSystem } from "@/design-systems/context";
 import { useSend } from "@/components/app/use-send";
 import { buildDesignSystemSandboxCss } from "@/components/intelligent-ui/theme-css";
+import { runStore } from "@/lib/run-store";
 import {
   createMcpAppFrame,
   type McpAppFrameHandle,
@@ -34,7 +35,13 @@ function useIsDarkTheme(): boolean {
   return dark;
 }
 
-export function McpAppActivityView({ content }: { content: McpAppContent }) {
+export function McpAppActivityView({
+  activityKey,
+  content,
+}: {
+  activityKey: string;
+  content: McpAppContent;
+}) {
   const { id: designSystemId } = useDesignSystem();
   const isDark = useIsDarkTheme();
   const { send } = useSend();
@@ -83,6 +90,11 @@ export function McpAppActivityView({ content }: { content: McpAppContent }) {
     };
   }, [content.html, content.resourcePending, content.resourceUrl]);
 
+  // Mirror MCP App state and loaded HTML into runStore so the Protocol Inspector can display HTML, CSP, payloads & bridge traffic.
+  useEffect(() => {
+    runStore.upsertMcpApp(activityKey, content, resolvedHtml);
+  }, [activityKey, content, resolvedHtml]);
+
   // Mount iframe once HTML is available for this appId
   useEffect(() => {
     const container = containerRef.current;
@@ -107,6 +119,9 @@ export function McpAppActivityView({ content }: { content: McpAppContent }) {
       },
       onConfirmationRequest: (pending) => {
         setPendingConfirmation(pending);
+      },
+      onBridgeEvent: (ev) => {
+        runStore.addMcpBridgeMessage(activityKey, ev);
       },
     });
     frameRef.current = handle;
@@ -207,5 +222,10 @@ export function McpAppActivityView({ content }: { content: McpAppContent }) {
 export const mcpAppRenderer: ActivityMessageRenderer<McpAppContent> = {
   activityType: MCP_APP_ACTIVITY_TYPE,
   content: McpAppContentSchema,
-  render: ({ content }) => <McpAppActivityView content={content} />,
+  render: ({ content, message }) => (
+    <McpAppActivityView
+      activityKey={message.id || `mcp-app:${content.appId}`}
+      content={content}
+    />
+  ),
 };

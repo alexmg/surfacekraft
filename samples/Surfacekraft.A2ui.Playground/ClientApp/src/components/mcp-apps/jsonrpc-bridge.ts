@@ -7,6 +7,14 @@ import {
 
 const THEME_SYNC_TYPE = "__sk_mcp_app_theme";
 
+export interface McpBridgeEvent {
+  readonly direction: "guest->host" | "host->guest";
+  readonly method: string;
+  readonly rpcId?: string | number;
+  readonly status?: "ok" | "error" | "pending" | "notification";
+  readonly payload?: unknown;
+}
+
 export interface PendingToolConfirmation {
   readonly id: string | number;
   readonly toolName: string;
@@ -67,6 +75,7 @@ export function createMcpAppFrame(options: {
   onSendMessage?: (text: string) => void;
   onModelContextUpdate?: (summary: string) => void;
   onConfirmationRequest?: (pending: PendingToolConfirmation) => void;
+  onBridgeEvent?: (event: McpBridgeEvent) => void;
 }): McpAppFrameHandle {
   const {
     container,
@@ -82,6 +91,7 @@ export function createMcpAppFrame(options: {
     onSendMessage,
     onModelContextUpdate,
     onConfirmationRequest,
+    onBridgeEvent,
   } = options;
 
   const iframe = createIsolatedSandboxIframe(permissions);
@@ -95,17 +105,37 @@ export function createMcpAppFrame(options: {
     iframe.contentWindow.postMessage(payload, "*");
   };
 
-  const replyResult = (id: string | number, result: unknown) => {
+  const replyResult = (id: string | number, result: unknown, method = "response") => {
+    onBridgeEvent?.({
+      direction: "host->guest",
+      method,
+      rpcId: id,
+      status: "ok",
+      payload: result,
+    });
     postToGuest({ jsonrpc: "2.0", id, result });
   };
 
-  const replyError = (id: string | number, code: number, message: string) => {
+  const replyError = (id: string | number, code: number, message: string, method = "error") => {
+    onBridgeEvent?.({
+      direction: "host->guest",
+      method,
+      rpcId: id,
+      status: "error",
+      payload: { code, message },
+    });
     postToGuest({ jsonrpc: "2.0", id, error: { code, message } });
   };
 
   const flushPendingNotifications = () => {
     if (!initialized || destroyed) return;
     if (latestToolInput !== undefined) {
+      onBridgeEvent?.({
+        direction: "host->guest",
+        method: "ui/notifications/tool-input",
+        status: "notification",
+        payload: latestToolInput,
+      });
       postToGuest({
         jsonrpc: "2.0",
         method: "ui/notifications/tool-input",
@@ -113,6 +143,12 @@ export function createMcpAppFrame(options: {
       });
     }
     if (latestToolResult !== undefined) {
+      onBridgeEvent?.({
+        direction: "host->guest",
+        method: "ui/notifications/tool-result",
+        status: "notification",
+        payload: latestToolResult,
+      });
       postToGuest({
         jsonrpc: "2.0",
         method: "ui/notifications/tool-result",
@@ -149,8 +185,20 @@ export function createMcpAppFrame(options: {
       };
 
       if (resp.status === 202 && body.status === "confirmation_required") {
+        onBridgeEvent?.({
+          direction: "host->guest",
+          method: `tools/call (${toolName})`,
+          rpcId: id,
+          status: "pending",
+          payload: {
+            status: "confirmation_required",
+            serverName: body.serverName ?? serverName,
+            reason: body.reason,
+            arguments: args ?? {},
+          },
+        });
         if (!onConfirmationRequest) {
-          replyError(id, -32001, body.reason ?? "Tool invocation requires confirmation.");
+          replyError(id, -32001, body.reason ?? "Tool invocation requires confirmation.", `tools/call (${toolName})`);
           return;
         }
         onConfirmationRequest({
@@ -163,20 +211,20 @@ export function createMcpAppFrame(options: {
             void executeHostToolCall(id, toolName, args, true);
           },
           deny: () => {
-            replyError(id, -32001, `User declined tool call '${toolName}'.`);
+            replyError(id, -32001, `User declined tool call '${toolName}'.`, `tools/call (${toolName})`);
           },
         });
         return;
       }
 
       if (!resp.ok) {
-        replyError(id, -32000, body.error ?? `Tool call failed (HTTP ${resp.status}).`);
+        replyError(id, -32000, body.error ?? `Tool call failed (HTTP ${resp.status}).`, `tools/call (${toolName})`);
         return;
       }
 
-      replyResult(id, body.result ?? { content: [], isError: false });
+      replyResult(id, body.result ?? { content: [], isError: false }, `tools/call (${toolName})`);
     } catch (err) {
-      replyError(id, -32000, err instanceof Error ? err.message : "Tool call failed.");
+      replyError(id, -32000, err instanceof Error ? err.message : "Tool call failed.", `tools/call (${toolName})`);
     }
   };
 
@@ -194,13 +242,13 @@ export function createMcpAppFrame(options: {
       };
 
       if (!resp.ok) {
-        replyError(id, -32000, body.error ?? `Resource read failed (HTTP ${resp.status}).`);
+        replyError(id, -32000, body.error ?? `Resource read failed (HTTP ${resp.status}).`, `resources/read (${uri})`);
         return;
       }
 
-      replyResult(id, { contents: body.contents ?? [] });
+      replyResult(id, { contents: body.contents ?? [] }, `resources/read (${uri})`);
     } catch (err) {
-      replyError(id, -32000, err instanceof Error ? err.message : "Resource read failed.");
+      replyError(id, -32000, err instanceof Error ? err.message : "Resource read failed.", `resources/read (${uri})`);
     }
   };
 
@@ -217,20 +265,32 @@ export function createMcpAppFrame(options: {
     const method = msg.method;
     const params = msg.params ?? {};
 
+    onBridgeEvent?.({
+      direction: "guest->host",
+      method,
+      rpcId: msg.id,
+      status: msg.id === undefined ? "notification" : "ok",
+      payload: Object.keys(params).length > 0 ? params : undefined,
+    });
+
     if (method === "ui/initialize" && msg.id !== undefined) {
-      replyResult(msg.id, {
-        protocolVersion: "2026-01-26",
-        hostInfo: { name: "Surfacekraft Playground", version: "1.0.0" },
-        hostCapabilities: {
-          openLinks: {},
-          serverTools: {},
-          serverResources: {},
-          updateModelContext: {},
+      replyResult(
+        msg.id,
+        {
+          protocolVersion: "2026-01-26",
+          hostInfo: { name: "Surfacekraft Playground", version: "1.0.0" },
+          hostCapabilities: {
+            openLinks: {},
+            serverTools: {},
+            serverResources: {},
+            updateModelContext: {},
+          },
+          hostContext: {
+            theme: isDark ? "dark" : "light",
+          },
         },
-        hostContext: {
-          theme: isDark ? "dark" : "light",
-        },
-      });
+        "ui/initialize",
+      );
       return;
     }
 
@@ -325,6 +385,12 @@ export function createMcpAppFrame(options: {
     pushToolInput(input: Record<string, unknown>) {
       latestToolInput = input;
       if (initialized && !destroyed) {
+        onBridgeEvent?.({
+          direction: "host->guest",
+          method: "ui/notifications/tool-input",
+          status: "notification",
+          payload: input,
+        });
         postToGuest({
           jsonrpc: "2.0",
           method: "ui/notifications/tool-input",
@@ -335,6 +401,12 @@ export function createMcpAppFrame(options: {
     pushToolResult(result: unknown) {
       latestToolResult = result;
       if (initialized && !destroyed) {
+        onBridgeEvent?.({
+          direction: "host->guest",
+          method: "ui/notifications/tool-result",
+          status: "notification",
+          payload: result,
+        });
         postToGuest({
           jsonrpc: "2.0",
           method: "ui/notifications/tool-result",

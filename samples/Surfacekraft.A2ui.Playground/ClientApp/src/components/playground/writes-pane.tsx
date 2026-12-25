@@ -12,6 +12,7 @@ import type { KeyboardEvent, Ref } from "react";
 import { ArrowLeft, BookOpen, PanelRightClose } from "lucide-react";
 import { highlightExpress, highlightJson } from "@/components/app/json-view";
 import { IntelligentUiCodeView } from "@/components/intelligent-ui/intelligent-ui-code-view";
+import { McpAppInspectorView } from "@/components/mcp-apps/mcp-app-inspector";
 import { useRunStore } from "@/lib/run-store";
 import { cn } from "@/lib/utils";
 import { BuildPanel } from "./build-panel";
@@ -22,7 +23,14 @@ import { JsonTab } from "./json-tab";
 import { activeId, kChars, useLink } from "./lines";
 import type { LineViewMode, Shown, ShownLine } from "./lines";
 
-export type WritesTab = "lines" | "json" | "csharp" | "data" | "monitor";
+export type WritesTab =
+  | "lines"
+  | "json"
+  | "csharp"
+  | "data"
+  | "bridge"
+  | "payloads"
+  | "monitor";
 
 const reducedMotion = () =>
   typeof matchMedia === "function" &&
@@ -162,17 +170,48 @@ export const WritesPane = forwardRef<HTMLButtonElement, WritesPaneProps>(
     const selectedWidget = useRunStore((s) =>
       s.selected ? s.widgets[s.selected] : undefined,
     );
-    const tabs: Array<[WritesTab, string]> = [
-      ["lines", linesLabel],
-      ["json", "JSON"],
-      ["csharp", "C#"],
-      ["data", "Data"],
-      ["monitor", "Monitor"],
-    ];
-    const hand = tab === "json" && editing;
-    const count = hand
-      ? 0
-      : shown.lines.filter((l) => l.kind === "line").length;
+    const selectedMcpApp = useRunStore((s) =>
+      s.selected ? s.mcpApps[s.selected] : undefined,
+    );
+    const tabs: Array<[WritesTab, string]> = selectedMcpApp
+      ? [
+          ["lines", "App HTML"],
+          [
+            "bridge",
+            selectedMcpApp.bridgeLog.length
+              ? `Bridge (${selectedMcpApp.bridgeLog.length})`
+              : "Bridge",
+          ],
+          ["payloads", "Payloads"],
+          ["monitor", "Monitor"],
+        ]
+      : selectedWidget
+        ? [
+            ["lines", "Code"],
+            ["monitor", "Monitor"],
+          ]
+        : [
+            ["lines", linesLabel],
+            ["json", "JSON"],
+            ["csharp", "C#"],
+            ["data", "Data"],
+            ["monitor", "Monitor"],
+          ];
+    const activeTab: WritesTab = tabs.some(([id]) => id === tab)
+      ? tab
+      : "lines";
+    const hand = !selectedMcpApp && !selectedWidget && activeTab === "json" && editing;
+    const count =
+      hand || selectedMcpApp || selectedWidget
+        ? 0
+        : shown.lines.filter((l) => l.kind === "line").length;
+    const protocolLabel = selectedMcpApp
+      ? `MCP App · ${selectedMcpApp.content.toolName}`
+      : selectedWidget
+        ? "Intelligent UI · sandbox"
+        : hand || shown.format === "json"
+          ? "A2UI JSON"
+          : "A2UI Express";
     return (
       <section
         id="wb-writes-pane"
@@ -228,7 +267,7 @@ export const WritesPane = forwardRef<HTMLButtonElement, WritesPaneProps>(
                   count > 0 ? "max-[1279px]:hidden" : "max-[639px]:hidden",
                 )}
               >
-                {hand || shown.format === "json" ? "A2UI JSON" : "A2UI Express"}
+                {protocolLabel}
               </span>
               {count ? <span className="max-[1279px]:hidden"> · </span> : null}
               {count ? `${count} ${count === 1 ? "line" : "lines"}` : ""}
@@ -286,17 +325,19 @@ export const WritesPane = forwardRef<HTMLButtonElement, WritesPaneProps>(
             className="flex-none border-b border-[var(--pg-line)] px-4 py-2"
             data-wb-pane-tabs
           >
-            <SlidingTabs tabs={tabs} tab={tab} onChange={onTab} />
+            <SlidingTabs tabs={tabs} tab={activeTab} onChange={onTab} />
           </div>
         )}
         <div
           id="wb-writes-panel"
           role={hand ? undefined : "tabpanel"}
-          aria-labelledby={hand ? undefined : `wb-tab-${tab}`}
+          aria-labelledby={hand ? undefined : `wb-tab-${activeTab}`}
           className="flex min-h-0 flex-1 flex-col"
         >
-          {tab === "lines" ? (
-            selectedWidget ? (
+          {activeTab === "lines" ? (
+            selectedMcpApp ? (
+              <McpAppInspectorView app={selectedMcpApp} view="html" />
+            ) : selectedWidget ? (
               <IntelligentUiCodeView widget={selectedWidget} />
             ) : (
               <LinesView
@@ -305,7 +346,11 @@ export const WritesPane = forwardRef<HTMLButtonElement, WritesPaneProps>(
                 onLineView={onLineView}
               />
             )
-          ) : tab === "json" ? (
+          ) : activeTab === "bridge" && selectedMcpApp ? (
+            <McpAppInspectorView app={selectedMcpApp} view="bridge" />
+          ) : activeTab === "payloads" && selectedMcpApp ? (
+            <McpAppInspectorView app={selectedMcpApp} view="payloads" />
+          ) : activeTab === "json" ? (
             <JsonTab
               key={jsonKey}
               wide={jsonWide}
@@ -314,9 +359,9 @@ export const WritesPane = forwardRef<HTMLButtonElement, WritesPaneProps>(
               onEditing={onEditing}
               jsonOnly
             />
-          ) : tab === "csharp" ? (
+          ) : activeTab === "csharp" ? (
             <CSharpTab />
-          ) : tab === "data" ? (
+          ) : activeTab === "data" ? (
             <DataTab />
           ) : (
             <BuildPanel runId={runId} />

@@ -183,6 +183,24 @@ export function BuildPanel({ runId }: { runId?: string | null } = {}) {
   const surface = useRunStore((s) =>
     surfaceKey ? s.surfaces[surfaceKey] : undefined,
   );
+  const mcpApp = useRunStore((s) =>
+    surfaceKey ? s.mcpApps[surfaceKey] : undefined,
+  );
+  const widget = useRunStore((s) =>
+    surfaceKey ? s.widgets[surfaceKey] : undefined,
+  );
+  const effectiveProtocol =
+    run?.resolvedProtocol ??
+    (mcpApp
+      ? "mcp-apps"
+      : widget
+        ? "intelligent-ui"
+        : surface
+          ? "a2ui"
+          : run?.rail === "mcp-apps" || run?.rail === "intelligent-ui"
+            ? run.rail
+            : "a2ui");
+  const hasA2uiComponents = Boolean(surface) || effectiveProtocol === "a2ui";
   const running = run?.status === "running";
   const { root, byId } = useMeasuredRects(surfaceKey, running);
   const parts = useMemo(
@@ -238,8 +256,15 @@ export function BuildPanel({ runId }: { runId?: string | null } = {}) {
           <div className="min-w-0">
             <p className="truncate text-[15px] font-medium">{run.prompt}</p>
             <p className="mt-0.5 font-mono text-[12.5px] text-muted-foreground">
-              {run.path ? (PATH_LABEL[run.path] ?? run.path) : "Picking a tool"}
-              {run.tool ? `, ${run.tool}` : ""}
+              {effectiveProtocol === "mcp-apps"
+                ? mcpApp
+                  ? `MCP App · ${mcpApp.content.serverName ?? mcpApp.content.serverId} · ${mcpApp.content.toolName}`
+                  : "MCP Apps · SEP-1865"
+                : effectiveProtocol === "intelligent-ui"
+                  ? "Intelligent UI · sandboxed HTML/JS"
+                  : run.path
+                    ? `${PATH_LABEL[run.path] ?? run.path}${run.tool ? `, ${run.tool}` : ""}`
+                    : "Picking a tool"}
             </p>
           </div>
           <span
@@ -258,17 +283,30 @@ export function BuildPanel({ runId }: { runId?: string | null } = {}) {
             {painting ? "painting" : (STATUS_LABEL[run.status] ?? run.status)}
           </span>
         </div>
-        <PathView run={run} />
+        <PathView run={run} protocol={effectiveProtocol} />
+        <ProtocolTimelineCard run={run} />
         <div className="grid grid-cols-3 gap-2">
           <Metric
-            label="First frame"
+            label={effectiveProtocol === "mcp-apps" ? "App mounted" : "First frame"}
             value={fmt(run.firstFrameMs)}
-            note="placeholder layout"
+            note={
+              effectiveProtocol === "mcp-apps"
+                ? "ui:// snapshot"
+                : effectiveProtocol === "intelligent-ui"
+                  ? "sandbox shell"
+                  : "placeholder layout"
+            }
           />
           <Metric
-            label="First content"
+            label={effectiveProtocol === "mcp-apps" ? "Tool result" : "First content"}
             value={fmt(run.firstPaintMs)}
-            note="first real component"
+            note={
+              effectiveProtocol === "mcp-apps"
+                ? "iframe hydrated"
+                : effectiveProtocol === "intelligent-ui"
+                  ? "widget ready"
+                  : "first real component"
+            }
             accent={run.path}
           />
           <Metric
@@ -292,115 +330,129 @@ export function BuildPanel({ runId }: { runId?: string | null } = {}) {
         <SpansCard run={run} />
       </div>
 
-      <div className="@container flex min-h-[260px] flex-1 flex-col">
-        <button
-          type="button"
-          onClick={() => setOpen((o) => !o)}
-          className="flex flex-none items-center justify-between px-5 py-3 font-mono text-[12.5px] text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--wb-violet-ring)] max-[899px]:px-4"
-        >
-          <span>
-            Components written {pad(done, 2)}/{pad(parts.length, 2)}
-          </span>
-          <span className="flex items-center gap-1.5">
-            {open ? "hide list" : "show list"}
-            <ChevronDown
+      <div className="@container flex min-h-0 flex-1 flex-col">
+        {hasA2uiComponents ? (
+          <>
+            <button
+              type="button"
+              onClick={() => setOpen((o) => !o)}
+              className="flex flex-none items-center justify-between px-5 py-3 font-mono text-[12.5px] text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--wb-violet-ring)] max-[899px]:px-4"
+            >
+              <span>
+                Components written {pad(done, 2)}/{pad(parts.length, 2)}
+              </span>
+              <span className="flex items-center gap-1.5">
+                {open ? "hide list" : "show list"}
+                <ChevronDown
+                  className={cn(
+                    "size-3.5 transition-transform duration-300 motion-reduce:transition-none",
+                    open && "rotate-180",
+                  )}
+                />
+              </span>
+            </button>
+            <BlueprintMap root={root} parts={parts} />
+            <div
+              inert={!open || undefined}
+              aria-hidden={!open || undefined}
               className={cn(
-                "size-3.5 transition-transform duration-300 motion-reduce:transition-none",
-                open && "rotate-180",
+                "grid min-h-0 flex-1 transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-opacity motion-reduce:duration-150",
+                open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0",
               )}
-            />
-          </span>
-        </button>
-        <BlueprintMap root={root} parts={parts} />
-        <div
-          inert={!open || undefined}
-          aria-hidden={!open || undefined}
-          className={cn(
-            "grid min-h-0 flex-1 transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-opacity motion-reduce:duration-150",
-            open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0",
-          )}
-        >
-          <div className="flex min-h-0 flex-col overflow-hidden">
-            <ol className="wb-scroll min-h-0 flex-1 overflow-y-auto px-5 pb-3 font-mono text-[12.5px] leading-[1.8] max-[899px]:px-4">
-              {parts.map((p) => {
-                const pct = Math.min(
-                  99,
-                  Math.max(10, Math.round((run.openChars / 360) * 100)),
-                );
-                return (
-                  <li
-                    key={p.id}
-                    title={
-                      p.rect
-                        ? `${p.id} · ${p.type} (${p.rect.x},${p.rect.y} · ${p.rect.w}×${p.rect.h})`
-                        : `${p.id} · ${p.type}`
-                    }
-                    className={cn(
-                      "grid grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)_auto] items-center gap-x-2.5 py-0.5 @[400px]:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_72px_auto]",
-                      p.state === "ok"
-                        ? "text-foreground/85"
-                        : "text-[var(--pg-faint)]",
-                    )}
-                  >
-                    <span className="truncate font-medium">{p.id}</span>
-                    <span
-                      className={cn(
-                        "truncate",
-                        p.state === "streaming"
-                          ? "text-[var(--wb-amber)]"
-                          : "text-[var(--pg-dim)]",
-                      )}
-                    >
-                      {p.type}
-                    </span>
-                    <span className="hidden text-right text-[11.5px] text-[var(--pg-dim)] tabular-nums @[400px]:block">
-                      {p.rect ? `${p.rect.w}×${p.rect.h}` : "--×--"}
-                    </span>
-                    <span
-                      className={cn(
-                        "inline-flex items-center justify-end gap-1.5 text-[11.5px] tabular-nums",
-                        p.state === "ok"
-                          ? "text-[var(--pg-fixed)]"
-                          : p.state === "streaming"
-                            ? "text-[var(--wb-amber)]"
-                            : "text-[var(--pg-faint)]",
-                      )}
-                    >
-                      <span
-                        aria-hidden
+            >
+              <div className="flex min-h-0 flex-col overflow-hidden">
+                <ol className="wb-scroll min-h-0 flex-1 overflow-y-auto px-5 pb-3 font-mono text-[12.5px] leading-[1.8] max-[899px]:px-4">
+                  {parts.map((p) => {
+                    const pct = Math.min(
+                      99,
+                      Math.max(10, Math.round((run.openChars / 360) * 100)),
+                    );
+                    return (
+                      <li
+                        key={p.id}
+                        title={
+                          p.rect
+                            ? `${p.id} · ${p.type} (${p.rect.x},${p.rect.y} · ${p.rect.w}×${p.rect.h})`
+                            : `${p.id} · ${p.type}`
+                        }
                         className={cn(
-                          "size-1.5 flex-none rounded-full",
+                          "grid grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)_auto] items-center gap-x-2.5 py-0.5 @[400px]:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_72px_auto]",
                           p.state === "ok"
-                            ? "bg-[var(--pg-fixed)]"
-                            : p.state === "streaming"
-                              ? "bg-[var(--wb-amber)] wb-pulse"
-                              : "bg-[var(--pg-faint)]",
+                            ? "text-foreground/85"
+                            : "text-[var(--pg-faint)]",
                         )}
-                      />
-                      {p.state === "ok"
-                        ? "ok"
-                        : p.state === "streaming"
-                          ? `${pct}%`
-                          : "wait"}
-                    </span>
-                  </li>
-                );
-              })}
-            </ol>
-          </div>
-        </div>
-        <div className="flex flex-none flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-[var(--pg-line)] px-5 py-3 font-mono text-[12.5px] text-muted-foreground tabular-nums max-[899px]:px-4">
+                      >
+                        <span className="truncate font-medium">{p.id}</span>
+                        <span
+                          className={cn(
+                            "truncate",
+                            p.state === "streaming"
+                              ? "text-[var(--wb-amber)]"
+                              : "text-[var(--pg-dim)]",
+                          )}
+                        >
+                          {p.type}
+                        </span>
+                        <span className="hidden text-right text-[11.5px] text-[var(--pg-dim)] tabular-nums @[400px]:block">
+                          {p.rect ? `${p.rect.w}×${p.rect.h}` : "--×--"}
+                        </span>
+                        <span
+                          className={cn(
+                            "inline-flex items-center justify-end gap-1.5 text-[11.5px] tabular-nums",
+                            p.state === "ok"
+                              ? "text-[var(--pg-fixed)]"
+                              : p.state === "streaming"
+                                ? "text-[var(--wb-amber)]"
+                                : "text-[var(--pg-faint)]",
+                          )}
+                        >
+                          <span
+                            aria-hidden
+                            className={cn(
+                              "size-1.5 flex-none rounded-full",
+                              p.state === "ok"
+                                ? "bg-[var(--pg-fixed)]"
+                                : p.state === "streaming"
+                                  ? "bg-[var(--wb-amber)] wb-pulse"
+                                  : "bg-[var(--pg-faint)]",
+                            )}
+                          />
+                          {p.state === "ok"
+                            ? "ok"
+                            : p.state === "streaming"
+                              ? `${pct}%`
+                              : "wait"}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ol>
+              </div>
+            </div>
+          </>
+        ) : null}
+        <div className="mt-auto flex flex-none flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-[var(--pg-line)] px-5 py-3 font-mono text-[12.5px] text-muted-foreground tabular-nums max-[899px]:px-4">
           <span>
             {run.tps
               ? `${run.tps} tokens/s`
               : run.payload
                 ? `${kChars(run.payload.outputChars)} characters written`
-                : run.path === "fixed"
-                  ? "Template, nothing written"
-                  : ""}
+                : mcpApp
+                  ? `${mcpApp.bridgeLog.length} JSON-RPC ${mcpApp.bridgeLog.length === 1 ? "frame" : "frames"}`
+                  : run.path === "fixed"
+                    ? "Template, nothing written"
+                    : ""}
           </span>
           <span>
-            {run.tokens ? `${run.tokens} tokens` : `${parts.length} components`}
+            {run.tokens
+              ? `${run.tokens} tokens`
+              : hasA2uiComponents
+                ? `${parts.length} components`
+                : effectiveProtocol === "mcp-apps"
+                  ? "sandboxed iframe"
+                  : effectiveProtocol === "intelligent-ui"
+                    ? "sandboxed widget"
+                    : "plain text"}
           </span>
           <span>
             {running
@@ -411,7 +463,7 @@ export function BuildPanel({ runId }: { runId?: string | null } = {}) {
           </span>
         </div>
         <div className="flex-none border-t border-[var(--pg-line)] px-5 py-3.5 max-[899px]:px-4">
-          <Models run={run} />
+          <Models run={run} protocol={effectiveProtocol} />
         </div>
       </div>
     </div>
@@ -455,46 +507,96 @@ function Metric({
   );
 }
 
-function PathView({ run }: { run: RunRecord }) {
+function PathView({
+  run,
+  protocol,
+}: {
+  run: RunRecord;
+  protocol: string;
+}) {
   const at = (pred: (label: string, kind: string) => boolean) =>
     run.events.find((e) => pred(e.label, e.kind))?.t ?? null;
-  const routed = at((_l, k) => k === "tool");
+  const routed = at((_l, k) => k === "route" || k === "tool");
   const lane = run.path;
   const steps: Array<{
     label: string;
     ms: number | null;
     on: boolean;
     tone?: "fixed" | "dynamic";
-  }> = [
-    { label: "Pick a tool", ms: routed, on: routed != null },
-    lane === "fixed"
-      ? {
-          label: "Template",
-          ms: at((_l, k) => k === "skeleton"),
-          on: true,
-          tone: "fixed",
-        }
-      : {
-          label: "Write the UI",
-          ms: at((_l, k) => k === "compose"),
-          on: lane === "dynamic",
-          tone: "dynamic",
-        },
-    lane === "fixed"
-      ? {
-          label: "Fill in data",
-          ms: run.firstPaintMs,
-          on: run.firstPaintMs != null,
-          tone: "fixed",
-        }
-      : {
-          label: "Validate",
-          ms: at((_l, k) => k === "validate"),
-          on: at((_l, k) => k === "validate") != null,
-          tone: "dynamic",
-        },
-    { label: "Agent done", ms: run.totalMs, on: run.totalMs != null },
-  ];
+  }> =
+    protocol === "mcp-apps"
+      ? [
+          { label: "Route", ms: routed, on: routed != null },
+          {
+            label: "MCP App",
+            ms: at((_l, k) => k === "mcp-app"),
+            on: at((_l, k) => k === "mcp-app") != null,
+            tone: "fixed",
+          },
+          {
+            label: "Tool result",
+            ms: run.firstPaintMs,
+            on: run.firstPaintMs != null,
+            tone: "fixed",
+          },
+          { label: "Done", ms: run.totalMs, on: run.totalMs != null },
+        ]
+      : protocol === "intelligent-ui"
+        ? [
+            { label: "Route", ms: routed, on: routed != null },
+            {
+              label: "Sandbox HTML",
+              ms: run.firstFrameMs,
+              on: run.firstFrameMs != null,
+              tone: "dynamic",
+            },
+            {
+              label: "Hydrate",
+              ms: run.firstPaintMs,
+              on: run.firstPaintMs != null,
+              tone: "dynamic",
+            },
+            { label: "Done", ms: run.totalMs, on: run.totalMs != null },
+          ]
+        : protocol === "text"
+          ? [
+              { label: "Route", ms: routed, on: routed != null },
+              {
+                label: "Reply",
+                ms: run.totalMs,
+                on: run.totalMs != null,
+              },
+            ]
+          : [
+              { label: "Pick a tool", ms: routed, on: routed != null },
+              lane === "fixed"
+                ? {
+                    label: "Template",
+                    ms: at((_l, k) => k === "skeleton"),
+                    on: true,
+                    tone: "fixed",
+                  }
+                : {
+                    label: "Write the UI",
+                    ms: at((_l, k) => k === "compose"),
+                    on: lane === "dynamic",
+                    tone: "dynamic",
+                  },
+              lane === "fixed"
+                ? {
+                    label: "Fill in data",
+                    ms: run.firstPaintMs,
+                    on: run.firstPaintMs != null,
+                    tone: "fixed",
+                  }
+                : {
+                    label: "Validate",
+                    ms: at((_l, k) => k === "validate"),
+                    on: at((_l, k) => k === "validate") != null,
+                    tone: "dynamic",
+                  },
+              { label: "Agent done", ms: run.totalMs, on: run.totalMs != null },
+            ];
   return (
     // Four steps in a row when the panel has room, two by two in a phone drawer.
     <ol className="grid grid-cols-2 gap-1.5 @[400px]:flex @[400px]:items-center">
@@ -533,6 +635,86 @@ function PathView({ run }: { run: RunRecord }) {
         </li>
       ))}
     </ol>
+  );
+}
+
+/** Chronological protocol trace of what routed, executed, and painted during this run (`run.events`). */
+function ProtocolTimelineCard({ run }: { run: RunRecord }) {
+  const [showAll, setShowAll] = useState(false);
+  // Keep high-signal protocol events by default; allow expanding all per-component op events on demand.
+  const milestoneEvents = useMemo(
+    () => run.events.filter((e) => e.kind !== "op"),
+    [run.events],
+  );
+  const events = showAll ? run.events : milestoneEvents;
+  if (!events.length) return null;
+
+  const hiddenOpCount = run.events.length - milestoneEvents.length;
+
+  return (
+    <div
+      data-protocol-timeline
+      className="rounded-[8px] border border-[var(--pg-line)] bg-[var(--pg-panel)] px-3.5 py-2.5"
+    >
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <span className="text-[12px] font-medium text-foreground">
+          Protocol timeline
+        </span>
+        <div className="flex items-center gap-2 font-mono text-[11px] text-[var(--pg-dim)]">
+          <span className="tabular-nums">
+            {events.length} {events.length === 1 ? "event" : "events"}
+          </span>
+          {hiddenOpCount > 0 ? (
+            <button
+              type="button"
+              onClick={() => setShowAll((v) => !v)}
+              className={cn(
+                "rounded-[4px] border border-[var(--pg-line)] px-1.5 py-0.5 text-[10.5px] text-foreground transition-colors hover:border-[var(--pg-line-strong)] hover:bg-[var(--pg-raised)]",
+                focusRing,
+              )}
+            >
+              {showAll ? "Milestones" : `+${hiddenOpCount} ops`}
+            </button>
+          ) : null}
+        </div>
+      </div>
+      <ol className="wb-scroll max-h-48 space-y-1.5 overflow-y-auto font-mono text-[11.5px]">
+        {events.map((e, idx) => (
+          <li
+            key={`${e.t}-${e.kind}-${idx}`}
+            className="grid grid-cols-[54px_minmax(0,1fr)] items-baseline gap-2"
+          >
+            <span className="text-right text-[11px] text-[var(--pg-faint)] tabular-nums">
+              +{fmt(e.t)}
+            </span>
+            <div className="min-w-0">
+              <span
+                className={cn(
+                  "mr-1.5 inline-block rounded-[4px] border px-1 py-0 text-[10px]",
+                  e.tone === "error"
+                    ? "border-red-500/40 bg-red-500/10 text-[var(--wb-red)]"
+                    : e.tone === "paint" || e.tone === "fixed"
+                      ? "border-[var(--pg-fixed)]/40 bg-[var(--pg-fixed)]/10 text-[var(--pg-fixed)]"
+                      : e.tone === "data"
+                        ? "border-[var(--wb-blue-line)] bg-[var(--wb-blue-wash)] text-[var(--wb-blue)]"
+                        : e.tone === "dynamic"
+                          ? "border-[var(--wb-violet-line)] bg-[var(--wb-violet-wash)] text-[var(--wb-violet)]"
+                          : "border-[var(--pg-line)] bg-[var(--pg-surface)] text-[var(--pg-dim)]",
+                )}
+              >
+                {e.kind}
+              </span>
+              <span className="font-medium text-foreground/90">{e.label}</span>
+              {e.detail ? (
+                <span className="ml-1.5 break-all text-[var(--pg-dim)]">
+                  {e.detail}
+                </span>
+              ) : null}
+            </div>
+          </li>
+        ))}
+      </ol>
+    </div>
   );
 }
 
@@ -617,9 +799,27 @@ function BlueprintMap({ root, parts }: { root: Rect | null; parts: Part[] }) {
   );
 }
 
-/** The models, format, and validation policy of the run, or of the next run before there is one. */
-function Models({ run }: { run?: RunRecord }) {
-  const { model, format, validationMode, models } = useMode();
+/** The models, protocol, format, and validation policy of the run, or of the next run before there is one. */
+function Models({ run, protocol }: { run?: RunRecord; protocol?: string }) {
+  const { rail, model, format, validationMode, models } = useMode();
+  const activeProtocol =
+    protocol ??
+    run?.resolvedProtocol ??
+    (run?.rail && run.rail !== "auto" ? run.rail : rail);
+
+  const protocolLabel =
+    activeProtocol === "mcp-apps"
+      ? "MCP Apps · SEP-1865"
+      : activeProtocol === "intelligent-ui"
+        ? "Intelligent UI"
+        : activeProtocol === "text"
+          ? "Text"
+          : activeProtocol === "auto"
+            ? "Auto Route"
+            : "A2UI 1.0";
+
+  const isA2ui = activeProtocol === "a2ui";
+
   const baseChips: Array<{ label: string; strict?: boolean }> = run?.router
     ? run.path === "fixed"
       ? [
@@ -630,37 +830,50 @@ function Models({ run }: { run?: RunRecord }) {
         ? [
             { label: `picks the tool: ${modelLabel(run.router, models)}` },
             { label: `writes the UI: ${modelLabel(run.composer, models)}` },
-            { label: run.format === "json" ? "A2UI JSON" : "A2UI Express" },
+            ...(isA2ui
+              ? [{ label: run.format === "json" ? "A2UI JSON" : "A2UI Express" }]
+              : []),
           ]
         : [
             {
               label: `model: ${modelLabel(run.composer ?? run.model, models)}`,
             },
-            { label: run.format === "json" ? "A2UI JSON" : "A2UI Express" },
+            ...(isA2ui
+              ? [{ label: run.format === "json" ? "A2UI JSON" : "A2UI Express" }]
+              : []),
           ]
     : [
-        { label: modelLabel(model, models) || "Surfacekraft" },
-        { label: format === "json" ? "A2UI JSON" : "A2UI Express" },
+        { label: modelLabel(run?.model ?? model, models) || "Surfacekraft" },
+        ...(isA2ui
+          ? [{ label: (run?.format ?? format) === "json" ? "A2UI JSON" : "A2UI Express" }]
+          : []),
       ];
 
-  const policyChip: { label: string; strict?: boolean } | null = run
-    ? run.strict === true || run.validationMode === "strict"
-      ? { label: "Strict validation", strict: true }
-      : run.strict === false || run.validationMode === "repair"
-        ? { label: "Repair & fallback" }
-        : null
-    : {
-        label:
-          validationMode === "strict"
-            ? "Strict validation"
-            : "Repair & fallback",
-        strict: validationMode === "strict",
-      };
+  const policyChip: { label: string; strict?: boolean } | null = !isA2ui
+    ? null
+    : run
+      ? run.strict === true || run.validationMode === "strict"
+        ? { label: "Strict validation", strict: true }
+        : run.strict === false || run.validationMode === "repair"
+          ? { label: "Repair & fallback" }
+          : null
+      : {
+          label:
+            validationMode === "strict"
+              ? "Strict validation"
+              : "Repair & fallback",
+          strict: validationMode === "strict",
+        };
 
-  const chips = [
+  const routeChip =
+    run?.rail === "auto" && run.resolvedProtocol
+      ? { label: `Auto → ${protocolLabel}` }
+      : { label: protocolLabel };
+
+  const chips: Array<{ label: string; strict?: boolean }> = [
+    routeChip,
     ...baseChips,
     ...(policyChip ? [policyChip] : []),
-    { label: "A2UI 1.0" },
   ];
 
   return (

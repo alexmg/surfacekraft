@@ -30,7 +30,7 @@ import { intelligentUiRenderer } from "@/components/intelligent-ui/intelligent-u
 import { mcpAppRenderer } from "@/components/mcp-apps/mcp-app-renderer";
 
 export type Mode = "compose" | "dynamic" | "auto";
-export type Rail = "a2ui" | "intelligent-ui" | "auto";
+export type Rail = "a2ui" | "intelligent-ui" | "mcp-apps" | "auto";
 export type CatalogChoiceId = "playground" | "code-analyzer";
 
 export const RAIL_CHOICES: Array<{
@@ -52,10 +52,16 @@ export const RAIL_CHOICES: Array<{
     hint: "Sandboxed HTML/CSS/SVG/JS widgets for 3D, diagrams, charts & calculators",
   },
   {
+    id: "mcp-apps",
+    label: "MCP Apps",
+    shortLabel: "MCP Apps",
+    hint: "Isolated ui:// iframe apps from connected MCP servers via JSON-RPC",
+  },
+  {
     id: "auto",
     label: "Auto Route",
     shortLabel: "Auto",
-    hint: "Automatically routes each prompt to Text, A2UI, or Intelligent UI",
+    hint: "Automatically routes each prompt across Text, A2UI, Intelligent UI, and MCP Apps",
   },
 ];
 
@@ -247,6 +253,7 @@ function useStoredChoice() {
       if (
         saved.rail === "a2ui" ||
         saved.rail === "intelligent-ui" ||
+        saved.rail === "mcp-apps" ||
         saved.rail === "auto"
       )
         setRailState(saved.rail);
@@ -387,7 +394,9 @@ export function Providers({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const w = window as unknown as {
       __setMode?: (m: Mode) => void;
+      __setRail?: (r: Rail) => void;
       __a2uiMode?: Mode;
+      __a2uiRail?: Rail;
       __a2uiModel?: ModelId;
       __a2uiFormat?: Format;
       __a2uiValidationMode?: ValidationMode;
@@ -400,11 +409,13 @@ export function Providers({ children }: { children: React.ReactNode }) {
       __setCatalogId?: (c: CatalogChoiceId) => void;
     };
     w.__setMode = setMode;
+    w.__setRail = setRail;
     w.__setFormat = setFormat;
     w.__setValidationMode = setValidationMode;
     w.__setModel = setModel;
     w.__setCatalogId = setCatalogId;
     w.__a2uiMode = mode;
+    w.__a2uiRail = rail;
     w.__a2uiModel = model;
     w.__a2uiFormat = format;
     w.__a2uiValidationMode = validationMode;
@@ -413,11 +424,13 @@ export function Providers({ children }: { children: React.ReactNode }) {
     w.__a2uiCatalogUri = activeCatalogUri;
   }, [
     mode,
+    rail,
     model,
     format,
     validationMode,
     catalogId,
     activeCatalogUri,
+    setRail,
     setFormat,
     setValidationMode,
     setModel,
