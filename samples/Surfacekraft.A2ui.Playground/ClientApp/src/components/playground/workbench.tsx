@@ -9,7 +9,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { PanelRightOpen, SquarePen } from "lucide-react";
+import { Cpu, PanelRightOpen, SquarePen } from "lucide-react";
 import { AgentTap } from "@/components/app/agent-tap";
 import { useMode } from "@/components/app/providers";
 import { modelLabel } from "@/lib/model-options";
@@ -27,6 +27,7 @@ import { LinkContext, useLinkState, useShownLines } from "./lines";
 import type { LineViewMode } from "./lines";
 import { McpDrawer } from "./mcp-drawer";
 import { McpTrigger } from "./mcp-trigger";
+import { ProtocolSwitcher } from "./protocol-switcher";
 import { ProviderDrawer } from "./provider-drawer";
 import { WorkspaceSwitcher } from "./workspace-switcher";
 import { LinesBeside, Thread, useAgentPulse } from "./thread";
@@ -62,7 +63,7 @@ type Pane = "open" | "collapsed";
  */
 export function Workbench() {
   const turns = useTurns();
-  const { model, setModel, models, refreshModels, catalogId } = useMode();
+  const { rail: activeRail, model, setModel, models, refreshModels, catalogId } = useMode();
   const narrow = useNarrow();
   // Agent events for the surfaces, heard from before the first run: the thread mounts only once one starts.
   useAgentPulse();
@@ -375,13 +376,19 @@ export function Workbench() {
                 {landing ? (
                   <header className="mx-auto max-w-[680px] px-6 text-center max-[899px]:px-4">
                     <div className="wb-rise mb-4 flex justify-center max-[899px]:mb-3">
-                      <CatalogSwitcher size="landing" />
+                      <ProtocolSwitcher size="landing" />
                     </div>
                     <h1
                       style={{ "--rise": 1 } as React.CSSProperties}
                       className="wb-rise font-display text-balance text-[34px] font-bold leading-[1.08] tracking-[-0.025em] max-[899px]:text-[26px]"
                     >
-                      {catalogId === "code-analyzer" ? (
+                      {activeRail === "mcp-apps" ? (
+                        <>Run isolated&nbsp;MCP&nbsp;Apps.</>
+                      ) : activeRail === "intelligent-ui" ? (
+                        <>Generate interactive&nbsp;sandboxes.</>
+                      ) : activeRail === "auto" ? (
+                        <>Route to the right&nbsp;protocol.</>
+                      ) : catalogId === "code-analyzer" ? (
                         <>Inspect .NET&nbsp;with&nbsp;A2UI.</>
                       ) : (
                         <>Watch an&nbsp;agent write&nbsp;UI.</>
@@ -389,9 +396,21 @@ export function Workbench() {
                     </h1>
                     <p
                       style={{ "--rise": 2 } as React.CSSProperties}
-                      className="wb-rise mx-auto mt-3 max-w-[48ch] text-balance text-[15px] leading-[1.55] text-[var(--pg-dim)]"
+                      className="wb-rise mx-auto mt-3 max-w-[50ch] text-balance text-[15px] leading-[1.55] text-[var(--pg-dim)]"
                     >
-                      {catalogId === "code-analyzer" ? (
+                      {activeRail === "mcp-apps" ? (
+                        <>
+                          Launch pre-built <code className="font-mono text-[13.5px] text-foreground/85">ui://</code> iframe apps from connected MCP servers over mediated JSON-RPC—isolated from A2UI.
+                        </>
+                      ) : activeRail === "intelligent-ui" ? (
+                        <>
+                          Stream bespoke HTML, SVG, CSS, and JavaScript widgets inside an isolated sandbox iframe.
+                        </>
+                      ) : activeRail === "auto" ? (
+                        <>
+                          Let the presentation router choose Text, A2UI, Intelligent UI, or connected MCP Apps for each prompt.
+                        </>
+                      ) : catalogId === "code-analyzer" ? (
                         <>
                           Ask about codebase health, diagnostic matrices,
                           package drift, semantic queries, or dry-run diff
@@ -399,26 +418,30 @@ export function Workbench() {
                         </>
                       ) : (
                         <>
-                          Ask for a UI. The model writes A2UI, Google&apos;s
-                          open protocol, and your design system draws it.
+                          Stream schema-validated A2UI surfaces and switch design systems live with zero backend changes.
                         </>
                       )}
                     </p>
-                    <div
-                      data-wb-solution-wrap
-                      style={{ "--rise": 3 } as React.CSSProperties}
-                      className="wb-rise mt-3.5 flex flex-wrap items-center justify-center gap-2"
-                    >
-                      {catalogId === "code-analyzer" ? (
-                        <WorkspaceSwitcher portal={portal} variant="landing" />
-                      ) : null}
-                      <McpTrigger
-                        registry={mcpRegistry}
-                        catalogId={catalogId}
-                        variant="landing"
-                        onClick={() => setMcpOpen(true)}
-                      />
-                    </div>
+                    {activeRail !== "intelligent-ui" ? (
+                      <div
+                        data-wb-solution-wrap
+                        style={{ "--rise": 3 } as React.CSSProperties}
+                        className="wb-rise mt-3.5 flex flex-wrap items-center justify-center gap-2"
+                      >
+                        {activeRail === "a2ui" ? (
+                          <CatalogSwitcher size="compact" />
+                        ) : null}
+                        {activeRail === "a2ui" && catalogId === "code-analyzer" ? (
+                          <WorkspaceSwitcher portal={portal} variant="landing" />
+                        ) : null}
+                        <McpTrigger
+                          registry={mcpRegistry}
+                          catalogId={catalogId}
+                          variant="landing"
+                          onClick={() => setMcpOpen(true)}
+                        />
+                      </div>
+                    ) : null}
                   </header>
                 ) : (
                   <>
@@ -426,9 +449,9 @@ export function Workbench() {
                       data-wb-conv-head
                       className="@container flex h-[52px] min-w-0 flex-none items-center justify-between gap-2 border-b border-[var(--pg-line)] bg-[var(--pg-bg)] px-5 @max-[439px]:px-3.5 max-[899px]:px-4"
                     >
-                      <CatalogSwitcher size="compact" />
+                      <ProtocolSwitcher size="compact" />
                       <div className="flex min-w-0 items-center gap-1.5">
-                        {catalogId === "code-analyzer" ? (
+                        {activeRail === "a2ui" && catalogId === "code-analyzer" ? (
                           <WorkspaceSwitcher portal={portal} variant="header" />
                         ) : null}
                         <McpTrigger
@@ -437,6 +460,19 @@ export function Workbench() {
                           variant="header"
                           onClick={() => setMcpOpen(true)}
                         />
+                        <button
+                          type="button"
+                          onClick={() => setProvidersOpen(true)}
+                          data-providers-trigger
+                          aria-label="Model providers"
+                          title="Configure model providers"
+                          className={cn(
+                            "inline-flex size-8 flex-none items-center justify-center rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-panel)] text-[var(--pg-dim)] transition-colors hover:border-[var(--pg-line-strong)] hover:bg-[var(--pg-raised)] hover:text-foreground",
+                            focusRing,
+                          )}
+                        >
+                          <Cpu className="size-3.5" aria-hidden />
+                        </button>
                         <button
                           type="button"
                           onClick={handleNewChat}
@@ -470,7 +506,6 @@ export function Workbench() {
                   onSent={onSent}
                   onStartWithoutAI={startWithoutAI}
                   onOpenCatalog={() => setCatalogOpen(true)}
-                  onOpenMcp={() => setMcpOpen(true)}
                   onOpenProviders={() => setProvidersOpen(true)}
                   newChatRef={newChatRef}
                 />

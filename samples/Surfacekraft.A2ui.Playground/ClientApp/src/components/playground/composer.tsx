@@ -27,16 +27,13 @@ import {
   CodeXml,
   Cpu,
   Lightbulb,
-  Plug,
   ShieldAlert,
-  Sparkles,
   Square,
-  SwatchBook,
   Wrench,
 } from "lucide-react";
 import { forgetChat } from "@/components/app/agent-tap";
-import { CATALOG_CHOICES, RAIL_CHOICES, useMode } from "@/components/app/providers";
-import type { CatalogChoiceId, Rail } from "@/components/app/providers";
+import { CATALOG_CHOICES, useMode } from "@/components/app/providers";
+import type { CatalogChoiceId } from "@/components/app/providers";
 import { useSend } from "@/components/app/use-send";
 import { DesignSystemLogo } from "@/components/site/design-system-logo";
 import { useDesignSystem } from "@/design-systems/context";
@@ -180,9 +177,8 @@ const pickerTriggerBase =
   "group/pick h-8 items-center gap-1.5 rounded-[6px] px-2 text-[13px] font-medium text-[var(--pg-dim)] transition-[background-color,color] hover:bg-[var(--pg-raised)] hover:text-foreground data-[state=open]:bg-[var(--pg-raised)] data-[state=open]:text-foreground [&_.pick-logo]:opacity-80 [&_.pick-logo]:saturate-[.7] [&_.pick-logo]:transition-[filter,opacity] hover:[&_.pick-logo]:opacity-100 hover:[&_.pick-logo]:saturate-100 data-[state=open]:[&_.pick-logo]:opacity-100 data-[state=open]:[&_.pick-logo]:saturate-100";
 const pickerTrigger = cn(pickerTriggerBase, "inline-flex flex-none");
 
-/** The lists the menus open. */
+/** The sub-lists the Compiler menu opens. */
 type List =
-  | "rail"
   | "catalog"
   | "design-system"
   | "model"
@@ -190,7 +186,6 @@ type List =
   | "validation"
   | "prompts";
 const LIST_TITLE: Record<List, string> = {
-  rail: "UI Rail",
   catalog: "Catalog",
   "design-system": "Design system",
   model: "Model",
@@ -327,7 +322,6 @@ export function Composer({
   onSent,
   onStartWithoutAI,
   onOpenCatalog,
-  onOpenMcp,
   onOpenProviders,
   newChatRef,
 }: {
@@ -339,13 +333,11 @@ export function Composer({
   onSent: () => void;
   onStartWithoutAI: () => void;
   onOpenCatalog?: () => void;
-  onOpenMcp?: () => void;
   onOpenProviders?: () => void;
   newChatRef?: MutableRefObject<(() => void) | null>;
 }) {
   const {
     rail,
-    setRail,
     model,
     setModel,
     format,
@@ -502,8 +494,8 @@ export function Composer({
     (models.length ? "Select model" : modelsLoaded ? "No model" : "Loading…");
   const currentCatalog =
     CATALOG_CHOICES.find((c) => c.id === catalogId) ?? CATALOG_CHOICES[0];
-  const currentRail =
-    RAIL_CHOICES.find((r) => r.id === rail) ?? RAIL_CHOICES[0];
+  const showCompilerOptions = rail === "a2ui" || rail === "auto";
+  const showNoAiHandEdit = empty && noAILine && showCompilerOptions;
 
   const starters = startersForCatalog(catalogId);
   const suggestions = suggestionsForCatalog(catalogId);
@@ -513,35 +505,8 @@ export function Composer({
       ? groupedPrompts.filter((g) => g.category !== "Quick Starters")
       : groupedExtraPromptsForCatalog(catalogId);
 
-  // What the menus open: the rail, catalog, design system, format, validation policy, model pickers, and starter prompts.
+  // What the menus open: catalog, design system, format, validation policy, model pickers, and starter prompts.
   const lists: Record<List, ReactNode> = {
-    rail: (
-      <DropdownMenu.RadioGroup
-        value={rail}
-        onValueChange={(v) => {
-          toPrompt.current = true;
-          setRail(v as Rail);
-        }}
-      >
-        {RAIL_CHOICES.map((r) => (
-          <DropdownMenu.RadioItem
-            key={r.id}
-            value={r.id}
-            data-rail-choice={r.id}
-            className={cn(menuItem, "items-start")}
-          >
-            <Sparkles className="mt-0.5 size-4" aria-hidden />
-            <span className="flex min-w-0 flex-1 flex-col">
-              <span className="font-medium text-foreground">{r.label}</span>
-              <span className="text-[12px] text-[var(--pg-dim)]">{r.hint}</span>
-            </span>
-            <DropdownMenu.ItemIndicator className="ml-auto mt-0.5 text-foreground">
-              <Check className="size-3.5" aria-hidden />
-            </DropdownMenu.ItemIndicator>
-          </DropdownMenu.RadioItem>
-        ))}
-      </DropdownMenu.RadioGroup>
-    ),
     catalog: (
       <DropdownMenu.RadioGroup
         value={catalogId}
@@ -919,13 +884,25 @@ export function Composer({
             rows={1}
             aria-describedby={noteId}
             placeholder={
-              catalogId === "code-analyzer"
+              rail === "mcp-apps"
                 ? compact || narrow
-                  ? "Ask about this .NET workspace"
-                  : "Ask about health, diagnostics, package drift, semantic queries, or diff previews"
-                : compact || narrow
-                  ? "Ask for a UI, like a ramen map"
-                  : "Ask for a UI, like a map of ramen spots in Osaka"
+                  ? "Ask a connected MCP App"
+                  : "Ask a connected MCP App, like checking Melbourne weather"
+                : rail === "intelligent-ui"
+                  ? compact || narrow
+                    ? "Ask for an interactive widget"
+                    : "Ask for an interactive HTML/SVG/JS widget, calculator, or simulation"
+                  : rail === "auto"
+                    ? compact || narrow
+                      ? "Ask anything (auto-routed)"
+                      : "Ask anything — the router picks Text, A2UI, Intelligent UI, or MCP Apps"
+                    : catalogId === "code-analyzer"
+                      ? compact || narrow
+                        ? "Ask about this .NET workspace"
+                        : "Ask about health, diagnostics, package drift, semantic queries, or diff previews"
+                      : compact || narrow
+                        ? "Ask for a UI, like a ramen map"
+                        : "Ask for a UI, like a map of ramen spots in Osaka"
             }
             className="block max-h-[220px] min-h-[52px] w-full min-w-0 resize-none bg-transparent px-2.5 pb-1 pt-1.5 text-[15.5px] leading-[1.5] text-foreground outline-none [field-sizing:content] placeholder:text-[13px] placeholder:text-[var(--pg-faint)] max-[899px]:text-[16px] max-[899px]:leading-[1.4]"
           />
@@ -933,294 +910,194 @@ export function Composer({
             Enter builds it. Shift and Enter adds a line. While a run is going,
             Enter queues the prompt.
           </p>
-          {/* The second row: the Design menu on the left, format + model and Build on the right. */}
-          <div className="flex min-w-0 items-center gap-0.5">
-            <DropdownMenu.Root
-              open={menuOpen}
-              onOpenChange={(open) => {
-                setMenuOpen(open);
-                // Each time it opens, the menu starts at its top level.
-                if (open) setList(null);
-              }}
-            >
+          {/* The second row (≤4 controls): Design System + contextual Compiler on the left, Model + Build on the right. */}
+          <div className="flex min-w-0 items-center gap-1">
+            <DropdownMenu.Root>
               <DropdownMenu.Trigger
-                aria-label="Design: catalog, components, format, starters and more"
-                title="Design"
-                data-wb-plus
+                aria-label={`Design system: ${designSystemLabel(designSystem.id)}`}
+                title="Switch design system"
+                data-wb-design-system
                 className={cn(pickerTrigger, focusRing)}
               >
                 <span className="pick-logo inline-flex">
                   <DesignSystemLogo id={designSystem.id} className="size-3.5" />
                 </span>
-                <span>Design</span>
-                <span className="hidden text-[var(--pg-faint)] @[480px]:inline">
-                  · {designSystemLabel(designSystem.id)}
+                <span className="truncate">
+                  {designSystemLabel(designSystem.id)}
                 </span>
                 <ChevronDown className="size-3.5 opacity-60" aria-hidden />
               </DropdownMenu.Trigger>
               <DropdownMenu.Portal container={portal}>
                 <DropdownMenu.Content
-                  ref={menuRef}
                   side="top"
                   align="start"
                   sideOffset={8}
                   onPointerDown={(e) => {
-                    keyed.current = false;
                     touched.current = e.pointerType === "touch";
                   }}
-                  onKeyDown={(e) => {
-                    keyed.current = true;
-                    if (shown && e.key === "ArrowLeft") {
-                      e.preventDefault();
-                      setList(null);
-                    }
+                  onKeyDown={() => {
+                    touched.current = false;
                   }}
                   onCloseAutoFocus={onMenuClose}
-                  className={cn(
-                    menu,
-                    "max-[639px]:w-[19rem]",
-                    shown === "prompts" &&
-                      "wb-scroll max-h-[min(70vh,28rem)] overflow-y-auto",
-                  )}
+                  className={cn(menu, "w-[19rem]")}
                 >
-                  {shown ? (
-                    <>
-                      <DropdownMenu.Item
-                        data-menu-back
-                        onSelect={(e) => {
-                          e.preventDefault();
-                          setList(null);
-                        }}
-                        className={cn(menuItem, "font-medium")}
-                      >
-                        <ChevronLeft aria-hidden />
-                        {LIST_TITLE[shown]}
-                      </DropdownMenu.Item>
-                      <DropdownMenu.Separator className={rule} />
-                      {lists[shown]}
-                    </>
-                  ) : (
-                    <>
-                      <Opens
-                        list="rail"
-                        icon={<Sparkles aria-hidden />}
-                        value={currentRail.shortLabel}
-                        inPlace={narrow}
-                        onOpen={setList}
-                        portal={portal}
-                      >
-                        {lists.rail}
-                      </Opens>
-                      <Opens
-                        list="catalog"
-                        icon={<Boxes aria-hidden />}
-                        value={currentCatalog.shortLabel}
-                        inPlace={narrow}
-                        onOpen={setList}
-                        portal={portal}
-                      >
-                        {lists.catalog}
-                      </Opens>
-                      {/* The design system draws the answer; the model writes it. Switching it repaints every surface. */}
-                      <Opens
-                        list="design-system"
-                        icon={<SwatchBook aria-hidden />}
-                        value={
-                          <>
-                            <DesignSystemLogo
-                              id={designSystem.id}
-                              className="size-3.5"
-                            />
-                            {designSystemLabel(designSystem.id)}
-                          </>
-                        }
-                        inPlace={narrow}
-                        onOpen={setList}
-                        portal={portal}
-                      >
-                        {lists["design-system"]}
-                      </Opens>
-                      <Opens
-                        list="format"
-                        icon={<CodeXml aria-hidden />}
-                        value={formatLabel}
-                        inPlace={narrow}
-                        onOpen={setList}
-                        portal={portal}
-                      >
-                        {lists.format}
-                      </Opens>
-                      <Opens
-                        list="validation"
-                        icon={
-                          strict ? (
-                            <ShieldAlert aria-hidden />
-                          ) : (
-                            <Wrench aria-hidden />
-                          )
-                        }
-                        value={validationOption.shortLabel}
-                        inPlace={narrow}
-                        onOpen={setList}
-                        portal={portal}
-                      >
-                        {lists.validation}
-                      </Opens>
-                      <DropdownMenu.Separator className={rule} />
-                      <Opens
-                        list="prompts"
-                        icon={<Lightbulb aria-hidden />}
-                        inPlace={narrow}
-                        onOpen={setList}
-                        portal={portal}
-                        subContentClassName="wb-scroll w-[22rem] max-h-[min(70vh,28rem)] overflow-y-auto"
-                      >
-                        {lists.prompts}
-                      </Opens>
-                      {onOpenCatalog ? (
-                        <DropdownMenu.Item
-                          data-inspect-catalog
-                          onSelect={() => {
-                            onOpenCatalog();
-                          }}
-                          className={menuItem}
-                        >
-                          <BookOpen aria-hidden />
-                          Inspect catalog &amp; prompt
-                        </DropdownMenu.Item>
-                      ) : null}
-                      {onOpenMcp ? (
-                        <DropdownMenu.Item
-                          data-configure-mcp
-                          onSelect={() => {
-                            onOpenMcp();
-                          }}
-                          className={menuItem}
-                        >
-                          <Plug aria-hidden />
-                          MCP servers
-                        </DropdownMenu.Item>
-                      ) : null}
-                      {onOpenProviders ? (
-                        <DropdownMenu.Item
-                          data-configure-providers
-                          onSelect={() => {
-                            onOpenProviders();
-                          }}
-                          className={menuItem}
-                        >
-                          <Cpu aria-hidden />
-                          Model providers
-                        </DropdownMenu.Item>
-                      ) : null}
-                    </>
-                  )}
+                  <DropdownMenu.Label className="px-2 pb-1 pt-1.5 text-[12px] font-medium text-[var(--pg-dim)]">
+                    Design system
+                  </DropdownMenu.Label>
+                  {lists["design-system"]}
                 </DropdownMenu.Content>
               </DropdownMenu.Portal>
             </DropdownMenu.Root>
-            <div className="ml-auto flex min-w-0 items-center gap-1">
-              <DropdownMenu.Root>
-                <DropdownMenu.Trigger
-                  aria-label={`UI Rail: ${currentRail.label}`}
-                  title={currentRail.hint}
-                  data-wb-rail
-                  data-rail={rail}
-                  className={cn(
-                    pickerTriggerBase,
-                    focusRing,
-                    "hidden flex-none @[440px]:inline-flex",
-                    rail !== "a2ui" &&
-                      "border border-[var(--wb-violet-line)] bg-[var(--wb-violet-wash)] text-foreground",
-                  )}
-                >
-                  <Sparkles className="size-3.5 opacity-80" aria-hidden />
-                  <span>{currentRail.shortLabel}</span>
-                  <ChevronDown className="size-3.5 opacity-60" aria-hidden />
-                </DropdownMenu.Trigger>
-                <DropdownMenu.Portal container={portal}>
-                  <DropdownMenu.Content
-                    side="top"
-                    align="end"
-                    sideOffset={8}
-                    onPointerDown={(e) => {
-                      touched.current = e.pointerType === "touch";
-                    }}
-                    onKeyDown={() => {
-                      touched.current = false;
-                    }}
-                    onCloseAutoFocus={onMenuClose}
-                    className={cn(menu, "w-[19rem]")}
-                  >
-                    <DropdownMenu.Label className="px-2 pb-1 pt-1.5 text-[12px] font-medium text-[var(--pg-dim)]">
-                      UI Rail
-                    </DropdownMenu.Label>
-                    {lists.rail}
-                  </DropdownMenu.Content>
-                </DropdownMenu.Portal>
-              </DropdownMenu.Root>
-              <button
-                type="button"
-                aria-pressed={strict}
-                aria-label={
-                  strict
-                    ? "Validation: Strict. Click to enable repair & fallback."
-                    : "Validation: Repair & fallback. Click to switch to strict validation."
-                }
-                title={validationOption.hint}
-                data-wb-validation-toggle
-                data-validation-mode={validationMode}
-                onClick={() => setValidationMode(strict ? "repair" : "strict")}
-                className={cn(
-                  "hidden h-8 flex-none items-center gap-1.5 rounded-[6px] px-2 text-[13px] font-medium transition-[background-color,color,border-color] @[520px]:inline-flex",
-                  strict
-                    ? "border border-[var(--wb-amber-line)] bg-[var(--wb-amber-wash)] text-[var(--wb-amber)] hover:brightness-110"
-                    : "text-[var(--pg-dim)] hover:bg-[var(--pg-raised)] hover:text-foreground",
-                  focusRing,
-                )}
+
+            {showCompilerOptions ? (
+              <DropdownMenu.Root
+                open={menuOpen}
+                onOpenChange={(open) => {
+                  setMenuOpen(open);
+                  if (open) setList(null);
+                }}
               >
-                {strict ? (
-                  <ShieldAlert className="size-3.5" aria-hidden />
-                ) : (
-                  <Wrench className="size-3.5 opacity-75" aria-hidden />
-                )}
-                <span>{validationOption.shortLabel}</span>
-              </button>
-              <DropdownMenu.Root>
                 <DropdownMenu.Trigger
-                  aria-label={`Format: ${formatLabel}`}
-                  title="A2UI output format"
-                  data-wb-format
+                  aria-label={`A2UI compiler options: ${formatLabel}, ${validationOption.shortLabel}`}
+                  title={`A2UI compiler: ${formatLabel} · ${validationOption.label}`}
+                  data-wb-plus
+                  data-wb-compiler
+                  data-validation-mode={validationMode}
                   className={cn(
-                    pickerTriggerBase,
+                    pickerTrigger,
                     focusRing,
-                    "hidden flex-none @[520px]:inline-flex",
+                    strict &&
+                      "border border-[var(--wb-amber-line)] bg-[var(--wb-amber-wash)] text-[var(--wb-amber)] hover:text-[var(--wb-amber)]",
                   )}
                 >
-                  <CodeXml className="size-3.5 opacity-75" aria-hidden />
+                  {strict ? (
+                    <ShieldAlert className="size-3.5" aria-hidden />
+                  ) : (
+                    <CodeXml className="size-3.5 opacity-75" aria-hidden />
+                  )}
                   <span>{formatLabel}</span>
+                  {strict ? (
+                    <span className="hidden font-mono text-[11px] @[400px]:inline">
+                      · Strict
+                    </span>
+                  ) : null}
                   <ChevronDown className="size-3.5 opacity-60" aria-hidden />
                 </DropdownMenu.Trigger>
                 <DropdownMenu.Portal container={portal}>
                   <DropdownMenu.Content
+                    ref={menuRef}
                     side="top"
-                    align="end"
+                    align="start"
                     sideOffset={8}
                     onPointerDown={(e) => {
+                      keyed.current = false;
                       touched.current = e.pointerType === "touch";
                     }}
-                    onKeyDown={() => {
-                      touched.current = false;
+                    onKeyDown={(e) => {
+                      keyed.current = true;
+                      if (shown && e.key === "ArrowLeft") {
+                        e.preventDefault();
+                        setList(null);
+                      }
                     }}
                     onCloseAutoFocus={onMenuClose}
-                    className={cn(menu, "max-[639px]:w-[18rem]")}
+                    className={cn(
+                      menu,
+                      "max-[639px]:w-[19rem]",
+                      shown === "prompts" &&
+                        "wb-scroll max-h-[min(70vh,28rem)] overflow-y-auto",
+                    )}
                   >
-                    <DropdownMenu.Label className="px-2 pb-1 pt-1.5 text-[12px] font-medium text-[var(--pg-dim)]">
-                      Format
-                    </DropdownMenu.Label>
-                    {lists.format}
+                    {shown ? (
+                      <>
+                        <DropdownMenu.Item
+                          data-menu-back
+                          onSelect={(e) => {
+                            e.preventDefault();
+                            setList(null);
+                          }}
+                          className={cn(menuItem, "font-medium")}
+                        >
+                          <ChevronLeft aria-hidden />
+                          {LIST_TITLE[shown]}
+                        </DropdownMenu.Item>
+                        <DropdownMenu.Separator className={rule} />
+                        {lists[shown]}
+                      </>
+                    ) : (
+                      <>
+                        <DropdownMenu.Label className="px-2 pb-1 pt-1.5 text-[12px] font-medium text-[var(--pg-dim)]">
+                          A2UI compiler
+                        </DropdownMenu.Label>
+                        <Opens
+                          list="format"
+                          icon={<CodeXml aria-hidden />}
+                          value={formatLabel}
+                          inPlace={narrow}
+                          onOpen={setList}
+                          portal={portal}
+                        >
+                          {lists.format}
+                        </Opens>
+                        <Opens
+                          list="validation"
+                          icon={
+                            strict ? (
+                              <ShieldAlert aria-hidden />
+                            ) : (
+                              <Wrench aria-hidden />
+                            )
+                          }
+                          value={validationOption.shortLabel}
+                          inPlace={narrow}
+                          onOpen={setList}
+                          portal={portal}
+                        >
+                          {lists.validation}
+                        </Opens>
+                        {rail === "a2ui" ? (
+                          <Opens
+                            list="catalog"
+                            icon={<Boxes aria-hidden />}
+                            value={currentCatalog.shortLabel}
+                            inPlace={narrow}
+                            onOpen={setList}
+                            portal={portal}
+                          >
+                            {lists.catalog}
+                          </Opens>
+                        ) : null}
+                        <DropdownMenu.Separator className={rule} />
+                        <Opens
+                          list="prompts"
+                          icon={<Lightbulb aria-hidden />}
+                          inPlace={narrow}
+                          onOpen={setList}
+                          portal={portal}
+                          subContentClassName="wb-scroll w-[22rem] max-h-[min(70vh,28rem)] overflow-y-auto"
+                        >
+                          {lists.prompts}
+                        </Opens>
+                        {onOpenCatalog ? (
+                          <DropdownMenu.Item
+                            data-inspect-catalog
+                            onSelect={() => {
+                              onOpenCatalog();
+                            }}
+                            className={menuItem}
+                          >
+                            <BookOpen aria-hidden />
+                            Inspect catalog &amp; prompt
+                          </DropdownMenu.Item>
+                        ) : null}
+                      </>
+                    )}
                   </DropdownMenu.Content>
                 </DropdownMenu.Portal>
               </DropdownMenu.Root>
+            ) : null}
+
+            <div className="ml-auto flex min-w-0 items-center gap-1">
               <DropdownMenu.Root>
                 <DropdownMenu.Trigger
                   aria-label={`Model: ${currentModelLabel}`}
@@ -1234,7 +1111,7 @@ export function Composer({
                   <span className="pick-logo inline-flex flex-none">
                     <ModelLogo id={currentModelChoice?.model ?? model} small />
                   </span>
-                  <span className="hidden min-w-0 max-w-[14ch] truncate @[340px]:inline">
+                  <span className="hidden min-w-0 max-w-[18ch] truncate @[340px]:inline">
                     {currentModelLabel}
                   </span>
                   <ChevronDown
@@ -1313,8 +1190,8 @@ export function Composer({
           </div>
         </form>
 
-        {/* Under the prompt, until the visitor has asked something: the way in without a model. */}
-        {empty && noAILine ? (
+        {/* Under the prompt, until the visitor has asked something: the way in without a model (A2UI / Auto only). */}
+        {showNoAiHandEdit ? (
           <p
             className={cn(
               "mt-1 text-[13px] leading-snug text-[var(--pg-dim)] max-[899px]:text-[12.5px]",
