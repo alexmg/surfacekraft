@@ -45,8 +45,12 @@ export type Selection = {
   ops: A2UIOp[] | null;
 };
 
-/** Selects a turn's surface. `open`: on a phone, open the Express view too (and beside the conversation, the collapsed panel). */
-export type OnSelect = (turnId: string, open: boolean) => void;
+/** Selects a turn's surface (or a specific artifact inside a multi-artifact turn). `open`: on a phone, open the inspector too. */
+export type OnSelect = (
+  turnId: string,
+  open: boolean,
+  artifactKey?: string,
+) => void;
 
 /** Whether the selected surface's lines are on screen beside the conversation (900px and up, panel not collapsed). */
 export const LinesBeside = createContext(true);
@@ -176,8 +180,10 @@ export function Thread({
   const updatedKeyOf = new Map<string, string>();
   const shownAt = new Map<string, string>();
   for (const t of turns) {
-    if (t.surfaceKey) {
-      shownAt.set(t.surfaceKey, t.id);
+    if (t.artifacts.length > 0) {
+      for (const a of t.artifacts) {
+        shownAt.set(a.key, t.id);
+      }
       continue;
     }
     // The update may reach the surface without touching its activity message: its tool result names the surface.
@@ -213,17 +219,24 @@ export function Thread({
           >
             {turns.map((t, i) => {
               const updatedKey = updatedKeyOf.get(t.id) ?? null;
-              const mine = t.surfaceKey ?? updatedKey;
-              const showKey = mine && shownAt.get(mine) === t.id ? mine : null;
+              const mineKeys =
+                t.artifacts.length > 0
+                  ? t.artifacts.map((a) => a.key)
+                  : updatedKey
+                    ? [updatedKey]
+                    : [];
+              const showKeys = mineKeys.filter(
+                (key) => shownAt.get(key) === t.id,
+              );
               return (
                 <TurnView
                   key={t.id}
                   turn={t}
-                  showKey={showKey}
+                  showKeys={showKeys}
                   updatedKey={updatedKey}
                   last={i === turns.length - 1}
                   fill={i === turns.length - 1 && !quiet.has(t.id)}
-                  sel={showKey && showKey === selection.key ? selection : null}
+                  selection={selection}
                   onSelect={onSelect}
                   scroller={scroller}
                 />
@@ -296,31 +309,31 @@ function surfaceHover(
 
 const TurnView = memo(function TurnView({
   turn,
-  showKey,
+  showKeys,
   updatedKey,
   last,
   fill,
-  sel,
+  selection,
   onSelect,
   scroller,
 }: {
   turn: Turn;
-  /** The surface drawn under this turn: its own, or the one it updated, when no later turn took it down. */
-  showKey: string | null;
+  /** The artifacts drawn under this turn (ordered, multi-artifact safe) when no later turn took them down. */
+  showKeys: string[];
   /** The earlier surface this turn changed, if any. */
   updatedKey: string | null;
   last: boolean;
   /** At least as tall as the view, so the turn can scroll to the top with room for its UI below. */
   fill: boolean;
-  sel: Selection | null;
+  selection: Selection;
   onSelect: OnSelect;
   scroller: RefObject<HTMLDivElement | null>;
 }) {
   const run = useRunStore((s) => runOf(turn, s.runs));
   const running = run?.status === "running";
   // This turn's surface was taken further down by a later follow-up; or this turn changed one that stays above.
-  const movedDown = !!turn.surfaceKey && !showKey;
-  const updated = !showKey && !turn.surfaceKey ? updatedKey : null;
+  const movedDown = turn.artifacts.length > 0 && showKeys.length === 0;
+  const updated = showKeys.length === 0 && turn.artifacts.length === 0 ? updatedKey : null;
 
   const reasoningText = (turn.reasoning || run?.reasoning?.text || "").trim();
   const reasoningActive = Boolean(running && run?.reasoning?.active);
@@ -345,15 +358,20 @@ const TurnView = memo(function TurnView({
           durationMs={reasoningMs}
         />
       ) : null}
-      {showKey ? (
-        <SurfaceBlock
-          surfaceKey={showKey}
-          turnId={turn.id}
-          run={run}
-          sel={sel}
-          onSelect={onSelect}
-          scroller={scroller}
-        />
+      {showKeys.length > 0 ? (
+        <div className="flex flex-col gap-4" data-turn-artifacts={showKeys.length}>
+          {showKeys.map((key) => (
+            <SurfaceBlock
+              key={key}
+              surfaceKey={key}
+              turnId={turn.id}
+              run={run}
+              sel={key === selection.key ? selection : null}
+              onSelect={onSelect}
+              scroller={scroller}
+            />
+          ))}
+        </div>
       ) : movedDown ? (
         <p className="text-[13.5px] text-[var(--pg-dim)]" data-moved>
           Updated below.
@@ -373,7 +391,7 @@ const TurnView = memo(function TurnView({
           <button
             type="button"
             onClick={() => {
-              onSelect(turn.id, false);
+              onSelect(turn.id, false, updated);
               scroller.current
                 ?.querySelector(`[data-surface-block="${CSS.escape(updated)}"]`)
                 ?.scrollIntoView({
@@ -563,7 +581,7 @@ function SurfaceBlock({
               ? `MCP App · ${mcpAppToolName}`
               : `${format === "json" ? "JSON" : "Express"}${count ? ` · ${count} ${count === 1 ? "line" : "lines"}` : ""}`
         }
-        onOpen={() => onSelect(turnId, true)}
+        onOpen={() => onSelect(turnId, true, surfaceKey ?? undefined)}
         status={run?.status}
         meta={
           run
@@ -589,7 +607,7 @@ function SurfaceBlock({
         data-link-floor={sel && highlight ? "" : undefined}
         // Any click on a surface selects it (a button inside it still does its own thing).
         onPointerDownCapture={() => {
-          if (!sel) onSelect(turnId, false);
+          if (!sel) onSelect(turnId, false, surfaceKey ?? undefined);
         }}
       >
         {message ? (

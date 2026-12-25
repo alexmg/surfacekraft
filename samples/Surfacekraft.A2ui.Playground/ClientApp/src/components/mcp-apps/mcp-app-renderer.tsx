@@ -6,7 +6,9 @@ import type { ActivityMessageRenderer } from "@/lib/agui-client";
 import { useDesignSystem } from "@/design-systems/context";
 import { useSend } from "@/components/app/use-send";
 import { buildDesignSystemSandboxCss } from "@/components/intelligent-ui/theme-css";
+import { focusRing } from "@/components/playground/composer";
 import { runStore } from "@/lib/run-store";
+import { cn } from "@/lib/utils";
 import {
   createMcpAppFrame,
   type McpAppFrameHandle,
@@ -48,6 +50,7 @@ export function McpAppActivityView({
 
   const containerRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<McpAppFrameHandle | null>(null);
+  const denyBtnRef = useRef<HTMLButtonElement>(null);
   const sendRef = useRef(send);
   sendRef.current = send;
 
@@ -55,6 +58,13 @@ export function McpAppActivityView({
   const [resolvedHtml, setResolvedHtml] = useState<string | null>(content.html ?? null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [pendingConfirmation, setPendingConfirmation] = useState<PendingToolConfirmation | null>(null);
+
+  // Move keyboard focus to the safe default action (Deny) when a high-stakes tool confirmation opens.
+  useEffect(() => {
+    if (pendingConfirmation) {
+      denyBtnRef.current?.focus();
+    }
+  }, [pendingConfirmation]);
 
   useEffect(() => {
     if (content.html) {
@@ -164,39 +174,66 @@ export function McpAppActivityView({
         <div
           role="alert"
           data-mcp-app-confirm
-          className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-[13px] text-foreground"
+          className="space-y-2.5 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3.5 py-3 text-[13px] text-foreground"
         >
-          <div className="flex min-w-0 items-center gap-2">
-            <ShieldAlert className="size-4 flex-none text-amber-500" aria-hidden />
-            <span className="min-w-0">
-              <strong className="font-medium">{pendingConfirmation.toolName}</strong>:{" "}
-              {pendingConfirmation.reason}
-            </span>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="flex min-w-0 items-start gap-2">
+              <ShieldAlert className="mt-0.5 size-4 flex-none text-amber-500" aria-hidden />
+              <div className="min-w-0 space-y-0.5">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <strong className="font-mono text-[12.5px] font-semibold">
+                    {pendingConfirmation.toolName}
+                  </strong>
+                  <span className="rounded-[4px] border border-[var(--pg-line)] bg-[var(--pg-surface)] px-1.5 py-0 font-mono text-[11px] text-[var(--pg-dim)]">
+                    {pendingConfirmation.serverName}
+                  </span>
+                </div>
+                <p className="text-[12.5px] text-muted-foreground">
+                  {pendingConfirmation.reason}
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-none items-center gap-2">
+              <button
+                ref={denyBtnRef}
+                type="button"
+                data-mcp-app-deny
+                onClick={() => {
+                  pendingConfirmation.deny();
+                  setPendingConfirmation(null);
+                }}
+                className={cn(
+                  "rounded-md border border-[var(--pg-line)] bg-[var(--pg-surface)] px-2.5 py-1 text-[12px] font-medium hover:bg-[var(--pg-raised)]",
+                  focusRing,
+                )}
+              >
+                Deny
+              </button>
+              <button
+                type="button"
+                data-mcp-app-allow
+                onClick={() => {
+                  pendingConfirmation.approve();
+                  setPendingConfirmation(null);
+                }}
+                className={cn(
+                  "rounded-md bg-amber-600 px-2.5 py-1 text-[12px] font-medium text-white hover:bg-amber-700",
+                  focusRing,
+                )}
+              >
+                Allow once
+              </button>
+            </div>
           </div>
-          <div className="flex flex-none items-center gap-2">
-            <button
-              type="button"
-              data-mcp-app-deny
-              onClick={() => {
-                pendingConfirmation.deny();
-                setPendingConfirmation(null);
-              }}
-              className="rounded-md border border-[var(--pg-line)] bg-[var(--pg-surface)] px-2.5 py-1 text-[12px] font-medium hover:bg-[var(--pg-raised)]"
+          {pendingConfirmation.arguments &&
+          Object.keys(pendingConfirmation.arguments).length > 0 ? (
+            <pre
+              data-mcp-app-confirm-args
+              className="wb-scroll max-h-36 overflow-y-auto rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-surface)] px-2.5 py-2 font-mono text-[11.5px] leading-relaxed text-muted-foreground"
             >
-              Deny
-            </button>
-            <button
-              type="button"
-              data-mcp-app-allow
-              onClick={() => {
-                pendingConfirmation.approve();
-                setPendingConfirmation(null);
-              }}
-              className="rounded-md bg-amber-600 px-2.5 py-1 text-[12px] font-medium text-white hover:bg-amber-700"
-            >
-              Allow once
-            </button>
-          </div>
+              {JSON.stringify(pendingConfirmation.arguments, null, 2)}
+            </pre>
+          ) : null}
         </div>
       ) : null}
 

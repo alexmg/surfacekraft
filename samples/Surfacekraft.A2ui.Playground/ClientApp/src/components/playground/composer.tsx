@@ -463,7 +463,7 @@ export function Composer({
       live.threadId = crypto.randomUUID();
     }
     runStore.reset();
-    forgetChat();
+    forgetChat(catalogId);
     box.current?.focus();
   };
 

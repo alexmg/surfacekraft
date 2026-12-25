@@ -68,13 +68,24 @@ export function Workbench() {
   // Agent events for the surfaces, heard from before the first run: the thread mounts only once one starts.
   useAgentPulse();
 
-  // The selected surface: the newest, unless one was clicked in the conversation.
-  const [picked, setPicked] = useState<string | null>(null);
+  // The selected turn and (for multi-artifact turns) specific artifact key: newest unless clicked.
+  const [picked, setPicked] = useState<{
+    turnId: string;
+    artifactKey?: string;
+  } | null>(null);
   const lastId = turns[turns.length - 1]?.id;
   useEffect(() => setPicked(null), [lastId]);
-  const turn = turns.find((t) => t.id === picked) ?? turns[turns.length - 1];
+  const turn =
+    (picked ? turns.find((t) => t.id === picked.turnId) : undefined) ??
+    turns[turns.length - 1];
   const run = useRunStore((s) => runOf(turn, s.runs));
-  const surfaceKey = surfaceOfTurn(turn, run);
+  const surfaceKey =
+    (picked?.artifactKey &&
+    turn &&
+    (turn.artifacts.some((a) => a.key === picked.artifactKey) ||
+      turn.updatedKey === picked.artifactKey)
+      ? picked.artifactKey
+      : null) ?? surfaceOfTurn(turn, run);
   const surfaceOps =
     useRunStore((s) =>
       surfaceKey ? s.surfaces[surfaceKey]?.ops : undefined,
@@ -235,8 +246,8 @@ export function Workbench() {
   }, [narrow]);
 
   const onSelect = useCallback<OnSelect>(
-    (turnId, open) => {
-      setPicked(turnId);
+    (turnId, open, artifactKey) => {
+      setPicked({ turnId, artifactKey });
       if (open) openCode();
     },
     [openCode],

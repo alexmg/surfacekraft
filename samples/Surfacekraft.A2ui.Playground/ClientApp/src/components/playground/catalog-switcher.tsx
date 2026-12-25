@@ -13,7 +13,7 @@ const focusRing =
 
 /**
  * Shared hook to switch between the `Playground` and `Code Analyzer` catalogs cleanly:
- * stops any in-flight run, resets thread messages, rotates the threadId, and updates the active catalog.
+ * stops any in-flight run and updates the active catalog while preserving each catalog's saved chat thread.
  */
 export function useSwitchCatalog(onBeforeSwitch?: () => void) {
   const { catalogId, setCatalogId } = useMode();
@@ -28,10 +28,6 @@ export function useSwitchCatalog(onBeforeSwitch?: () => void) {
       if (cur?.status === "running") runStore.endRun(cur.id, "stopped");
       const live = client.getAgent("default") ?? agent;
       if (live?.isRunning) client.stopAgent({ agent: live });
-      if (live) {
-        live.setMessages([]);
-        live.threadId = crypto.randomUUID();
-      }
       setCatalogId(next);
     },
     [catalogId, setCatalogId, client, agent, onBeforeSwitch],

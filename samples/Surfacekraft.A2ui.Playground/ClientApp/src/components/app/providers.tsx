@@ -24,7 +24,6 @@ import type {
   ValidationMode,
 } from "@/lib/model-options";
 import { runStore } from "@/lib/run-store";
-import { forgetChat } from "./agent-tap";
 import { surfaceRenderer } from "./surface-renderer";
 import { intelligentUiRenderer } from "@/components/intelligent-ui/intelligent-ui-renderer";
 import { mcpAppRenderer } from "@/components/mcp-apps/mcp-app-renderer";
@@ -193,21 +192,9 @@ function useModelChoices() {
 const SETTINGS_KEY = "a2ui-run-settings";
 const CATALOG_SESSION_KEY = "a2ui-catalog";
 
-let catalogReloadChecked = false;
-function resetCatalogOnReload() {
-  if (catalogReloadChecked) return;
-  catalogReloadChecked = true;
-  try {
-    const [nav] = performance.getEntriesByType(
-      "navigation",
-    ) as PerformanceNavigationTiming[];
-    if (nav?.type === "reload") sessionStorage.removeItem(CATALOG_SESSION_KEY);
-  } catch {}
-}
-
 /**
- * Model, format, and validation mode kept across visits (`localStorage`), plus the active catalog
- * defaulting to `UI Playground` on every fresh visit or reload.
+ * Model, rail, format, and validation mode kept across visits (`localStorage`), plus the active catalog
+ * preserved per tab in `sessionStorage` so reloads and switches never silently lose workspace context.
  */
 function useStoredChoice() {
   const [model, setModelState] = useState<ModelId>("");
@@ -266,7 +253,6 @@ function useStoredChoice() {
       }
     } catch {}
 
-    resetCatalogOnReload();
     try {
       const sessionCatalog = sessionStorage.getItem(CATALOG_SESSION_KEY);
       if (sessionCatalog === "code-analyzer") {
@@ -337,9 +323,8 @@ function useStoredChoice() {
       if (c === "playground") sessionStorage.removeItem(CATALOG_SESSION_KEY);
       else sessionStorage.setItem(CATALOG_SESSION_KEY, c);
     } catch {}
-    // Prevent surfaces from an incompatible catalog replaying into the newly keyed provider.
+    // Reset in-memory run telemetry while preserving each catalog's saved chat thread in sessionStorage.
     runStore.reset();
-    forgetChat();
   }, []);
 
   return {
