@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Dialog as DialogPrimitive } from "radix-ui";
 import { ArrowUpRight, BookOpen, Check, Copy, Search, X } from "lucide-react";
 import { useMode } from "@/components/app/providers";
 import {
@@ -150,23 +151,6 @@ export function CatalogDrawer({
     return () => ctl.abort();
   }, [open]);
 
-  useEffect(() => {
-    if (!open) return;
-    const prev = document.activeElement as HTMLElement | null;
-    requestAnimationFrame(() => closeBtn.current?.focus());
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        onOpenChange(false);
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      if (prev?.isConnected) prev.focus();
-    };
-  }, [open, onOpenChange]);
-
   const active = useMemo(() => {
     if (!payload?.catalogs.length) return null;
     return (
@@ -185,52 +169,49 @@ export function CatalogDrawer({
     );
   }, [active, query]);
 
-  if (!open) return null;
-
   const snippetVariant = active
     ? promptFormat === "express"
       ? active.prompts.express
       : active.prompts.json
     : null;
 
+  const portalContainer =
+    typeof document !== "undefined"
+      ? (document.querySelector<HTMLElement>(".pg-root") ?? undefined)
+      : undefined;
+
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onOpenChange(false);
-      }}
-    >
-      <div
-        aria-hidden
-        className="wb-backdrop pointer-events-none absolute inset-0 bg-black/45 backdrop-blur-[2px]"
-      />
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="catalog-inspector-title"
-        data-catalog-drawer
-        className="wb-dialog relative z-10 flex max-h-[min(86vh,780px)] w-full max-w-[820px] flex-col overflow-hidden rounded-[10px] border border-[var(--pg-line-strong)] bg-[var(--pg-bg)] text-foreground shadow-[0_24px_60px_-20px_var(--pg-shadow)]"
-      >
-        {/* Header */}
-        <div className="flex flex-none flex-wrap items-center justify-between gap-3 border-b border-[var(--pg-line)] bg-[var(--pg-panel)] px-5 py-3.5">
-          <div className="flex min-w-0 items-center gap-2.5">
-            <span className="flex size-8 flex-none items-center justify-center rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-surface)] text-[var(--pg-dim)]">
-              <BookOpen className="size-4" aria-hidden />
-            </span>
-            <div className="min-w-0">
-              <h2
-                id="catalog-inspector-title"
-                className="truncate font-display text-[15px] font-semibold tracking-[-0.01em]"
-              >
-                Catalog &amp; Prompt Inspector
-              </h2>
-              <p className="truncate font-mono text-[11.5px] text-[var(--pg-dim)]">
-                {active
-                  ? `${active.catalogId} · A2UI ${active.protocolVersion}`
-                  : "Surfacekraft.A2ui.AgentSdk CatalogConfig & PromptGenerator"}
-              </p>
+    <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
+      <DialogPrimitive.Portal container={portalContainer}>
+        <DialogPrimitive.Overlay className="wb-backdrop fixed inset-0 z-50 bg-black/45 backdrop-blur-[2px]" />
+        <DialogPrimitive.Content
+          data-catalog-drawer
+          onOpenAutoFocus={(e) => {
+            e.preventDefault();
+            closeBtn.current?.focus();
+          }}
+          className="wb-dialog fixed left-1/2 top-1/2 z-50 flex max-h-[min(86vh,780px)] w-[calc(100vw-2rem)] max-w-[820px] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-[10px] border border-[var(--pg-line-strong)] bg-[var(--pg-bg)] text-foreground shadow-[0_24px_60px_-20px_var(--pg-shadow)] outline-none"
+        >
+          {/* Header */}
+          <div className="flex flex-none flex-wrap items-center justify-between gap-3 border-b border-[var(--pg-line)] bg-[var(--pg-panel)] px-5 py-3.5">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <span className="flex size-8 flex-none items-center justify-center rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-surface)] text-[var(--pg-dim)]">
+                <BookOpen className="size-4" aria-hidden />
+              </span>
+              <div className="min-w-0">
+                <DialogPrimitive.Title
+                  id="catalog-inspector-title"
+                  className="truncate font-display text-[15px] font-semibold tracking-[-0.01em]"
+                >
+                  Catalog &amp; Prompt Inspector
+                </DialogPrimitive.Title>
+                <DialogPrimitive.Description className="truncate font-mono text-[11.5px] text-[var(--pg-dim)]">
+                  {active
+                    ? `${active.catalogId} · A2UI ${active.protocolVersion}`
+                    : "Surfacekraft.A2ui.AgentSdk CatalogConfig & PromptGenerator"}
+                </DialogPrimitive.Description>
+              </div>
             </div>
-          </div>
 
           <div className="ml-auto flex items-center gap-2">
             {payload ? (
@@ -564,7 +545,8 @@ export function CatalogDrawer({
             </div>
           ) : null}
         </div>
-      </div>
-    </div>
+        </DialogPrimitive.Content>
+      </DialogPrimitive.Portal>
+    </DialogPrimitive.Root>
   );
 }

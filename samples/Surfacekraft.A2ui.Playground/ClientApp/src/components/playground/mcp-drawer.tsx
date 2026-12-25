@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Dialog as DialogPrimitive } from "radix-ui";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -453,25 +454,7 @@ export function McpDrawer({
     if (!open) return;
     setBannerError(null);
     setConfirmDeleteId(null);
-    const prev = document.activeElement as HTMLElement | null;
-    requestAnimationFrame(() => closeBtn.current?.focus());
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        if (view !== "list") {
-          setView("list");
-          setBannerError(null);
-        } else {
-          onOpenChange(false);
-        }
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      if (prev?.isConnected) prev.focus();
-    };
-  }, [open, onOpenChange, view]);
+  }, [open, view]);
 
   const handleRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -740,76 +723,80 @@ export function McpDrawer({
     return { total: servers.length, connected, tools };
   }, [registry]);
 
-  if (!open) return null;
+  const portalContainer =
+    typeof document !== "undefined"
+      ? (document.querySelector<HTMLElement>(".pg-root") ?? undefined)
+      : undefined;
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 max-[639px]:p-2"
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onOpenChange(false);
-      }}
-    >
-      <div
-        aria-hidden
-        className="wb-backdrop pointer-events-none absolute inset-0 bg-black/45 backdrop-blur-[2px]"
-      />
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="mcp-drawer-title"
-        data-mcp-drawer
-        className="wb-dialog relative z-10 flex max-h-[min(86vh,780px)] w-full max-w-[860px] flex-col overflow-hidden rounded-[10px] border border-[var(--pg-line-strong)] bg-[var(--pg-bg)] text-foreground shadow-[0_24px_60px_-20px_var(--pg-shadow)]"
-      >
-        {/* Header */}
-        <header className="flex flex-none flex-wrap items-center justify-between gap-x-3 gap-y-2.5 border-b border-[var(--pg-line)] bg-[var(--pg-panel)] px-5 py-3.5 max-[639px]:px-4 max-[639px]:py-3">
-          <div className="flex min-w-0 flex-1 items-center gap-2.5">
-            {view !== "list" ? (
-              <button
-                type="button"
-                onClick={() => {
-                  setView("list");
-                  setBannerError(null);
-                }}
-                aria-label="Back to server list"
-                className={cn(
-                  "inline-flex size-8 flex-none items-center justify-center rounded-[6px] border border-[var(--pg-line)] text-[var(--pg-dim)] transition-colors hover:bg-[var(--pg-raised)] hover:text-foreground",
-                  focusRing,
-                )}
-              >
-                <ArrowLeft className="size-4" aria-hidden />
-              </button>
-            ) : (
-              <span className="flex size-8 flex-none items-center justify-center rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-surface)] text-[var(--pg-dim)]">
-                <Plug className="size-4" aria-hidden />
-              </span>
-            )}
-            <div className="min-w-0">
-              <h2
-                id="mcp-drawer-title"
-                className="truncate font-display text-[15px] font-semibold tracking-[-0.01em]"
-              >
-                {view === "list"
-                  ? "MCP Servers"
-                  : view === "import"
-                    ? "Import MCP JSON"
-                    : editingServer
-                      ? `Edit ${editingServer.name}`
-                      : "Add MCP Server"}
-              </h2>
-              <p
-                className={cn(
-                  "truncate text-[var(--pg-dim)]",
-                  view === "list" ? "font-mono text-[11.5px] tabular-nums" : "text-[12px]",
-                )}
-              >
-                {view === "list"
-                  ? `${summary.connected}/${summary.total} connected · ${summary.tools} active tools`
-                  : view === "import"
-                    ? "Paste standard mcpServers JSON (Claude Desktop, Cursor, or VS Code format)"
-                    : "Connect a local stdio or remote Streamable HTTP / SSE MCP server"}
-              </p>
+    <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
+      <DialogPrimitive.Portal container={portalContainer}>
+        <DialogPrimitive.Overlay className="wb-backdrop fixed inset-0 z-50 bg-black/45 backdrop-blur-[2px]" />
+        <DialogPrimitive.Content
+          data-mcp-drawer
+          onOpenAutoFocus={(e) => {
+            e.preventDefault();
+            closeBtn.current?.focus();
+          }}
+          onEscapeKeyDown={(e) => {
+            if (view !== "list") {
+              e.preventDefault();
+              setView("list");
+              setBannerError(null);
+            }
+          }}
+          className="wb-dialog fixed left-1/2 top-1/2 z-50 flex max-h-[min(86vh,780px)] w-[calc(100vw-2rem)] max-w-[860px] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-[10px] border border-[var(--pg-line-strong)] bg-[var(--pg-bg)] text-foreground shadow-[0_24px_60px_-20px_var(--pg-shadow)] outline-none max-[639px]:w-[calc(100vw-1rem)]"
+        >
+          {/* Header */}
+          <header className="flex flex-none flex-wrap items-center justify-between gap-x-3 gap-y-2.5 border-b border-[var(--pg-line)] bg-[var(--pg-panel)] px-5 py-3.5 max-[639px]:px-4 max-[639px]:py-3">
+            <div className="flex min-w-0 flex-1 items-center gap-2.5">
+              {view !== "list" ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setView("list");
+                    setBannerError(null);
+                  }}
+                  aria-label="Back to server list"
+                  className={cn(
+                    "inline-flex size-8 flex-none items-center justify-center rounded-[6px] border border-[var(--pg-line)] text-[var(--pg-dim)] transition-colors hover:bg-[var(--pg-raised)] hover:text-foreground",
+                    focusRing,
+                  )}
+                >
+                  <ArrowLeft className="size-4" aria-hidden />
+                </button>
+              ) : (
+                <span className="flex size-8 flex-none items-center justify-center rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-surface)] text-[var(--pg-dim)]">
+                  <Plug className="size-4" aria-hidden />
+                </span>
+              )}
+              <div className="min-w-0">
+                <DialogPrimitive.Title
+                  id="mcp-drawer-title"
+                  className="truncate font-display text-[15px] font-semibold tracking-[-0.01em]"
+                >
+                  {view === "list"
+                    ? "MCP Servers"
+                    : view === "import"
+                      ? "Import MCP JSON"
+                      : editingServer
+                        ? `Edit ${editingServer.name}`
+                        : "Add MCP Server"}
+                </DialogPrimitive.Title>
+                <DialogPrimitive.Description
+                  className={cn(
+                    "truncate text-[var(--pg-dim)]",
+                    view === "list" ? "font-mono text-[11.5px] tabular-nums" : "text-[12px]",
+                  )}
+                >
+                  {view === "list"
+                    ? `${summary.connected}/${summary.total} connected · ${summary.tools} active tools`
+                    : view === "import"
+                      ? "Paste standard mcpServers JSON (Claude Desktop, Cursor, or VS Code format)"
+                      : "Connect a local stdio or remote Streamable HTTP / SSE MCP server"}
+                </DialogPrimitive.Description>
+              </div>
             </div>
-          </div>
 
           <button
             ref={closeBtn}
@@ -1980,7 +1967,8 @@ export function McpDrawer({
             </span>
           </footer>
         ) : null}
-      </div>
-    </div>
+        </DialogPrimitive.Content>
+      </DialogPrimitive.Portal>
+    </DialogPrimitive.Root>
   );
 }
