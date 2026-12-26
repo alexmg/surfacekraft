@@ -17,6 +17,9 @@ namespace Surfacekraft.A2ui.Playground.Mcp;
 public sealed class McpServerRegistryService : IMcpServerRegistry, IMcpAppHostBackend, IHostedService, IAsyncDisposable
 {
     public const string BuiltInGliderId = "glider";
+    public const string BuiltInMcpAppsDemoId = "mcp-apps-demo";
+    public const string BuiltInMcpAppsDemoName = "MCP Apps Demo (Weather)";
+    internal const string BuiltInInProcessCommand = "in-process://mcp-apps-demo";
 
     private static readonly JsonSerializerOptions StorageJsonOptions = new()
     {
@@ -897,6 +900,18 @@ public sealed class McpServerRegistryService : IMcpServerRegistry, IMcpAppHostBa
     {
         lock (_stateLock)
         {
+            // 0. Built-in MCP Apps Demo server (08-McpAppsServer over stdio)
+            if (BuildBuiltInMcpAppsDemoDefinition() is { } demoDef)
+            {
+                var demoManaged = new ManagedServer(McpServerOrigin.BuiltIn, demoDef)
+                {
+                    Status = demoDef.Enabled ? McpServerConnectionStatus.Disconnected : McpServerConnectionStatus.Disabled,
+                    StatusMessage = demoDef.Enabled ? "Pending connection" : "Disabled",
+                };
+                _servers[demoDef.Id] = demoManaged;
+                _serverOrder.Add(demoDef.Id);
+            }
+
             // 1. Seeded servers from appsettings.json
             foreach (var seed in _options.Mcp.Servers)
             {
@@ -958,11 +973,11 @@ public sealed class McpServerRegistryService : IMcpServerRegistry, IMcpAppHostBa
                     _serverOrder.Add(def.Id);
                 }
 
-                // Update initial status on seeded servers with overrides
+                // Update initial status on built-in & seeded servers with overrides
                 foreach (var id in _serverOrder)
                 {
                     var managed = _servers[id];
-                    if (managed.Origin == McpServerOrigin.Seeded)
+                    if (managed.Origin != McpServerOrigin.User)
                     {
                         var enabled = GetEffectiveEnabled(managed);
                         managed.Status = enabled ? McpServerConnectionStatus.Disconnected : McpServerConnectionStatus.Disabled;
@@ -971,6 +986,26 @@ public sealed class McpServerRegistryService : IMcpServerRegistry, IMcpAppHostBa
                 }
             }
         }
+    }
+
+    private McpServerDefinition? BuildBuiltInMcpAppsDemoDefinition()
+    {
+        if (!_options.McpAppsDemo.Enabled)
+        {
+            return null;
+        }
+
+        return new McpServerDefinition
+        {
+            Id = BuiltInMcpAppsDemoId,
+            Name = BuiltInMcpAppsDemoName,
+            Transport = McpTransportKind.Stdio,
+            HttpMode = McpHttpMode.Auto,
+            Enabled = true,
+            CatalogScope = McpCatalogScope.Playground,
+            Command = BuiltInInProcessCommand,
+            Args = [],
+        };
     }
 
     private McpServerDefinition? ConvertSeededServer(SeededMcpServerOptions seed)
@@ -1150,7 +1185,9 @@ public sealed class McpServerRegistryService : IMcpServerRegistry, IMcpAppHostBa
                 return;
             }
 
-            if (def.Transport == McpTransportKind.Stdio && !_options.Mcp.AllowStdio)
+            if (def.Transport == McpTransportKind.Stdio &&
+                managed.Origin != McpServerOrigin.BuiltIn &&
+                !_options.Mcp.AllowStdio)
             {
                 await DisposeHandleInternalAsync(managed).ConfigureAwait(false);
                 lock (_stateLock)
@@ -1620,28 +1657,28 @@ public sealed class McpServerRegistryService : IMcpServerRegistry, IMcpAppHostBa
             : (IReadOnlySet<string>)EmptyStringSet;
 
     private bool GetEffectiveEnabled(ManagedServer managed) =>
-        managed.Origin == McpServerOrigin.Seeded &&
+        managed.Origin != McpServerOrigin.User &&
         _overrides.TryGetValue(managed.Definition.Id, out var ov) &&
         ov.Enabled.HasValue
             ? ov.Enabled.Value
             : managed.Definition.Enabled;
 
     private McpCatalogScope GetEffectiveScope(ManagedServer managed) =>
-        managed.Origin == McpServerOrigin.Seeded &&
+        managed.Origin != McpServerOrigin.User &&
         _overrides.TryGetValue(managed.Definition.Id, out var ov) &&
         ov.CatalogScope.HasValue
             ? ov.CatalogScope.Value
             : managed.Definition.CatalogScope;
 
     private IReadOnlySet<string> GetEffectiveDisabledTools(ManagedServer managed) =>
-        managed.Origin == McpServerOrigin.Seeded &&
+        managed.Origin != McpServerOrigin.User &&
         _overrides.TryGetValue(managed.Definition.Id, out var ov) &&
         ov.DisabledTools is not null
             ? ov.DisabledTools
             : managed.Definition.DisabledTools;
 
     private string? GetEffectiveInstructions(ManagedServer managed) =>
-        managed.Origin == McpServerOrigin.Seeded &&
+        managed.Origin != McpServerOrigin.User &&
         _overrides.TryGetValue(managed.Definition.Id, out var ov) &&
         ov.Instructions is not null
             ? ov.Instructions

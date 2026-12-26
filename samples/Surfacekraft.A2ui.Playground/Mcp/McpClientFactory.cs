@@ -1,6 +1,10 @@
+using System.IO.Pipelines;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using ModelContextProtocol.Client;
+using ModelContextProtocol.Extensions.Apps;
 using ModelContextProtocol.Protocol;
 using Surfacekraft.McpApps;
 
@@ -27,12 +31,49 @@ public sealed class McpClientFactory(ILoggerFactory loggerFactory) : IMcpClientF
         var unresolvedVars = new HashSet<string>(StringComparer.Ordinal);
         var effectiveConnectTimeout = connectTimeout > TimeSpan.Zero ? connectTimeout : TimeSpan.FromSeconds(30);
 
-        IClientTransport transport = definition.Transport switch
+        IHost? inProcessServerHost = null;
+        IClientTransport transport;
+
+        if (string.Equals(definition.Id, McpServerRegistryService.BuiltInMcpAppsDemoId, StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(definition.Command, McpServerRegistryService.BuiltInInProcessCommand, StringComparison.Ordinal))
         {
-            McpTransportKind.Stdio => BuildStdioTransport(definition, unresolvedVars),
-            McpTransportKind.Http => BuildHttpTransport(definition, effectiveConnectTimeout, unresolvedVars),
-            _ => throw new InvalidOperationException($"Unsupported MCP transport '{definition.Transport}'."),
-        };
+            var clientToServer = new Pipe();
+            var serverToClient = new Pipe();
+
+            var hostBuilder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings
+            {
+                DisableDefaults = true,
+            });
+            hostBuilder.Services.AddSingleton(_loggerFactory);
+            hostBuilder.Services
+                .AddMcpServer(options =>
+                {
+                    options.ServerInfo = new()
+                    {
+                        Name = "surfacekraft-demo-mcp-apps",
+                        Version = "1.0.0",
+                    };
+                })
+                .WithStreamServerTransport(clientToServer.Reader.AsStream(), serverToClient.Writer.AsStream())
+                .WithTools<BuiltInWeatherAppTools>()
+                .WithResources<BuiltInWeatherAppResources>()
+                .WithMcpApps();
+
+            inProcessServerHost = hostBuilder.Build();
+            transport = new StreamClientTransport(
+                clientToServer.Writer.AsStream(),
+                serverToClient.Reader.AsStream(),
+                _loggerFactory);
+        }
+        else
+        {
+            transport = definition.Transport switch
+            {
+                McpTransportKind.Stdio => BuildStdioTransport(definition, unresolvedVars),
+                McpTransportKind.Http => BuildHttpTransport(definition, effectiveConnectTimeout, unresolvedVars),
+                _ => throw new InvalidOperationException($"Unsupported MCP transport '{definition.Transport}'."),
+            };
+        }
 
         if (unresolvedVars.Count > 0)
         {
@@ -46,6 +87,11 @@ public sealed class McpClientFactory(ILoggerFactory loggerFactory) : IMcpClientF
         McpClient? client = null;
         try
         {
+            if (inProcessServerHost is not null)
+            {
+                await inProcessServerHost.StartAsync(timeoutCts.Token).ConfigureAwait(false);
+            }
+
             var clientOptions = new McpClientOptions
             {
                 Capabilities = McpAppMetadataReader.CreateClientCapabilities(),
@@ -79,7 +125,7 @@ public sealed class McpClientFactory(ILoggerFactory loggerFactory) : IMcpClientF
                     UiMetadata: uiMetadata));
             }
 
-            return new McpClientHandle(client, discovered, warnings, toolTimeout);
+            return new McpClientHandle(client, discovered, warnings, toolTimeout, inProcessServerHost);
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested && timeoutCts.IsCancellationRequested)
         {
@@ -87,6 +133,8 @@ public sealed class McpClientFactory(ILoggerFactory loggerFactory) : IMcpClientF
             {
                 await DisposeQuietlyAsync(client).ConfigureAwait(false);
             }
+
+            await DisposeHostQuietlyAsync(inProcessServerHost).ConfigureAwait(false);
 
             throw new TimeoutException(
                 $"Timed out connecting to MCP server '{definition.Name}' after {(int)effectiveConnectTimeout.TotalSeconds}s.");
@@ -97,6 +145,8 @@ public sealed class McpClientFactory(ILoggerFactory loggerFactory) : IMcpClientF
             {
                 await DisposeQuietlyAsync(client).ConfigureAwait(false);
             }
+
+            await DisposeHostQuietlyAsync(inProcessServerHost).ConfigureAwait(false);
 
             throw;
         }
@@ -215,11 +265,34 @@ public sealed class McpClientFactory(ILoggerFactory loggerFactory) : IMcpClientF
         }
     }
 
+    private async Task DisposeHostQuietlyAsync(IHost? host)
+    {
+        if (host is null)
+        {
+            return;
+        }
+
+        try
+        {
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            await host.StopAsync(cts.Token).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogDebug(ex, "Error stopping in-process MCP server host.");
+        }
+        finally
+        {
+            host.Dispose();
+        }
+    }
+
     private sealed class McpClientHandle(
         McpClient client,
         IReadOnlyList<McpDiscoveredTool> tools,
         IReadOnlyList<string> warnings,
-        TimeSpan toolTimeout) : IMcpClientHandle
+        TimeSpan toolTimeout,
+        IHost? inProcessServerHost = null) : IMcpClientHandle
     {
         public IReadOnlyList<McpDiscoveredTool> Tools { get; } = tools;
         public IReadOnlyList<string> Warnings { get; } = warnings;
@@ -288,6 +361,29 @@ public sealed class McpClientFactory(ILoggerFactory loggerFactory) : IMcpClientF
             return new McpAppToolExecutionResult(node, isError);
         }
 
-        public ValueTask DisposeAsync() => client.DisposeAsync();
+        public async ValueTask DisposeAsync()
+        {
+            try
+            {
+                await client.DisposeAsync().ConfigureAwait(false);
+            }
+            finally
+            {
+                if (inProcessServerHost is not null)
+                {
+                    try
+                    {
+                        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+                        await inProcessServerHost.StopAsync(cts.Token).ConfigureAwait(false);
+                    }
+                    catch
+                    {
+                        // Best-effort cleanup on shutdown.
+                    }
+
+                    inProcessServerHost.Dispose();
+                }
+            }
+        }
     }
 }

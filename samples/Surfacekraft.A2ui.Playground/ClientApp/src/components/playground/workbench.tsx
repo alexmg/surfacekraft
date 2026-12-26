@@ -448,6 +448,7 @@ export function Workbench() {
                         <McpTrigger
                           registry={mcpRegistry}
                           catalogId={catalogId}
+                          rail={activeRail}
                           variant="landing"
                           onClick={() => setMcpOpen(true)}
                         />
@@ -468,6 +469,7 @@ export function Workbench() {
                         <McpTrigger
                           registry={mcpRegistry}
                           catalogId={catalogId}
+                          rail={activeRail}
                           variant="header"
                           onClick={() => setMcpOpen(true)}
                         />

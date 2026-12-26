@@ -1,6 +1,7 @@
 "use client";
 
 import { Plug } from "lucide-react";
+import type { Rail } from "@/components/app/providers";
 import { serverAppliesToCatalog } from "@/lib/mcp-api";
 import type { McpRegistrySnapshot } from "@/lib/mcp-api";
 import { cn } from "@/lib/utils";
@@ -14,16 +15,18 @@ const headerTrigger =
 
 /**
  * Compact pill button opening the MCP servers configuration drawer.
- * Displays live connection status and active server count for the selected catalog.
+ * Displays live connection status and active server count for the selected catalog and rail.
  */
 export function McpTrigger({
   registry,
   catalogId,
+  rail = "a2ui",
   variant = "header",
   onClick,
 }: {
   registry: McpRegistrySnapshot | null;
   catalogId: string;
+  rail?: Rail;
   variant?: "landing" | "header";
   onClick: () => void;
 }) {
@@ -31,14 +34,31 @@ export function McpTrigger({
   const applicable = servers.filter(
     (s) => s.enabled && serverAppliesToCatalog(s.catalogScope, catalogId),
   );
-  const readyCount = applicable.filter((s) => s.status === "ready").length;
+  const otherReady = servers.filter(
+    (s) =>
+      s.enabled &&
+      s.status === "ready" &&
+      !serverAppliesToCatalog(s.catalogScope, catalogId),
+  );
+  const readyServers = applicable.filter((s) => s.status === "ready");
+  const readyCount = readyServers.length;
   const connectingCount = applicable.filter(
     (s) => s.status === "connecting",
   ).length;
   const errorCount = applicable.filter((s) => s.status === "error").length;
-  const totalTools = applicable
-    .filter((s) => s.status === "ready")
-    .reduce((sum, s) => sum + s.enabledToolCount, 0);
+
+  const includeMcpApps = rail === "mcp-apps" || rail === "auto";
+  const activeTools = readyServers.reduce((sum, s) => {
+    const count = s.tools.filter(
+      (t) => t.enabled && (includeMcpApps || !t.uiResourceUri),
+    ).length;
+    return sum + count;
+  }, 0);
+  const mcpAppCount = readyServers.reduce(
+    (sum, s) =>
+      sum + s.tools.filter((t) => t.enabled && Boolean(t.uiResourceUri)).length,
+    0,
+  );
 
   const dotClass =
     connectingCount > 0
@@ -56,10 +76,22 @@ export function McpTrigger({
         ? `${readyCount}/${applicable.length}`
         : String(readyCount);
 
+  const scopeLabel = catalogId === "code-analyzer" ? "Code Analyzer" : "UI Playground";
+  const toolSummary =
+    rail === "mcp-apps"
+      ? `${activeTools} tool${activeTools === 1 ? "" : "s"} · ${mcpAppCount} MCP App${mcpAppCount === 1 ? "" : "s"}`
+      : !includeMcpApps && mcpAppCount > 0
+        ? `${activeTools} active tool${activeTools === 1 ? "" : "s"} in A2UI · ${mcpAppCount} MCP App${mcpAppCount === 1 ? "" : "s"} isolated to MCP Apps`
+        : `${activeTools} active tool${activeTools === 1 ? "" : "s"}`;
+  const otherNote =
+    otherReady.length > 0
+      ? ` · ${otherReady.length} other connected in another scope (${otherReady.map((s) => s.name).join(", ")})`
+      : "";
+
   const title =
     applicable.length === 0
-      ? "Configure MCP servers for this catalog"
-      : `${readyCount} of ${applicable.length} MCP server${applicable.length === 1 ? "" : "s"} connected (${totalTools} active tool${totalTools === 1 ? "" : "s"})`;
+      ? `No MCP servers scoped to ${scopeLabel}${otherNote}`
+      : `${readyCount} of ${applicable.length} MCP server${applicable.length === 1 ? "" : "s"} connected for ${scopeLabel} (${toolSummary})${otherNote}`;
 
   return (
     <button

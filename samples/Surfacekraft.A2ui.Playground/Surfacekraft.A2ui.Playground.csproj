@@ -21,6 +21,7 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.AI.OpenAI" />
     <PackageReference Include="ModelContextProtocol" />
+    <PackageReference Include="ModelContextProtocol.Extensions.Apps" />
     <PackageReference Include="OpenAI" />
     <PackageReference Include="Yarp.ReverseProxy" />
   </ItemGroup>

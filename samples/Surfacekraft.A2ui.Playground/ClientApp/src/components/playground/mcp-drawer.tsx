@@ -915,14 +915,16 @@ export function McpDrawer({
                       )
                     : server.tools;
                   const targetSummary =
-                    server.origin === "builtIn"
+                    server.id === "glider"
                       ? server.workspaceSummary ||
                         "Managed by Glider workspace switcher (read-only + dry-run previews)"
-                      : server.transport === "http"
-                        ? server.url || "Remote HTTP endpoint"
-                        : [server.command, ...(server.args ?? [])]
-                            .filter(Boolean)
-                            .join(" ");
+                      : server.id === "mcp-apps-demo"
+                        ? "Built-in Weather MCP Apps demo (in-process MCP server)"
+                        : server.transport === "http"
+                          ? server.url || "Remote HTTP endpoint"
+                          : [server.command, ...(server.args ?? [])]
+                              .filter(Boolean)
+                              .join(" ");
 
                   return (
                     <article
@@ -1241,7 +1243,7 @@ export function McpDrawer({
                               </span>
                             ) : null}
                           </span>
-                          {server.origin === "builtIn" ? (
+                          {server.id === "glider" ? (
                             <span className="font-mono text-[10.5px] text-[var(--pg-faint)]">
                               strict read-only allowlist
                             </span>

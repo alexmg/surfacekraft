@@ -149,6 +149,7 @@ public sealed class McpAppsPlaygroundTests
                 services.AddSingleton(new PlaygroundOptions
                 {
                     CodeAnalyzer = new CodeAnalyzerOptions { Enabled = false },
+                    McpAppsDemo = new McpAppsDemoOptions { Enabled = false },
                     Mcp = new McpOptions
                     {
                         ConfigPath = tempConfigPath,
@@ -336,6 +337,87 @@ public sealed class McpAppsPlaygroundTests
             if (File.Exists(tempConfig))
             {
                 File.Delete(tempConfig);
+            }
+        }
+    }
+
+    [Fact]
+    public async Task BuiltInMcpAppsDemoServer_AutoStartsInProcess_ExposesWeatherAppAndIsNonDeletable()
+    {
+        var tempDir = Path.Combine(Path.GetTempPath(), $"mcp-apps-demo-auto-{Guid.NewGuid():N}");
+        var tempConfig = Path.Combine(tempDir, "playground-mcp.json");
+        var tempProviders = Path.Combine(tempDir, "providers.json");
+
+        try
+        {
+            await using var factory = new WebApplicationFactory<A2uiPlaygroundAgent>()
+                .WithWebHostBuilder(builder =>
+                {
+                    builder.UseEnvironment("Development");
+                    builder.UseSetting("OPENAI_ENDPOINT", "https://example.invalid/v1");
+                    builder.UseSetting("OPENAI_MODEL", "gpt-test");
+                    builder.UseSetting("OPENAI_API_KEY", "test-key");
+                    builder.UseSetting("PLAYGROUND_FRONTEND_URL", "http://127.0.0.1:3199");
+                    builder.UseSetting("CODE_ANALYZER_ENABLED", "false");
+                    builder.UseSetting("MCP_APPS_DEMO_ENABLED", "true");
+                    builder.UseSetting("PLAYGROUND_MCP_CONFIG_PATH", tempConfig);
+                    builder.UseSetting("PLAYGROUND_PROVIDERS_CONFIG_PATH", tempProviders);
+                });
+
+            using var client = factory.CreateClient();
+
+            JsonObject? demo = null;
+            for (var i = 0; i < 60; i++)
+            {
+                var serversJson = JsonNode.Parse(await client.GetStringAsync("/api/mcp/servers"))!.AsObject();
+                demo = serversJson["servers"]!.AsArray()
+                    .OfType<JsonObject>()
+                    .FirstOrDefault(s => s["id"]?.GetValue<string>() == McpServerRegistryService.BuiltInMcpAppsDemoId);
+                if (demo?["status"]?.GetValue<string>() is "ready" or "error")
+                {
+                    break;
+                }
+
+                await Task.Delay(100);
+            }
+
+            demo.Should().NotBeNull();
+            demo!["status"]!.GetValue<string>().Should().Be("ready", demo["statusMessage"]?.GetValue<string>() ?? string.Empty);
+            demo["origin"]!.GetValue<string>().Should().Be("builtIn");
+            demo["catalogScope"]!.GetValue<string>().Should().Be("playground");
+            demo["transport"]!.GetValue<string>().Should().Be("stdio");
+
+            var tools = demo["tools"]!.AsArray().OfType<JsonObject>().ToList();
+            tools.Any(t =>
+                t["name"]?.GetValue<string>() == "get_weather" &&
+                t["uiResourceUri"]?.GetValue<string>() == "ui://demo/weather-card.html").Should().BeTrue();
+            tools.Any(t => t["name"]?.GetValue<string>() == "set_weather_alert").Should().BeTrue();
+
+            // Built-in demo server cannot be deleted
+            (await client.DeleteAsync($"/api/mcp/servers/{McpServerRegistryService.BuiltInMcpAppsDemoId}"))
+                .StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+            // Real stdio resource read & tool call through IMcpAppHostBackend
+            var backend = factory.Services.GetRequiredService<IMcpAppHostBackend>();
+            var resource = await backend.ReadResourceAsync(
+                McpServerRegistryService.BuiltInMcpAppsDemoId,
+                "ui://demo/weather-card.html");
+            resource.Should().NotBeNull();
+            resource!.Html.Should().Contain("Weather MCP App");
+
+            var toolResult = await backend.CallToolAsync(
+                McpServerRegistryService.BuiltInMcpAppsDemoId,
+                "get_weather",
+                new JsonObject { ["city"] = "Melbourne", ["unit"] = "C" });
+            toolResult.IsError.Should().BeFalse();
+            toolResult.Content.Should().NotBeNull();
+            toolResult.Content!.ToJsonString().Should().Contain("Melbourne");
+        }
+        finally
+        {
+            if (Directory.Exists(tempDir))
+            {
+                Directory.Delete(tempDir, recursive: true);
             }
         }
     }

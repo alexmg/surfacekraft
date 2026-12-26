@@ -8,10 +8,18 @@ A minimal ASP.NET Core **MCP Apps (SEP-1865 / `io.modelcontextprotocol/ui`)** se
 
 ## Run
 
+Surfacekraft Playground starts a built-in in-process Weather MCP Apps server (`MCP Apps Demo (Weather)`) automatically—just switch to the **MCP Apps** protocol tab and ask:
+
+> *"Check the weather in Melbourne"*
+
+To run this standalone sample over Streamable HTTP for external MCP Apps hosts (or manual connection at `http://localhost:5058/mcp`):
+
 ```powershell
 dotnet run --project samples/getting-started/08-McpAppsServer --urls http://localhost:5058
 ```
 
-Then connect the **Surfacekraft Playground** (open **MCP servers** → Add HTTP server → `http://localhost:5058/mcp`) or any MCP Apps host and ask:
+Or run it over stdio:
 
-> *"Check the weather in Melbourne"*
+```powershell
+dotnet run --project samples/getting-started/08-McpAppsServer -- --stdio
+```

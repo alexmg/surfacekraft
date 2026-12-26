@@ -85,6 +85,7 @@ public sealed class IntelligentUiPlaygroundTests
                 services.AddSingleton(new PlaygroundOptions
                 {
                     CodeAnalyzer = new CodeAnalyzerOptions { Enabled = false },
+                    McpAppsDemo = new McpAppsDemoOptions { Enabled = false },
                 });
             });
         }
