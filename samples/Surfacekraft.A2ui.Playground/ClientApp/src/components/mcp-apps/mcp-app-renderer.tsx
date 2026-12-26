@@ -8,6 +8,7 @@ import { useSend } from "@/components/app/use-send";
 import { buildDesignSystemSandboxCss } from "@/components/intelligent-ui/theme-css";
 import { focusRing } from "@/components/playground/composer";
 import { runStore } from "@/lib/run-store";
+import { useTheme } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 import {
   createMcpAppFrame,
@@ -20,23 +21,6 @@ import {
   type McpAppContent,
 } from "./schema";
 
-function useIsDarkTheme(): boolean {
-  const [dark, setDark] = useState(false);
-
-  useEffect(() => {
-    const read = () => document.documentElement.classList.contains("dark");
-    setDark(read());
-    const observer = new MutationObserver(() => setDark(read()));
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ["class"],
-    });
-    return () => observer.disconnect();
-  }, []);
-
-  return dark;
-}
-
 export function McpAppActivityView({
   activityKey,
   content,
@@ -45,7 +29,7 @@ export function McpAppActivityView({
   content: McpAppContent;
 }) {
   const { id: designSystemId } = useDesignSystem();
-  const isDark = useIsDarkTheme();
+  const isDark = useTheme() === "dark";
   const { send } = useSend();
 
   const containerRef = useRef<HTMLDivElement>(null);
@@ -151,10 +135,10 @@ export function McpAppActivityView({
     }
   }, [content.toolResult]);
 
-  // Live theme CSS updates without destroying iframe state
+  // Live theme CSS & host-context updates without destroying iframe state
   useEffect(() => {
     const css = buildDesignSystemSandboxCss(designSystemId, isDark);
-    frameRef.current?.updateTheme(css);
+    frameRef.current?.updateTheme(css, isDark);
   }, [designSystemId, isDark]);
 
   return (

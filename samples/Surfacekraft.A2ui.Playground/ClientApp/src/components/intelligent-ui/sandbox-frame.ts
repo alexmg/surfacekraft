@@ -45,6 +45,7 @@ export function createSandboxFrame(options: {
 
   let destroyed = false;
   let readyResolved = false;
+  let latestThemeCss: string | null = null;
   let resolveReady!: () => void;
   const ready = new Promise<void>((resolve) => {
     resolveReady = resolve;
@@ -59,6 +60,12 @@ export function createSandboxFrame(options: {
     if (!data || data.nonce !== nonce) return;
 
     if (data.type === SANDBOX_READY_TYPE) {
+      if (latestThemeCss !== null) {
+        iframe.contentWindow?.postMessage(
+          { type: SANDBOX_THEME_TYPE, nonce, css: latestThemeCss },
+          "*",
+        );
+      }
       if (!readyResolved) {
         readyResolved = true;
         resolveReady();
@@ -147,6 +154,7 @@ export function createSandboxFrame(options: {
     },
     updateTheme(css: string) {
       if (destroyed) return;
+      latestThemeCss = css;
       iframe.contentWindow?.postMessage(
         { type: SANDBOX_THEME_TYPE, nonce, css },
         "*",

@@ -29,7 +29,7 @@ export interface McpAppFrameHandle {
   readonly iframe: HTMLIFrameElement;
   pushToolInput(input: Record<string, unknown>): void;
   pushToolResult(result: unknown): void;
-  updateTheme(css: string): void;
+  updateTheme(css: string, isDark?: boolean): void;
   destroy(): void;
 }
 
@@ -97,6 +97,8 @@ export function createMcpAppFrame(options: {
   const iframe = createIsolatedSandboxIframe(permissions);
   let destroyed = false;
   let initialized = false;
+  let latestThemeCss = themeCss;
+  let latestIsDark = isDark;
   let latestToolInput: Record<string, unknown> | undefined = options.initialToolInput;
   let latestToolResult: unknown = options.initialToolResult;
 
@@ -129,6 +131,8 @@ export function createMcpAppFrame(options: {
 
   const flushPendingNotifications = () => {
     if (!initialized || destroyed) return;
+    // Re-sync the latest theme CSS after guest script boot so any toggle during load is never dropped.
+    postToGuest({ type: THEME_SYNC_TYPE, css: latestThemeCss });
     if (latestToolInput !== undefined) {
       onBridgeEvent?.({
         direction: "host->guest",
@@ -286,7 +290,7 @@ export function createMcpAppFrame(options: {
             updateModelContext: {},
           },
           hostContext: {
-            theme: isDark ? "dark" : "light",
+            theme: latestIsDark ? "dark" : "light",
           },
         },
         "ui/initialize",
@@ -376,8 +380,15 @@ export function createMcpAppFrame(options: {
     }
   };
 
+  const onLoad = () => {
+    if (!destroyed) {
+      postToGuest({ type: THEME_SYNC_TYPE, css: latestThemeCss });
+    }
+  };
+
   window.addEventListener("message", onMessage);
-  iframe.srcdoc = buildMcpAppSrcDoc(html, csp, themeCss);
+  iframe.addEventListener("load", onLoad);
+  iframe.srcdoc = buildMcpAppSrcDoc(html, csp, latestThemeCss);
   container.replaceChildren(iframe);
 
   return {
@@ -414,13 +425,33 @@ export function createMcpAppFrame(options: {
         });
       }
     },
-    updateTheme(css: string) {
+    updateTheme(css: string, nextIsDark?: boolean) {
+      const darkChanged = nextIsDark !== undefined && nextIsDark !== latestIsDark;
+      latestThemeCss = css;
+      if (nextIsDark !== undefined) {
+        latestIsDark = nextIsDark;
+      }
       postToGuest({ type: THEME_SYNC_TYPE, css });
+      if (initialized && darkChanged && !destroyed) {
+        const params = { theme: latestIsDark ? "dark" : "light" };
+        onBridgeEvent?.({
+          direction: "host->guest",
+          method: "ui/notifications/host-context-changed",
+          status: "notification",
+          payload: params,
+        });
+        postToGuest({
+          jsonrpc: "2.0",
+          method: "ui/notifications/host-context-changed",
+          params,
+        });
+      }
     },
     destroy() {
       if (destroyed) return;
       destroyed = true;
       window.removeEventListener("message", onMessage);
+      iframe.removeEventListener("load", onLoad);
       iframe.remove();
     },
   };

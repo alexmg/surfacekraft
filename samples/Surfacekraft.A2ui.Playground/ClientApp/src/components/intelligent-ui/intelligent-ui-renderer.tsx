@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useTheme } from "next-themes";
 import { Download } from "lucide-react";
 import { z } from "zod";
 import type {
@@ -11,6 +10,7 @@ import type {
 import { useDesignSystem } from "@/design-systems/context";
 import { useSend } from "@/components/app/use-send";
 import { runStore } from "@/lib/run-store";
+import { useTheme } from "@/lib/theme";
 import {
   INTELLIGENT_UI_ACTIVITY_TYPE,
   IntelligentUiContentSchema,
@@ -114,8 +114,7 @@ function IntelligentUiActivityView({
 
 function IntelligentUiSandboxView({ content }: { content: IntelligentUiContent }) {
   const { id: designSystemId } = useDesignSystem();
-  const { resolvedTheme } = useTheme();
-  const isDark = resolvedTheme === "dark";
+  const isDark = useTheme() === "dark";
   const themeCss = useMemo(
     () => buildDesignSystemSandboxCss(designSystemId, isDark),
     [designSystemId, isDark],
