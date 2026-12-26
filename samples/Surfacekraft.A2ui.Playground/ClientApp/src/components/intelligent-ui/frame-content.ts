@@ -6,7 +6,9 @@ export const SANDBOX_RPC_CALL_TYPE = "__sk_iui_rpc_call";
 export const SANDBOX_RPC_RESULT_TYPE = "__sk_iui_rpc_result";
 export const SANDBOX_RUN_TYPE = "__sk_iui_run";
 export const SANDBOX_RUN_RESULT_TYPE = "__sk_iui_run_result";
+export const SANDBOX_ERROR_TYPE = "__sk_iui_error";
 export const SANDBOX_THEME_TYPE = "__sk_iui_theme";
+export const SANDBOX_CSS_TYPE = "__sk_iui_css";
 export const SANDBOX_PREVIEW_UPDATE_TYPE = "__sk_iui_preview_update";
 
 /**
@@ -74,6 +76,64 @@ function buildBootstrapScript(nonce: string, remoteNames: readonly string[], isP
     }, "*");
   }
 
+  var inSyncRun = false;
+  var activeRunError = null;
+
+  function formatError(err, fallback) {
+    if (err && typeof err.message === "string" && err.message) {
+      return err.message;
+    }
+    if (typeof err === "string" && err) {
+      return err;
+    }
+    return fallback;
+  }
+
+  window.addEventListener("error", function (ev) {
+    var msg = formatError(ev.error, ev.message || "Script execution failed");
+    if (inSyncRun) {
+      if (activeRunError === null) {
+        activeRunError = msg;
+      }
+      ev.preventDefault();
+      return;
+    }
+    window.parent.postMessage({
+      type: ${JSON.stringify(SANDBOX_ERROR_TYPE)},
+      nonce: NONCE,
+      error: msg
+    }, "*");
+  });
+
+  window.addEventListener("unhandledrejection", function (ev) {
+    var msg = formatError(ev.reason, "Unhandled promise rejection");
+    window.parent.postMessage({
+      type: ${JSON.stringify(SANDBOX_ERROR_TYPE)},
+      nonce: NONCE,
+      error: msg
+    }, "*");
+  });
+
+  function runClassicScript(code) {
+    inSyncRun = true;
+    activeRunError = null;
+    var scriptEl = document.createElement("script");
+    scriptEl.textContent = code;
+    try {
+      (document.head || document.documentElement).appendChild(scriptEl);
+    } catch (err) {
+      if (activeRunError === null) {
+        activeRunError = formatError(err, "Script execution failed");
+      }
+    } finally {
+      inSyncRun = false;
+      if (scriptEl.parentNode) {
+        scriptEl.parentNode.removeChild(scriptEl);
+      }
+    }
+    return activeRunError;
+  }
+
   window.addEventListener("message", function (ev) {
     var data = ev.data;
     if (!data || data.nonce !== NONCE) return;
@@ -96,6 +156,15 @@ function buildBootstrapScript(nonce: string, remoteNames: readonly string[], isP
       return;
     }
 
+    if (data.type === ${JSON.stringify(SANDBOX_CSS_TYPE)}) {
+      var widgetStyleEl = document.getElementById("__sk-widget-css");
+      if (widgetStyleEl && typeof data.css === "string") {
+        widgetStyleEl.textContent = data.css;
+        requestAnimationFrame(reportHeight);
+      }
+      return;
+    }
+
     if (${isPreview ? "true" : "false"} && data.type === ${JSON.stringify(SANDBOX_PREVIEW_UPDATE_TYPE)}) {
       var previewStyle = document.getElementById("__sk-preview-css");
       if (previewStyle && typeof data.css === "string") {
@@ -110,20 +179,15 @@ function buildBootstrapScript(nonce: string, remoteNames: readonly string[], isP
 
     if (data.type === ${JSON.stringify(SANDBOX_RUN_TYPE)}) {
       var runId = data.id;
-      try {
-        // Indirect eval runs in global scope (classic script semantics, matching Websandbox).
-        var result = (0, eval)(String(data.code || ""));
-        Promise.resolve(result).then(
-          function () {
-            requestAnimationFrame(reportHeight);
-            window.parent.postMessage({ type: ${JSON.stringify(SANDBOX_RUN_RESULT_TYPE)}, nonce: NONCE, id: runId, ok: true }, "*");
-          },
-          function (err) {
-            window.parent.postMessage({ type: ${JSON.stringify(SANDBOX_RUN_RESULT_TYPE)}, nonce: NONCE, id: runId, ok: false, error: err && err.message ? err.message : String(err) }, "*");
-          }
-        );
-      } catch (err) {
-        window.parent.postMessage({ type: ${JSON.stringify(SANDBOX_RUN_RESULT_TYPE)}, nonce: NONCE, id: runId, ok: false, error: err && err.message ? err.message : String(err) }, "*");
+      // Execute as a genuine classic <script> element so const/let/class and
+      // strict-mode function/var declarations bind to the global environment
+      // record and persist across jsFunctions -> jsExpressions calls.
+      var errMsg = runClassicScript(String(data.code || ""));
+      if (errMsg !== null) {
+        window.parent.postMessage({ type: ${JSON.stringify(SANDBOX_RUN_RESULT_TYPE)}, nonce: NONCE, id: runId, ok: false, error: errMsg }, "*");
+      } else {
+        requestAnimationFrame(reportHeight);
+        window.parent.postMessage({ type: ${JSON.stringify(SANDBOX_RUN_RESULT_TYPE)}, nonce: NONCE, id: runId, ok: true }, "*");
       }
     }
   });
@@ -181,12 +245,12 @@ export function buildFinalSrcDoc(
     SANDBOX_CSP_META,
     SANDBOX_IMPORTMAP,
     `<style id="__sk-theme">${themeCss}</style>`,
-    css ? `<style>${css}</style>` : "",
+    `<style id="__sk-widget-css">${css ?? ""}</style>`,
     buildBootstrapScript(nonce, remoteNames, false),
   ].join("");
 
   const withHead = ensureHead(html);
-  const openTag = withHead.match(/<head[^>]*>/i);
+  const openTag = withHead.match(/<head(?:\s[^>]*)?>/i);
   if (!openTag || openTag.index === undefined) {
     return `<!doctype html><html><head>${headContent}</head><body>${html}</body></html>`;
   }
@@ -227,7 +291,7 @@ export function assembleStandaloneHtml(
   const injectedScripts = scripts.join("\n");
   if (bodyClose.test(fullHtml)) {
     const withHead = ensureHead(fullHtml);
-    const openTag = withHead.match(/<head[^>]*>/i);
+    const openTag = withHead.match(/<head(?:\s[^>]*)?>/i);
     const headMerged =
       openTag && openTag.index !== undefined
         ? withHead.slice(0, openTag.index + openTag[0].length) +

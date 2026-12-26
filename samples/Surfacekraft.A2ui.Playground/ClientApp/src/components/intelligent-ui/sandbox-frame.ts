@@ -1,4 +1,6 @@
 import {
+  SANDBOX_CSS_TYPE,
+  SANDBOX_ERROR_TYPE,
   SANDBOX_PREVIEW_UPDATE_TYPE,
   SANDBOX_READY_TYPE,
   SANDBOX_RESIZE_TYPE,
@@ -17,11 +19,17 @@ export { clampReportedHeight };
 
 export type SandboxRemoteApi = Record<string, (args: unknown) => Promise<unknown> | unknown>;
 
+export interface SandboxRunResult {
+  ok: boolean;
+  error?: string;
+}
+
 export interface SandboxFrameHandle {
   readonly iframe: HTMLIFrameElement;
   readonly ready: Promise<void>;
-  run(code: string): Promise<void>;
+  run(code: string): Promise<SandboxRunResult>;
   updateTheme(css: string): void;
+  updateWidgetCss(css: string): void;
   updatePreview(css: string, bodyHtml: string): void;
   destroy(): void;
 }
@@ -46,13 +54,14 @@ export function createSandboxFrame(options: {
   let destroyed = false;
   let readyResolved = false;
   let latestThemeCss: string | null = null;
+  let latestWidgetCss: string | null = null;
   let resolveReady!: () => void;
   const ready = new Promise<void>((resolve) => {
     resolveReady = resolve;
   });
 
   let runSeq = 0;
-  const pendingRuns = new Map<string, () => void>();
+  const pendingRuns = new Map<string, (result: SandboxRunResult) => void>();
 
   const onMessage = (event: MessageEvent) => {
     if (destroyed || event.source !== iframe.contentWindow) return;
@@ -63,6 +72,12 @@ export function createSandboxFrame(options: {
       if (latestThemeCss !== null) {
         iframe.contentWindow?.postMessage(
           { type: SANDBOX_THEME_TYPE, nonce, css: latestThemeCss },
+          "*",
+        );
+      }
+      if (latestWidgetCss !== null) {
+        iframe.contentWindow?.postMessage(
+          { type: SANDBOX_CSS_TYPE, nonce, css: latestWidgetCss },
           "*",
         );
       }
@@ -79,15 +94,24 @@ export function createSandboxFrame(options: {
       return;
     }
 
+    if (data.type === SANDBOX_ERROR_TYPE) {
+      if (typeof data.error === "string" && data.error) {
+        onScriptError?.(data.error);
+      }
+      return;
+    }
+
     if (data.type === SANDBOX_RUN_RESULT_TYPE) {
       const id = typeof data.id === "string" ? data.id : "";
-      if (data.ok === false && typeof data.error === "string") {
-        onScriptError?.(data.error);
+      const ok = data.ok !== false;
+      const error = !ok && typeof data.error === "string" ? data.error : undefined;
+      if (error) {
+        onScriptError?.(error);
       }
       const done = pendingRuns.get(id);
       if (done) {
         pendingRuns.delete(id);
-        done();
+        done({ ok, error });
       }
       return;
     }
@@ -141,10 +165,10 @@ export function createSandboxFrame(options: {
   return {
     iframe,
     ready,
-    run(code: string): Promise<void> {
-      if (destroyed || !code.trim()) return Promise.resolve();
+    run(code: string): Promise<SandboxRunResult> {
+      if (destroyed || !code.trim()) return Promise.resolve({ ok: true });
       const id = `run-${++runSeq}`;
-      return new Promise<void>((resolve) => {
+      return new Promise<SandboxRunResult>((resolve) => {
         pendingRuns.set(id, resolve);
         iframe.contentWindow?.postMessage(
           { type: SANDBOX_RUN_TYPE, nonce, id, code },
@@ -160,6 +184,14 @@ export function createSandboxFrame(options: {
         "*",
       );
     },
+    updateWidgetCss(css: string) {
+      if (destroyed) return;
+      latestWidgetCss = css;
+      iframe.contentWindow?.postMessage(
+        { type: SANDBOX_CSS_TYPE, nonce, css },
+        "*",
+      );
+    },
     updatePreview(css: string, bodyHtml: string) {
       if (destroyed) return;
       iframe.contentWindow?.postMessage(
@@ -171,7 +203,7 @@ export function createSandboxFrame(options: {
       if (destroyed) return;
       destroyed = true;
       window.removeEventListener("message", onMessage);
-      for (const resolve of pendingRuns.values()) resolve();
+      for (const resolve of pendingRuns.values()) resolve({ ok: true });
       pendingRuns.clear();
       iframe.remove();
     },

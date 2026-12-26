@@ -28,6 +28,14 @@ import type { SandboxFrameHandle, SandboxRemoteApi } from "./sandbox-frame";
 
 const THROTTLE_MS = 250;
 
+interface FrameScriptRunner {
+  frame: SandboxFrameHandle;
+  chain: Promise<void>;
+  jsFunctionsRan: boolean;
+  executedExprCount: number;
+  cancelled: boolean;
+}
+
 const sendPromptArgsSchema = z.object({
   text: z.string().trim().min(1).max(4000),
 });
@@ -51,6 +59,7 @@ function shouldFlushImmediately(
   if (next.htmlComplete) return true;
   if (next.generating === false) return true;
   if (next.jsFunctions && (!prev || !prev.jsFunctions)) return true;
+  if (next.jsFunctionsComplete && (!prev || !prev.jsFunctionsComplete)) return true;
   if ((next.jsExpressions?.length ?? 0) > (prev?.jsExpressions?.length ?? 0))
     return true;
   if (next.html?.length && (!prev || !prev.html?.length)) return true;
@@ -161,6 +170,8 @@ function IntelligentUiSandboxView({ content }: { content: IntelligentUiContent }
       ? content.html.join("")
       : undefined;
   const css = content.cssComplete ? content.css : undefined;
+  const cssRef = useRef(css);
+  cssRef.current = css;
 
   const cssReady = Boolean(content.cssComplete);
   const partialHtml =
@@ -175,10 +186,8 @@ function IntelligentUiSandboxView({ content }: { content: IntelligentUiContent }
   const containerRef = useRef<HTMLDivElement>(null);
   const previewRef = useRef<SandboxFrameHandle | null>(null);
   const finalRef = useRef<SandboxFrameHandle | null>(null);
-  const finalReadyRef = useRef(false);
-  const pendingScriptsRef = useRef<string[]>([]);
-  const jsFunctionsInjectedRef = useRef(false);
-  const executedExprCountRef = useRef(0);
+  const runnerRef = useRef<FrameScriptRunner | null>(null);
+  const [frameVersion, setFrameVersion] = useState(0);
 
   // Loading phrase rotation while waiting for cssComplete / first preview
   const phrases = content.placeholderMessages?.length
@@ -236,11 +245,6 @@ function IntelligentUiSandboxView({ content }: { content: IntelligentUiContent }
       previewRef.current = null;
     }
 
-    let cancelled = false;
-    finalReadyRef.current = false;
-    jsFunctionsInjectedRef.current = false;
-    executedExprCountRef.current = 0;
-    pendingScriptsRef.current = [];
     setScriptError(null);
 
     const nonce = crypto.randomUUID();
@@ -250,34 +254,34 @@ function IntelligentUiSandboxView({ content }: { content: IntelligentUiContent }
         nonce,
         themeCssRef.current,
         fullHtml,
-        css,
+        cssRef.current,
         Object.keys(remoteApi),
       ),
       nonce,
       remoteApi,
       onHeight: (h) => setAutoHeight(h),
-      onScriptError: (err) => setScriptError(err),
+      // Keep the first (root-cause) error rather than letting cascading ReferenceErrors overwrite it.
+      onScriptError: (err) => setScriptError((prev) => prev ?? err),
     });
-    finalRef.current = frame;
 
-    void frame.ready.then(async () => {
-      if (cancelled) return;
-      finalReadyRef.current = true;
-      const queued = pendingScriptsRef.current;
-      pendingScriptsRef.current = [];
-      for (const code of queued) {
-        if (cancelled) return;
-        await frame.run(code);
-      }
-    });
+    const runner: FrameScriptRunner = {
+      frame,
+      chain: frame.ready,
+      jsFunctionsRan: false,
+      executedExprCount: 0,
+      cancelled: false,
+    };
+    finalRef.current = frame;
+    runnerRef.current = runner;
+    setFrameVersion((v) => v + 1);
 
     return () => {
-      cancelled = true;
+      runner.cancelled = true;
       frame.destroy();
       if (finalRef.current === frame) finalRef.current = null;
-      finalReadyRef.current = false;
+      if (runnerRef.current === runner) runnerRef.current = null;
     };
-  }, [fullHtml, css, remoteApi]);
+  }, [fullHtml, remoteApi]);
 
   // Effect 3: Sync live design-system & light/dark theme changes without tearing down iframe state
   useEffect(() => {
@@ -285,38 +289,57 @@ function IntelligentUiSandboxView({ content }: { content: IntelligentUiContent }
     finalRef.current?.updateTheme(themeCss);
   }, [themeCss]);
 
-  // Effect 4: Execute jsFunctions once final sandbox is mounted
+  // Effect 3b: Sync late-arriving widget CSS into the mounted final frame without losing JS state
   useEffect(() => {
-    if (!content.jsFunctions || jsFunctionsInjectedRef.current) return;
-    jsFunctionsInjectedRef.current = true;
-    const frame = finalRef.current;
-    if (finalReadyRef.current && frame) {
-      void frame.run(content.jsFunctions);
-    } else {
-      pendingScriptsRef.current.push(content.jsFunctions);
+    if (css !== undefined) {
+      finalRef.current?.updateWidgetCss(css);
     }
-  }, [content.jsFunctions]);
+  }, [css]);
 
-  // Effect 5: Execute jsExpressions sequentially in arrival order
+  // Effect 4: Strictly ordered script execution per mounted final frame
+  // Guarantees jsFunctions always executes once before any jsExpressions, even under
+  // out-of-order streaming, late htmlComplete, buffered replay, or React StrictMode remounts.
   useEffect(() => {
+    const runner = runnerRef.current;
+    if (!runner || runner.cancelled) return;
+
+    const jsFunctions = content.jsFunctions;
+    if (
+      !runner.jsFunctionsRan &&
+      jsFunctions &&
+      jsFunctions.trim() &&
+      (content.jsFunctionsComplete !== false || content.generating === false)
+    ) {
+      runner.jsFunctionsRan = true;
+      runner.chain = runner.chain.then(async () => {
+        if (runner.cancelled) return;
+        await runner.frame.run(jsFunctions);
+      });
+    }
+
+    const canRunExpressions =
+      runner.jsFunctionsRan ||
+      content.jsFunctionsComplete === true ||
+      content.generating === false;
+
     const exprs = content.jsExpressions;
-    if (!exprs || exprs.length === 0) return;
-    const start = executedExprCountRef.current;
-    if (start >= exprs.length) return;
-    const nextBatch = exprs.slice(start);
-    executedExprCountRef.current = exprs.length;
-
-    const frame = finalRef.current;
-    if (finalReadyRef.current && frame) {
-      void (async () => {
+    if (canRunExpressions && exprs && exprs.length > runner.executedExprCount) {
+      const nextBatch = exprs.slice(runner.executedExprCount);
+      runner.executedExprCount = exprs.length;
+      runner.chain = runner.chain.then(async () => {
         for (const expr of nextBatch) {
-          await frame.run(expr);
+          if (runner.cancelled) return;
+          await runner.frame.run(expr);
         }
-      })();
-    } else {
-      pendingScriptsRef.current.push(...nextBatch);
+      });
     }
-  }, [content.jsExpressions?.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [
+    frameVersion,
+    content.jsFunctions,
+    content.jsFunctionsComplete,
+    content.jsExpressions,
+    content.generating,
+  ]);
 
   // Cleanup any preview sandbox on unmount
   useEffect(() => {
