@@ -1,9 +1,12 @@
 import {
   Activity,
+  AppWindow,
+  Bell,
   Calculator,
   CandlestickChart,
   ChartColumn,
   ChefHat,
+  CloudSun,
   Compass,
   FileWarning,
   FlaskConical,
@@ -17,11 +20,13 @@ import {
   Plane,
   Plug,
   Scale,
+  SlidersHorizontal,
   Sparkles,
   Wallet,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import type { CatalogChoiceId } from "@/components/app/providers";
+import type { CatalogChoiceId, Rail } from "@/components/app/providers";
+import type { McpRegistrySnapshot } from "@/lib/mcp-api";
 
 export type PromptTag = "macro" | "follow-up";
 
@@ -31,7 +36,10 @@ export type ExamplePromptCategory =
   | "Interactive Apps & Tools"
   | "Maps, Travel & Lifestyle"
   | "Stress-Testing & Follow-Up"
-  | "Code Analyzer (.NET)";
+  | "Code Analyzer (.NET)"
+  | "MCP Apps (ui://)"
+  | "Intelligent UI Sandboxes"
+  | "Auto-Routed Showcase";
 
 export interface ExamplePrompt {
   id: string;
@@ -53,6 +61,9 @@ export const EXAMPLE_PROMPT_CATEGORIES: ExamplePromptCategory[] = [
   "Maps, Travel & Lifestyle",
   "Stress-Testing & Follow-Up",
   "Code Analyzer (.NET)",
+  "MCP Apps (ui://)",
+  "Intelligent UI Sandboxes",
+  "Auto-Routed Showcase",
 ];
 
 /**
@@ -284,6 +295,179 @@ export const EXAMPLE_PROMPTS: ExamplePrompt[] = [
   },
 ];
 
+export const INTELLIGENT_UI_PROMPTS: ExamplePrompt[] = [
+  {
+    id: "iui-compound-calc",
+    title: "Interactive compound interest & retirement calculator",
+    prompt:
+      "Build an interactive compound interest and retirement savings calculator with sliders for starting principal, monthly contribution, expected annual return, and horizon years, plus a live growth chart comparing nominal vs inflation-adjusted balances.",
+    category: "Intelligent UI Sandboxes",
+    Icon: Calculator,
+    hint: "Live sliders, chart & scenario comparison",
+    starter: true,
+  },
+  {
+    id: "iui-orbital-mechanics",
+    title: "Interactive orbital mechanics & gravity simulator",
+    prompt:
+      "Create an interactive 2D orbital mechanics sandbox where I can adjust launch velocity and altitude, toggle circular vs elliptical orbits, play/pause time scale, and inspect live periapsis, apoapsis, and orbital period readouts.",
+    category: "Intelligent UI Sandboxes",
+    Icon: Sparkles,
+    hint: "Animated Canvas/SVG physics sandbox",
+    starter: true,
+  },
+  {
+    id: "iui-sorting-viz",
+    title: "Interactive sorting algorithm visualizer",
+    prompt:
+      "Build an interactive sorting algorithm visualizer supporting Quick Sort, Merge Sort, and Insertion Sort with array-size and speed sliders, step/play/reset controls, and live comparison and swap counters.",
+    category: "Intelligent UI Sandboxes",
+    Icon: Activity,
+    hint: "Step-by-step Quick, Merge & Insertion sort",
+    starter: true,
+  },
+  {
+    id: "iui-contrast-lab",
+    title: "Interactive WCAG color contrast & palette lab",
+    prompt:
+      "Create an interactive WCAG 2.2 color contrast laboratory where I can adjust foreground and background hex or HSL sliders, see live AA and AAA pass/fail badges for normal and large text, and preview sample buttons and cards.",
+    category: "Intelligent UI Sandboxes",
+    Icon: SlidersHorizontal,
+    hint: "Live AA/AAA ratio checker & swatches",
+    starter: true,
+  },
+  {
+    id: "iui-regex-lab",
+    title: "Interactive regex tester & match highlighter",
+    prompt:
+      "Build an interactive regular expression tester with pattern and flags inputs, live match and capture-group highlighting inside sample text, and preset patterns for emails, ISO dates, and semantic versions.",
+    category: "Intelligent UI Sandboxes",
+    Icon: FlaskConical,
+    hint: "Live match highlighting & capture groups",
+  },
+  {
+    id: "iui-fourier-synth",
+    title: "Interactive Fourier series wave visualizer",
+    prompt:
+      "Create an interactive Fourier series visualizer where I can switch between square, sawtooth, and triangle waves, slide the number of harmonics (1 to 15), and watch the summed waveform converge in real time.",
+    category: "Intelligent UI Sandboxes",
+    Icon: Gauge,
+    hint: "Real-time harmonic synthesis on Canvas",
+  },
+];
+
+export const DEFAULT_MCP_APP_PROMPTS: ExamplePrompt[] = [
+  {
+    id: "mcp-weather-melbourne",
+    title: "Check the current weather in Melbourne",
+    prompt: "Check the current weather in Melbourne",
+    category: "MCP Apps (ui://)",
+    Icon: CloudSun,
+    hint: "Opens ui://demo/weather-card.html",
+    starter: true,
+  },
+  {
+    id: "mcp-weather-tokyo-f",
+    title: "Show Tokyo weather in Fahrenheit",
+    prompt: "Show Tokyo weather in Fahrenheit",
+    category: "MCP Apps (ui://)",
+    Icon: CloudSun,
+    hint: "get_weather(city='Tokyo', unit='F')",
+    starter: true,
+  },
+  {
+    id: "mcp-weather-alert",
+    title: "Check London weather and arm a 30°C alert",
+    prompt:
+      "Check London weather and arm a severe weather alert threshold at 30°C",
+    category: "MCP Apps (ui://)",
+    Icon: Bell,
+    hint: "Weather MCP App + write confirmation flow",
+    starter: true,
+  },
+  {
+    id: "mcp-weather-compare",
+    title: "Check Sydney weather so I can compare cities",
+    prompt:
+      "Show the interactive weather card for Sydney so I can switch cities and units",
+    category: "MCP Apps (ui://)",
+    Icon: Compass,
+    hint: "Interactive tools/call city & °C/°F switcher",
+    starter: true,
+  },
+];
+
+export const AUTO_RAIL_PROMPTS: ExamplePrompt[] = [
+  {
+    id: "auto-a2ui-sales",
+    title: "Q3 sales by region as a dashboard",
+    prompt: "Q3 sales by region as a dashboard",
+    category: "Auto-Routed Showcase",
+    Icon: ChartColumn,
+    hint: "Routes to A2UI structured dashboard",
+    starter: true,
+  },
+  {
+    id: "auto-mcp-weather",
+    title: "Check the current weather in Melbourne",
+    prompt: "Check the current weather in Melbourne",
+    category: "Auto-Routed Showcase",
+    Icon: CloudSun,
+    hint: "Routes to Weather MCP App (ui://)",
+    starter: true,
+  },
+  {
+    id: "auto-iui-pendulum",
+    title: "Build an interactive physics pendulum simulator",
+    prompt:
+      "Build an interactive pendulum physics simulator with length, gravity, and damping sliders plus a live angle vs time graph.",
+    category: "Auto-Routed Showcase",
+    Icon: Sparkles,
+    hint: "Routes to Intelligent UI HTML/JS sandbox",
+    starter: true,
+  },
+  {
+    id: "auto-text-compare",
+    title: "Compare A2UI, Intelligent UI, and MCP Apps",
+    prompt:
+      "Compare when to use A2UI, Intelligent UI, and MCP Apps in 3 concise bullet points.",
+    category: "Auto-Routed Showcase",
+    Icon: Scale,
+    hint: "Routes to concise plain text",
+    starter: true,
+  },
+];
+
+function buildMcpAppPrompts(
+  mcpRegistry?: McpRegistrySnapshot | null,
+): ExamplePrompt[] {
+  const dynamic: ExamplePrompt[] = [];
+  const seen = new Set<string>();
+
+  for (const server of mcpRegistry?.servers ?? []) {
+    if (!server.enabled || server.status !== "ready") continue;
+    for (const tool of server.tools) {
+      if (!tool.enabled || !tool.uiResourceUri) continue;
+      if (tool.name === "get_weather") continue;
+      const key = `${server.id}:${tool.name}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const label = tool.title?.trim() || tool.name;
+      dynamic.push({
+        id: `mcp-dynamic-${server.id}-${tool.name}`,
+        title: `Open ${label} (${server.name})`,
+        prompt: `Use ${tool.name} from ${server.name} to open the ${label} MCP App`,
+        category: "MCP Apps (ui://)",
+        Icon: AppWindow,
+        hint: tool.uiResourceUri,
+        starter: true,
+      });
+    }
+  }
+
+  return [...dynamic, ...DEFAULT_MCP_APP_PROMPTS];
+}
+
 function matchesCatalog(p: ExamplePrompt, catalogId: CatalogChoiceId): boolean {
   if (p.catalog === "both") return true;
   return (p.catalog ?? "playground") === catalogId;
@@ -295,12 +479,46 @@ export function startersForCatalog(catalogId: CatalogChoiceId): ExamplePrompt[] 
   );
 }
 
+export function startersForRail(
+  rail: Rail,
+  catalogId: CatalogChoiceId,
+  mcpRegistry?: McpRegistrySnapshot | null,
+): ExamplePrompt[] {
+  if (rail === "mcp-apps") {
+    return buildMcpAppPrompts(mcpRegistry).slice(0, 4);
+  }
+  if (rail === "intelligent-ui") {
+    return INTELLIGENT_UI_PROMPTS.filter((p) => p.starter);
+  }
+  if (rail === "auto") {
+    return AUTO_RAIL_PROMPTS;
+  }
+  return startersForCatalog(catalogId);
+}
+
 export function suggestionsForCatalog(
   catalogId: CatalogChoiceId,
 ): ExamplePrompt[] {
   return EXAMPLE_PROMPTS.filter(
     (p) => p.tag !== "follow-up" && matchesCatalog(p, catalogId),
   );
+}
+
+export function suggestionsForRail(
+  rail: Rail,
+  catalogId: CatalogChoiceId,
+  mcpRegistry?: McpRegistrySnapshot | null,
+): ExamplePrompt[] {
+  if (rail === "mcp-apps") {
+    return buildMcpAppPrompts(mcpRegistry);
+  }
+  if (rail === "intelligent-ui") {
+    return INTELLIGENT_UI_PROMPTS;
+  }
+  if (rail === "auto") {
+    return AUTO_RAIL_PROMPTS;
+  }
+  return suggestionsForCatalog(catalogId);
 }
 
 export function groupedPromptsForCatalog(catalogId: CatalogChoiceId): Array<{
@@ -315,6 +533,37 @@ export function groupedPromptsForCatalog(catalogId: CatalogChoiceId): Array<{
   })).filter((g) => g.items.length > 0);
 }
 
+export function groupedPromptsForRail(
+  rail: Rail,
+  catalogId: CatalogChoiceId,
+  mcpRegistry?: McpRegistrySnapshot | null,
+  includeFollowUp = true,
+): Array<{
+  category: ExamplePromptCategory;
+  items: ExamplePrompt[];
+}> {
+  if (rail === "mcp-apps") {
+    const items = buildMcpAppPrompts(mcpRegistry);
+    return items.length ? [{ category: "MCP Apps (ui://)", items }] : [];
+  }
+  if (rail === "intelligent-ui") {
+    return [
+      { category: "Intelligent UI Sandboxes", items: INTELLIGENT_UI_PROMPTS },
+    ];
+  }
+  if (rail === "auto") {
+    return [{ category: "Auto-Routed Showcase", items: AUTO_RAIL_PROMPTS }];
+  }
+  return groupedPromptsForCatalog(catalogId)
+    .map((g) => ({
+      category: g.category,
+      items: includeFollowUp
+        ? g.items
+        : g.items.filter((p) => p.tag !== "follow-up"),
+    }))
+    .filter((g) => g.items.length > 0);
+}
+
 export function groupedExtraPromptsForCatalog(
   catalogId: CatalogChoiceId,
 ): Array<{
@@ -322,6 +571,41 @@ export function groupedExtraPromptsForCatalog(
   items: ExamplePrompt[];
 }> {
   return groupedPromptsForCatalog(catalogId)
+    .map((g) => ({
+      category: g.category,
+      items: g.items.filter((p) => !p.starter),
+    }))
+    .filter((g) => g.items.length > 0);
+}
+
+export function groupedExtraPromptsForRail(
+  rail: Rail,
+  catalogId: CatalogChoiceId,
+  mcpRegistry?: McpRegistrySnapshot | null,
+  includeFollowUp = true,
+): Array<{
+  category: ExamplePromptCategory;
+  items: ExamplePrompt[];
+}> {
+  if (rail === "mcp-apps") {
+    const all = buildMcpAppPrompts(mcpRegistry);
+    const extra = all.slice(4);
+    return extra.length ? [{ category: "MCP Apps (ui://)", items: extra }] : [];
+  }
+  if (rail === "intelligent-ui") {
+    const extra = INTELLIGENT_UI_PROMPTS.filter((p) => !p.starter);
+    return extra.length
+      ? [{ category: "Intelligent UI Sandboxes", items: extra }]
+      : [];
+  }
+  if (rail === "auto") {
+    return [];
+  }
+  const grouped = groupedPromptsForRail(rail, catalogId, mcpRegistry, includeFollowUp);
+  if (catalogId === "playground") {
+    return grouped.filter((g) => g.category !== "Quick Starters");
+  }
+  return grouped
     .map((g) => ({
       category: g.category,
       items: g.items.filter((p) => !p.starter),

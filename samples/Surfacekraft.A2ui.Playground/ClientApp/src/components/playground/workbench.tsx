@@ -236,6 +236,7 @@ export function Workbench() {
     // The opener can be gone (an item of the "+" menu): then the "+", or the prompt in a frame too small for it.
     const to = [
       from,
+      document.querySelector<HTMLElement>("[data-start-without-ai]"),
       document.querySelector<HTMLElement>("[data-wb-plus]"),
       document.getElementById("wb-prompt"),
     ].find((el) => el?.isConnected && el.getClientRects().length > 0);
@@ -275,17 +276,27 @@ export function Workbench() {
     const to = handFrom.current;
     setEditing(false);
     setTab(to);
+    if (!turns.length && matchMedia(NARROW).matches) {
+      setCodeOpen(false);
+      requestAnimationFrame(() =>
+        document.getElementById("wb-prompt")?.focus(),
+      );
+      return;
+    }
     requestAnimationFrame(() =>
       document.getElementById(`wb-tab-${to}`)?.focus(),
     );
   };
 
   // "Start without AI": straight into the editor (a starter, no model).
+  // When resuming an existing hand-edited draft (e.g. after tapping Back on mobile),
+  // keep the active jsonKey so in-progress edits stay intact.
   const startWithoutAI = () => {
     editorMemory.focus = !matchMedia("(pointer: coarse)").matches;
+    const resuming = hand;
     setEditing(true);
     setTab("json");
-    setJsonKey((k) => k + 1);
+    if (!resuming) setJsonKey((k) => k + 1);
     openCode();
   };
 
@@ -338,8 +349,9 @@ export function Workbench() {
   const covered = narrow && codeOpen;
   const lineCount = hand ? 0 : selection.count;
   // An empty chat is a landing: the heading, starter prompts and the prompt box, centered on their own. The
-  // conversation and the side panel take over with the first prompt (or "start without AI").
-  const landing = !turns.length && !hand && !codeOpen;
+  // conversation and the side panel take over with the first prompt (or desktop "start without AI"). On mobile,
+  // closing the hand-editor sheet with zero turns returns cleanly to landing with a "resume JSON editor" link.
+  const landing = !turns.length && !codeOpen && (narrow || !hand);
 
   return (
     <LinkContext.Provider value={link}>
@@ -461,8 +473,8 @@ export function Workbench() {
                       data-wb-conv-head
                       className="@container flex h-[52px] min-w-0 flex-none items-center justify-between gap-2 border-b border-[var(--pg-line)] bg-[var(--pg-bg)] px-5 @max-[439px]:px-3.5 max-[899px]:px-4"
                     >
-                      <ProtocolSwitcher size="compact" />
-                      <div className="flex min-w-0 items-center gap-1.5">
+                      <ProtocolSwitcher size="compact" portal={portal} />
+                      <div className="flex flex-none items-center gap-1.5">
                         {activeRail === "a2ui" && catalogId === "code-analyzer" ? (
                           <WorkspaceSwitcher portal={portal} variant="header" />
                         ) : null}
@@ -516,6 +528,8 @@ export function Workbench() {
                   landing={landing}
                   empty={!turns.length}
                   noAILine={!hand}
+                  hasJsonDraft={hand}
+                  mcpRegistry={mcpRegistry}
                   onSent={onSent}
                   onStartWithoutAI={startWithoutAI}
                   onOpenCatalog={() => setCatalogOpen(true)}

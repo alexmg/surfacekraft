@@ -40,12 +40,13 @@ import { useDesignSystem } from "@/design-systems/context";
 import { DESIGN_SYSTEMS, designSystemLabel } from "@/design-systems/registry";
 import type { DesignSystemId } from "@/design-systems/registry";
 import {
-  groupedExtraPromptsForCatalog,
-  groupedPromptsForCatalog,
-  startersForCatalog,
-  suggestionsForCatalog,
+  groupedExtraPromptsForRail,
+  groupedPromptsForRail,
+  startersForRail,
+  suggestionsForRail,
 } from "@/lib/example-prompts";
 import type { PromptTag } from "@/lib/example-prompts";
+import type { McpRegistrySnapshot } from "@/lib/mcp-api";
 import {
   FORMAT_OPTIONS,
   VALIDATION_MODE_OPTIONS,
@@ -318,7 +319,9 @@ function SuggestionTag({ tag }: { tag: PromptTag }) {
 export function Composer({
   landing = false,
   noAILine = true,
+  hasJsonDraft = false,
   empty,
+  mcpRegistry = null,
   onSent,
   onStartWithoutAI,
   onOpenCatalog,
@@ -329,7 +332,10 @@ export function Composer({
   landing?: boolean;
   /** "Or start without AI" under the box; off while the editor is already open. */
   noAILine?: boolean;
+  /** True when a hand-edited JSON draft is open or resumable (e.g. after tapping Back on mobile). */
+  hasJsonDraft?: boolean;
   empty: boolean;
+  mcpRegistry?: McpRegistrySnapshot | null;
   onSent: () => void;
   onStartWithoutAI: () => void;
   onOpenCatalog?: () => void;
@@ -495,15 +501,27 @@ export function Composer({
   const currentCatalog =
     CATALOG_CHOICES.find((c) => c.id === catalogId) ?? CATALOG_CHOICES[0];
   const showCompilerOptions = rail === "a2ui" || rail === "auto";
-  const showNoAiHandEdit = empty && noAILine && showCompilerOptions;
+  const showNoAiHandEdit = empty && (noAILine || hasJsonDraft) && showCompilerOptions;
 
-  const starters = startersForCatalog(catalogId);
-  const suggestions = suggestionsForCatalog(catalogId);
-  const groupedPrompts = groupedPromptsForCatalog(catalogId);
-  const extraGroupedPrompts =
-    catalogId === "playground"
-      ? groupedPrompts.filter((g) => g.category !== "Quick Starters")
-      : groupedExtraPromptsForCatalog(catalogId);
+  // Collapse the expanded prompt list whenever switching protocol rails or catalogs.
+  useEffect(() => {
+    setShowAllStarters(false);
+  }, [rail, catalogId]);
+
+  const starters = startersForRail(rail, catalogId, mcpRegistry);
+  const suggestions = suggestionsForRail(rail, catalogId, mcpRegistry);
+  const groupedPrompts = groupedPromptsForRail(
+    rail,
+    catalogId,
+    mcpRegistry,
+    !empty,
+  );
+  const extraGroupedPrompts = groupedExtraPromptsForRail(
+    rail,
+    catalogId,
+    mcpRegistry,
+    !empty,
+  );
 
   // What the menus open: catalog, design system, format, validation policy, model pickers, and starter prompts.
   const lists: Record<List, ReactNode> = {
@@ -1212,10 +1230,12 @@ export function Composer({
                 focusRing,
               )}
             >
-              start without AI
+              {hasJsonDraft ? "resume JSON editor" : "start without AI"}
             </button>
             <span className="max-[1099px]:hidden">
-              : write A2UI JSON by hand.
+              {hasJsonDraft
+                ? ": continue editing your A2UI JSON draft."
+                : ": write A2UI JSON by hand."}
             </span>
           </p>
         ) : null}
