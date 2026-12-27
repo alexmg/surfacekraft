@@ -185,12 +185,14 @@ export function JsonEditPane({
   surface,
   wide,
   onWide,
+  canToggleWide = true,
   onExit,
   toggle = true,
 }: {
   surface: SurfaceRecord | undefined;
   wide: boolean;
   onWide: (wide: boolean) => void;
+  canToggleWide?: boolean;
   onExit: () => void;
   toggle?: boolean;
 }) {
@@ -434,23 +436,25 @@ export function JsonEditPane({
           <button type="button" onClick={exportFile} className={headerButton}>
             Export
           </button>
-          <button
-            type="button"
-            onClick={() => onWide(!wide)}
-            aria-label={wide ? "Narrow the editor" : "Widen the editor"}
-            title={wide ? "Narrow the editor" : "Widen the editor"}
-            // Only beside the conversation: in the phone sheet there is no wider to go.
-            className={cn(
-              headerButton,
-              "w-7 justify-center px-0 max-[899px]:hidden",
-            )}
-          >
-            {wide ? (
-              <Minimize2 className="size-3" />
-            ) : (
-              <Maximize2 className="size-3" />
-            )}
-          </button>
+          {canToggleWide ? (
+            <button
+              type="button"
+              onClick={() => onWide(!wide)}
+              aria-label={wide ? "Narrow the editor" : "Widen the editor"}
+              title={wide ? "Narrow the editor" : "Widen the editor"}
+              // Only beside the conversation: in the phone sheet or full-bleed hand mode there is no wider to go.
+              className={cn(
+                headerButton,
+                "w-7 justify-center px-0 max-[899px]:hidden",
+              )}
+            >
+              {wide ? (
+                <Minimize2 className="size-3" />
+              ) : (
+                <Maximize2 className="size-3" />
+              )}
+            </button>
+          ) : null}
         </div>
       </div>
 

@@ -9,10 +9,15 @@ import {
   useState,
 } from "react";
 import type { KeyboardEvent, Ref } from "react";
-import { ArrowLeft, BookOpen, PanelRightClose } from "lucide-react";
+import { DropdownMenu } from "radix-ui";
+import { ArrowLeft, BookOpen, ChevronDown, PanelRightClose } from "lucide-react";
 import { highlightExpress, highlightJson } from "@/components/app/json-view";
 import { IntelligentUiCodeView } from "@/components/intelligent-ui/intelligent-ui-code-view";
 import { McpAppInspectorView } from "@/components/mcp-apps/mcp-app-inspector";
+import { DesignSystemLogo } from "@/components/site/design-system-logo";
+import { useDesignSystem } from "@/design-systems/context";
+import { DESIGN_SYSTEMS, designSystemLabel } from "@/design-systems/registry";
+import type { DesignSystemId } from "@/design-systems/registry";
 import { useRunStore } from "@/lib/run-store";
 import { cn } from "@/lib/utils";
 import { BuildPanel } from "./build-panel";
@@ -157,6 +162,8 @@ export const WritesPane = forwardRef<HTMLButtonElement, WritesPaneProps>(
       jsonWide,
       onJsonWide,
       editing,
+      soloHand = false,
+      portal,
       onEditing,
       onDone,
       onBack,
@@ -167,6 +174,7 @@ export const WritesPane = forwardRef<HTMLButtonElement, WritesPaneProps>(
     },
     backRef,
   ) {
+    const designSystem = useDesignSystem();
     const selectedWidget = useRunStore((s) =>
       s.selected ? s.widgets[s.selected] : undefined,
     );
@@ -229,7 +237,10 @@ export const WritesPane = forwardRef<HTMLButtonElement, WritesPaneProps>(
         }}
       >
         <div
-          className="flex h-[52px] flex-none items-center justify-between gap-2 border-b border-[var(--pg-line)] px-5 max-[899px]:pl-2 max-[899px]:pr-4 min-[900px]:pr-2.5"
+          className={cn(
+            "flex h-[52px] flex-none items-center justify-between gap-2 border-b border-[var(--pg-line)] px-5 max-[899px]:pl-2 max-[899px]:pr-4 min-[900px]:pr-2.5",
+            soloHand && "min-[900px]:pl-3",
+          )}
           data-wb-pane-head
         >
           <div className="flex min-w-0 items-center gap-1">
@@ -239,7 +250,8 @@ export const WritesPane = forwardRef<HTMLButtonElement, WritesPaneProps>(
               onClick={onBack}
               data-code-back
               className={cn(
-                "inline-flex h-8 flex-none items-center gap-1.5 rounded-[6px] px-2 text-[13.5px] font-medium text-[var(--pg-dim)] transition-colors hover:text-foreground min-[900px]:hidden",
+                "inline-flex h-8 flex-none items-center gap-1.5 rounded-[6px] px-2 text-[13.5px] font-medium text-[var(--pg-dim)] transition-colors hover:bg-[var(--pg-raised)] hover:text-foreground",
+                !soloHand && "min-[900px]:hidden",
                 focusRing,
               )}
             >
@@ -248,7 +260,10 @@ export const WritesPane = forwardRef<HTMLButtonElement, WritesPaneProps>(
             </button>
             <span
               aria-hidden
-              className="mr-2 h-5 w-px flex-none bg-[var(--pg-line)] min-[900px]:hidden"
+              className={cn(
+                "mr-2 h-5 w-px flex-none bg-[var(--pg-line)]",
+                !soloHand && "min-[900px]:hidden",
+              )}
             />
             <h2
               id="wb-writes"
@@ -257,7 +272,7 @@ export const WritesPane = forwardRef<HTMLButtonElement, WritesPaneProps>(
               {title}
             </h2>
           </div>
-          <div className="flex min-w-0 flex-none items-center gap-1">
+          <div className="flex min-w-0 flex-none items-center gap-1.5">
             <span
               className="min-w-0 flex-none truncate font-mono text-[12px] text-[var(--pg-dim)] tabular-nums"
               data-lines-label
@@ -272,7 +287,64 @@ export const WritesPane = forwardRef<HTMLButtonElement, WritesPaneProps>(
               {count ? <span className="max-[1279px]:hidden"> · </span> : null}
               {count ? `${count} ${count === 1 ? "line" : "lines"}` : ""}
             </span>
-            {hand ? (
+            {soloHand ? (
+              <DropdownMenu.Root>
+                <DropdownMenu.Trigger
+                  aria-label={`Design system: ${designSystemLabel(designSystem.id)}`}
+                  title="Switch preview design system"
+                  data-hand-design-system
+                  className={cn(
+                    "ml-1 inline-flex h-8 flex-none items-center gap-1.5 rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-panel)] px-2.5 text-[12.5px] font-medium text-foreground transition-colors hover:border-[var(--pg-line-strong)] hover:bg-[var(--pg-raised)]",
+                    focusRing,
+                  )}
+                >
+                  <DesignSystemLogo id={designSystem.id} className="size-3.5" />
+                  <span>{designSystemLabel(designSystem.id)}</span>
+                  <ChevronDown className="size-3.5 opacity-60" aria-hidden />
+                </DropdownMenu.Trigger>
+                <DropdownMenu.Portal container={portal}>
+                  <DropdownMenu.Content
+                    side="bottom"
+                    align="end"
+                    sideOffset={6}
+                    className="z-50 w-[18.5rem] rounded-[10px] border border-[var(--pg-line)] bg-[var(--pg-panel)] p-1.5 text-foreground shadow-[0_12px_32px_-8px_var(--pg-shadow)]"
+                  >
+                    <DropdownMenu.Label className="px-2 pb-1 pt-1.5 text-[12px] font-medium text-[var(--pg-dim)]">
+                      Preview design system
+                    </DropdownMenu.Label>
+                    <DropdownMenu.RadioGroup
+                      value={designSystem.id}
+                      onValueChange={(v) =>
+                        designSystem.setId(v as DesignSystemId)
+                      }
+                    >
+                      {DESIGN_SYSTEMS.map((d) => (
+                        <DropdownMenu.RadioItem
+                          key={d.id}
+                          value={d.id}
+                          data-design-system={d.id}
+                          className="relative flex cursor-pointer select-none items-start gap-2.5 rounded-[6px] px-2.5 py-2 text-left text-[13px] text-foreground outline-none data-[highlighted]:bg-[var(--pg-raised)] data-[state=checked]:bg-[var(--wb-blue-wash)]"
+                        >
+                          <DesignSystemLogo
+                            id={d.id}
+                            className="mt-[2px] size-4 flex-none"
+                          />
+                          <span className="min-w-0 flex-1">
+                            <span className="block font-medium leading-tight">
+                              {d.label}
+                            </span>
+                            <span className="mt-0.5 block text-[12px] leading-snug text-[var(--pg-dim)]">
+                              {d.hint}
+                            </span>
+                          </span>
+                        </DropdownMenu.RadioItem>
+                      ))}
+                    </DropdownMenu.RadioGroup>
+                  </DropdownMenu.Content>
+                </DropdownMenu.Portal>
+              </DropdownMenu.Root>
+            ) : null}
+            {hand && !soloHand ? (
               <button
                 type="button"
                 onClick={onDone}
@@ -302,22 +374,24 @@ export const WritesPane = forwardRef<HTMLButtonElement, WritesPaneProps>(
               </button>
             ) : null}
             {/* Beside the conversation only: folds the panel to the rail at the window's edge. */}
-            <button
-              ref={collapseRef}
-              type="button"
-              onClick={onCollapse}
-              aria-expanded
-              aria-controls="wb-writes-pane"
-              aria-label="Collapse panel"
-              title="Collapse panel"
-              data-wb-collapse
-              className={cn(
-                "hidden size-8 flex-none items-center justify-center rounded-[6px] text-[var(--pg-dim)] transition-colors hover:bg-[var(--pg-raised)] hover:text-foreground min-[900px]:inline-flex",
-                focusRing,
-              )}
-            >
-              <PanelRightClose className="size-4" aria-hidden />
-            </button>
+            {soloHand ? null : (
+              <button
+                ref={collapseRef}
+                type="button"
+                onClick={onCollapse}
+                aria-expanded
+                aria-controls="wb-writes-pane"
+                aria-label="Collapse panel"
+                title="Collapse panel"
+                data-wb-collapse
+                className={cn(
+                  "hidden size-8 flex-none items-center justify-center rounded-[6px] text-[var(--pg-dim)] transition-colors hover:bg-[var(--pg-raised)] hover:text-foreground min-[900px]:inline-flex",
+                  focusRing,
+                )}
+              >
+                <PanelRightClose className="size-4" aria-hidden />
+              </button>
+            )}
           </div>
         </div>
         {hand ? null : (
@@ -355,6 +429,7 @@ export const WritesPane = forwardRef<HTMLButtonElement, WritesPaneProps>(
               key={jsonKey}
               wide={jsonWide}
               onWide={onJsonWide}
+              canToggleWide={!soloHand}
               editing={editing}
               onEditing={onEditing}
               jsonOnly
@@ -386,6 +461,10 @@ type WritesPaneProps = {
   onJsonWide: (wide: boolean) => void;
   /** The JSON tab's editor is open: with the JSON tab, the panel is in its editing-by-hand mode. */
   editing: boolean;
+  /** Desktop "start without AI" before any chat turn: full-bleed editor + preview with no empty chat column. */
+  soloHand?: boolean;
+  /** Portal container for header dropdowns so `.pg-root` CSS tokens apply. */
+  portal?: HTMLElement | null;
   onEditing: (on: boolean) => void;
   /** Leaves editing by hand. */
   onDone: () => void;

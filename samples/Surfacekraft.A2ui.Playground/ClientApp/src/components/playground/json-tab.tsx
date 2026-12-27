@@ -118,12 +118,14 @@ export function useDecompiled(
 export function JsonTab({
   wide,
   onWide,
+  canToggleWide = true,
   jsonOnly = false,
   editing: editingProp,
   onEditing,
 }: {
   wide: boolean;
   onWide: (wide: boolean) => void;
+  canToggleWide?: boolean;
   jsonOnly?: boolean;
   editing?: boolean;
   onEditing?: (on: boolean) => void;
@@ -179,6 +181,7 @@ export function JsonTab({
         surface={surface}
         wide={wide}
         onWide={onWide}
+        canToggleWide={canToggleWide}
         onExit={() => setEditing(false)}
         // The workbench's panel header has its own way out.
         toggle={!onEditing}

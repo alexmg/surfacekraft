@@ -502,7 +502,7 @@ export function Composer({
   const currentCatalog =
     CATALOG_CHOICES.find((c) => c.id === catalogId) ?? CATALOG_CHOICES[0];
   const showCompilerOptions = rail === "a2ui" || rail === "auto";
-  const showNoAiHandEdit = empty && (noAILine || hasJsonDraft) && showCompilerOptions;
+  const showNoAiHandEdit = empty && noAILine && showCompilerOptions;
 
   // Collapse the expanded prompt list whenever switching protocol rails or catalogs.
   useEffect(() => {

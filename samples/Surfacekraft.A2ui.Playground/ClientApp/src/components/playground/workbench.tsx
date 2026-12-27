@@ -268,7 +268,8 @@ export function Workbench() {
   useEffect(() => {
     setStoredDraft(hasStoredJsonDraft(catalogId));
   }, [catalogId, editing, tab]);
-  const hasJsonDraft = hand || storedDraft;
+  const editorVisible = hand && (!narrow || codeOpen);
+  const hasJsonDraft = storedDraft || (hand && !editorVisible);
   const handFrom = useRef<WritesTab>("lines");
   const keptNarrow = useRef(false);
   const setEditing = (on: boolean) => {
@@ -285,7 +286,7 @@ export function Workbench() {
     const to = handFrom.current;
     setEditing(false);
     setTab(to);
-    if (!turns.length && matchMedia(NARROW).matches) {
+    if (!turns.length) {
       setCodeOpen(false);
       requestAnimationFrame(() =>
         document.getElementById("wb-prompt")?.focus(),
@@ -357,6 +358,7 @@ export function Workbench() {
   // The tab is named for what it shows: an Express run that fell back to JSON ends in JSON lines.
   const linesLabel = shown.format === "json" ? "JSON stream" : "Express";
   const wide = jsonWide && hand;
+  const soloHand = hand && !turns.length && !narrow;
   const covered = narrow && codeOpen;
   const lineCount = hand ? 0 : selection.count;
   const gliderServer = mcpRegistry?.servers.find((s) => s.id === "glider");
@@ -376,6 +378,7 @@ export function Workbench() {
           id="main"
           data-pane={pane ?? undefined}
           data-landing={landing || undefined}
+          data-solo-hand={soloHand || undefined}
           className={cn(
             "wb wb-main relative grid min-h-0 flex-1 grid-cols-1 overflow-hidden",
             // Wide, the editor and its preview sit side by side from about 1280px.
@@ -386,11 +389,13 @@ export function Workbench() {
         >
           <section
             aria-label="Conversation"
-            inert={covered || undefined}
-            aria-hidden={covered || undefined}
+            inert={covered || soloHand || undefined}
+            aria-hidden={covered || soloHand || undefined}
             className={cn(
               "flex min-h-0 min-w-0 flex-col",
+              soloHand && "hidden",
               !landing &&
+                !soloHand &&
                 "min-[900px]:border-r min-[900px]:border-[var(--pg-line)]",
             )}
           >
@@ -574,7 +579,7 @@ export function Workbench() {
                 <Composer
                   landing={landing}
                   empty={!turns.length}
-                  noAILine={!hand}
+                  noAILine={!editorVisible}
                   hasJsonDraft={hasJsonDraft}
                   mcpRegistry={mcpRegistry}
                   onSent={onSent}
@@ -603,9 +608,11 @@ export function Workbench() {
                 jsonWide={jsonWide}
                 onJsonWide={onJsonWide}
                 editing={editing}
+                soloHand={soloHand}
+                portal={portal}
                 onEditing={setEditing}
                 onDone={doneEditing}
-                onBack={closeCode}
+                onBack={soloHand ? doneEditing : closeCode}
                 onCollapse={collapse}
                 onOpenCatalog={() => setCatalogOpen(true)}
                 collapseRef={collapseBtn}

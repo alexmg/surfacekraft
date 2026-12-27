@@ -207,6 +207,18 @@
 
 /* No side panel or rail until the first prompt: the landing has the whole width. */
 .wb-main[data-landing],
-html[data-wb-pane="collapsed"] .wb-main[data-landing] {
+html[data-wb-pane="collapsed"] .wb-main[data-landing],
+.wb-main[data-solo-hand],
+html[data-wb-pane="collapsed"] .wb-main[data-solo-hand] {
   grid-template-columns: minmax(0, 1fr);
+}
+@media (min-width: 900px) {
+  .wb-main[data-solo-hand] > [data-wb-pane],
+  html[data-wb-pane="collapsed"] .wb-main[data-solo-hand] > [data-wb-pane] {
+    display: flex;
+  }
+  .wb-main[data-solo-hand] > .wb-rail,
+  html[data-wb-pane="collapsed"] .wb-main[data-solo-hand] > .wb-rail {
+    display: none;
+  }
 }
