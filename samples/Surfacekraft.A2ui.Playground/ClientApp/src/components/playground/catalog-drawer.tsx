@@ -456,7 +456,7 @@ export function CatalogDrawer({
                               {c.name}
                             </span>
                             {c.isMacro ? (
-                              <span className="rounded-[4px] bg-[var(--wb-amber-wash)] px-1.5 py-0 font-mono text-[10px] text-[var(--wb-amber)]">
+                              <span className="rounded-[4px] bg-[var(--wb-amber-wash)] px-1.5 py-0 font-mono text-[11px] text-[var(--wb-amber)]">
                                 macro
                               </span>
                             ) : null}

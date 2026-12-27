@@ -176,7 +176,7 @@ const menuItem =
 const rule = "mx-1 my-1 h-px bg-[var(--pg-line)]";
 /** A ghost button on the prompt box's second row that opens a menu (Design, the model): its logo brightens when hovered or open. */
 const pickerTriggerBase =
-  "group/pick h-8 max-[899px]:h-11 items-center gap-1.5 rounded-[6px] px-2 text-[13px] font-medium text-[var(--pg-dim)] transition-[background-color,color] hover:bg-[var(--pg-raised)] hover:text-foreground data-[state=open]:bg-[var(--pg-raised)] data-[state=open]:text-foreground [&_.pick-logo]:opacity-80 [&_.pick-logo]:saturate-[.7] [&_.pick-logo]:transition-[filter,opacity] hover:[&_.pick-logo]:opacity-100 hover:[&_.pick-logo]:saturate-100 data-[state=open]:[&_.pick-logo]:opacity-100 data-[state=open]:[&_.pick-logo]:saturate-100";
+  "group/pick h-8 max-[899px]:h-11 max-[459px]:px-1.5 max-[459px]:gap-1 max-[459px]:text-[12px] items-center gap-1.5 rounded-[6px] px-2 text-[13px] font-medium text-[var(--pg-dim)] transition-[background-color,color] hover:bg-[var(--pg-raised)] hover:text-foreground data-[state=open]:bg-[var(--pg-raised)] data-[state=open]:text-foreground [&_.pick-logo]:opacity-80 [&_.pick-logo]:saturate-[.7] [&_.pick-logo]:transition-[filter,opacity] hover:[&_.pick-logo]:opacity-100 hover:[&_.pick-logo]:saturate-100 data-[state=open]:[&_.pick-logo]:opacity-100 data-[state=open]:[&_.pick-logo]:saturate-100";
 
 const SHORT_DESIGN_SYSTEM_LABEL: Record<DesignSystemId, string> = {
   surfacekraft: "Style",
@@ -1018,7 +1018,7 @@ export function Composer({
                 className={cn(
                   pickerTrigger,
                   focusRing,
-                  "min-w-0 shrink overflow-hidden max-[899px]:min-w-11 max-[899px]:justify-center",
+                  "flex-none overflow-hidden max-[899px]:min-w-11 max-[899px]:justify-center",
                 )}
               >
                 <span className="pick-logo inline-flex flex-none">

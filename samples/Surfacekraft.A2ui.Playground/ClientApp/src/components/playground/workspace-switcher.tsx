@@ -427,7 +427,7 @@ export function WorkspaceSwitcher({
                         </span>
                       ) : null}
                       {active.sdkStyleCount ? (
-                        <span className="font-mono text-[10px] text-[var(--pg-faint)] tabular-nums">
+                        <span className="font-mono text-[11px] text-[var(--pg-faint)] tabular-nums">
                           ({active.sdkStyleCount} SDK)
                         </span>
                       ) : null}

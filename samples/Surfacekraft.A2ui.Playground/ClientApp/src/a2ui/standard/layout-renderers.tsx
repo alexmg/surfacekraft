@@ -429,7 +429,7 @@ function CarouselItemComponent(p: P) {
     style.border = `1px solid ${resolveBorderColor(p.borderColor)}`;
   }
   if (!style.borderRadius) {
-    style.borderRadius = "var(--a2ui-radius-lg, 12px)";
+    style.borderRadius = "var(--a2ui-radius-lg, 10px)";
   }
   if (!p.flush && style.padding === undefined) {
     style.padding = "14px";
@@ -454,7 +454,7 @@ function CarouselMediaItemComponent(p: P) {
     flex: `0 0 ${widthFromParent ?? "260px"}`,
     scrollSnapAlign: "start",
     border: `1px solid ${resolveBorderColor(p.borderColor)}`,
-    borderRadius: "var(--a2ui-radius-lg, 12px)",
+    borderRadius: "var(--a2ui-radius-lg, 10px)",
     background: "var(--a2ui-color-surface, var(--a2-surface))",
     overflow: "hidden",
   };

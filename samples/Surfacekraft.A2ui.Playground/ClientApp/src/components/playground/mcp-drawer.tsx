@@ -179,27 +179,27 @@ function ToolBadges({ tool }: { tool: McpToolInfo }) {
         </>
       ) : null}
       {tool.isDryRunPreview ? (
-        <span className="rounded-[4px] border border-[var(--wb-violet-line)] bg-[var(--wb-violet-wash)] px-1.5 py-0 font-mono text-[10px] text-[var(--wb-violet)]">
+        <span className="rounded-[4px] border border-[var(--wb-violet-line)] bg-[var(--wb-violet-wash)] px-1.5 py-0 font-mono text-[11px] text-[var(--wb-violet)]">
           dry-run
         </span>
       ) : null}
       {tool.readOnlyHint === true ? (
-        <span className="rounded-[4px] border border-[color-mix(in_srgb,var(--pg-fixed)_38%,transparent)] bg-[color-mix(in_srgb,var(--pg-fixed)_10%,transparent)] px-1.5 py-0 font-mono text-[10px] text-[var(--pg-fixed)]">
+        <span className="rounded-[4px] border border-[color-mix(in_srgb,var(--pg-fixed)_38%,transparent)] bg-[color-mix(in_srgb,var(--pg-fixed)_10%,transparent)] px-1.5 py-0 font-mono text-[11px] text-[var(--pg-fixed)]">
           read-only
         </span>
       ) : null}
       {tool.destructiveHint === true ? (
-        <span className="rounded-[4px] border border-[var(--wb-red-line)] bg-[var(--wb-red-wash)] px-1.5 py-0 font-mono text-[10px] text-[var(--wb-red)]">
+        <span className="rounded-[4px] border border-[var(--wb-red-line)] bg-[var(--wb-red-wash)] px-1.5 py-0 font-mono text-[11px] text-[var(--wb-red)]">
           destructive
         </span>
       ) : null}
       {tool.idempotentHint === true && tool.readOnlyHint !== true ? (
-        <span className="rounded-[4px] border border-[var(--pg-line)] bg-[var(--pg-surface)] px-1.5 py-0 font-mono text-[10px] text-[var(--pg-dim)]">
+        <span className="rounded-[4px] border border-[var(--pg-line)] bg-[var(--pg-surface)] px-1.5 py-0 font-mono text-[11px] text-[var(--pg-dim)]">
           idempotent
         </span>
       ) : null}
       {tool.openWorldHint === true ? (
-        <span className="rounded-[4px] border border-[var(--wb-amber-line)] bg-[var(--wb-amber-wash)] px-1.5 py-0 font-mono text-[10px] text-[var(--wb-amber)]">
+        <span className="rounded-[4px] border border-[var(--wb-amber-line)] bg-[var(--wb-amber-wash)] px-1.5 py-0 font-mono text-[11px] text-[var(--wb-amber)]">
           open-world
         </span>
       ) : null}
@@ -1457,7 +1457,7 @@ export function McpDrawer({
                                           {tool.exposedName &&
                                           tool.exposedName !== tool.name ? (
                                             <span
-                                              className="rounded-[4px] border border-[var(--wb-amber-line)] bg-[var(--wb-amber-wash)] px-1.5 py-0 font-mono text-[10px] text-[var(--wb-amber)]"
+                                              className="rounded-[4px] border border-[var(--wb-amber-line)] bg-[var(--wb-amber-wash)] px-1.5 py-0 font-mono text-[11px] text-[var(--wb-amber)]"
                                               title="Auto-prefixed because another enabled server exposes the same tool name"
                                             >
                                               as {tool.exposedName}

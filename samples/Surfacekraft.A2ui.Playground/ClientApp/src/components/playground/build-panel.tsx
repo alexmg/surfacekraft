@@ -1345,7 +1345,7 @@ function ToolCallsCard({ run }: { run: RunRecord }) {
                     {c.tool}
                   </span>
                   {c.serverName ? (
-                    <span className="flex-none rounded-[4px] border border-[var(--pg-line)] bg-[var(--pg-panel)] px-1.5 py-0 text-[10px] font-normal text-[var(--pg-dim)]">
+                    <span className="flex-none rounded-[4px] border border-[var(--pg-line)] bg-[var(--pg-panel)] px-1.5 py-0 text-[11px] font-normal text-[var(--pg-dim)]">
                       {c.serverName}
                     </span>
                   ) : null}
@@ -1515,7 +1515,7 @@ function SpansCard({ run }: { run: RunRecord }) {
                     </span>
                   ) : null}
                   {hasErrors ? (
-                    <span className="flex-none rounded-[4px] bg-[var(--wb-red-wash)] px-1 text-[10px] text-[var(--wb-red)]">
+                    <span className="flex-none rounded-[4px] bg-[var(--wb-red-wash)] px-1 text-[11px] text-[var(--wb-red)]">
                       {s.errors} err
                     </span>
                   ) : null}

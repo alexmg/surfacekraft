@@ -110,7 +110,7 @@ function TableComponent(p: P) {
       className="w-full min-w-0 overflow-hidden border"
       style={{
         borderColor: "var(--a2ui-color-border-default, var(--a2-line))",
-        borderRadius: "var(--a2ui-radius-lg, 12px)",
+        borderRadius: "var(--a2ui-radius-lg, 10px)",
         background: "var(--a2ui-color-surface, var(--a2-surface))",
       }}
     >
@@ -930,7 +930,7 @@ function StandardMapComponent(p: P) {
       style={{
         height: num(p.height) ?? 240,
         borderColor: "var(--a2ui-color-border-default, var(--a2-line))",
-        borderRadius: "var(--a2ui-radius-lg, 12px)",
+        borderRadius: "var(--a2ui-radius-lg, 10px)",
       }}
     >
       {points.length > 0 ? (
@@ -1246,7 +1246,7 @@ function VideoComponent(p: P) {
         style={{
           aspectRatio: typeof p.aspectRatio === "string" ? p.aspectRatio : "16 / 9",
           borderColor: "var(--a2ui-color-border-default, var(--a2-line))",
-          borderRadius: "var(--a2ui-radius-lg, 12px)",
+          borderRadius: "var(--a2ui-radius-lg, 10px)",
         }}
       />
       {p.title ? (
@@ -1271,7 +1271,7 @@ function AudioPlayerComponent(p: P) {
       className="flex w-full min-w-0 flex-col gap-2 border p-3"
       style={{
         borderColor: "var(--a2ui-color-border-default, var(--a2-line))",
-        borderRadius: "var(--a2ui-radius-lg, 12px)",
+        borderRadius: "var(--a2ui-radius-lg, 10px)",
         background: "var(--a2ui-color-surface, var(--a2-surface))",
         flexGrow: num(p.weight),
       }}
@@ -1292,7 +1292,7 @@ function HtmlViewComponent(p: P) {
       className="w-full min-w-0 overflow-hidden border"
       style={{
         borderColor: "var(--a2ui-color-border-default, var(--a2-line))",
-        borderRadius: "var(--a2ui-radius-lg, 12px)",
+        borderRadius: "var(--a2ui-radius-lg, 10px)",
         background: "#ffffff",
         width: resolveSize(p.width),
       }}
@@ -1332,7 +1332,7 @@ function LinkCardComponent(p: P) {
       className="flex w-full min-w-0 items-center justify-between gap-3 border p-3.5 transition hover:opacity-90"
       style={{
         borderColor: "var(--a2ui-color-border-default, var(--a2-line))",
-        borderRadius: "var(--a2ui-radius-lg, 12px)",
+        borderRadius: "var(--a2ui-radius-lg, 10px)",
         background: "var(--a2ui-color-surface, var(--a2-surface))",
       }}
     >

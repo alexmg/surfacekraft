@@ -10,7 +10,7 @@ import {
 } from "react";
 import type { KeyboardEvent, Ref } from "react";
 import { DropdownMenu } from "radix-ui";
-import { ArrowLeft, BookOpen, ChevronDown, PanelRightClose } from "lucide-react";
+import { ArrowLeft, BookOpen, Check, ChevronDown, PanelRightClose } from "lucide-react";
 import { highlightExpress, highlightJson } from "@/components/app/json-view";
 import { IntelligentUiCodeView } from "@/components/intelligent-ui/intelligent-ui-code-view";
 import { McpAppInspectorView } from "@/components/mcp-apps/mcp-app-inspector";
@@ -300,6 +300,15 @@ export const WritesPane = forwardRef<HTMLButtonElement, WritesPaneProps>(
                   )}
                 >
                   <DesignSystemLogo id={designSystem.id} className="size-3.5" />
+                  <span className="min-[480px]:hidden">
+                    {designSystem.id === "surfacekraft"
+                      ? "Style"
+                      : designSystem.id === "material"
+                        ? "M3"
+                        : designSystem.id === "byoc"
+                          ? "BYOC"
+                          : "shadcn"}
+                  </span>
                   <span className="max-[479px]:hidden">
                     {designSystemLabel(designSystem.id)}
                   </span>
@@ -333,12 +342,25 @@ export const WritesPane = forwardRef<HTMLButtonElement, WritesPaneProps>(
                             className="mt-[2px] size-4 flex-none"
                           />
                           <span className="min-w-0 flex-1">
-                            <span className="block font-medium leading-tight">
-                              {d.label}
+                            <span className="flex items-baseline gap-1.5 leading-tight">
+                              <span className="font-medium text-foreground">
+                                {d.label}
+                              </span>
+                              <span className="text-[11.5px] text-[var(--pg-faint)]">
+                                {d.note}
+                              </span>
                             </span>
                             <span className="mt-0.5 block text-[12px] leading-snug text-[var(--pg-dim)]">
                               {d.hint}
                             </span>
+                          </span>
+                          <span className="mt-0.5 flex size-4 flex-none items-center justify-center">
+                            <DropdownMenu.ItemIndicator>
+                              <Check
+                                className="size-3.5 text-[var(--wb-blue)]"
+                                aria-hidden
+                              />
+                            </DropdownMenu.ItemIndicator>
                           </span>
                         </DropdownMenu.RadioItem>
                       ))}
@@ -739,11 +761,11 @@ function Line({
       <span className="wb-ln">{line.n}</span>
       <span className="min-w-0">
         {line.isMacro ? (
-          <span className="mb-0.5 inline-block rounded border border-[var(--wb-amber-line)] bg-[var(--wb-amber-wash)] px-1 font-sans text-[10px] font-medium leading-[1.35] text-[var(--wb-amber)]">
+          <span className="mb-0.5 inline-block rounded border border-[var(--wb-amber-line)] bg-[var(--wb-amber-wash)] px-1 font-sans text-[11px] font-medium leading-[1.35] text-[var(--wb-amber)]">
             macro{line.macroName ? ` · ${line.macroName}` : ""}
           </span>
         ) : line.macroName ? (
-          <span className="mb-0.5 inline-block rounded border border-[var(--pg-line)] px-1 font-sans text-[10px] leading-[1.35] text-[var(--pg-dim)]">
+          <span className="mb-0.5 inline-block rounded border border-[var(--pg-line)] px-1 font-sans text-[11px] leading-[1.35] text-[var(--pg-dim)]">
             from {line.macroName}
           </span>
         ) : null}
