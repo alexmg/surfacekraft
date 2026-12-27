@@ -390,6 +390,17 @@ export function ProviderDrawer({
     return { ready, total: providers.length };
   }, [registry]);
 
+  const openerRef = useRef<HTMLElement | null>(null);
+  const prevOpenRef = useRef(false);
+  if (open && !prevOpenRef.current && typeof document !== "undefined") {
+    const activeEl = document.activeElement;
+    openerRef.current =
+      activeEl instanceof HTMLElement && activeEl !== document.body
+        ? activeEl
+        : null;
+  }
+  prevOpenRef.current = open;
+
   const portalContainer =
     typeof document !== "undefined"
       ? (document.querySelector<HTMLElement>(".pg-root") ?? undefined)
@@ -401,9 +412,18 @@ export function ProviderDrawer({
         <DialogPrimitive.Overlay className="wb-backdrop fixed inset-0 z-50 bg-black/45 backdrop-blur-[2px]" />
         <DialogPrimitive.Content
           data-provider-drawer
+          tabIndex={-1}
           onOpenAutoFocus={(e) => {
             e.preventDefault();
-            closeBtn.current?.focus();
+            (e.currentTarget as HTMLElement).focus();
+          }}
+          onCloseAutoFocus={(e) => {
+            const target = openerRef.current;
+            openerRef.current = null;
+            if (target?.isConnected) {
+              e.preventDefault();
+              target.focus();
+            }
           }}
           onEscapeKeyDown={(e) => {
             if (view !== "list") {

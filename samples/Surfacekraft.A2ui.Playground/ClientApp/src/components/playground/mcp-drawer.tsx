@@ -8,6 +8,7 @@ import {
   Check,
   ChevronDown,
   ChevronRight,
+  Copy,
   Eye,
   EyeOff,
   FileJson,
@@ -25,6 +26,7 @@ import {
   X,
   Zap,
 } from "lucide-react";
+import { copyText } from "@/lib/copy-text";
 import {
   addMcpServer,
   deleteMcpServer,
@@ -381,6 +383,45 @@ function toKeyValueInputs(rows: KeyValueRow[]): McpKeyValueInput[] {
     }));
 }
 
+function formatConfigPath(raw: string): string {
+  const localAppData = raw.replace(
+    /^[A-Za-z]:\\Users\\[^\\]+\\AppData\\Local\\/i,
+    "%LOCALAPPDATA%\\",
+  );
+  if (localAppData !== raw) return localAppData;
+  const winHome = raw.replace(/^[A-Za-z]:\\Users\\[^\\]+\\/i, "~\\");
+  if (winHome !== raw) return winHome;
+  return raw.replace(/^\/(?:Users|home)\/[^/]+\//i, "~/");
+}
+
+function EnvDisabledFlagButton() {
+  const [copied, setCopied] = useState(false);
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        void copyText("CODE_ANALYZER_ENABLED=true").then((ok) => {
+          if (!ok) return;
+          setCopied(true);
+          setTimeout(() => setCopied(false), 1500);
+        });
+      }}
+      data-mcp-copy-glider-flag
+      className={cn(
+        "mt-1.5 inline-flex h-7 max-[899px]:h-11 items-center gap-1.5 rounded-[6px] border border-[var(--wb-amber-line)] bg-[var(--pg-panel)] px-2.5 font-mono text-[11.5px] font-medium text-foreground transition-colors hover:bg-[var(--pg-raised)]",
+        focusRing,
+      )}
+    >
+      {copied ? (
+        <Check className="size-3 text-[var(--pg-fixed)]" aria-hidden />
+      ) : (
+        <Copy className="size-3 text-[var(--pg-dim)]" aria-hidden />
+      )}
+      <span>{copied ? "Copied" : "CODE_ANALYZER_ENABLED=true"}</span>
+    </button>
+  );
+}
+
 /**
  * Modal drawer for managing Playground MCP servers:
  * - Built-in Glider Roslyn MCP, appsettings-seeded servers, and user-configured servers
@@ -723,6 +764,17 @@ export function McpDrawer({
     return { total: servers.length, connected, tools };
   }, [registry]);
 
+  const openerRef = useRef<HTMLElement | null>(null);
+  const prevOpenRef = useRef(false);
+  if (open && !prevOpenRef.current && typeof document !== "undefined") {
+    const activeEl = document.activeElement;
+    openerRef.current =
+      activeEl instanceof HTMLElement && activeEl !== document.body
+        ? activeEl
+        : null;
+  }
+  prevOpenRef.current = open;
+
   const portalContainer =
     typeof document !== "undefined"
       ? (document.querySelector<HTMLElement>(".pg-root") ?? undefined)
@@ -734,9 +786,18 @@ export function McpDrawer({
         <DialogPrimitive.Overlay className="wb-backdrop fixed inset-0 z-50 bg-black/45 backdrop-blur-[2px]" />
         <DialogPrimitive.Content
           data-mcp-drawer
+          tabIndex={-1}
           onOpenAutoFocus={(e) => {
             e.preventDefault();
-            closeBtn.current?.focus();
+            (e.currentTarget as HTMLElement).focus();
+          }}
+          onCloseAutoFocus={(e) => {
+            const target = openerRef.current;
+            openerRef.current = null;
+            if (target?.isConnected) {
+              e.preventDefault();
+              target.focus();
+            }
           }}
           onEscapeKeyDown={(e) => {
             if (view !== "list") {
@@ -961,11 +1022,13 @@ export function McpDrawer({
                               ) : (
                                 <Terminal className="size-2.5" aria-hidden />
                               )}
-                              {server.transport === "http"
-                                ? server.httpMode === "sse"
-                                  ? "sse"
-                                  : "http"
-                                : "stdio"}
+                              {server.id === "mcp-apps-demo"
+                                ? "in-process"
+                                : server.transport === "http"
+                                  ? server.httpMode === "sse"
+                                    ? "sse"
+                                    : "http"
+                                  : "stdio"}
                             </span>
                             <span
                               className={cn(
@@ -984,7 +1047,7 @@ export function McpDrawer({
                             <select
                               id={`scope-${server.id}`}
                               value={server.catalogScope}
-                              disabled={isBusy}
+                              disabled={isBusy || envDisabled}
                               onChange={(e) =>
                                 void handlePatchServer(server, {
                                   catalogScope: e.target
@@ -993,9 +1056,13 @@ export function McpDrawer({
                               }
                               className={cn(
                                 selectCls,
-                                "h-7 max-[899px]:h-11 text-[11.5px]",
+                                "h-7 max-[899px]:h-11 text-[11.5px] disabled:opacity-45",
                               )}
-                              title="Which Playground catalogs receive this server's tools"
+                              title={
+                                envDisabled
+                                  ? "Disabled via CODE_ANALYZER_ENABLED=false"
+                                  : "Which Playground catalogs receive this server's tools"
+                              }
                             >
                               {SCOPE_OPTIONS.map((opt) => (
                                 <option key={opt.value} value={opt.value}>
@@ -1025,7 +1092,7 @@ export function McpDrawer({
                                 })
                               }
                               className={cn(
-                                "inline-flex flex-none items-center justify-center rounded-[6px] disabled:opacity-50 max-[899px]:size-11",
+                                "inline-flex flex-none items-center justify-center rounded-[6px] disabled:opacity-60 max-[899px]:size-11",
                                 focusRing,
                               )}
                             >
@@ -1040,10 +1107,10 @@ export function McpDrawer({
                               >
                                 <span
                                   className={cn(
-                                    "inline-block size-3.5 rounded-full bg-background shadow transition-transform",
+                                    "inline-block size-3.5 rounded-full shadow transition-transform",
                                     effectivelyEnabled
-                                      ? "translate-x-[17px]"
-                                      : "translate-x-[2px]",
+                                      ? "translate-x-[17px] bg-background"
+                                      : "translate-x-[2px] bg-[var(--pg-dim)]",
                                   )}
                                 />
                               </span>
@@ -1097,7 +1164,7 @@ export function McpDrawer({
                             ) : (
                               <button
                                 type="button"
-                                disabled={isBusy}
+                                disabled={isBusy || envDisabled}
                                 onClick={() => {
                                   if (editingInstructionsId === server.id) {
                                     setEditingInstructionsId(null);
@@ -1108,7 +1175,11 @@ export function McpDrawer({
                                     );
                                   }
                                 }}
-                                title="Edit agent instructions for this server"
+                                title={
+                                  envDisabled
+                                    ? "Disabled via CODE_ANALYZER_ENABLED=false"
+                                    : "Edit agent instructions for this server"
+                                }
                                 className={cn(
                                   "inline-flex h-7 max-[899px]:h-11 max-[899px]:px-3 items-center gap-1 rounded-[6px] border border-[var(--pg-line)] px-2 text-[11.5px] font-medium text-[var(--pg-dim)] transition-colors hover:border-[var(--pg-line-strong)] hover:text-foreground disabled:opacity-45",
                                   focusRing,
@@ -1282,11 +1353,28 @@ export function McpDrawer({
                         {toolsOpen ? (
                           <div className="space-y-2 border-t border-[var(--pg-line)] bg-[var(--pg-surface)] px-3.5 py-2.5">
                             {server.tools.length === 0 ? (
-                              <p className="text-[12px] text-[var(--pg-faint)]">
-                                {server.enabled
-                                  ? "No tools discovered yet. Click Reconnect to query the server."
-                                  : "Enable this server to discover and select tools."}
-                              </p>
+                              envDisabled ? (
+                                <div className="text-[12px] text-[var(--pg-dim)]">
+                                  <p>
+                                    Glider Roslyn MCP is disabled by{" "}
+                                    <code className="font-mono text-foreground">
+                                      CODE_ANALYZER_ENABLED=false
+                                    </code>
+                                    . Restart the host with{" "}
+                                    <code className="font-mono text-foreground">
+                                      CODE_ANALYZER_ENABLED=true
+                                    </code>{" "}
+                                    to discover tools.
+                                  </p>
+                                  <EnvDisabledFlagButton />
+                                </div>
+                              ) : (
+                                <p className="text-[12px] text-[var(--pg-faint)]">
+                                  {server.enabled
+                                    ? "No tools discovered yet. Click Reconnect to query the server."
+                                    : "Enable this server to discover and select tools."}
+                                </p>
+                              )
                             ) : (
                               <>
                                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1989,8 +2077,11 @@ export function McpDrawer({
         {/* Footer */}
         {registry ? (
           <footer className="flex flex-none flex-wrap items-center justify-between gap-2 border-t border-[var(--pg-line)] bg-[var(--pg-surface)] px-5 py-2 font-mono text-[11px] text-[var(--pg-faint)]">
-            <span className="min-w-0 truncate" title={registry.configPath}>
-              Config: {registry.configPath}
+            <span
+              className="min-w-0 truncate"
+              title={formatConfigPath(registry.configPath)}
+            >
+              Config: {formatConfigPath(registry.configPath)}
             </span>
             <span className="flex-none tabular-nums">
               Timeouts: {registry.connectTimeoutSeconds}s connect ·{" "}

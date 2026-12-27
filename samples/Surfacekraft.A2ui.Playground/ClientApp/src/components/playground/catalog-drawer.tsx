@@ -175,6 +175,17 @@ export function CatalogDrawer({
       : active.prompts.json
     : null;
 
+  const openerRef = useRef<HTMLElement | null>(null);
+  const prevOpenRef = useRef(false);
+  if (open && !prevOpenRef.current && typeof document !== "undefined") {
+    const activeEl = document.activeElement;
+    openerRef.current =
+      activeEl instanceof HTMLElement && activeEl !== document.body
+        ? activeEl
+        : null;
+  }
+  prevOpenRef.current = open;
+
   const portalContainer =
     typeof document !== "undefined"
       ? (document.querySelector<HTMLElement>(".pg-root") ?? undefined)
@@ -186,9 +197,18 @@ export function CatalogDrawer({
         <DialogPrimitive.Overlay className="wb-backdrop fixed inset-0 z-50 bg-black/45 backdrop-blur-[2px]" />
         <DialogPrimitive.Content
           data-catalog-drawer
+          tabIndex={-1}
           onOpenAutoFocus={(e) => {
             e.preventDefault();
-            closeBtn.current?.focus();
+            (e.currentTarget as HTMLElement).focus();
+          }}
+          onCloseAutoFocus={(e) => {
+            const target = openerRef.current;
+            openerRef.current = null;
+            if (target?.isConnected) {
+              e.preventDefault();
+              target.focus();
+            }
           }}
           className="wb-dialog fixed left-1/2 top-1/2 z-50 flex max-h-[min(86vh,780px)] w-[calc(100vw-2rem)] max-w-[820px] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-[10px] border border-[var(--pg-line-strong)] bg-[var(--pg-bg)] text-foreground shadow-[0_24px_60px_-20px_var(--pg-shadow)] outline-none"
         >
