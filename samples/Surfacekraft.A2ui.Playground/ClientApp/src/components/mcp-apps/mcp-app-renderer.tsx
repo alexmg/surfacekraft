@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { ShieldAlert } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Check, Code2, Loader2, RefreshCw, ShieldAlert, X } from "lucide-react";
 import type { ActivityMessageRenderer } from "@/lib/agui-client";
 import { useDesignSystem } from "@/design-systems/context";
 import { useSend } from "@/components/app/use-send";
@@ -20,6 +20,24 @@ import {
   McpAppContentSchema,
   type McpAppContent,
 } from "./schema";
+
+type ConfirmationStatus = {
+  toolName: string;
+  serverName: string;
+  state: "running" | "done" | "error";
+  detail?: string;
+};
+
+function formatArgValue(value: unknown): string {
+  if (value === null) return "null";
+  if (typeof value === "string") return value;
+  if (typeof value === "number" || typeof value === "boolean") return String(value);
+  try {
+    return JSON.stringify(value);
+  } catch {
+    return String(value);
+  }
+}
 
 export function McpAppActivityView({
   activityKey,
@@ -41,14 +59,63 @@ export function McpAppActivityView({
   const [height, setHeight] = useState(260);
   const [resolvedHtml, setResolvedHtml] = useState<string | null>(content.html ?? null);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [pendingConfirmation, setPendingConfirmation] = useState<PendingToolConfirmation | null>(null);
+  const [retryNonce, setRetryNonce] = useState(0);
+  const [pendingQueue, setPendingQueue] = useState<PendingToolConfirmation[]>([]);
+  const [showRawArgs, setShowRawArgs] = useState(false);
+  const [confirmStatus, setConfirmStatus] = useState<ConfirmationStatus | null>(null);
 
-  // Move keyboard focus to the safe default action (Deny) when a high-stakes tool confirmation opens.
+  const activeConfirmation = pendingQueue[0] ?? null;
+
+  const handleDeny = useCallback(() => {
+    setPendingQueue((prev) => {
+      const [head, ...rest] = prev;
+      head?.deny();
+      return rest;
+    });
+    setShowRawArgs(false);
+  }, []);
+
+  const handleApprove = useCallback(() => {
+    const head = pendingQueue[0];
+    if (!head) return;
+    setPendingQueue((prev) => prev.slice(1));
+    setShowRawArgs(false);
+    setConfirmStatus({
+      toolName: head.toolName,
+      serverName: head.serverName,
+      state: "running",
+    });
+    void head.approve().then((result) => {
+      setConfirmStatus({
+        toolName: head.toolName,
+        serverName: head.serverName,
+        state: result.ok ? "done" : "error",
+        detail: result.error,
+      });
+    });
+  }, [pendingQueue]);
+
+  // Auto-clear completed confirmation banners after a brief readable interval.
   useEffect(() => {
-    if (pendingConfirmation) {
-      denyBtnRef.current?.focus();
-    }
-  }, [pendingConfirmation]);
+    if (confirmStatus?.state !== "done") return;
+    const timer = window.setTimeout(() => setConfirmStatus(null), 4000);
+    return () => window.clearTimeout(timer);
+  }, [confirmStatus]);
+
+  // Move keyboard focus to the safe default action (Deny) when a high-stakes tool confirmation opens,
+  // and bind Escape to deny the active confirmation.
+  useEffect(() => {
+    if (!activeConfirmation) return;
+    denyBtnRef.current?.focus();
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        handleDeny();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [activeConfirmation, handleDeny]);
 
   useEffect(() => {
     if (content.html) {
@@ -82,7 +149,7 @@ export function McpAppActivityView({
     return () => {
       cancelled = true;
     };
-  }, [content.html, content.resourcePending, content.resourceUrl]);
+  }, [content.html, content.resourcePending, content.resourceUrl, retryNonce]);
 
   // Mirror MCP App state and loaded HTML into runStore so the Protocol Inspector can display HTML, CSP, payloads & bridge traffic.
   useEffect(() => {
@@ -112,7 +179,7 @@ export function McpAppActivityView({
         void sendRef.current(text);
       },
       onConfirmationRequest: (pending) => {
-        setPendingConfirmation(pending);
+        setPendingQueue((prev) => [...prev, pending]);
       },
       onBridgeEvent: (ev) => {
         runStore.addMcpBridgeMessage(activityKey, ev);
@@ -141,6 +208,11 @@ export function McpAppActivityView({
     frameRef.current?.updateTheme(css, isDark);
   }, [designSystemId, isDark]);
 
+  const isLoading = !resolvedHtml && !loadError;
+  const argEntries = activeConfirmation?.arguments
+    ? Object.entries(activeConfirmation.arguments)
+    : [];
+
   return (
     <div
       className="w-full space-y-2"
@@ -154,7 +226,7 @@ export function McpAppActivityView({
         <span className="truncate font-mono opacity-80">{content.resourceUri}</span>
       </div>
 
-      {pendingConfirmation ? (
+      {activeConfirmation ? (
         <div
           role="alert"
           data-mcp-app-confirm
@@ -166,14 +238,19 @@ export function McpAppActivityView({
               <div className="min-w-0 space-y-0.5">
                 <div className="flex flex-wrap items-center gap-1.5">
                   <strong className="font-mono text-[12.5px] font-semibold">
-                    {pendingConfirmation.toolName}
+                    {activeConfirmation.toolName}
                   </strong>
                   <span className="rounded-[4px] border border-[var(--pg-line)] bg-[var(--pg-surface)] px-1.5 py-0 font-mono text-[11px] text-[var(--pg-dim)]">
-                    {pendingConfirmation.serverName}
+                    {activeConfirmation.serverName}
                   </span>
+                  {pendingQueue.length > 1 ? (
+                    <span className="rounded-[4px] border border-[var(--wb-amber-line)] bg-[var(--wb-amber-wash)] px-1.5 py-0 font-mono text-[11px] text-[var(--wb-amber)]">
+                      +{pendingQueue.length - 1} queued
+                    </span>
+                  ) : null}
                 </div>
                 <p className="text-[12.5px] text-muted-foreground">
-                  {pendingConfirmation.reason}
+                  {activeConfirmation.reason}
                 </p>
               </div>
             </div>
@@ -182,10 +259,8 @@ export function McpAppActivityView({
                 ref={denyBtnRef}
                 type="button"
                 data-mcp-app-deny
-                onClick={() => {
-                  pendingConfirmation.deny();
-                  setPendingConfirmation(null);
-                }}
+                onClick={handleDeny}
+                title="Deny (Esc)"
                 className={cn(
                   "rounded-md border border-[var(--pg-line)] bg-[var(--pg-surface)] px-2.5 py-1 text-[12px] font-medium hover:bg-[var(--pg-raised)]",
                   focusRing,
@@ -196,10 +271,7 @@ export function McpAppActivityView({
               <button
                 type="button"
                 data-mcp-app-allow
-                onClick={() => {
-                  pendingConfirmation.approve();
-                  setPendingConfirmation(null);
-                }}
+                onClick={handleApprove}
                 className={cn(
                   "rounded-md bg-amber-600 px-2.5 py-1 text-[12px] font-medium text-white hover:bg-amber-700",
                   focusRing,
@@ -209,32 +281,142 @@ export function McpAppActivityView({
               </button>
             </div>
           </div>
-          {pendingConfirmation.arguments &&
-          Object.keys(pendingConfirmation.arguments).length > 0 ? (
-            <pre
-              data-mcp-app-confirm-args
-              className="wb-scroll max-h-36 overflow-y-auto rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-surface)] px-2.5 py-2 font-mono text-[11.5px] leading-relaxed text-muted-foreground"
+          {argEntries.length > 0 ? (
+            <div className="space-y-1.5" data-mcp-app-confirm-args>
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-mono text-[11px] text-[var(--pg-dim)]">
+                  Arguments ({argEntries.length})
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setShowRawArgs((v) => !v)}
+                  className={cn(
+                    "inline-flex items-center gap-1 rounded-[4px] px-1.5 py-0.5 font-mono text-[11px] text-[var(--pg-dim)] transition-colors hover:bg-[var(--pg-raised)] hover:text-foreground",
+                    focusRing,
+                  )}
+                >
+                  <Code2 className="size-3" aria-hidden />
+                  {showRawArgs ? "Key/value" : "Raw JSON"}
+                </button>
+              </div>
+              {showRawArgs ? (
+                <pre className="wb-scroll max-h-36 overflow-y-auto rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-surface)] px-2.5 py-2 font-mono text-[11.5px] leading-relaxed text-muted-foreground">
+                  {JSON.stringify(activeConfirmation.arguments, null, 2)}
+                </pre>
+              ) : (
+                <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-surface)] px-2.5 py-2 text-[12px]">
+                  {argEntries.map(([key, val]) => (
+                    <div key={key} className="contents">
+                      <dt className="font-mono text-[11.5px] text-[var(--pg-dim)]">
+                        {key}
+                      </dt>
+                      <dd className="min-w-0 break-words font-mono text-[11.5px] text-foreground">
+                        {formatArgValue(val)}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+
+      {confirmStatus ? (
+        <div
+          role={confirmStatus.state === "error" ? "alert" : "status"}
+          aria-live="polite"
+          data-mcp-app-confirm-status={confirmStatus.state}
+          className={cn(
+            "flex items-center justify-between gap-2 rounded-[6px] border px-3 py-1.5 text-[12px]",
+            confirmStatus.state === "error"
+              ? "border-[var(--wb-red-line)] bg-[var(--wb-red-wash)] text-[var(--wb-red)]"
+              : confirmStatus.state === "done"
+                ? "border-[var(--wb-blue-line)] bg-[var(--wb-blue-wash)] text-foreground"
+                : "border-[var(--pg-line)] bg-[var(--pg-panel)] text-[var(--pg-dim)]",
+          )}
+        >
+          <span className="flex min-w-0 items-center gap-2">
+            {confirmStatus.state === "running" ? (
+              <Loader2 className="size-3.5 flex-none animate-spin" aria-hidden />
+            ) : confirmStatus.state === "done" ? (
+              <Check className="size-3.5 flex-none text-[var(--wb-blue)]" aria-hidden />
+            ) : (
+              <ShieldAlert className="size-3.5 flex-none" aria-hidden />
+            )}
+            <span className="min-w-0 truncate">
+              <span className="font-mono">{confirmStatus.toolName}</span>
+              {confirmStatus.state === "running"
+                ? ` running on ${confirmStatus.serverName}…`
+                : confirmStatus.state === "done"
+                  ? ` completed on ${confirmStatus.serverName}.`
+                  : `: ${confirmStatus.detail ?? "Tool call failed."}`}
+            </span>
+          </span>
+          {confirmStatus.state !== "running" ? (
+            <button
+              type="button"
+              aria-label="Dismiss status"
+              onClick={() => setConfirmStatus(null)}
+              className={cn(
+                "flex size-5 flex-none items-center justify-center rounded-[4px] opacity-70 hover:opacity-100",
+                focusRing,
+              )}
             >
-              {JSON.stringify(pendingConfirmation.arguments, null, 2)}
-            </pre>
+              <X className="size-3" aria-hidden />
+            </button>
           ) : null}
         </div>
       ) : null}
 
       {loadError ? (
-        <div className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-[13px] text-red-600 dark:text-red-400">
-          {loadError}
+        <div
+          role="alert"
+          data-mcp-app-error
+          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--wb-red-line)] bg-[var(--wb-red-wash)] px-3.5 py-3 text-[13px] text-[var(--wb-red)]"
+        >
+          <span className="min-w-0 flex-1">{loadError}</span>
+          {content.resourceUrl ? (
+            <button
+              type="button"
+              data-mcp-app-retry
+              onClick={() => {
+                setLoadError(null);
+                setRetryNonce((n) => n + 1);
+              }}
+              className={cn(
+                "inline-flex h-7 flex-none items-center gap-1.5 rounded-[6px] border border-[var(--wb-red-line)] bg-[var(--pg-panel)] px-2.5 text-[12px] font-medium text-foreground transition-colors hover:bg-[var(--pg-raised)]",
+                focusRing,
+              )}
+            >
+              <RefreshCw className="size-3" aria-hidden />
+              Retry
+            </button>
+          ) : null}
         </div>
       ) : (
         <div
-          ref={containerRef}
-          style={{ height: `${height}px` }}
-          className={
+          className={cn(
+            "relative w-full overflow-hidden",
             content.prefersBorder === false
-              ? "w-full overflow-hidden"
-              : "w-full overflow-hidden rounded-lg border border-[var(--pg-line)]"
-          }
-        />
+              ? undefined
+              : "rounded-lg border border-[var(--pg-line)]",
+          )}
+          style={{ height: `${height}px` }}
+        >
+          <div ref={containerRef} className="h-full w-full" />
+          {isLoading ? (
+            <div
+              role="status"
+              aria-live="polite"
+              data-mcp-app-loading
+              className="absolute inset-0 flex items-center justify-center gap-2 bg-[var(--pg-panel)] text-[12.5px] font-medium text-[var(--pg-dim)]"
+            >
+              <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" aria-hidden />
+              <span>Loading MCP App…</span>
+            </div>
+          ) : null}
+        </div>
       )}
     </div>
   );

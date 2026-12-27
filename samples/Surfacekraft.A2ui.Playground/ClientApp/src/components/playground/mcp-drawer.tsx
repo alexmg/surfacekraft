@@ -905,6 +905,12 @@ export function McpDrawer({
                 registry.servers.map((server) => {
                   const st = statusStyle(server.status);
                   const isBusy = busyId === server.id;
+                  const envDisabled =
+                    server.id === "glider" &&
+                    server.status === "disabled" &&
+                    (server.statusMessage?.includes("CODE_ANALYZER_ENABLED") ??
+                      false);
+                  const effectivelyEnabled = server.enabled && !envDisabled;
                   const toolsOpen = !!expandedTools[server.id];
                   const q = (toolSearch[server.id] ?? "").trim().toLowerCase();
                   const visibleTools = q
@@ -998,9 +1004,18 @@ export function McpDrawer({
                             <button
                               type="button"
                               role="switch"
-                              aria-checked={server.enabled}
-                              aria-label={`${server.enabled ? "Disable" : "Enable"} ${server.name}`}
-                              disabled={isBusy}
+                              aria-checked={effectivelyEnabled}
+                              aria-label={
+                                envDisabled
+                                  ? `${server.name} is disabled via CODE_ANALYZER_ENABLED=false`
+                                  : `${effectivelyEnabled ? "Disable" : "Enable"} ${server.name}`
+                              }
+                              title={
+                                envDisabled
+                                  ? "Disabled via CODE_ANALYZER_ENABLED=false"
+                                  : undefined
+                              }
+                              disabled={isBusy || envDisabled}
                               onClick={() =>
                                 void handlePatchServer(server, {
                                   enabled: !server.enabled,
@@ -1008,7 +1023,7 @@ export function McpDrawer({
                               }
                               className={cn(
                                 "relative inline-flex h-5 w-9 flex-none items-center rounded-full border transition-colors disabled:opacity-50",
-                                server.enabled
+                                effectivelyEnabled
                                   ? "border-primary bg-primary"
                                   : "border-[var(--pg-line-strong)] bg-[var(--pg-surface)]",
                                 focusRing,
@@ -1017,7 +1032,7 @@ export function McpDrawer({
                               <span
                                 className={cn(
                                   "inline-block size-3.5 rounded-full bg-background shadow transition-transform",
-                                  server.enabled
+                                  effectivelyEnabled
                                     ? "translate-x-[17px]"
                                     : "translate-x-[2px]",
                                 )}
@@ -1034,9 +1049,13 @@ export function McpDrawer({
                           <div className="flex flex-none items-center gap-1">
                             <button
                               type="button"
-                              disabled={isBusy || !server.enabled}
+                              disabled={isBusy || !effectivelyEnabled}
                               onClick={() => void handleReconnect(server)}
-                              title="Reconnect and rediscover tools"
+                              title={
+                                envDisabled
+                                  ? "Disabled via CODE_ANALYZER_ENABLED=false"
+                                  : "Reconnect and rediscover tools"
+                              }
                               className={cn(
                                 "inline-flex h-7 items-center gap-1 rounded-[6px] border border-[var(--pg-line)] px-2 text-[11.5px] font-medium text-[var(--pg-dim)] transition-colors hover:border-[var(--pg-line-strong)] hover:text-foreground disabled:opacity-45",
                                 focusRing,

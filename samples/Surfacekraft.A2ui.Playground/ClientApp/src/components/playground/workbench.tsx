@@ -9,7 +9,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { Cpu, PanelRightOpen, SquarePen } from "lucide-react";
+import { AlertTriangle, Cpu, PanelRightOpen, SquarePen } from "lucide-react";
 import { AgentTap } from "@/components/app/agent-tap";
 import { useMode } from "@/components/app/providers";
 import { modelLabel } from "@/lib/model-options";
@@ -22,7 +22,11 @@ import { cn } from "@/lib/utils";
 import { CatalogDrawer } from "./catalog-drawer";
 import { CatalogSwitcher } from "./catalog-switcher";
 import { Composer, focusRing } from "./composer";
-import { editorMemory } from "./json-editor";
+import {
+  clearStoredJsonDraft,
+  editorMemory,
+  hasStoredJsonDraft,
+} from "./json-editor";
 import { LinkContext, useLinkState, useShownLines } from "./lines";
 import type { LineViewMode } from "./lines";
 import { McpDrawer } from "./mcp-drawer";
@@ -259,7 +263,12 @@ export function Workbench() {
   const [jsonKey, setJsonKey] = useState(0);
   const [jsonWide, setJsonWide] = useState(false);
   const [editing, setEditingState] = useState(() => editorMemory.editing);
+  const [storedDraft, setStoredDraft] = useState(false);
   const hand = tab === "json" && editing;
+  useEffect(() => {
+    setStoredDraft(hasStoredJsonDraft(catalogId));
+  }, [catalogId, editing, tab]);
+  const hasJsonDraft = hand || storedDraft;
   const handFrom = useRef<WritesTab>("lines");
   const keptNarrow = useRef(false);
   const setEditing = (on: boolean) => {
@@ -318,6 +327,8 @@ export function Workbench() {
     setEditing(false);
     setTab("lines");
     setCodeOpen(false);
+    clearStoredJsonDraft(catalogId);
+    setStoredDraft(false);
     newChatRef.current?.();
   };
 
@@ -348,6 +359,9 @@ export function Workbench() {
   const wide = jsonWide && hand;
   const covered = narrow && codeOpen;
   const lineCount = hand ? 0 : selection.count;
+  const gliderServer = mcpRegistry?.servers.find((s) => s.id === "glider");
+  const gliderDisabled =
+    gliderServer?.status === "disabled" || gliderServer?.enabled === false;
   // An empty chat is a landing: the heading, starter prompts and the prompt box, centered on their own. The
   // conversation and the side panel take over with the first prompt (or desktop "start without AI"). On mobile,
   // closing the hand-editor sheet with zero turns returns cleanly to landing with a "resume JSON editor" link.
@@ -466,6 +480,39 @@ export function Workbench() {
                         />
                       </div>
                     ) : null}
+                    {activeRail === "a2ui" &&
+                    catalogId === "code-analyzer" &&
+                    gliderDisabled ? (
+                      <div
+                        role="status"
+                        data-code-analyzer-disabled-banner
+                        className="wb-rise mx-auto mt-3 flex max-w-[54ch] flex-wrap items-center justify-center gap-x-2 gap-y-1.5 rounded-[8px] border border-[var(--wb-amber-line)] bg-[var(--wb-amber-wash)] px-3 py-2 text-left text-[12.5px] leading-snug text-foreground"
+                        style={{ "--rise": 3 } as React.CSSProperties}
+                      >
+                        <AlertTriangle
+                          className="size-3.5 flex-none text-[var(--wb-amber)]"
+                          aria-hidden
+                        />
+                        <span className="min-w-0 flex-1 text-[var(--pg-dim)]">
+                          <strong className="font-medium text-foreground">
+                            Glider Roslyn MCP is disabled.
+                          </strong>{" "}
+                          {gliderServer?.statusMessage?.includes("CODE_ANALYZER_ENABLED")
+                            ? "Restart the host with CODE_ANALYZER_ENABLED=true to run live .NET workspace queries."
+                            : "Enable Glider in MCP servers to run live .NET workspace queries."}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setMcpOpen(true)}
+                          className={cn(
+                            "flex-none rounded-[6px] border border-[var(--wb-amber-line)] bg-[var(--pg-panel)] px-2 py-0.5 text-[12px] font-medium text-foreground transition-colors hover:bg-[var(--pg-raised)]",
+                            focusRing,
+                          )}
+                        >
+                          MCP servers
+                        </button>
+                      </div>
+                    ) : null}
                   </header>
                 ) : (
                   <>
@@ -528,7 +575,7 @@ export function Workbench() {
                   landing={landing}
                   empty={!turns.length}
                   noAILine={!hand}
-                  hasJsonDraft={hand}
+                  hasJsonDraft={hasJsonDraft}
                   mcpRegistry={mcpRegistry}
                   onSent={onSent}
                   onStartWithoutAI={startWithoutAI}

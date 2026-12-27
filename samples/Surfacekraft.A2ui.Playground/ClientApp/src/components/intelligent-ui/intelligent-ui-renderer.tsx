@@ -1,8 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Download } from "lucide-react";
+import { Download, Sparkles } from "lucide-react";
 import { z } from "zod";
+import { focusRing } from "@/components/playground/composer";
+import { cn } from "@/lib/utils";
 import type {
   ActivityMessageRenderer,
   ActivityMessageRenderProps,
@@ -384,7 +386,11 @@ function IntelligentUiSandboxView({ content }: { content: IntelligentUiContent }
         }
       >
         {showLoading ? (
-          <div className="absolute inset-0 flex items-center justify-center gap-2 text-[12.5px] font-medium text-[var(--pg-dim)]">
+          <div
+            role="status"
+            aria-live="polite"
+            className="absolute inset-0 flex items-center justify-center gap-2 text-[12.5px] font-medium text-[var(--pg-dim)]"
+          >
             <span
               aria-hidden
               className="size-3 animate-spin rounded-full border-2 border-[var(--pg-line-strong)] border-t-foreground motion-reduce:animate-none"
@@ -399,7 +405,11 @@ function IntelligentUiSandboxView({ content }: { content: IntelligentUiContent }
           type="button"
           onClick={handleDownloadHtml}
           title="Download standalone HTML"
-          className="absolute right-2 top-2 inline-flex h-7 items-center gap-1 rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-panel)]/90 px-2 font-mono text-[11px] text-[var(--pg-dim)] opacity-0 backdrop-blur-sm transition-opacity hover:border-[var(--pg-line-strong)] hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100"
+          aria-label="Download standalone HTML"
+          className={cn(
+            "absolute right-2 top-2 inline-flex h-7 items-center gap-1 rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-panel)]/90 px-2 font-mono text-[11px] text-[var(--pg-dim)] opacity-0 backdrop-blur-sm transition-opacity hover:border-[var(--pg-line-strong)] hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100",
+            focusRing,
+          )}
         >
           <Download className="size-3" aria-hidden />
           HTML
@@ -407,9 +417,31 @@ function IntelligentUiSandboxView({ content }: { content: IntelligentUiContent }
       ) : null}
 
       {scriptError ? (
-        <p className="mt-2 rounded-[6px] border border-[var(--wb-amber-line)] bg-[var(--wb-amber-wash)] px-2.5 py-1.5 font-mono text-[11.5px] text-[var(--wb-amber)]">
-          Sandbox script error: {scriptError}
-        </p>
+        <div
+          role="alert"
+          data-intelligent-ui-error
+          className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-[var(--wb-amber-line)] bg-[var(--wb-amber-wash)] px-2.5 py-2 text-[12px] text-[var(--wb-amber)]"
+        >
+          <span className="min-w-0 flex-1 font-mono text-[11.5px]">
+            Sandbox script error: {scriptError}
+          </span>
+          <button
+            type="button"
+            data-intelligent-ui-ask-fix
+            onClick={() => {
+              void sendRef.current(
+                `Fix the sandbox JavaScript error in the widget above: "${scriptError}". Regenerate the widget cleanly.`,
+              );
+            }}
+            className={cn(
+              "inline-flex h-7 flex-none items-center gap-1 rounded-[6px] border border-[var(--wb-amber-line)] bg-[var(--pg-panel)] px-2 text-[11.5px] font-medium text-foreground transition-colors hover:bg-[var(--pg-raised)]",
+              focusRing,
+            )}
+          >
+            <Sparkles className="size-3 text-[var(--wb-amber)]" aria-hidden />
+            Ask agent to fix
+          </button>
+        </div>
       ) : null}
     </div>
   );

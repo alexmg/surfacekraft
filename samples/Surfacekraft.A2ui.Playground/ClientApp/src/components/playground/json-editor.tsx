@@ -101,6 +101,60 @@ type Session = {
   agentKey: string | null;
 };
 
+const DRAFT_KEY_PREFIX = "a2ui-json-editor-draft";
+
+function draftKeyFor(catalogId: string): string {
+  return `${DRAFT_KEY_PREFIX}:${catalogId}`;
+}
+
+function loadStoredDraft(catalogId: string): Session | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = sessionStorage.getItem(draftKeyFor(catalogId));
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<Session> | null;
+    if (
+      parsed &&
+      typeof parsed.source === "string" &&
+      typeof parsed.base === "string" &&
+      typeof parsed.text === "string"
+    ) {
+      return {
+        source: parsed.source,
+        base: parsed.base,
+        text: parsed.text,
+        agentKey: typeof parsed.agentKey === "string" ? parsed.agentKey : null,
+      };
+    }
+  } catch {
+    // Ignore corrupt or unavailable sessionStorage.
+  }
+  return null;
+}
+
+function saveStoredDraft(catalogId: string, session: Session | null) {
+  if (typeof window === "undefined") return;
+  try {
+    if (!session || session.text === session.base) {
+      sessionStorage.removeItem(draftKeyFor(catalogId));
+    } else {
+      sessionStorage.setItem(draftKeyFor(catalogId), JSON.stringify(session));
+    }
+  } catch {
+    // Storage quota or private mode: fall back to in-memory only.
+  }
+}
+
+export function hasStoredJsonDraft(catalogId: string): boolean {
+  const saved = loadStoredDraft(catalogId);
+  return saved !== null && saved.text !== saved.base;
+}
+
+export function clearStoredJsonDraft(catalogId: string) {
+  editorMemory.session = null;
+  saveStoredDraft(catalogId, null);
+}
+
 /**
  * Survives the tab switching away and back (the tab unmounts): whether the
  * tab is in edit mode and what is in the editor. `focus`: the next editor to
@@ -140,7 +194,7 @@ export function JsonEditPane({
   onExit: () => void;
   toggle?: boolean;
 }) {
-  const { activeCatalogUri } = useMode();
+  const { activeCatalogUri, catalogId } = useMode();
   const list = starters();
   // The agent's surface as it would be sent: its Blueprint frames are not A2UI and never reach the editor.
   const agentText = useMemo(
@@ -155,7 +209,7 @@ export function JsonEditPane({
 
   const agentKey = surface?.key ?? null;
   const [session, setSession] = useState<Session>(() => {
-    const saved = editorMemory.session;
+    const saved = editorMemory.session ?? loadStoredDraft(catalogId);
     // A starter edited before the agent answered gives way to the agent's new surface.
     const stale =
       !saved ||
@@ -170,7 +224,8 @@ export function JsonEditPane({
   const { source, base, text } = session;
   useEffect(() => {
     editorMemory.session = session;
-  }, [session]);
+    saveStoredDraft(catalogId, session);
+  }, [catalogId, session]);
 
   // The agent's surface moved on (another surface selected, or the same one updated): follow it unless the text has edits.
   const agentMoved =
@@ -182,12 +237,17 @@ export function JsonEditPane({
   }, [agentMoved, dirty, agentText, agentKey]);
   // Leaving the editor: unedited text is not worth keeping, so next time it opens on the newest surface.
   const dirtyRef = useRef(dirty);
+  const catalogIdRef = useRef(catalogId);
   useEffect(() => {
     dirtyRef.current = dirty;
+    catalogIdRef.current = catalogId;
   });
   useEffect(
     () => () => {
-      if (!dirtyRef.current) editorMemory.session = null;
+      if (!dirtyRef.current) {
+        editorMemory.session = null;
+        saveStoredDraft(catalogIdRef.current, null);
+      }
     },
     [],
   );

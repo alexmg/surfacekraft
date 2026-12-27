@@ -642,6 +642,7 @@ main[tabindex="-1"]:focus {
   --wb-violet-wash: rgba(67, 56, 202, 0.08);
   --wb-violet-line: #4338ca;
   --wb-blue: #0369a1;
+  --wb-blue-line: rgba(3, 105, 161, 0.34);
   --wb-blue-wash: rgba(3, 105, 161, 0.08);
   --wb-on-blue: #ffffff;
   --wb-amber: #b45309;
@@ -662,6 +663,7 @@ main[tabindex="-1"]:focus {
   --wb-violet-wash: rgba(99, 102, 241, 0.14);
   --wb-violet-line: #6366f1;
   --wb-blue: #38bdf8;
+  --wb-blue-line: rgba(56, 189, 248, 0.34);
   --wb-blue-wash: rgba(56, 189, 248, 0.09);
   --wb-amber: #fbbf24;
   --wb-amber-line: rgba(251, 191, 36, 0.34);

@@ -21,7 +21,7 @@ export interface PendingToolConfirmation {
   readonly serverName: string;
   readonly reason: string;
   readonly arguments?: Record<string, unknown>;
-  approve: () => void;
+  approve: () => Promise<{ ok: boolean; error?: string }>;
   deny: () => void;
 }
 
@@ -166,7 +166,7 @@ export function createMcpAppFrame(options: {
     toolName: string,
     args: Record<string, unknown> | undefined,
     confirmed: boolean,
-  ) => {
+  ): Promise<{ ok: boolean; error?: string }> => {
     try {
       const resp = await fetch(`${bridgeBaseUrl.replace(/\/+$/, "")}/tools/call`, {
         method: "POST",
@@ -202,8 +202,9 @@ export function createMcpAppFrame(options: {
           },
         });
         if (!onConfirmationRequest) {
-          replyError(id, -32001, body.reason ?? "Tool invocation requires confirmation.", `tools/call (${toolName})`);
-          return;
+          const msg = body.reason ?? "Tool invocation requires confirmation.";
+          replyError(id, -32001, msg, `tools/call (${toolName})`);
+          return { ok: false, error: msg };
         }
         onConfirmationRequest({
           id,
@@ -211,24 +212,26 @@ export function createMcpAppFrame(options: {
           serverName: body.serverName ?? serverName,
           reason: body.reason ?? `Allow '${toolName}' to run on ${serverName}?`,
           arguments: args,
-          approve: () => {
-            void executeHostToolCall(id, toolName, args, true);
-          },
+          approve: () => executeHostToolCall(id, toolName, args, true),
           deny: () => {
             replyError(id, -32001, `User declined tool call '${toolName}'.`, `tools/call (${toolName})`);
           },
         });
-        return;
+        return { ok: true };
       }
 
       if (!resp.ok) {
-        replyError(id, -32000, body.error ?? `Tool call failed (HTTP ${resp.status}).`, `tools/call (${toolName})`);
-        return;
+        const msg = body.error ?? `Tool call failed (HTTP ${resp.status}).`;
+        replyError(id, -32000, msg, `tools/call (${toolName})`);
+        return { ok: false, error: msg };
       }
 
       replyResult(id, body.result ?? { content: [], isError: false }, `tools/call (${toolName})`);
+      return { ok: true };
     } catch (err) {
-      replyError(id, -32000, err instanceof Error ? err.message : "Tool call failed.", `tools/call (${toolName})`);
+      const msg = err instanceof Error ? err.message : "Tool call failed.";
+      replyError(id, -32000, msg, `tools/call (${toolName})`);
+      return { ok: false, error: msg };
     }
   };
 
@@ -278,17 +281,20 @@ export function createMcpAppFrame(options: {
     });
 
     if (method === "ui/initialize" && msg.id !== undefined) {
+      const hostCapabilities: Record<string, Record<string, never>> = {
+        openLinks: {},
+        serverTools: {},
+        serverResources: {},
+      };
+      if (onModelContextUpdate) {
+        hostCapabilities.updateModelContext = {};
+      }
       replyResult(
         msg.id,
         {
           protocolVersion: "2026-01-26",
           hostInfo: { name: "Surfacekraft Playground", version: "1.0.0" },
-          hostCapabilities: {
-            openLinks: {},
-            serverTools: {},
-            serverResources: {},
-            updateModelContext: {},
-          },
+          hostCapabilities,
           hostContext: {
             theme: latestIsDark ? "dark" : "light",
           },
@@ -339,6 +345,15 @@ export function createMcpAppFrame(options: {
     }
 
     if (method === "ui/update-model-context" && msg.id !== undefined) {
+      if (!onModelContextUpdate) {
+        replyError(
+          msg.id,
+          -32601,
+          "Host does not support ui/update-model-context.",
+          "ui/update-model-context",
+        );
+        return;
+      }
       const content = Array.isArray(params.content) ? params.content : [];
       const text = content
         .map((c) => (c && typeof c === "object" && typeof (c as { text?: string }).text === "string"
@@ -347,8 +362,8 @@ export function createMcpAppFrame(options: {
         .filter(Boolean)
         .join("\n")
         .slice(0, 4000);
-      onModelContextUpdate?.(text);
-      replyResult(msg.id, {});
+      onModelContextUpdate(text);
+      replyResult(msg.id, {}, "ui/update-model-context");
       return;
     }
 

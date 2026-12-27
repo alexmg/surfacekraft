@@ -1438,7 +1438,11 @@ public sealed class McpServerRegistryService : IMcpServerRegistry, IMcpAppHostBa
             Enabled: enabled,
             CatalogScope: scope,
             Status: status,
-            StatusMessage: enabled ? _analyzerService.StatusMessage : "Disabled by user",
+            StatusMessage: _analyzerService.Status == CodeAnalyzerConnectionStatus.Disabled
+                ? _analyzerService.StatusMessage
+                : enabled
+                    ? _analyzerService.StatusMessage
+                    : "Disabled by user",
             Command: _options.CodeAnalyzer.McpCommand ?? "dotnet tool exec \"glider@*\"",
             Args: [],
             WorkingDirectory: null,
@@ -1638,12 +1642,17 @@ public sealed class McpServerRegistryService : IMcpServerRegistry, IMcpAppHostBa
 
     private bool GetGliderEffectiveEnabledLocked()
     {
+        if (_analyzerService.Status == CodeAnalyzerConnectionStatus.Disabled)
+        {
+            return false;
+        }
+
         if (_overrides.TryGetValue(BuiltInGliderId, out var ov) && ov.Enabled.HasValue)
         {
             return ov.Enabled.Value;
         }
 
-        return _analyzerService.Status != CodeAnalyzerConnectionStatus.Disabled;
+        return true;
     }
 
     private McpCatalogScope GetGliderEffectiveScopeLocked() =>

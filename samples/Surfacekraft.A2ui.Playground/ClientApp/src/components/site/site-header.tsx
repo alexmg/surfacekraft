@@ -11,6 +11,7 @@ import {
   MessagesSquare,
   Menu,
   Moon,
+  Play,
   Sun,
   X,
 } from "lucide-react";
@@ -30,6 +31,7 @@ type Item = { id: Active; label: string; href: string; icon: LucideIcon };
 /** The workbench is the home page, then the way into your own app, then the component catalog. */
 const NAV: Item[] = [
   { id: "playground", label: "Playground", href: "/", icon: MessagesSquare },
+  { id: "build", label: "Watch", href: "/watch", icon: Play },
   { id: "start", label: "Get started", href: "/start", icon: BookOpen },
   {
     id: "components",

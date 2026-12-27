@@ -486,6 +486,12 @@ if (useStaticFrontend)
                         }
                     }
                 }
+                else if (!requestPath.StartsWith("/api/", StringComparison.OrdinalIgnoreCase) &&
+                         requestPath.EndsWith(".txt", StringComparison.OrdinalIgnoreCase) &&
+                         TryResolveNestedNextRscPath(requestPath, normalizedStaticRoot, normalizedStaticRootPrefix, out var rewrittenRscPath))
+                {
+                    context.Request.Path = rewrittenRscPath;
+                }
 
                 await next();
             });
@@ -537,6 +543,94 @@ static void ApplyStaticSecurityHeaders(IHeaderDictionary headers)
     headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
     headers["Content-Security-Policy"] = "frame-ancestors 'self'";
     headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()";
+}
+
+static bool TryResolveNestedNextRscPath(
+    string requestPath,
+    string normalizedStaticRoot,
+    string normalizedStaticRootPrefix,
+    out string rewrittenPath)
+{
+    rewrittenPath = string.Empty;
+    var trimmed = requestPath.Trim('/');
+    if (string.IsNullOrEmpty(trimmed))
+    {
+        return false;
+    }
+
+    var directCandidate = Path.GetFullPath(
+        Path.Combine(normalizedStaticRoot, trimmed.Replace('/', Path.DirectorySeparatorChar)));
+    if (directCandidate.StartsWith(normalizedStaticRootPrefix, StringComparison.OrdinalIgnoreCase) &&
+        File.Exists(directCandidate))
+    {
+        return false;
+    }
+
+    var lastSlash = trimmed.LastIndexOf('/');
+    var dir = lastSlash >= 0 ? trimmed[..lastSlash] : string.Empty;
+    var file = lastSlash >= 0 ? trimmed[(lastSlash + 1)..] : trimmed;
+
+    const string nextPrefix = "__next.";
+    const string txtSuffix = ".txt";
+    if (!file.StartsWith(nextPrefix, StringComparison.Ordinal) ||
+        !file.EndsWith(txtSuffix, StringComparison.OrdinalIgnoreCase) ||
+        file.Length <= nextPrefix.Length + txtSuffix.Length)
+    {
+        return false;
+    }
+
+    var body = file[nextPrefix.Length..^txtSuffix.Length];
+    var parts = body.Split('.', StringSplitOptions.RemoveEmptyEntries);
+    if (parts.Length < 2)
+    {
+        return false;
+    }
+
+    var relativeSegments = new List<string>();
+    if (!string.IsNullOrEmpty(dir))
+    {
+        foreach (var seg in dir.Split('/', StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (seg is "." or ".." || seg.Contains('\\'))
+            {
+                return false;
+            }
+
+            relativeSegments.Add(seg);
+        }
+    }
+
+    for (var i = 0; i < parts.Length; i++)
+    {
+        var part = parts[i];
+        if (part is "." or ".." || part.Contains('/') || part.Contains('\\'))
+        {
+            return false;
+        }
+
+        if (i == 0)
+        {
+            relativeSegments.Add(nextPrefix + part);
+        }
+        else if (i == parts.Length - 1)
+        {
+            relativeSegments.Add(part + txtSuffix);
+        }
+        else
+        {
+            relativeSegments.Add(part);
+        }
+    }
+
+    var nestedCandidate = Path.GetFullPath(Path.Combine([normalizedStaticRoot, .. relativeSegments]));
+    if (!nestedCandidate.StartsWith(normalizedStaticRootPrefix, StringComparison.OrdinalIgnoreCase) ||
+        !File.Exists(nestedCandidate))
+    {
+        return false;
+    }
+
+    rewrittenPath = "/" + string.Join('/', relativeSegments);
+    return true;
 }
 
 static async Task<IResult> StreamWorkspaceOperationAsync(

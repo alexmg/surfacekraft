@@ -14,6 +14,7 @@ import type {
   ReactNode,
   SubmitEvent,
 } from "react";
+import Link from "next/link";
 import { DropdownMenu } from "radix-ui";
 import { useAgent, useAguiClient } from "@/lib/agui-client";
 import {
@@ -935,15 +936,19 @@ export function Composer({
                 aria-label={`Design system: ${designSystemLabel(designSystem.id)}`}
                 title="Switch design system"
                 data-wb-design-system
-                className={cn(pickerTrigger, focusRing)}
+                className={cn(
+                  pickerTrigger,
+                  focusRing,
+                  "min-w-0 shrink overflow-hidden",
+                )}
               >
-                <span className="pick-logo inline-flex">
+                <span className="pick-logo inline-flex flex-none">
                   <DesignSystemLogo id={designSystem.id} className="size-3.5" />
                 </span>
-                <span className="truncate">
+                <span className="max-w-[9ch] truncate @[420px]:max-w-none">
                   {designSystemLabel(designSystem.id)}
                 </span>
-                <ChevronDown className="size-3.5 opacity-60" aria-hidden />
+                <ChevronDown className="size-3.5 flex-none opacity-60" aria-hidden />
               </DropdownMenu.Trigger>
               <DropdownMenu.Portal container={portal}>
                 <DropdownMenu.Content
@@ -1129,7 +1134,7 @@ export function Composer({
                   <span className="pick-logo inline-flex flex-none">
                     <ModelLogo id={currentModelChoice?.model ?? model} small />
                   </span>
-                  <span className="hidden min-w-0 max-w-[18ch] truncate @[420px]:inline">
+                  <span className="inline min-w-0 max-w-[10ch] truncate @[420px]:max-w-[18ch]">
                     {currentModelLabel}
                   </span>
                   <ChevronDown
@@ -1208,8 +1213,8 @@ export function Composer({
           </div>
         </form>
 
-        {/* Under the prompt, until the visitor has asked something: the way in without a model (A2UI / Auto only). */}
-        {showNoAiHandEdit ? (
+        {/* Under the prompt, until the visitor has asked something: keyless ways in (hand-editing & /watch replay). */}
+        {empty && (showNoAiHandEdit || landing) ? (
           <p
             className={cn(
               "mt-1 text-[13px] leading-snug text-[var(--pg-dim)] max-[899px]:text-[12.5px]",
@@ -1220,23 +1225,39 @@ export function Composer({
             }
             data-wb-no-ai-line
           >
-            Or{" "}
-            <button
-              type="button"
-              onClick={onStartWithoutAI}
-              data-start-without-ai
+            {modelsLoaded && models.length === 0 ? (
+              <span>No model configured — </span>
+            ) : (
+              <span>Or </span>
+            )}
+            {showNoAiHandEdit ? (
+              <>
+                <button
+                  type="button"
+                  onClick={onStartWithoutAI}
+                  data-start-without-ai
+                  className={cn(
+                    "inline-block rounded-sm py-1 font-medium text-foreground underline decoration-[var(--pg-line-strong)] underline-offset-4 hover:decoration-foreground",
+                    focusRing,
+                  )}
+                >
+                  {hasJsonDraft ? "resume JSON editor" : "start without AI"}
+                </button>
+                <span className="mx-1.5 text-[var(--pg-faint)]" aria-hidden>
+                  ·
+                </span>
+              </>
+            ) : null}
+            <Link
+              href="/watch"
+              data-watch-replay-link
               className={cn(
                 "inline-block rounded-sm py-1 font-medium text-foreground underline decoration-[var(--pg-line-strong)] underline-offset-4 hover:decoration-foreground",
                 focusRing,
               )}
             >
-              {hasJsonDraft ? "resume JSON editor" : "start without AI"}
-            </button>
-            <span className="max-[1099px]:hidden">
-              {hasJsonDraft
-                ? ": continue editing your A2UI JSON draft."
-                : ": write A2UI JSON by hand."}
-            </span>
+              watch a recorded build
+            </Link>
           </p>
         ) : null}
       </div>
