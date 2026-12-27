@@ -43,6 +43,7 @@ import type { WritesTab } from "./writes-pane";
 import "./compact.css";
 
 const NARROW = "(max-width: 899px)";
+let heroRisePlayed = false;
 
 function CodeAnalyzerDisabledBanner({
   envDisabled,
@@ -434,6 +435,12 @@ export function Workbench() {
       : `${writer} ${writing ? "writes" : "wrote"}`;
   // The tab is named for what it shows: an Express run that fell back to JSON ends in JSON lines.
   const linesLabel = shown.format === "json" ? "JSON stream" : "Express";
+  const [animateHeroRise] = useState(() => !heroRisePlayed);
+  useEffect(() => {
+    heroRisePlayed = true;
+  }, []);
+  const heroRise = animateHeroRise ? "wb-rise" : undefined;
+
   const wide = jsonWide && hand;
   const soloHand = hand && !turns.length && !narrow;
   const covered = narrow && codeOpen;
@@ -504,12 +511,19 @@ export function Workbench() {
               >
                 {landing ? (
                   <header className="mx-auto max-w-[680px] px-6 text-center max-[899px]:px-4">
-                    <div className="wb-rise mb-4 flex justify-center max-[899px]:mb-3">
+                    <div className={cn(heroRise, "mb-4 flex justify-center max-[899px]:mb-3")}>
                       <ProtocolSwitcher size="landing" />
                     </div>
                     <h1
-                      style={{ "--rise": 1 } as React.CSSProperties}
-                      className="wb-rise font-display text-balance text-[32px] font-bold leading-[1.08] tracking-[-0.025em] max-[899px]:text-[24px]"
+                      style={
+                        animateHeroRise
+                          ? ({ "--rise": 1 } as React.CSSProperties)
+                          : undefined
+                      }
+                      className={cn(
+                        heroRise,
+                        "font-display text-balance text-[32px] font-bold leading-[1.08] tracking-[-0.025em] max-[899px]:text-[24px]",
+                      )}
                     >
                       {activeRail === "mcp-apps" ? (
                         <>Run isolated&nbsp;MCP&nbsp;Apps.</>
@@ -524,8 +538,15 @@ export function Workbench() {
                       )}
                     </h1>
                     <p
-                      style={{ "--rise": 2 } as React.CSSProperties}
-                      className="wb-rise mx-auto mt-3 max-w-[50ch] text-balance text-[15px] leading-[1.55] text-[var(--pg-dim)]"
+                      style={
+                        animateHeroRise
+                          ? ({ "--rise": 2 } as React.CSSProperties)
+                          : undefined
+                      }
+                      className={cn(
+                        heroRise,
+                        "mx-auto mt-3 max-w-[50ch] text-balance text-[15px] leading-[1.55] text-[var(--pg-dim)]",
+                      )}
                     >
                       {activeRail === "mcp-apps" ? (
                         <>
@@ -554,8 +575,15 @@ export function Workbench() {
                     {activeRail !== "intelligent-ui" ? (
                       <div
                         data-wb-solution-wrap
-                        style={{ "--rise": 3 } as React.CSSProperties}
-                        className="wb-rise mt-3.5 flex flex-wrap items-center justify-center gap-2"
+                        style={
+                          animateHeroRise
+                            ? ({ "--rise": 3 } as React.CSSProperties)
+                            : undefined
+                        }
+                        className={cn(
+                          heroRise,
+                          "mt-3.5 flex flex-wrap items-center justify-center gap-2",
+                        )}
                       >
                         {activeRail === "a2ui" ? (
                           <CatalogSwitcher size="compact" />

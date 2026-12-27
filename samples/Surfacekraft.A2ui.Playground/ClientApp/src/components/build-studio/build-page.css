@@ -178,9 +178,12 @@
 
 /* The runtime's generation texts (skeleton-texts, only used here): a readable size for the side panels. */
 .t-gen--texts .t-gen-panel {
-  font-size: 10px;
-  line-height: 15px;
-  max-width: 300px !important;
+  font-size: 11px;
+  line-height: 16px;
+  max-width: 340px !important;
+}
+.t-gen--texts .t-gen-panel--code {
+  mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
 }
 .t-gen--texts .t-gen-step {
   font-size: 12px;
@@ -201,7 +204,7 @@
 }
 .t-gen--texts .t-gen-panel--log::before,
 .t-gen--texts .t-gen-panel--below::before {
-  content: "Parts being drawn";
+  content: "Layout slots (runtime trace)";
 }
 .t-gen--texts .t-gen-panel--code::before {
   content: "The motion CSS they play";

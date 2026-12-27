@@ -1021,18 +1021,17 @@ main[tabindex="-1"]:focus {
 }
 /* ─────────────── end workbench ─────────────── */
 
-/* A page arriving top to bottom (the playground landing, Get started): each part 6px up from a light blur.
+/* A page arriving top to bottom (the playground landing, Get started): crisp exponential ease-out lift.
    `--rise` is its place in the order. Reduced motion: it is simply there. */
 @keyframes wb-rise {
   from {
     opacity: 0;
-    transform: translateY(6px);
-    filter: blur(2px);
+    transform: translateY(5px);
   }
 }
 .wb-rise {
-  animation: wb-rise 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  animation-delay: calc(var(--rise, 0) * 55ms + 40ms);
+  animation: wb-rise 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--rise, 0) * 24ms + 16ms);
 }
 @media (prefers-reduced-motion: reduce) {
   .wb-rise {

@@ -185,6 +185,9 @@ const SHORT_DESIGN_SYSTEM_LABEL: Record<DesignSystemId, string> = {
   byoc: "BYOC",
 };
 
+/** Ensures the landing arrival stagger plays once on initial load, not on every rail or catalog click. */
+let landingRisePlayed = false;
+
 const SANDBOX_THEME_HINTS: Record<DesignSystemId, string> = {
   surfacekraft: "Surfacekraft obsidian & alabaster token palette.",
   shadcn: "Neutral shadcn/ui color, border, and radius tokens.",
@@ -536,6 +539,12 @@ export function Composer({
   const showCompilerOptions = rail === "a2ui" || rail === "auto";
   const showNoAiHandEdit = empty && noAILine && showCompilerOptions;
 
+  const [animateLandingRise] = useState(() => !landingRisePlayed);
+  useEffect(() => {
+    landingRisePlayed = true;
+  }, []);
+  const riseClass = animateLandingRise ? "wb-rise" : undefined;
+
   // Collapse the expanded prompt list whenever switching protocol rails or catalogs.
   useEffect(() => {
     setShowAllStarters(false);
@@ -754,8 +763,12 @@ export function Composer({
               {starters.map((s, i) => (
                 <li
                   key={s.id}
-                  className="wb-rise"
-                  style={{ "--rise": i + 3 } as React.CSSProperties}
+                  className={riseClass}
+                  style={
+                    animateLandingRise
+                      ? ({ "--rise": i + 3 } as React.CSSProperties)
+                      : undefined
+                  }
                 >
                   <button
                     type="button"
@@ -928,14 +941,18 @@ export function Composer({
         <form
           onSubmit={submit}
           aria-label="Ask for a UI"
-          style={landing ? ({ "--rise": 7 } as React.CSSProperties) : undefined}
+          style={
+            landing && animateLandingRise
+              ? ({ "--rise": 7 } as React.CSSProperties)
+              : undefined
+          }
           onClick={(e) => {
             // A click on the box's padding goes to the prompt, as in any two-row composer.
             if (e.target === e.currentTarget) box.current?.focus();
           }}
           className={cn(
             "wb-prompt @container flex flex-col gap-1 rounded-[10px] border border-[var(--pg-line-strong)] bg-[var(--pg-panel)] p-2 shadow-[0_10px_30px_-12px_var(--pg-shadow)] transition-[border-color,box-shadow] hover:border-[var(--wb-violet-line)] has-[textarea:focus-visible]:border-[var(--wb-violet-ring)] has-[textarea:focus-visible]:shadow-[0_0_0_3px_var(--wb-blue-wash),0_10px_30px_-12px_var(--pg-shadow)]",
-            landing && "wb-rise",
+            landing && riseClass,
           )}
         >
           <label htmlFor="wb-prompt" className="sr-only">
@@ -1337,10 +1354,14 @@ export function Composer({
           <p
             className={cn(
               "mt-1 flex flex-wrap items-center gap-x-1.5 text-[13px] leading-snug text-[var(--pg-dim)] max-[899px]:gap-x-2 max-[899px]:text-[12.5px]",
-              landing ? "wb-rise mt-2 justify-center text-center" : "pl-1",
+              landing
+                ? cn(riseClass, "mt-2 justify-center text-center")
+                : "pl-1",
             )}
             style={
-              landing ? ({ "--rise": 8 } as React.CSSProperties) : undefined
+              landing && animateLandingRise
+                ? ({ "--rise": 8 } as React.CSSProperties)
+                : undefined
             }
             data-wb-no-ai-line
           >
