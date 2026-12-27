@@ -42,9 +42,9 @@ const NAV: Item[] = [
 ];
 
 const BAR = "site-header sticky top-0 z-40 w-full border-b border-border";
-/** A 36px icon button or link in the header and the menu sheet. */
+/** A 36px icon button or link on desktop; expands to 44px touch target on mobile. */
 const SQUARE =
-  "flex size-9 flex-none items-center justify-center rounded-[6px] border border-border bg-secondary/50 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground";
+  "flex size-9 max-[899px]:size-11 flex-none items-center justify-center rounded-[6px] border border-border bg-secondary/50 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground";
 
 /**
  * Global site navbar: 64px, sticky, hairline bottom border. Below 960px (the width the links need) the links

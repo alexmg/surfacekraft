@@ -150,6 +150,24 @@
   background: var(--bs-hi);
 }
 
+@media (max-width: 899px), (pointer: coarse) {
+  .bs-btn {
+    width: 44px;
+    height: 44px;
+  }
+  .bs-speed {
+    min-width: 44px;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .bs-select {
+    min-height: 44px;
+    padding: 8px 10px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .bs-row,
   .bs-recipe {

@@ -63,7 +63,7 @@ export function ProtocolSwitcher({
             title={`Protocol: ${activeChoice.label} — ${activeChoice.hint}`}
             data-wb-protocol-compact
             className={cn(
-              "inline-flex h-8 max-w-full min-w-0 items-center gap-1.5 rounded-[6px] border border-[var(--pg-line-strong)] bg-[var(--pg-panel)] px-2.5 text-[12.5px] font-medium text-foreground transition-colors hover:border-[var(--wb-violet-line)] @[540px]:hidden",
+              "inline-flex h-8 max-[899px]:h-11 max-w-full min-w-0 items-center gap-1.5 rounded-[6px] border border-[var(--pg-line-strong)] bg-[var(--pg-panel)] px-2.5 text-[12.5px] font-medium text-foreground transition-colors hover:border-[var(--wb-violet-line)] @[540px]:hidden",
               focusRing,
             )}
           >
@@ -160,8 +160,8 @@ export function ProtocolSwitcher({
               className={cn(
                 "inline-flex items-center gap-1.5 rounded-[4px] border font-medium whitespace-nowrap transition-[background-color,color,border-color,box-shadow]",
                 size === "landing"
-                  ? "h-8 px-3 text-[13px] max-[480px]:px-2.5 max-[480px]:text-[12px]"
-                  : "h-7 px-2 text-[12px]",
+                  ? "h-8 max-[899px]:h-11 px-3 text-[13px] max-[480px]:px-2.5 max-[480px]:text-[12px]"
+                  : "h-7 max-[899px]:h-11 px-2 text-[12px]",
                 selected
                   ? "border-[var(--pg-line)] bg-[var(--pg-panel)] text-foreground shadow-[0_1px_3px_-1px_var(--pg-shadow)] dark:border-[var(--pg-line-strong)] dark:bg-[var(--pg-raised)]"
                   : "border-transparent text-[var(--pg-dim)] hover:text-foreground",

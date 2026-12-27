@@ -176,7 +176,17 @@ const menuItem =
 const rule = "mx-1 my-1 h-px bg-[var(--pg-line)]";
 /** A ghost button on the prompt box's second row that opens a menu (Design, the model): its logo brightens when hovered or open. */
 const pickerTriggerBase =
-  "group/pick h-8 items-center gap-1.5 rounded-[6px] px-2 text-[13px] font-medium text-[var(--pg-dim)] transition-[background-color,color] hover:bg-[var(--pg-raised)] hover:text-foreground data-[state=open]:bg-[var(--pg-raised)] data-[state=open]:text-foreground [&_.pick-logo]:opacity-80 [&_.pick-logo]:saturate-[.7] [&_.pick-logo]:transition-[filter,opacity] hover:[&_.pick-logo]:opacity-100 hover:[&_.pick-logo]:saturate-100 data-[state=open]:[&_.pick-logo]:opacity-100 data-[state=open]:[&_.pick-logo]:saturate-100";
+  "group/pick h-8 max-[899px]:h-11 items-center gap-1.5 rounded-[6px] px-2 text-[13px] font-medium text-[var(--pg-dim)] transition-[background-color,color] hover:bg-[var(--pg-raised)] hover:text-foreground data-[state=open]:bg-[var(--pg-raised)] data-[state=open]:text-foreground [&_.pick-logo]:opacity-80 [&_.pick-logo]:saturate-[.7] [&_.pick-logo]:transition-[filter,opacity] hover:[&_.pick-logo]:opacity-100 hover:[&_.pick-logo]:saturate-100 data-[state=open]:[&_.pick-logo]:opacity-100 data-[state=open]:[&_.pick-logo]:saturate-100";
+
+function compactModelLabel(label: string): string {
+  return label
+    .replace(
+      /^(OpenAI|Azure|Anthropic|Google|Ollama|OpenRouter)\s+/i,
+      "",
+    )
+    .replace(/\s*\((Responses|Chat|Completions)\)\s*$/i, "")
+    .trim();
+}
 const pickerTrigger = cn(pickerTriggerBase, "inline-flex flex-none");
 
 /** The sub-lists the Compiler menu opens. */
@@ -506,6 +516,7 @@ export function Composer({
   const currentModelLabel =
     modelLabel(model, models) ||
     (models.length ? "Select model" : modelsLoaded ? "No model" : "Loading…");
+  const mobileModelLabel = compactModelLabel(currentModelLabel) || currentModelLabel;
   const currentCatalog =
     CATALOG_CHOICES.find((c) => c.id === catalogId) ?? CATALOG_CHOICES[0];
   const showCompilerOptions = rail === "a2ui" || rail === "auto";
@@ -955,18 +966,18 @@ export function Composer({
             <DropdownMenu.Root>
               <DropdownMenu.Trigger
                 aria-label={`Design system: ${designSystemLabel(designSystem.id)}`}
-                title="Switch design system"
+                title={`Design system: ${designSystemLabel(designSystem.id)}`}
                 data-wb-design-system
                 className={cn(
                   pickerTrigger,
                   focusRing,
-                  "min-w-0 shrink overflow-hidden",
+                  "min-w-0 shrink overflow-hidden max-[899px]:min-w-11 max-[899px]:justify-center",
                 )}
               >
                 <span className="pick-logo inline-flex flex-none">
                   <DesignSystemLogo id={designSystem.id} className="size-3.5" />
                 </span>
-                <span className="max-w-[9ch] truncate @[420px]:max-w-none">
+                <span className="hidden truncate @[420px]:inline @[420px]:max-w-[14ch] @[520px]:max-w-none">
                   {designSystemLabel(designSystem.id)}
                 </span>
                 <ChevronDown className="size-3.5 flex-none opacity-60" aria-hidden />
@@ -1155,7 +1166,10 @@ export function Composer({
                   <span className="pick-logo inline-flex flex-none">
                     <ModelLogo id={currentModelChoice?.model ?? model} small />
                   </span>
-                  <span className="inline min-w-0 max-w-[10ch] truncate @[420px]:max-w-[18ch]">
+                  <span className="inline min-w-0 max-w-[16ch] truncate @[440px]:hidden">
+                    {mobileModelLabel}
+                  </span>
+                  <span className="hidden min-w-0 truncate @[440px]:inline @[440px]:max-w-[22ch] @[560px]:max-w-[34ch]">
                     {currentModelLabel}
                   </span>
                   <ChevronDown
@@ -1207,7 +1221,7 @@ export function Composer({
                   aria-label="Stop"
                   title="Stop"
                   className={cn(
-                    "ml-0.5 inline-flex size-8 flex-none items-center justify-center rounded-[6px] bg-[var(--pg-raised)] text-foreground transition-colors hover:bg-[var(--pg-line-strong)]",
+                    "ml-0.5 inline-flex size-8 flex-none items-center justify-center rounded-[6px] bg-[var(--pg-raised)] text-foreground transition-colors hover:bg-[var(--pg-line-strong)] max-[899px]:size-11",
                     focusRing,
                   )}
                 >
@@ -1221,7 +1235,7 @@ export function Composer({
                   aria-label="Build it"
                   title={disabledReason ?? "Build it"}
                   className={cn(
-                    "ml-0.5 inline-flex size-8 flex-none items-center justify-center rounded-[6px] transition-[background-color,color,transform] enabled:active:scale-95 disabled:cursor-not-allowed disabled:opacity-40",
+                    "ml-0.5 inline-flex size-8 flex-none items-center justify-center rounded-[6px] transition-[background-color,color,transform] enabled:active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 max-[899px]:size-11",
                     text.trim() && !promptBlocked
                       ? "bg-primary text-primary-foreground hover:opacity-90"
                       : "text-[var(--pg-faint)]",

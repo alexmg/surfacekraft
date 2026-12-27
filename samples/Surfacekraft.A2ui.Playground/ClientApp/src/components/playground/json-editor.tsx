@@ -65,7 +65,7 @@ function surfaceCatalogId(ops: A2UIOp[] | undefined): string | null {
 
 /** Shared look of the small bordered header buttons. */
 export const headerButton =
-  "inline-flex h-7 flex-none items-center gap-1.5 rounded-[6px] border border-[var(--pg-line)] px-2 text-[12px] text-muted-foreground transition-colors hover:border-[var(--pg-line-strong)] hover:text-foreground disabled:pointer-events-none disabled:opacity-40";
+  "inline-flex h-7 max-[899px]:h-11 max-[899px]:px-3 flex-none items-center gap-1.5 rounded-[6px] border border-[var(--pg-line)] px-2 text-[12px] text-muted-foreground transition-colors hover:border-[var(--pg-line-strong)] hover:text-foreground disabled:pointer-events-none disabled:opacity-40";
 
 /** The Edit toggle, at the left of the JSON tab header in both modes. */
 export function EditToggle({
@@ -394,7 +394,7 @@ export function JsonEditPane({
             value={source}
             onChange={(e) => load(e.target.value)}
             data-json-source
-            className="h-7 w-full cursor-pointer appearance-none truncate rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-surface)] pl-2 pr-6 text-[12px] text-foreground/90 outline-none transition-colors hover:border-[var(--pg-line-strong)] focus-visible:border-[var(--wb-violet-ring)]"
+            className="h-7 max-[899px]:h-11 w-full cursor-pointer appearance-none truncate rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-surface)] pl-2 pr-6 text-[12px] text-foreground/90 outline-none transition-colors hover:border-[var(--pg-line-strong)] focus-visible:border-[var(--wb-violet-ring)]"
           >
             {surface ? (
               <option value={AGENT}>Agent: {surface.surfaceId}</option>

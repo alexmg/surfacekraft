@@ -238,7 +238,7 @@ export const WritesPane = forwardRef<HTMLButtonElement, WritesPaneProps>(
       >
         <div
           className={cn(
-            "flex h-[52px] flex-none items-center justify-between gap-2 border-b border-[var(--pg-line)] px-5 max-[899px]:pl-2 max-[899px]:pr-4 min-[900px]:pr-2.5",
+            "flex h-[52px] max-[899px]:h-[60px] flex-none items-center justify-between gap-2 border-b border-[var(--pg-line)] px-5 max-[899px]:pl-2 max-[899px]:pr-4 min-[900px]:pr-2.5",
             soloHand && "min-[900px]:pl-3",
           )}
           data-wb-pane-head
@@ -250,7 +250,7 @@ export const WritesPane = forwardRef<HTMLButtonElement, WritesPaneProps>(
               onClick={onBack}
               data-code-back
               className={cn(
-                "inline-flex h-8 flex-none items-center gap-1.5 rounded-[6px] px-2 text-[13.5px] font-medium text-[var(--pg-dim)] transition-colors hover:bg-[var(--pg-raised)] hover:text-foreground",
+                "inline-flex h-8 max-[899px]:h-11 flex-none items-center gap-1.5 rounded-[6px] px-2 text-[13.5px] font-medium text-[var(--pg-dim)] transition-colors hover:bg-[var(--pg-raised)] hover:text-foreground",
                 !soloHand && "min-[900px]:hidden",
                 focusRing,
               )}
@@ -351,7 +351,7 @@ export const WritesPane = forwardRef<HTMLButtonElement, WritesPaneProps>(
                 aria-label="Done editing"
                 data-hand-done
                 className={cn(
-                  "ml-1 inline-flex h-8 flex-none items-center rounded-[6px] border border-[var(--pg-line)] px-3 text-[13px] font-medium text-foreground transition-colors hover:border-[var(--pg-line-strong)] hover:bg-[var(--pg-raised)]",
+                  "ml-1 inline-flex h-8 max-[899px]:h-11 flex-none items-center rounded-[6px] border border-[var(--pg-line)] px-3 text-[13px] font-medium text-foreground transition-colors hover:border-[var(--pg-line-strong)] hover:bg-[var(--pg-raised)]",
                   focusRing,
                 )}
               >
@@ -366,7 +366,7 @@ export const WritesPane = forwardRef<HTMLButtonElement, WritesPaneProps>(
                 title="Inspect catalog & prompt"
                 data-open-catalog
                 className={cn(
-                  "inline-flex size-8 flex-none items-center justify-center rounded-[6px] text-[var(--pg-dim)] transition-colors hover:bg-[var(--pg-raised)] hover:text-foreground",
+                  "inline-flex size-8 max-[899px]:size-11 flex-none items-center justify-center rounded-[6px] text-[var(--pg-dim)] transition-colors hover:bg-[var(--pg-raised)] hover:text-foreground",
                   focusRing,
                 )}
               >

@@ -581,7 +581,7 @@ export function Workbench() {
                   <>
                     <div
                       data-wb-conv-head
-                      className="@container flex h-[52px] min-w-0 flex-none items-center justify-between gap-2 border-b border-[var(--pg-line)] bg-[var(--pg-bg)] px-5 @max-[439px]:px-3.5 max-[899px]:px-4"
+                      className="@container flex h-[52px] max-[899px]:h-[60px] min-w-0 flex-none items-center justify-between gap-2 border-b border-[var(--pg-line)] bg-[var(--pg-bg)] px-5 @max-[439px]:px-3.5 max-[899px]:px-4"
                     >
                       <ProtocolSwitcher size="compact" portal={portal} />
                       <div className="flex flex-none items-center gap-1.5">
@@ -602,7 +602,7 @@ export function Workbench() {
                           aria-label="Model providers"
                           title="Configure model providers"
                           className={cn(
-                            "inline-flex size-8 flex-none items-center justify-center rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-panel)] text-[var(--pg-dim)] transition-colors hover:border-[var(--pg-line-strong)] hover:bg-[var(--pg-raised)] hover:text-foreground",
+                            "inline-flex size-8 max-[899px]:size-11 flex-none items-center justify-center rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-panel)] text-[var(--pg-dim)] transition-colors hover:border-[var(--pg-line-strong)] hover:bg-[var(--pg-raised)] hover:text-foreground",
                             focusRing,
                           )}
                         >
@@ -615,7 +615,7 @@ export function Workbench() {
                           aria-label="New chat"
                           title="Start a new chat"
                           className={cn(
-                            "inline-flex h-8 flex-none items-center gap-1.5 rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-panel)] px-2.5 text-[12.5px] font-medium text-foreground transition-colors hover:border-[var(--pg-line-strong)] hover:bg-[var(--pg-raised)] @max-[499px]:size-8 @max-[499px]:justify-center @max-[499px]:px-0",
+                            "inline-flex h-8 flex-none items-center justify-center gap-1.5 rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-panel)] px-2.5 text-[12.5px] font-medium text-foreground transition-colors hover:border-[var(--pg-line-strong)] hover:bg-[var(--pg-raised)] min-[900px]:@max-[499px]:size-8 min-[900px]:@max-[499px]:px-0 max-[899px]:size-11 max-[899px]:px-0",
                             focusRing,
                           )}
                         >

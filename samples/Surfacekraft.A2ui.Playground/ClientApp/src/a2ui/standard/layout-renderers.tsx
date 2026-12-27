@@ -123,7 +123,18 @@ function GridComponent(p: P) {
   });
 
   if (typeof p.columns === "number" && p.columns > 0) {
-    style.gridTemplateColumns = `repeat(${p.columns}, minmax(0, 1fr))`;
+    const cols = Math.floor(p.columns);
+    const gapExpr =
+      typeof style.gap === "number"
+        ? `${style.gap}px`
+        : typeof style.gap === "string" && style.gap
+          ? style.gap
+          : "12px";
+    const minTrack = cols >= 3 ? "144px" : "200px";
+    style.gridTemplateColumns =
+      cols <= 1
+        ? "minmax(0, 1fr)"
+        : `repeat(auto-fit, minmax(min(100%, max(${minTrack}, calc((100% - ${cols - 1} * ${gapExpr}) / ${cols}))), 1fr))`;
   } else if (typeof p.columns === "string" && p.columns) {
     style.gridTemplateColumns = p.columns;
   } else if (p.minChildWidth != null) {

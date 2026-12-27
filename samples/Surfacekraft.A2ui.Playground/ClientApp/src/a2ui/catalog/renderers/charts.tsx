@@ -395,6 +395,7 @@ export const chartRenderers: RendererMap<
       const shared = {
         color,
         theme: THEME,
+        clip: true,
         tooltip: { use: tooltip, content },
       } as const;
       if (horizontal) {
