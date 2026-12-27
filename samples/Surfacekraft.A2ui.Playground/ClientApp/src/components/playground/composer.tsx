@@ -781,7 +781,7 @@ export function Composer({
                     aria-expanded={showAllStarters}
                     onClick={() => setShowAllStarters((prev) => !prev)}
                     className={cn(
-                      "inline-flex min-h-8 items-center gap-1.5 rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-panel)] px-3 py-1.5 text-[12px] font-medium text-[var(--pg-dim)] transition-colors hover:border-[var(--pg-line-strong)] hover:text-foreground",
+                      "inline-flex min-h-8 max-[899px]:min-h-11 items-center gap-1.5 rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-panel)] px-3 py-1.5 text-[12px] font-medium text-[var(--pg-dim)] transition-colors hover:border-[var(--pg-line-strong)] hover:text-foreground",
                       focusRing,
                     )}
                   >
@@ -1323,8 +1323,8 @@ export function Composer({
         {empty && (showNoAiHandEdit || landing) ? (
           <p
             className={cn(
-              "mt-1 text-[13px] leading-snug text-[var(--pg-dim)] max-[899px]:text-[12.5px]",
-              landing ? "wb-rise mt-2 text-center" : "pl-1",
+              "mt-1 flex flex-wrap items-center gap-x-1.5 text-[13px] leading-snug text-[var(--pg-dim)] max-[899px]:gap-x-2 max-[899px]:text-[12.5px]",
+              landing ? "wb-rise mt-2 justify-center text-center" : "pl-1",
             )}
             style={
               landing ? ({ "--rise": 8 } as React.CSSProperties) : undefined
@@ -1332,9 +1332,9 @@ export function Composer({
             data-wb-no-ai-line
           >
             {modelsLoaded && models.length === 0 ? (
-              <span>No model configured — </span>
+              <span>No model configured —</span>
             ) : (
-              <span>Or </span>
+              <span>Or</span>
             )}
             {showNoAiHandEdit ? (
               <>
@@ -1343,13 +1343,13 @@ export function Composer({
                   onClick={onStartWithoutAI}
                   data-start-without-ai
                   className={cn(
-                    "inline-block rounded-sm py-1 font-medium text-foreground underline decoration-[var(--pg-line-strong)] underline-offset-4 hover:decoration-foreground",
+                    "inline-flex items-center rounded-sm py-1 max-[899px]:min-h-11 max-[899px]:px-1 font-medium text-foreground underline decoration-[var(--pg-line-strong)] underline-offset-4 hover:decoration-foreground",
                     focusRing,
                   )}
                 >
                   {hasJsonDraft ? "resume JSON editor" : "start without AI"}
                 </button>
-                <span className="mx-1.5 text-[var(--pg-faint)]" aria-hidden>
+                <span className="text-[var(--pg-faint)]" aria-hidden>
                   ·
                 </span>
               </>
@@ -1358,7 +1358,7 @@ export function Composer({
               href="/watch"
               data-watch-replay-link
               className={cn(
-                "inline-block rounded-sm py-1 font-medium text-foreground underline decoration-[var(--pg-line-strong)] underline-offset-4 hover:decoration-foreground",
+                "inline-flex items-center rounded-sm py-1 max-[899px]:min-h-11 max-[899px]:px-1 font-medium text-foreground underline decoration-[var(--pg-line-strong)] underline-offset-4 hover:decoration-foreground",
                 focusRing,
               )}
             >

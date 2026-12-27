@@ -163,6 +163,7 @@ export const WritesPane = forwardRef<HTMLButtonElement, WritesPaneProps>(
       onJsonWide,
       editing,
       soloHand = false,
+      hasTurns = true,
       portal,
       onEditing,
       onDone,
@@ -287,19 +288,21 @@ export const WritesPane = forwardRef<HTMLButtonElement, WritesPaneProps>(
               {count ? <span className="max-[1279px]:hidden"> · </span> : null}
               {count ? `${count} ${count === 1 ? "line" : "lines"}` : ""}
             </span>
-            {soloHand ? (
+            {hand ? (
               <DropdownMenu.Root>
                 <DropdownMenu.Trigger
                   aria-label={`Design system: ${designSystemLabel(designSystem.id)}`}
                   title="Switch preview design system"
                   data-hand-design-system
                   className={cn(
-                    "ml-1 inline-flex h-8 flex-none items-center gap-1.5 rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-panel)] px-2.5 text-[12.5px] font-medium text-foreground transition-colors hover:border-[var(--pg-line-strong)] hover:bg-[var(--pg-raised)]",
+                    "ml-1 inline-flex h-8 max-[899px]:h-11 flex-none items-center gap-1.5 rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-panel)] px-2.5 max-[899px]:px-2 text-[12.5px] font-medium text-foreground transition-colors hover:border-[var(--pg-line-strong)] hover:bg-[var(--pg-raised)]",
                     focusRing,
                   )}
                 >
                   <DesignSystemLogo id={designSystem.id} className="size-3.5" />
-                  <span>{designSystemLabel(designSystem.id)}</span>
+                  <span className="max-[479px]:hidden">
+                    {designSystemLabel(designSystem.id)}
+                  </span>
                   <ChevronDown className="size-3.5 opacity-60" aria-hidden />
                 </DropdownMenu.Trigger>
                 <DropdownMenu.Portal container={portal}>
@@ -344,7 +347,7 @@ export const WritesPane = forwardRef<HTMLButtonElement, WritesPaneProps>(
                 </DropdownMenu.Portal>
               </DropdownMenu.Root>
             ) : null}
-            {hand && !soloHand ? (
+            {hand && hasTurns && !soloHand ? (
               <button
                 type="button"
                 onClick={onDone}
@@ -463,6 +466,8 @@ type WritesPaneProps = {
   editing: boolean;
   /** Desktop "start without AI" before any chat turn: full-bleed editor + preview with no empty chat column. */
   soloHand?: boolean;
+  /** Whether the conversation already has at least one turn (controls Done vs single <- Chat exit). */
+  hasTurns?: boolean;
   /** Portal container for header dropdowns so `.pg-root` CSS tokens apply. */
   portal?: HTMLElement | null;
   onEditing: (on: boolean) => void;

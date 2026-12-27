@@ -677,6 +677,7 @@ export function Workbench() {
                 onJsonWide={onJsonWide}
                 editing={editing}
                 soloHand={soloHand}
+                hasTurns={turns.length > 0}
                 portal={portal}
                 onEditing={setEditing}
                 onDone={doneEditing}
