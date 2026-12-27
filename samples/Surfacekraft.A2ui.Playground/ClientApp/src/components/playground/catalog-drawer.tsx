@@ -12,6 +12,7 @@ import {
 import { copyText } from "@/lib/copy-text";
 import { cn } from "@/lib/utils";
 import { focusRing } from "./composer";
+import { SegmentedRadioGroup } from "./segmented-radio-group";
 
 type CatalogPromptVariant = {
   snippet: string;
@@ -235,35 +236,16 @@ export function CatalogDrawer({
 
           <div className="ml-auto flex items-center gap-2">
             {payload ? (
-              <div
-                role="radiogroup"
-                aria-label="Inspector view"
-                className="flex flex-none items-center rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-surface)] p-0.5"
-              >
-                {(
-                  [
-                    ["catalog", "Components"],
-                    ["prompt", "PromptSnippet"],
-                  ] as const
-                ).map(([id, label]) => (
-                  <button
-                    key={id}
-                    type="button"
-                    role="radio"
-                    aria-checked={section === id}
-                    onClick={() => setSection(id)}
-                    className={cn(
-                      "rounded-[4px] px-2.5 py-0.5 text-[12px] font-medium transition-colors",
-                      section === id
-                        ? "bg-[var(--pg-raised)] text-foreground"
-                        : "text-muted-foreground hover:text-foreground",
-                      focusRing,
-                    )}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
+              <SegmentedRadioGroup
+                label="Inspector view"
+                value={section}
+                onChange={setSection}
+                className="bg-[var(--pg-surface)]"
+                options={[
+                  { id: "catalog", label: "Components" },
+                  { id: "prompt", label: "PromptSnippet" },
+                ]}
+              />
             ) : null}
             <button
               ref={closeBtn}
@@ -283,46 +265,38 @@ export function CatalogDrawer({
         {/* Catalog Preset Bar */}
         {payload ? (
           <div className="flex flex-none items-center border-b border-[var(--pg-line)] bg-[var(--pg-surface)] px-5 py-2">
-            <div
-              className="flex min-w-0 flex-1 flex-wrap items-center gap-1"
-              role="radiogroup"
-              aria-label="Catalog preset"
-            >
-              {payload.catalogs.map((cat) => {
-                const isSelected = active?.id === cat.id;
+            <SegmentedRadioGroup
+              label="Catalog preset"
+              value={active?.id ?? ""}
+              onChange={setSelectedId}
+              className="min-w-0 flex-1 flex-wrap gap-1 border-0 bg-transparent p-0"
+              optionClassName="inline-flex flex-none items-center gap-1.5 whitespace-nowrap rounded-[6px] border px-2.5 py-1 text-[12px]"
+              activeOptionClassName="border-[var(--pg-line-strong)] bg-[var(--pg-panel)] text-foreground shadow-[0_1px_2px_var(--pg-shadow)]"
+              inactiveOptionClassName="border-transparent text-[var(--pg-dim)] hover:text-foreground"
+              options={payload.catalogs.map((cat) => {
                 const isWorkbenchActive =
                   cat.id ===
                   (catalogId === "code-analyzer"
                     ? "code-analyzer-inference"
                     : "playground-inference");
-                return (
-                  <button
-                    key={cat.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={isSelected}
-                    title={cat.name}
-                    onClick={() => setSelectedId(cat.id)}
-                    className={cn(
-                      "inline-flex flex-none items-center gap-1.5 whitespace-nowrap rounded-[6px] border px-2.5 py-1 text-[12px] font-medium transition-colors",
-                      isSelected
-                        ? "border-[var(--pg-line-strong)] bg-[var(--pg-panel)] text-foreground shadow-[0_1px_2px_var(--pg-shadow)]"
-                        : "border-transparent text-[var(--pg-dim)] hover:text-foreground",
-                      focusRing,
-                    )}
-                  >
-                    {isWorkbenchActive ? (
-                      <span
-                        className="size-1.5 flex-none rounded-full bg-[var(--pg-fixed)]"
-                        title="Active in workbench"
-                        aria-hidden
-                      />
-                    ) : null}
-                    <span>{presetLabelFor(cat)}</span>
-                  </button>
-                );
+                return {
+                  id: cat.id,
+                  title: cat.name,
+                  label: (
+                    <>
+                      {isWorkbenchActive ? (
+                        <span
+                          className="size-1.5 flex-none rounded-full bg-[var(--pg-fixed)]"
+                          title="Active in workbench"
+                          aria-hidden
+                        />
+                      ) : null}
+                      <span>{presetLabelFor(cat)}</span>
+                    </>
+                  ),
+                };
               })}
-            </div>
+            />
           </div>
         ) : null}
 
@@ -495,35 +469,16 @@ export function CatalogDrawer({
             <div className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <div
-                    role="radiogroup"
-                    aria-label="Prompt snippet format"
-                    className="flex items-center rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-panel)] p-0.5"
-                  >
-                    {(
-                      [
-                        ["express", "Express"],
-                        ["json", "DirectJson"],
-                      ] as const
-                    ).map(([id, label]) => (
-                      <button
-                        key={id}
-                        type="button"
-                        role="radio"
-                        aria-checked={promptFormat === id}
-                        onClick={() => setPromptFormat(id)}
-                        className={cn(
-                          "rounded-[4px] px-2.5 py-0.5 font-mono text-[11.5px] font-medium transition-colors",
-                          promptFormat === id
-                            ? "bg-[var(--pg-raised)] text-foreground"
-                            : "text-muted-foreground hover:text-foreground",
-                          focusRing,
-                        )}
-                      >
-                        {label}
-                      </button>
-                    ))}
-                  </div>
+                  <SegmentedRadioGroup
+                    label="Prompt snippet format"
+                    value={promptFormat}
+                    onChange={setPromptFormat}
+                    optionClassName="font-mono text-[11.5px]"
+                    options={[
+                      { id: "express", label: "Express" },
+                      { id: "json", label: "DirectJson" },
+                    ]}
+                  />
                   <span className="font-mono text-[12px] text-[var(--pg-dim)] tabular-nums">
                     {(
                       snippetVariant.charCount ??

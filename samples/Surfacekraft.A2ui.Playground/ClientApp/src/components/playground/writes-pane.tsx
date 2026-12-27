@@ -26,6 +26,7 @@ import { DataTab } from "./data-tab";
 import { JsonTab } from "./json-tab";
 import { activeId, kChars, useLink } from "./lines";
 import type { LineViewMode, Shown, ShownLine } from "./lines";
+import { SegmentedRadioGroup } from "./segmented-radio-group";
 
 export type WritesTab =
   | "lines"
@@ -249,12 +250,21 @@ export function WritesPane({
                 />
               </>
             ) : null}
-            <h2
-              id="wb-writes"
-              className="truncate font-display text-[14.5px] font-semibold tracking-[-0.01em] text-foreground"
-            >
-              {title}
-            </h2>
+            {soloHand ? (
+              <h1
+                id="wb-writes"
+                className="truncate font-display text-[14.5px] font-semibold tracking-[-0.01em] text-foreground"
+              >
+                {title}
+              </h1>
+            ) : (
+              <h2
+                id="wb-writes"
+                className="truncate font-display text-[14.5px] font-semibold tracking-[-0.01em] text-foreground"
+              >
+                {title}
+              </h2>
+            )}
           </div>
           <div className="flex min-w-0 flex-none items-center gap-1.5">
             <span
@@ -586,36 +596,16 @@ function LinesView({
               </span>
             )}
           </div>
-      <div
-        role="radiogroup"
-        aria-label="Macro view"
-        className="flex flex-none items-center rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-panel)] p-0.5"
-      >
-        {(
-          [
-            ["authored", "Authored"],
-            ["expanded", "Expanded"],
-          ] as const
-        ).map(([id, label]) => (
-          <button
-            key={id}
-            type="button"
-            role="radio"
-            aria-checked={lineView === id}
-            onClick={() => onLineView(id)}
-            data-macro-view={id}
-            className={cn(
-              "rounded-[4px] px-2.5 py-0.5 font-mono text-[11px] font-medium transition-colors",
-              lineView === id
-                ? "bg-[var(--pg-raised)] text-foreground"
-                : "text-muted-foreground hover:text-foreground",
-              focusRing,
-            )}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      <SegmentedRadioGroup
+        label="Macro view"
+        value={lineView}
+        onChange={onLineView}
+        optionClassName="font-mono text-[11px]"
+        options={[
+          { id: "authored", label: "Authored", dataAttr: { "data-macro-view": "authored" } },
+          { id: "expanded", label: "Expanded", dataAttr: { "data-macro-view": "expanded" } },
+        ]}
+      />
     </div>
   ) : null}
   {shown.note ? (

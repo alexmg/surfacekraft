@@ -67,7 +67,7 @@ function surfaceCatalogId(ops: A2UIOp[] | undefined): string | null {
 
 /** Shared look of the small bordered header buttons. */
 export const headerButton =
-  "inline-flex h-7 flex-none items-center gap-1.5 rounded-[6px] border border-[var(--pg-line)] px-2 text-[12px] text-muted-foreground transition-colors hover:border-[var(--pg-line-strong)] hover:text-foreground disabled:pointer-events-none disabled:opacity-40";
+  "inline-flex h-7 flex-none items-center gap-1.5 rounded-[6px] border border-[var(--pg-line)] px-2 text-[12px] text-muted-foreground transition-colors hover:border-[var(--pg-line-strong)] hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--wb-violet-ring)] disabled:pointer-events-none disabled:opacity-40";
 
 /** The Edit toggle, at the left of the JSON tab header in both modes. */
 export function EditToggle({
@@ -648,7 +648,7 @@ function ProblemList({
               type="button"
               disabled={p.offset === undefined}
               onClick={() => p.offset !== undefined && onJump(p.offset)}
-              className="grid w-full grid-cols-[14px_minmax(0,1fr)] gap-x-2 px-3 py-1.5 text-left transition-colors hover:bg-[var(--pg-panel)]"
+              className="grid w-full grid-cols-[14px_minmax(0,1fr)] gap-x-2 px-3 py-1.5 text-left transition-colors hover:bg-[var(--pg-panel)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--wb-violet-ring)]"
               data-severity={p.severity}
             >
               <Icon

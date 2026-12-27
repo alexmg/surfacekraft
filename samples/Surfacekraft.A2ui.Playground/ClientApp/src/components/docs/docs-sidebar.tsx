@@ -192,6 +192,7 @@ function SideLink({
         active
           ? "border-[#4338ca] bg-[#ffffff] text-foreground dark:border-[#6366f1] dark:bg-[#121722]"
           : "border-transparent text-foreground/75 hover:bg-secondary/70 hover:text-foreground",
+        focusRing,
       )}
     >
       {children}

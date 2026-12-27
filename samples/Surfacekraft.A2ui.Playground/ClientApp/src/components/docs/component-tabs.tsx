@@ -225,7 +225,10 @@ function CopyButton({ text }: { text: string }) {
           setTimeout(() => setDone(false), 1400);
         });
       }}
-      className="absolute right-3 top-3 z-10 flex size-7 items-center justify-center rounded-[6px] border border-border bg-card text-muted-foreground transition-colors hover:border-[#4338ca] hover:text-foreground dark:hover:border-[#6366f1]"
+      className={cn(
+        "absolute right-3 top-3 z-10 flex size-7 items-center justify-center rounded-[6px] border border-border bg-card text-muted-foreground transition-colors hover:border-[#4338ca] hover:text-foreground dark:hover:border-[#6366f1]",
+        focusRing,
+      )}
     >
       {done ? (
         <Check className="size-3.5 text-[#047857] dark:text-[#34d399]" />

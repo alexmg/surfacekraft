@@ -163,7 +163,7 @@ export function AskModel({
         <button
           type="submit"
           disabled={!!blocked || !text.trim()}
-          className="inline-flex h-8 flex-none items-center gap-1.5 rounded-[6px] bg-primary px-2.5 text-[12px] font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:pointer-events-none disabled:opacity-40"
+          className="inline-flex h-8 flex-none items-center gap-1.5 rounded-[6px] bg-primary px-2.5 text-[12px] font-semibold text-primary-foreground transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--wb-violet-ring)] disabled:pointer-events-none disabled:opacity-40"
           data-json-ask-send
         >
           <ArrowUp className="size-3.5" />

@@ -381,7 +381,13 @@ export function Composer({
     void send(queued);
   }, [running, queued, send, onSent]);
 
-  const promptBlocked = Boolean(disabledReason);
+  const noModels = modelsLoaded && models.length === 0;
+  const effectiveDisabledReason =
+    disabledReason ??
+    (noModels
+      ? "No model provider configured — configure a provider or start without AI."
+      : null);
+  const promptBlocked = Boolean(effectiveDisabledReason);
 
   const go = (prompt: string) => {
     if (promptBlocked) return;
@@ -695,7 +701,7 @@ export function Composer({
                   <button
                     type="button"
                     disabled={promptBlocked}
-                    title={disabledReason ?? undefined}
+                    title={effectiveDisabledReason ?? undefined}
                     data-suggestion={s.prompt}
                     onClick={() => go(s.prompt)}
                     className={cn(
@@ -762,7 +768,7 @@ export function Composer({
                                 <button
                                   type="button"
                                   disabled={promptBlocked}
-                                  title={disabledReason ?? undefined}
+                                  title={effectiveDisabledReason ?? undefined}
                                   data-suggestion={item.prompt}
                                   onClick={() => go(item.prompt)}
                                   className={cn(
@@ -818,7 +824,7 @@ export function Composer({
                   <button
                     type="button"
                     disabled={promptBlocked}
-                    title={disabledReason ?? undefined}
+                    title={effectiveDisabledReason ?? undefined}
                     data-suggestion={s.prompt}
                     onClick={() => go(s.prompt)}
                     className={cn(
@@ -890,8 +896,8 @@ export function Composer({
             rows={1}
             aria-describedby={noteId}
             placeholder={
-              disabledReason
-                ? disabledReason
+              effectiveDisabledReason
+                ? effectiveDisabledReason
                 : rail === "mcp-apps"
                   ? compact
                     ? "Ask a connected MCP App"
@@ -1180,7 +1186,7 @@ export function Composer({
                   disabled={promptBlocked}
                   data-build
                   aria-label="Build it"
-                  title={disabledReason ?? "Build it"}
+                  title={effectiveDisabledReason ?? "Build it"}
                   className={cn(
                     "ml-0.5 inline-flex size-8 flex-none items-center justify-center rounded-[6px] transition-[background-color,color,transform] enabled:active:scale-95 disabled:cursor-not-allowed disabled:opacity-40",
                     text.trim() && !promptBlocked
@@ -1212,8 +1218,28 @@ export function Composer({
             }
             data-wb-no-ai-line
           >
-            {modelsLoaded && models.length === 0 ? (
-              <span>No model configured —</span>
+            {noModels ? (
+              <>
+                <span>No model configured —</span>
+                {onOpenProviders ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={onOpenProviders}
+                      data-configure-provider
+                      className={cn(
+                        "inline-flex items-center rounded-sm py-1 font-medium text-[var(--wb-blue)] underline decoration-[var(--wb-blue-line)] underline-offset-4 hover:decoration-[var(--wb-blue)]",
+                        focusRing,
+                      )}
+                    >
+                      configure a provider
+                    </button>
+                    <span className="text-[var(--pg-faint)]" aria-hidden>
+                      ·
+                    </span>
+                  </>
+                ) : null}
+              </>
             ) : (
               <span>Or</span>
             )}

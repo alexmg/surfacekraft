@@ -173,6 +173,8 @@ export function BuildStudio({
   // it plays again on the next replay (loop, run pick or restart), not on resume mid-run.
   const replayKey = `${run?.file}-${cycle}`;
   const [genKey, setGenKey] = useState<string | null>(null);
+  const [builtKey, setBuiltKey] = useState<string | null>(null);
+  const wasGenerating = useRef(false);
   const nearFirst = p.firstAt != null && T >= p.firstAt && T - p.firstAt < 600;
   useEffect(() => {
     if (playing && nearFirst) setGenKey(replayKey);
@@ -180,12 +182,15 @@ export function BuildStudio({
   useEffect(() => {
     if (!playing) setGenKey(null);
   }, [playing]);
-  // Cancel any stale fixed-coordinate blueprint overlay when resizing the stage viewport.
+  // Re-measure the blueprint overlay at the new viewport width without dropping back to an empty frame.
   useEffect(() => {
-    setGenKey(null);
+    wasGenerating.current = false;
   }, [viewportWidth]);
   const generating = useUIGeneration(host, {
-    runKey: playing && p.ops && genKey === replayKey ? genKey : null,
+    runKey:
+      playing && p.ops && genKey === replayKey && builtKey !== replayKey
+        ? `${genKey}@${viewportWidth ?? "full"}`
+        : null,
     mode: "skeleton-texts",
     duration: Math.min(3600, Math.max(1600, 2400 / speed)),
     steps: [
@@ -202,8 +207,6 @@ export function BuildStudio({
 
   // The runtime only draws its side panels (the parts log and the motion CSS) when the space beside the surface is on
   // screen, so while a build plays the surface is capped to the visible canvas; the rest shows once the build is done.
-  const [builtKey, setBuiltKey] = useState<string | null>(null);
-  const wasGenerating = useRef(false);
   useEffect(() => {
     if (generating) wasGenerating.current = true;
     else if (wasGenerating.current) {
@@ -260,10 +263,18 @@ export function BuildStudio({
     [p.events, endAt, start],
   );
 
-  // Keyboard: space play/pause, arrows step.
+  // Keyboard: space play/pause, arrows step (never hijack focused buttons, radios, menus, or inputs).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.target as HTMLElement)?.closest("input,textarea,select")) return;
+      if (e.defaultPrevented) return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target?.closest(
+          'input,textarea,select,button,a,[role="button"],[role="radio"],[role="menuitem"],[role="tab"],[role="separator"],[contenteditable]',
+        )
+      ) {
+        return;
+      }
       if (e.key === " ") {
         e.preventDefault();
         setPlaying((v) => !v);
@@ -505,7 +516,7 @@ function Controls({
           aria-label="Recorded run"
           value={runIdx}
           onChange={(e) => onRun(Number(e.target.value))}
-          className="bs-select w-full truncate pr-7"
+          className={cn("bs-select w-full truncate pr-7", focusRing)}
         >
           {runs.map((r, i) => (
             <option key={r.file} value={i}>
@@ -526,14 +537,16 @@ function Controls({
       </span>
       <div className="ml-auto flex items-center gap-1 max-[767px]:ml-0">
         <button
-          className="bs-btn"
+          type="button"
+          className={cn("bs-btn", focusRing)}
           aria-label="Step back one event"
           onClick={() => onStep(-1)}
         >
           <SkipBack className="size-3.5" />
         </button>
         <button
-          className="bs-btn"
+          type="button"
+          className={cn("bs-btn", focusRing)}
           aria-label={playing ? "Pause" : "Play"}
           onClick={onToggle}
         >
@@ -544,7 +557,8 @@ function Controls({
           )}
         </button>
         <button
-          className="bs-btn"
+          type="button"
+          className={cn("bs-btn", focusRing)}
           aria-label="Step forward one event"
           onClick={() => onStep(1)}
         >
@@ -559,7 +573,8 @@ function Controls({
         {SPEEDS.map((s) => (
           <button
             key={s}
-            className="bs-speed"
+            type="button"
+            className={cn("bs-speed", focusRing)}
             data-on={speed === s ? "true" : undefined}
             aria-pressed={speed === s}
             onClick={() => onSpeed(s)}
