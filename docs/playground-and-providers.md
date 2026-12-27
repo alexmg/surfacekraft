@@ -20,7 +20,7 @@ aspire run
 dotnet run --project samples/Surfacekraft.A2ui.AppHost/Surfacekraft.A2ui.AppHost.csproj
 ```
 
-If `OPENAI_ENDPOINT`, `OPENAI_MODEL`, and `OPENAI_API_KEY` are not already configured, the Aspire Dashboard prompts for them on startup. Check **Save to user secrets** in the prompt so your API key stays in local user secrets outside source control.
+If `OPENAI_ENDPOINT`, `OPENAI_MODEL`, and `OPENAI_API_KEY` are not already configured, the Aspire Dashboard prompts for them on startup. Check **Save to user secrets** in the prompt so your API key stays in local user secrets outside source control. Once the `playground` resource passes its health check, the AppHost logs its URL and opens it in your default browser automatically (set `PLAYGROUND_OPEN_BROWSER=false` to disable). The internal `playground-frontend` Next.js URL is kept in the dashboard's **Details** view so only the proxied **A2UI Playground** link appears in the summary table.
 
 To pre-populate AppHost user secrets from the CLI:
 

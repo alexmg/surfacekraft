@@ -60,6 +60,7 @@ Optional environment variables:
 | `PLAYGROUND_DEFAULT_PROVIDER_ID` | First available provider | Override the initial default provider/model id (unless overridden interactively in `playground-providers.json`) |
 | `PLAYGROUND_PROVIDERS_CONFIG_PATH` | `%LOCALAPPDATA%/Surfacekraft/playground-providers.json` (Windows) / `~/.config/surfacekraft/playground-providers.json` (Unix) | Override path for persisted runtime user model providers, default choice, and seeded/env overrides |
 | `PLAYGROUND_FRONTEND_URL` | `http://localhost:3100` (injected automatically by Aspire) | Upstream URL for the Next.js Playground frontend when proxying |
+| `PLAYGROUND_OPEN_BROWSER` | `true` (disabled in CI, containers, and headless Linux) | When running `Surfacekraft.A2ui.AppHost`, set to `false` to disable opening the Playground URL automatically once ready |
 | `PLAYGROUND_FRONTEND_MODE` | `auto` (`auto` \| `proxy` \| `static`) | Select frontend hosting during development; `proxy` uses the Next.js dev server and `static` uses a pre-built export. Non-development environments always use static hosting. |
 | `PLAYGROUND_STATIC_PATH` | `wwwroot/` or `samples/Surfacekraft.A2ui.Playground/ClientApp/out/` | Override directory containing the Next.js static export (`pnpm build:static`) |
 | `PLAYGROUND_CATALOG_PATH` | `samples/Surfacekraft.A2ui.Playground/ClientApp` `inference-catalog.json` | Override path to the Playground A2UI 1.0 catalog JSON |
@@ -155,10 +156,9 @@ dotnet run --project samples/Surfacekraft.A2ui.AppHost/Surfacekraft.A2ui.AppHost
 
 Then:
 
-1. Open the **Aspire Dashboard** URL printed in the console (default `http://localhost:15100`, or opens automatically on `F5` in Visual Studio).
-2. If `OPENAI_ENDPOINT`, `OPENAI_MODEL`, and `OPENAI_API_KEY` are not already configured, the dashboard prompts for them (with the API key masked). Enter your values and check **Save to user secrets** so they persist locally outside source control (never put API keys in `launchSettings.json`).
-3. Click the **A2UI Playground** endpoint on the `playground` resource to open the Playground UI.
-4. Inspect **Traces**, **Metrics**, and **Structured Logs** in the dashboard to see end-to-end spans (`POST /api/agui/agent/default/run` → `a2ui.chat` → `Microsoft.Extensions.AI` LLM stream → `a2ui.stream` → `a2ui.parse` → `a2ui.validate` → `a2ui.macro.expand` → `a2ui.decompile`), latency histograms, and retry/rejected-block counters.
+1. If `OPENAI_ENDPOINT`, `OPENAI_MODEL`, and `OPENAI_API_KEY` are not already configured, open the **Aspire Dashboard** URL printed in the console (default `http://localhost:15100`) and enter them when prompted. Check **Save to user secrets** so they persist locally outside source control (never put API keys in `launchSettings.json`).
+2. Once the `playground` resource is healthy, the AppHost logs its URL and opens the **A2UI Playground** automatically in your default browser (set `PLAYGROUND_OPEN_BROWSER=false` to disable). The internal `playground-frontend` dev server URL is hidden from the dashboard summary table and remains available under `playground-frontend`'s **Details** view if needed.
+3. Inspect **Traces**, **Metrics**, and **Structured Logs** in the dashboard to see end-to-end spans (`POST /api/agui/agent/default/run` → `a2ui.chat` → `Microsoft.Extensions.AI` LLM stream → `a2ui.stream` → `a2ui.parse` → `a2ui.validate` → `a2ui.macro.expand` → `a2ui.decompile`), latency histograms, and retry/rejected-block counters.
 
 Values already set as shell environment variables (`OPENAI_ENDPOINT`, `OPENAI_MODEL`, `OPENAI_API_KEY`) or pre-configured via `Surfacekraft.A2ui.AppHost` user secrets are resolved automatically without prompting:
 
