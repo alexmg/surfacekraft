@@ -380,7 +380,7 @@ function Controls({
   status: string;
 }) {
   return (
-    <div className="bs-controls relative flex h-12 flex-none items-center gap-3 border-t border-border px-4 font-mono text-[12.5px]">
+    <div className="bs-controls relative flex h-12 flex-none items-center gap-3 border-t border-border px-4 font-mono text-[12.5px] max-[899px]:h-auto max-[899px]:flex-wrap max-[899px]:gap-2 max-[899px]:px-3 max-[899px]:py-2">
       <span
         className="bs-progress"
         style={{ transform: `scaleX(${Math.min(1, Math.max(0, progress))})` }}
@@ -390,7 +390,7 @@ function Controls({
         aria-label="Recorded run"
         value={runIdx}
         onChange={(e) => onRun(Number(e.target.value))}
-        className="bs-select min-w-0 max-w-[260px] truncate"
+        className="bs-select min-w-0 max-w-[260px] truncate max-[899px]:w-full max-[899px]:max-w-none"
       >
         {runs.map((r, i) => (
           <option key={r.file} value={i}>
@@ -401,7 +401,7 @@ function Controls({
       <span className="hidden tabular-nums text-muted-foreground md:inline">
         {parts} <span className="bs-faint">·</span> {status}
       </span>
-      <div className="ml-auto flex items-center gap-1">
+      <div className="ml-auto flex items-center gap-1 max-[899px]:ml-0">
         <button
           className="bs-btn"
           aria-label="Step back one event"
@@ -429,7 +429,7 @@ function Controls({
         </button>
       </div>
       <div
-        className="flex items-center gap-0.5"
+        className="flex items-center gap-0.5 max-[899px]:ml-auto"
         role="group"
         aria-label="Speed"
       >

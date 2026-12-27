@@ -66,32 +66,34 @@ function CodeAnalyzerDisabledBanner({
       role="status"
       data-code-analyzer-disabled-banner
       className={cn(
-        "flex flex-wrap items-center gap-x-2 gap-y-1.5 border border-[var(--wb-amber-line)] bg-[var(--wb-amber-wash)] text-left leading-snug text-foreground",
+        "flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border border-[var(--wb-amber-line)] bg-[var(--wb-amber-wash)] text-left leading-snug text-foreground",
         compact
           ? "border-x-0 border-t-0 px-4 py-2 text-[12px]"
-          : "wb-rise mx-auto mt-3 max-w-[56ch] justify-center rounded-[8px] px-3 py-2 text-[12.5px]",
+          : "wb-rise mx-auto mt-3 w-full max-w-[640px] rounded-[8px] px-3.5 py-2.5 text-[12.5px]",
       )}
       style={compact ? undefined : ({ "--rise": 3 } as React.CSSProperties)}
     >
-      <AlertTriangle
-        className="size-3.5 flex-none text-[var(--wb-amber)]"
-        aria-hidden
-      />
-      <span className="min-w-0 flex-1 text-[var(--pg-dim)]">
-        <strong className="font-medium text-foreground">
-          Glider Roslyn MCP is disabled.
-        </strong>{" "}
-        {envDisabled
-          ? "Restart the host with CODE_ANALYZER_ENABLED=true to run live .NET workspace queries."
-          : "Enable Glider in MCP servers to run live .NET workspace queries."}
-      </span>
+      <div className="flex min-w-[240px] flex-1 items-start gap-2">
+        <AlertTriangle
+          className="mt-0.5 size-3.5 flex-none text-[var(--wb-amber)]"
+          aria-hidden
+        />
+        <span className="min-w-0 flex-1 text-[var(--pg-dim)]">
+          <strong className="font-medium text-foreground">
+            Glider Roslyn MCP is disabled.
+          </strong>{" "}
+          {envDisabled
+            ? "Restart the host with CODE_ANALYZER_ENABLED=true to run live .NET workspace queries."
+            : "Enable Glider in MCP servers to run live .NET workspace queries."}
+        </span>
+      </div>
       {envDisabled ? (
         <button
           type="button"
           onClick={copyFlag}
           data-copy-code-analyzer-flag
           className={cn(
-            "inline-flex flex-none items-center gap-1.5 rounded-[6px] border border-[var(--wb-amber-line)] bg-[var(--pg-panel)] px-2 py-0.5 font-mono text-[11.5px] font-medium text-foreground transition-colors hover:bg-[var(--pg-raised)]",
+            "inline-flex flex-none items-center gap-1.5 rounded-[6px] border border-[var(--wb-amber-line)] bg-[var(--pg-panel)] px-2.5 py-1 font-mono text-[11.5px] font-medium text-foreground transition-colors hover:bg-[var(--pg-raised)]",
             focusRing,
           )}
         >
@@ -107,7 +109,7 @@ function CodeAnalyzerDisabledBanner({
           type="button"
           onClick={onOpenMcp}
           className={cn(
-            "flex-none rounded-[6px] border border-[var(--wb-amber-line)] bg-[var(--pg-panel)] px-2 py-0.5 text-[12px] font-medium text-foreground transition-colors hover:bg-[var(--pg-raised)]",
+            "flex-none rounded-[6px] border border-[var(--wb-amber-line)] bg-[var(--pg-panel)] px-2.5 py-1 text-[12px] font-medium text-foreground transition-colors hover:bg-[var(--pg-raised)]",
             focusRing,
           )}
         >
