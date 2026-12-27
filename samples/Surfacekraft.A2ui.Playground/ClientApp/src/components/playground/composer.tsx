@@ -178,6 +178,13 @@ const rule = "mx-1 my-1 h-px bg-[var(--pg-line)]";
 const pickerTriggerBase =
   "group/pick h-8 max-[899px]:h-11 items-center gap-1.5 rounded-[6px] px-2 text-[13px] font-medium text-[var(--pg-dim)] transition-[background-color,color] hover:bg-[var(--pg-raised)] hover:text-foreground data-[state=open]:bg-[var(--pg-raised)] data-[state=open]:text-foreground [&_.pick-logo]:opacity-80 [&_.pick-logo]:saturate-[.7] [&_.pick-logo]:transition-[filter,opacity] hover:[&_.pick-logo]:opacity-100 hover:[&_.pick-logo]:saturate-100 data-[state=open]:[&_.pick-logo]:opacity-100 data-[state=open]:[&_.pick-logo]:saturate-100";
 
+const SANDBOX_THEME_HINTS: Record<DesignSystemId, string> = {
+  surfacekraft: "Surfacekraft obsidian & alabaster token palette.",
+  shadcn: "Neutral shadcn/ui color, border, and radius tokens.",
+  material: "Material 3 Expressive surface and accent tokens.",
+  byoc: "Custom enterprise token palette for host-themed widgets.",
+};
+
 function compactModelLabel(label: string): string {
   return label
     .replace(
@@ -581,7 +588,11 @@ export function Composer({
             className={choice}
           >
             <DesignSystemLogo id={d.id} className="mt-[2px] size-4" />
-            <Choice label={d.label} note={d.note} hint={d.hint} />
+            <Choice
+              label={d.label}
+              note={showCompilerOptions ? d.note : undefined}
+              hint={showCompilerOptions ? d.hint : SANDBOX_THEME_HINTS[d.id]}
+            />
           </DropdownMenu.RadioItem>
         ))}
       </DropdownMenu.RadioGroup>
@@ -965,8 +976,20 @@ export function Composer({
           <div className="flex min-w-0 items-center gap-1">
             <DropdownMenu.Root>
               <DropdownMenu.Trigger
-                aria-label={`Design system: ${designSystemLabel(designSystem.id)}`}
-                title={`Design system: ${designSystemLabel(designSystem.id)}`}
+                aria-label={`${
+                  rail === "mcp-apps"
+                    ? "Host style tokens"
+                    : rail === "intelligent-ui"
+                      ? "Sandbox theme tokens"
+                      : "Design system"
+                }: ${designSystemLabel(designSystem.id)}`}
+                title={`${
+                  rail === "mcp-apps"
+                    ? "Host style tokens"
+                    : rail === "intelligent-ui"
+                      ? "Sandbox theme tokens"
+                      : "Design system"
+                }: ${designSystemLabel(designSystem.id)}`}
                 data-wb-design-system
                 className={cn(
                   pickerTrigger,
@@ -997,8 +1020,19 @@ export function Composer({
                   className={cn(menu, "w-[19rem]")}
                 >
                   <DropdownMenu.Label className="px-2 pb-1 pt-1.5 text-[12px] font-medium text-[var(--pg-dim)]">
-                    Design system
+                    {rail === "mcp-apps"
+                      ? "Host style tokens"
+                      : rail === "intelligent-ui"
+                        ? "Sandbox theme tokens"
+                        : "Design system"}
                   </DropdownMenu.Label>
+                  {!showCompilerOptions ? (
+                    <p className="px-2 pb-1.5 text-[11.5px] leading-snug text-[var(--pg-faint)]">
+                      {rail === "mcp-apps"
+                        ? "Forwarded as CSS variables to isolated ui:// MCP Apps."
+                        : "Injected as CSS variables into the isolated HTML/JS sandbox."}
+                    </p>
+                  ) : null}
                   {lists["design-system"]}
                 </DropdownMenu.Content>
               </DropdownMenu.Portal>
@@ -1150,7 +1184,43 @@ export function Composer({
                   </DropdownMenu.Content>
                 </DropdownMenu.Portal>
               </DropdownMenu.Root>
-            ) : null}
+            ) : (
+              <DropdownMenu.Root>
+                <DropdownMenu.Trigger
+                  aria-label="Try a prompt"
+                  title="Try an example prompt for this protocol"
+                  data-wb-prompts-trigger
+                  className={cn(pickerTrigger, focusRing)}
+                >
+                  <Lightbulb className="size-3.5 opacity-75" aria-hidden />
+                  <span>Prompts</span>
+                  <ChevronDown className="size-3.5 opacity-60" aria-hidden />
+                </DropdownMenu.Trigger>
+                <DropdownMenu.Portal container={portal}>
+                  <DropdownMenu.Content
+                    side="top"
+                    align="start"
+                    sideOffset={8}
+                    onPointerDown={(e) => {
+                      touched.current = e.pointerType === "touch";
+                    }}
+                    onKeyDown={() => {
+                      touched.current = false;
+                    }}
+                    onCloseAutoFocus={onMenuClose}
+                    className={cn(
+                      menu,
+                      "wb-scroll max-h-[min(70vh,28rem)] w-[21rem] overflow-y-auto max-[639px]:w-[19rem]",
+                    )}
+                  >
+                    <DropdownMenu.Label className="px-2 pb-1 pt-1.5 text-[12px] font-medium text-[var(--pg-dim)]">
+                      Try a prompt
+                    </DropdownMenu.Label>
+                    {lists.prompts}
+                  </DropdownMenu.Content>
+                </DropdownMenu.Portal>
+              </DropdownMenu.Root>
+            )}
 
             <div className="ml-auto flex min-w-0 items-center gap-1">
               <DropdownMenu.Root>
