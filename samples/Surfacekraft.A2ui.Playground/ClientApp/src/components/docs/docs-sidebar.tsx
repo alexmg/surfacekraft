@@ -84,7 +84,7 @@ export function DocsSidebar({ standard }: { standard: string[] }) {
   return (
     <aside
       ref={ref}
-      className="docs-scroll sticky top-14 hidden h-[calc(100dvh-3.5rem)] w-[220px] flex-none overflow-y-auto pb-8 pr-4 pt-6 md:block"
+      className="docs-scroll sticky top-16 hidden h-[calc(100dvh-4rem)] w-[220px] flex-none overflow-y-auto pb-8 pr-4 pt-6 md:block"
     >
       <div className="sticky top-0 z-10 -mx-0.5 mb-3 bg-background/95 pb-2 pt-0.5 backdrop-blur-sm">
         <div className="relative">

@@ -10,11 +10,17 @@ import {
   useRef,
   useState,
 } from "react";
-import { Pause, Play, SkipBack, SkipForward } from "lucide-react";
+import { Check, ChevronDown, Pause, Play, SkipBack, SkipForward } from "lucide-react";
+import { DropdownMenu } from "radix-ui";
 import { StaticSurface } from "@/components/app/static-surface";
 import { useUIGeneration } from "@/components/app/use-ui-generation";
+import { DesignSystemLogo } from "@/components/site/design-system-logo";
+import { useDesignSystem } from "@/design-systems/context";
+import { DESIGN_SYSTEMS, designSystemLabel } from "@/design-systems/registry";
+import type { DesignSystemId } from "@/design-systems/registry";
 import { present } from "@/lib/build-timeline";
 import { nodeElements } from "@/lib/node-rects";
+import { cn, focusRing } from "@/lib/utils";
 import { fillRecipe } from "./recipes";
 import type { Recipe, RecordedRun } from "./types";
 
@@ -27,6 +33,81 @@ type Rect = { x: number; y: number; w: number; h: number };
 function readParams() {
   if (typeof window === "undefined") return new URLSearchParams();
   return new URLSearchParams(window.location.search);
+}
+
+export function WatchDesignSystemPicker() {
+  const designSystem = useDesignSystem();
+  return (
+    <DropdownMenu.Root>
+      <DropdownMenu.Trigger
+        aria-label={`Design system: ${designSystemLabel(designSystem.id)}`}
+        title="Switch preview design system live during playback"
+        data-watch-design-system
+        className={cn(
+          "inline-flex h-8 max-[899px]:h-11 flex-none items-center gap-1.5 rounded-[6px] border border-border bg-secondary/50 px-2.5 text-[12.5px] font-medium text-foreground transition-colors hover:bg-secondary",
+          focusRing,
+        )}
+      >
+        <DesignSystemLogo id={designSystem.id} className="size-3.5" />
+        <span>{designSystemLabel(designSystem.id)}</span>
+        <ChevronDown className="size-3.5 opacity-60" aria-hidden />
+      </DropdownMenu.Trigger>
+      <DropdownMenu.Portal>
+        <DropdownMenu.Content
+          side="bottom"
+          align="end"
+          sideOffset={6}
+          className="z-50 w-[18.5rem] rounded-[10px] border border-border bg-popover p-1.5 text-popover-foreground shadow-lg"
+        >
+          <DropdownMenu.Label className="px-2 pb-0.5 pt-1 text-[12px] font-medium text-muted-foreground">
+            Design system
+          </DropdownMenu.Label>
+          <p className="px-2 pb-1.5 text-[11.5px] leading-snug text-muted-foreground/80">
+            Re-skins the recorded A2UI surface live with zero backend changes.
+          </p>
+          <DropdownMenu.RadioGroup
+            value={designSystem.id}
+            onValueChange={(v) => designSystem.setId(v as DesignSystemId)}
+          >
+            {DESIGN_SYSTEMS.map((d) => (
+              <DropdownMenu.RadioItem
+                key={d.id}
+                value={d.id}
+                data-design-system={d.id}
+                className="relative flex cursor-pointer select-none items-start gap-2.5 rounded-[6px] px-2.5 py-2 text-left text-[13px] outline-none data-[highlighted]:bg-secondary data-[state=checked]:bg-secondary/70"
+              >
+                <DesignSystemLogo
+                  id={d.id}
+                  className="mt-[2px] size-4 flex-none"
+                />
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-baseline gap-1.5 leading-tight">
+                    <span className="font-medium text-foreground">
+                      {d.label}
+                    </span>
+                    <span className="text-[11.5px] text-muted-foreground">
+                      {d.note}
+                    </span>
+                  </span>
+                  <span className="mt-0.5 block text-[12px] leading-snug text-muted-foreground">
+                    {d.hint}
+                  </span>
+                </span>
+                <span className="mt-0.5 flex size-4 flex-none items-center justify-center">
+                  <DropdownMenu.ItemIndicator>
+                    <Check
+                      className="size-3.5 text-[#0369a1] dark:text-[#38bdf8]"
+                      aria-hidden
+                    />
+                  </DropdownMenu.ItemIndicator>
+                </span>
+              </DropdownMenu.RadioItem>
+            ))}
+          </DropdownMenu.RadioGroup>
+        </DropdownMenu.Content>
+      </DropdownMenu.Portal>
+    </DropdownMenu.Root>
+  );
 }
 
 export function BuildStudio({
@@ -386,19 +467,28 @@ function Controls({
         style={{ transform: `scaleX(${Math.min(1, Math.max(0, progress))})` }}
         aria-hidden
       />
-      <select
-        aria-label="Recorded run"
-        value={runIdx}
-        onChange={(e) => onRun(Number(e.target.value))}
-        className="bs-select min-w-0 max-w-[260px] truncate max-[899px]:w-full max-[899px]:max-w-none"
+      <div className="relative min-w-0 max-w-[260px] max-[899px]:w-full max-[899px]:max-w-none">
+        <select
+          aria-label="Recorded run"
+          value={runIdx}
+          onChange={(e) => onRun(Number(e.target.value))}
+          className="bs-select w-full truncate pr-7"
+        >
+          {runs.map((r, i) => (
+            <option key={r.file} value={i}>
+              {r.prompt}
+            </option>
+          ))}
+        </select>
+        <ChevronDown
+          className="pointer-events-none absolute right-2 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
+          aria-hidden
+        />
+      </div>
+      <span
+        data-watch-status
+        className="tabular-nums text-muted-foreground max-[899px]:w-full max-[899px]:text-[11.5px]"
       >
-        {runs.map((r, i) => (
-          <option key={r.file} value={i}>
-            {r.prompt}
-          </option>
-        ))}
-      </select>
-      <span className="hidden tabular-nums text-muted-foreground md:inline">
         {parts} <span className="bs-faint">·</span> {status}
       </span>
       <div className="ml-auto flex items-center gap-1 max-[899px]:ml-0">

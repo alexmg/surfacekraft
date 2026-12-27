@@ -114,6 +114,7 @@ export const TILE_SCALE: Record<TileSize, number> = {
 /** Per-component starting scale where the size default leaves the tile looking empty. */
 export const SCALE_OVERRIDE: Partial<Record<string, number>> = {
   CandlestickChart: 1.08,
+  GraphView: 0.72,
   Kbd: 1,
 };
 
@@ -127,6 +128,7 @@ export const TILE_FLOOR: Record<TileSize, number> = {
 
 /** Per-component floor where clipping would hide part of the component (a treemap's bottom row of cells). */
 export const FLOOR_OVERRIDE: Partial<Record<string, number>> = {
+  GraphView: 0.56,
   Treemap: 0.5,
 };
 

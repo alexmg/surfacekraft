@@ -775,9 +775,13 @@ export const dataRenderers: RendererMap<DataKeys> = {
 
   StatGroup: ({ props }) => {
     const items = asArray<Record<string, unknown>>(props.items).filter(ok);
+    const gridCols =
+      items.length === 4
+        ? "grid-cols-1 @[280px]:grid-cols-2 @[540px]:grid-cols-4"
+        : "grid-cols-[repeat(auto-fit,minmax(132px,1fr))]";
     return (
-      <div className="a2-card a2-enter w-full min-w-0 overflow-hidden">
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(132px,1fr))] gap-px bg-(--a2-line)">
+      <div className="a2-card a2-enter @container w-full min-w-0 overflow-hidden">
+        <div className={cn("grid gap-px bg-(--a2-line)", gridCols)}>
           {items.map((it, i) => (
             <div
               key={i}
