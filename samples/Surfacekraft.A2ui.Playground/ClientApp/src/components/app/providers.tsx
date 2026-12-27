@@ -24,11 +24,45 @@ import type {
   ValidationMode,
 } from "@/lib/model-options";
 import { runStore } from "@/lib/run-store";
-import { forgetChat } from "./agent-tap";
 import { surfaceRenderer } from "./surface-renderer";
+import { intelligentUiRenderer } from "@/components/intelligent-ui/intelligent-ui-renderer";
+import { mcpAppRenderer } from "@/components/mcp-apps/mcp-app-renderer";
 
 export type Mode = "compose" | "dynamic" | "auto";
+export type Rail = "a2ui" | "intelligent-ui" | "mcp-apps" | "auto";
 export type CatalogChoiceId = "playground" | "code-analyzer";
+
+export const RAIL_CHOICES: Array<{
+  id: Rail;
+  label: string;
+  shortLabel: string;
+  hint: string;
+}> = [
+  {
+    id: "a2ui",
+    label: "A2UI v1.0",
+    shortLabel: "A2UI",
+    hint: "Schema-validated catalog surfaces with multi-design-system switching",
+  },
+  {
+    id: "intelligent-ui",
+    label: "Intelligent UI",
+    shortLabel: "Intelligent UI",
+    hint: "Sandboxed HTML/CSS/SVG/JS widgets for 3D, diagrams, charts & calculators",
+  },
+  {
+    id: "mcp-apps",
+    label: "MCP Apps",
+    shortLabel: "MCP Apps",
+    hint: "Isolated ui:// iframe apps from connected MCP servers via JSON-RPC",
+  },
+  {
+    id: "auto",
+    label: "Auto Route",
+    shortLabel: "Auto",
+    hint: "Automatically routes each prompt across Text, A2UI, Intelligent UI, and MCP Apps",
+  },
+];
 
 export const CATALOG_CHOICES: Array<{
   id: CatalogChoiceId;
@@ -60,6 +94,8 @@ export function catalogUriFor(id: CatalogChoiceId): string {
 type Settings = {
   mode: Mode;
   setMode: (m: Mode) => void;
+  rail: Rail;
+  setRail: (r: Rail) => void;
   model: ModelId;
   setModel: (m: ModelId) => void;
   format: Format;
@@ -80,6 +116,8 @@ type Settings = {
 const ModeContext = createContext<Settings>({
   mode: "compose",
   setMode: () => {},
+  rail: "a2ui",
+  setRail: () => {},
   model: "",
   setModel: () => {},
   format: "express",
@@ -154,41 +192,32 @@ function useModelChoices() {
 const SETTINGS_KEY = "a2ui-run-settings";
 const CATALOG_SESSION_KEY = "a2ui-catalog";
 
-let catalogReloadChecked = false;
-function resetCatalogOnReload() {
-  if (catalogReloadChecked) return;
-  catalogReloadChecked = true;
-  try {
-    const [nav] = performance.getEntriesByType(
-      "navigation",
-    ) as PerformanceNavigationTiming[];
-    if (nav?.type === "reload") sessionStorage.removeItem(CATALOG_SESSION_KEY);
-  } catch {}
-}
-
 /**
- * Model, format, and validation mode kept across visits (`localStorage`), plus the active catalog
- * defaulting to `UI Playground` on every fresh visit or reload.
+ * Model, rail, format, and validation mode kept across visits (`localStorage`), plus the active catalog
+ * preserved per tab in `sessionStorage` so reloads and switches never silently lose workspace context.
  */
 function useStoredChoice() {
   const [model, setModelState] = useState<ModelId>("");
   const [format, setFormatState] = useState<Format>("express");
   const [validationMode, setValidationModeState] =
     useState<ValidationMode>("repair");
+  const [rail, setRailState] = useState<Rail>("a2ui");
   const [catalogId, setCatalogIdState] =
     useState<CatalogChoiceId>("playground");
   const latestRef = useRef<{
     model: ModelId;
     format: Format;
     validationMode: ValidationMode;
+    rail: Rail;
     catalogId: CatalogChoiceId;
   }>({
     model: "",
     format: "express",
     validationMode: "repair",
+    rail: "a2ui",
     catalogId: "playground",
   });
-  latestRef.current = { model, format, validationMode, catalogId };
+  latestRef.current = { model, format, validationMode, rail, catalogId };
 
   useEffect(() => {
     try {
@@ -196,6 +225,7 @@ function useStoredChoice() {
         model?: ModelId;
         format?: Format;
         validationMode?: ValidationMode;
+        rail?: Rail;
         catalogId?: unknown;
       };
       if (typeof saved.model === "string" && saved.model.length > 0)
@@ -207,6 +237,15 @@ function useStoredChoice() {
         saved.validationMode === "repair"
       )
         setValidationModeState(saved.validationMode);
+      if (
+        saved.rail === "a2ui" ||
+        saved.rail === "intelligent-ui" ||
+        saved.rail === "mcp-apps" ||
+        saved.rail === "auto"
+      )
+        setRailState(saved.rail);
+      else if ((saved.rail as string | undefined) === "open-gen-ui")
+        setRailState("intelligent-ui");
       // Clear any legacy catalogId persisted by earlier builds so UI Playground stays the default on open.
       if ("catalogId" in saved) {
         delete saved.catalogId;
@@ -214,7 +253,6 @@ function useStoredChoice() {
       }
     } catch {}
 
-    resetCatalogOnReload();
     try {
       const sessionCatalog = sessionStorage.getItem(CATALOG_SESSION_KEY);
       if (sessionCatalog === "code-analyzer") {
@@ -228,6 +266,7 @@ function useStoredChoice() {
       model?: ModelId;
       format?: Format;
       validationMode?: ValidationMode;
+      rail?: Rail;
     }) => {
       try {
         localStorage.setItem(
@@ -236,6 +275,7 @@ function useStoredChoice() {
             model: latestRef.current.model,
             format: latestRef.current.format,
             validationMode: latestRef.current.validationMode,
+            rail: latestRef.current.rail,
             ...next,
           }),
         );
@@ -268,6 +308,14 @@ function useStoredChoice() {
     [saveSettings],
   );
 
+  const setRail = useCallback(
+    (r: Rail) => {
+      setRailState(r);
+      saveSettings({ rail: r });
+    },
+    [saveSettings],
+  );
+
   const setCatalogId = useCallback((c: CatalogChoiceId) => {
     if (c === latestRef.current.catalogId) return;
     setCatalogIdState(c);
@@ -275,25 +323,26 @@ function useStoredChoice() {
       if (c === "playground") sessionStorage.removeItem(CATALOG_SESSION_KEY);
       else sessionStorage.setItem(CATALOG_SESSION_KEY, c);
     } catch {}
-    // Prevent surfaces from an incompatible catalog replaying into the newly keyed provider.
+    // Reset in-memory run telemetry while preserving each catalog's saved chat thread in sessionStorage.
     runStore.reset();
-    forgetChat();
   }, []);
 
   return {
     model,
     format,
     validationMode,
+    rail,
     catalogId,
     setModelForNow: setModelState,
     setModel,
     setFormat,
     setValidationMode,
+    setRail,
     setCatalogId,
   };
 }
 
-const RENDERERS = [surfaceRenderer];
+const RENDERERS = [surfaceRenderer, intelligentUiRenderer, mcpAppRenderer];
 
 export function Providers({ children }: { children: React.ReactNode }) {
   const { id: designSystemId } = useDesignSystem();
@@ -305,6 +354,8 @@ export function Providers({ children }: { children: React.ReactNode }) {
     setFormat,
     validationMode,
     setValidationMode,
+    rail,
+    setRail,
     catalogId,
     setCatalogId,
     setModelForNow,
@@ -328,7 +379,9 @@ export function Providers({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const w = window as unknown as {
       __setMode?: (m: Mode) => void;
+      __setRail?: (r: Rail) => void;
       __a2uiMode?: Mode;
+      __a2uiRail?: Rail;
       __a2uiModel?: ModelId;
       __a2uiFormat?: Format;
       __a2uiValidationMode?: ValidationMode;
@@ -341,11 +394,13 @@ export function Providers({ children }: { children: React.ReactNode }) {
       __setCatalogId?: (c: CatalogChoiceId) => void;
     };
     w.__setMode = setMode;
+    w.__setRail = setRail;
     w.__setFormat = setFormat;
     w.__setValidationMode = setValidationMode;
     w.__setModel = setModel;
     w.__setCatalogId = setCatalogId;
     w.__a2uiMode = mode;
+    w.__a2uiRail = rail;
     w.__a2uiModel = model;
     w.__a2uiFormat = format;
     w.__a2uiValidationMode = validationMode;
@@ -354,11 +409,13 @@ export function Providers({ children }: { children: React.ReactNode }) {
     w.__a2uiCatalogUri = activeCatalogUri;
   }, [
     mode,
+    rail,
     model,
     format,
     validationMode,
     catalogId,
     activeCatalogUri,
+    setRail,
     setFormat,
     setValidationMode,
     setModel,
@@ -368,19 +425,22 @@ export function Providers({ children }: { children: React.ReactNode }) {
   const properties = useMemo(
     () => ({
       mode,
+      rail,
       model,
       format,
       catalogId: activeCatalogUri,
       validationMode,
       strict: validationMode === "strict",
     }),
-    [mode, model, format, activeCatalogUri, validationMode],
+    [mode, rail, model, format, activeCatalogUri, validationMode],
   );
   return (
     <ModeContext.Provider
       value={{
         mode,
         setMode,
+        rail,
+        setRail,
         model,
         setModel,
         format,

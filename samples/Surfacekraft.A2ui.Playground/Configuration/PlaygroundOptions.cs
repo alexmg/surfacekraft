@@ -23,6 +23,7 @@ public sealed class PlaygroundOptions
     public string? CatalogPath { get; set; }
     public string? AspireDashboardUrl { get; set; }
     public CodeAnalyzerOptions CodeAnalyzer { get; set; } = new();
+    public McpAppsDemoOptions McpAppsDemo { get; set; } = new();
     public McpOptions Mcp { get; set; } = new();
     public ModelProvidersOptions Providers { get; set; } = new();
 
@@ -165,6 +166,15 @@ public sealed class PlaygroundOptions
                 NoWatch = ParseBool(
                     FirstNonEmpty(configuration["CODE_ANALYZER_NO_WATCH"], Environment.GetEnvironmentVariable("CODE_ANALYZER_NO_WATCH")),
                     defaultValue: false),
+            },
+            McpAppsDemo = new McpAppsDemoOptions
+            {
+                Enabled = ParseBool(
+                    FirstNonEmpty(
+                        configuration["MCP_APPS_DEMO_ENABLED"],
+                        Environment.GetEnvironmentVariable("MCP_APPS_DEMO_ENABLED"),
+                        configuration["Mcp:DemoServer:Enabled"]),
+                    defaultValue: true),
             },
             Mcp = BuildMcpOptions(configuration),
             Providers = BuildModelProvidersOptions(configuration),

@@ -156,14 +156,14 @@ export function AskModel({
           onChange={(e) => setText(e.target.value)}
           aria-label="Ask the model to change this"
           aria-describedby={noteId}
-          placeholder="Ask the model to change this, e.g. make the title say Hello"
+          placeholder="Ask the model to change this…"
           className="h-8 min-w-0 flex-1 rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-bg)] px-2.5 text-[12.5px] text-foreground outline-none transition-colors placeholder:text-[var(--pg-faint)] hover:border-[var(--pg-line-strong)] focus-visible:border-[var(--wb-violet-ring)]"
           data-json-ask-input
         />
         <button
           type="submit"
           disabled={!!blocked || !text.trim()}
-          className="inline-flex h-8 flex-none items-center gap-1.5 rounded-[6px] bg-primary px-2.5 text-[12px] font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:pointer-events-none disabled:opacity-40"
+          className="inline-flex h-8 flex-none items-center gap-1.5 rounded-[6px] bg-primary px-2.5 text-[12px] font-semibold text-primary-foreground transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--wb-violet-ring)] disabled:pointer-events-none disabled:opacity-40"
           data-json-ask-send
         >
           <ArrowUp className="size-3.5" />

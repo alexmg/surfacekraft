@@ -27,6 +27,7 @@ flowchart TD
     SDK --> MEAI["Surfacekraft.A2ui.Extensions.AI (IChatClient UseA2ui middleware & retries)"]
     MEAI --> AGUI["Surfacekraft.A2ui.Hosting.AgUi (ASP.NET Core AG-UI progressive surface host)"]
     AGUI --> CK["Surfacekraft.A2ui.Hosting.CopilotKit (CopilotKit Runtime v2 endpoints & envelope)"]
+    AGUI --> IUI["Surfacekraft.IntelligentUi (Intelligent UI streaming, OpenAI delta tap & hybrid routing)"]
 ```
 
 ### Choose the Right Packages for Your Scenario
@@ -37,6 +38,7 @@ flowchart TD
 | Add generative UI to an existing `Microsoft.Extensions.AI` (`IChatClient`) pipeline with automatic retries and format fallback | `Surfacekraft.A2ui.Extensions.AI` | [Microsoft.Extensions.AI Middleware](./extensions-ai.md) |
 | Stream progressive A2UI surfaces from ASP.NET Core to an AG-UI web frontend (`@ag-ui/client`, `@ag-ui/a2ui-renderer`, custom Next.js/React apps) | `Surfacekraft.A2ui.Hosting.AgUi` | [ASP.NET Core Hosting: AG-UI & CopilotKit](./hosting-agui-and-copilotkit.md) |
 | Connect an ASP.NET Core backend to a CopilotKit v2 frontend (`<CopilotKit>`, `generative-ui-surface`) | `Surfacekraft.A2ui.Hosting.CopilotKit` | [ASP.NET Core Hosting: AG-UI & CopilotKit](./hosting-agui-and-copilotkit.md#copilotkit-integration-surfacekrafta2uihostingcopilotkit) |
+| Stream sandboxed Intelligent UI widgets (CopilotKit v2 wire-compatible) or route automatically across Text, A2UI, and Intelligent UI | `Surfacekraft.IntelligentUi` | [Open Intelligent UI](./intelligent-ui.md) |
 | Generate strongly-typed C# component builders and enums from your own `catalog.json` at compile time | `Surfacekraft.A2ui.SourceGenerator` + `Surfacekraft.A2ui.AgentSdk` | [Fluent C# Builders & Source Generator](./builders-and-source-generator.md) |
 | Coordinate sub-agent surface ownership, expose A2UI as a tool call (`send_a2ui_json_to_client`), or negotiate A2UI over A2A | `Surfacekraft.A2ui.AgentSdk.AgentFramework`, `Surfacekraft.A2ui.AgentSdk.A2a` | [Agents, A2A, Skills & RPC](./agents-a2a-and-rpc.md) |
 
@@ -57,12 +59,15 @@ Surfacekraft supports all published A2UI protocol versions in a single unified S
 
 ## Documentation Map
 
-1. **[Getting Started](./getting-started.md)** — Install packages, run a 5-minute console quickstart, add `IChatClient` middleware, stream over ASP.NET Core AG-UI, and launch the interactive Playground.
-2. **[Core Concepts & Inference Formats](./concepts-and-formats.md)** — Understand Surfaces, flat component graphs, reactive data bindings, actions, capability negotiation, and the **Express DSL** (`<a2ui>`) vs **DirectJson** (`<a2ui-json>`) formats.
-3. **[Catalogs, Validation & Macros](./catalogs-and-validation.md)** — Load bundled or custom catalogs, prune components/functions, validate topologies and multi-turn `RendererState`, repair malformed JSON, and define server-side composite macros.
-4. **[Fluent C# Builders & Source Generator](./builders-and-source-generator.md)** — Author type-safe `v0.9` / `v1.0` component trees in C# and generate custom catalog APIs at compile time with `Surfacekraft.A2ui.SourceGenerator`.
-5. **[Microsoft.Extensions.AI Middleware](./extensions-ai.md)** — Configure `UseA2ui(...)`, per-request options, streaming `AIContent` events, validation retry loops, and Express-to-DirectJson fallback.
-6. **[ASP.NET Core Hosting: AG-UI & CopilotKit](./hosting-agui-and-copilotkit.md)** — Stream progressive surfaces via `ACTIVITY_SNAPSHOT` / `ACTIVITY_DELTA`, configure `OperationsPropertyName`, support multi-turn surface edits, and map CopilotKit Runtime v2 endpoints.
-7. **[Agent Orchestration, A2A, Skills & RPC](./agents-a2a-and-rpc.md)** — Use `A2uiAgentBuilder`, `SendA2uiToClientToolset`, `A2uiSubagentMap`, A2A capability negotiation, `SKILL.md` generation, and v1.0 bidirectional function calls.
-8. **[Observability, Metrics & Error Handling](./observability.md)** — Subscribe to OpenTelemetry traces and metrics (`A2uiDiagnostics`), structured logging, and typed `A2uiError` exceptions.
-9. **[Interactive Playground & Model Providers](./playground-and-providers.md)** — Launch the Playground with Aspire or standalone hosting, configure `OPENAI_API_MODE` (`chat` vs stateless `responses`), seed `Providers:Profiles` in `appsettings.json`, and manage OpenAI, Azure Foundry, OpenRouter, or local providers at runtime.
+1. **[Supported Protocols](./supported-protocols.md)** — Compare **A2UI**, **Open Intelligent UI**, and **MCP Apps** side by side and see how all three compose behind one AG-UI host.
+2. **[Getting Started](./getting-started.md)** — Install packages, run a 5-minute console quickstart, add `IChatClient` middleware, stream over ASP.NET Core AG-UI, and launch the interactive Playground.
+3. **[Core Concepts & Inference Formats](./concepts-and-formats.md)** — Understand Surfaces, flat component graphs, reactive data bindings, actions, capability negotiation, and the **Express DSL** (`<a2ui>`) vs **DirectJson** (`<a2ui-json>`) formats.
+4. **[Catalogs, Validation & Macros](./catalogs-and-validation.md)** — Load bundled or custom catalogs, prune components/functions, validate topologies and multi-turn `RendererState`, repair malformed JSON, and define server-side composite macros.
+5. **[Fluent C# Builders & Source Generator](./builders-and-source-generator.md)** — Author type-safe `v0.9` / `v1.0` component trees in C# and generate custom catalog APIs at compile time with `Surfacekraft.A2ui.SourceGenerator`.
+6. **[Microsoft.Extensions.AI Middleware](./extensions-ai.md)** — Configure `UseA2ui(...)`, per-request options, streaming `AIContent` events, validation retry loops, and Express-to-DirectJson fallback.
+7. **[ASP.NET Core Hosting: AG-UI & CopilotKit](./hosting-agui-and-copilotkit.md)** — Stream progressive surfaces via `ACTIVITY_SNAPSHOT` / `ACTIVITY_DELTA`, configure `OperationsPropertyName`, support multi-turn surface edits, and map CopilotKit Runtime v2 endpoints.
+8. **[Open Intelligent UI](./intelligent-ui.md)** — Stream sandboxed Intelligent UI widgets natively from .NET (wire-compatible with CopilotKit v2), configure `IntelligentUiEnabled` on `/info`, and route across Text, A2UI, and Intelligent UI with `IntelligentUiAguiAgent`.
+9. **[Agent Orchestration, A2A, Skills & RPC](./agents-a2a-and-rpc.md)** — Use `A2uiAgentBuilder`, `SendA2uiToClientToolset`, `A2uiSubagentMap`, A2A capability negotiation, `SKILL.md` generation, and v1.0 bidirectional function calls.
+10. **[Observability, Metrics & Error Handling](./observability.md)** — Subscribe to OpenTelemetry traces and metrics (`A2uiDiagnostics`), structured logging, and typed `A2uiError` exceptions.
+11. **[Interactive Playground & Model Providers](./playground-and-providers.md)** — Launch the Playground with Aspire or standalone hosting, configure `OPENAI_API_MODE` (`chat` vs stateless `responses`), seed `Providers:Profiles` in `appsettings.json`, and manage OpenAI, Azure Foundry, OpenRouter, or local providers at runtime.
+12. **[MCP Apps](./mcp-apps.md)** — Author `ui://` MCP App servers with `ModelContextProtocol.Extensions.Apps`, bridge UI-backed MCP tools into AG-UI via `McpAppToolWrapper` and `McpAppAguiBridgeAgent`, and enforce deny-by-default `tools/call` mediation with `McpAppBridgePolicy`.

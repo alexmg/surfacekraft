@@ -835,7 +835,7 @@ function DateTimeInputComponent(p: P) {
         onChange={(e) => setVal(e.target.value)}
         className={cn(
           "h-8.5 px-3 text-[13px] outline-none",
-          p.block ? "w-full" : "w-full sm:w-fit",
+          p.block ? "w-full" : "w-full @[480px]:w-fit",
         )}
         style={inputBaseStyle(Boolean(check?.blocks))}
       />

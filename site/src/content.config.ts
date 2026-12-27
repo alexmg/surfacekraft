@@ -19,68 +19,89 @@ const GUIDE_META: Record<
     description:
       'Overview of Surfacekraft: the idiomatic .NET 10 SDK, Microsoft.Extensions.AI middleware, ASP.NET Core hosting, and Roslyn source generator for the A2UI protocol.',
   },
-  'getting-started.md': {
-    id: 'docs/getting-started',
+  'supported-protocols.md': {
+    id: 'docs/supported-protocols',
     order: 1,
     station: '01',
+    description:
+      'Compare A2UI, Open Intelligent UI, and MCP Apps side by side, understand their security models and authoring trade-offs, and see how all three compose behind AG-UI.',
+  },
+  'getting-started.md': {
+    id: 'docs/getting-started',
+    order: 2,
+    station: '02',
     description:
       'Install Surfacekraft packages, run a 5-minute console quickstart, connect Microsoft.Extensions.AI, and stream progressive surfaces over ASP.NET Core AG-UI.',
   },
   'concepts-and-formats.md': {
     id: 'docs/concepts-and-formats',
-    order: 2,
-    station: '02',
+    order: 3,
+    station: '03',
     description:
       'Understand Surfaces, flat component graphs, reactive JSON Pointer bindings, capability negotiation, and Express DSL vs DirectJson formats.',
   },
   'catalogs-and-validation.md': {
     id: 'docs/catalogs-and-validation',
-    order: 3,
-    station: '03',
+    order: 4,
+    station: '04',
     description:
       'Load bundled or custom catalogs, prune components, validate topologies and multi-turn RendererState, repair JSON, and author server-side macros.',
   },
   'builders-and-source-generator.md': {
     id: 'docs/builders-and-source-generator',
-    order: 4,
-    station: '04',
+    order: 5,
+    station: '05',
     description:
       'Construct strongly-typed v0.9 and v1.0 A2UI component trees in C# or generate Native AOT-compatible builders from catalog.json with Roslyn.',
   },
   'extensions-ai.md': {
     id: 'docs/extensions-ai',
-    order: 5,
-    station: '05',
+    order: 6,
+    station: '06',
     description:
       'Add UseA2ui middleware to Microsoft.Extensions.AI IChatClient pipelines with streaming compilation, corrective retries, and DirectJson fallback.',
   },
   'hosting-agui-and-copilotkit.md': {
     id: 'docs/hosting-agui-and-copilotkit',
-    order: 6,
-    station: '06',
+    order: 7,
+    station: '07',
     description:
       'Stream progressive ACTIVITY_SNAPSHOT and ACTIVITY_DELTA surfaces from ASP.NET Core to AG-UI and CopilotKit Runtime v2 frontends.',
   },
   'agents-a2a-and-rpc.md': {
     id: 'docs/agents-a2a-and-rpc',
-    order: 7,
-    station: '07',
+    order: 8,
+    station: '08',
     description:
       'Orchestrate multi-agent surface ownership, negotiate A2UI over A2A, generate portable SKILL.md bundles, and handle v1.0 bidirectional RPC.',
   },
   'observability.md': {
     id: 'docs/observability',
-    order: 8,
-    station: '08',
+    order: 9,
+    station: '09',
     description:
       'Instrument Surfacekraft pipelines with OpenTelemetry ActivitySource traces, Meter histograms/counters, structured logging, and typed A2uiError exceptions.',
   },
   'playground-and-providers.md': {
     id: 'docs/playground-and-providers',
-    order: 9,
-    station: '09',
+    order: 10,
+    station: '10',
     description:
       'Launch the interactive Playground and configure OpenAI, Azure AI Foundry, OpenRouter, or local providers via env vars, appsettings.json, or the runtime UI drawer.',
+  },
+  'intelligent-ui.md': {
+    id: 'docs/intelligent-ui',
+    order: 11,
+    station: '11',
+    description:
+      'Stream sandboxed Intelligent UI HTML/CSS/JS widgets natively from .NET and route across Text, A2UI, and Intelligent UI with IntelligentUiAguiAgent.',
+  },
+  'mcp-apps.md': {
+    id: 'docs/mcp-apps',
+    order: 12,
+    station: '12',
+    description:
+      'Author SEP-1865 MCP Apps servers with ModelContextProtocol.Extensions.Apps, bridge ui:// resources into AG-UI, and enforce deny-by-default tools/call mediation.',
   },
 };
 

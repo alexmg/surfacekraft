@@ -14,6 +14,7 @@ import type {
   ReactNode,
   SubmitEvent,
 } from "react";
+import Link from "next/link";
 import { DropdownMenu } from "radix-ui";
 import { useAgent, useAguiClient } from "@/lib/agui-client";
 import {
@@ -22,15 +23,12 @@ import {
   Boxes,
   Check,
   ChevronDown,
-  ChevronLeft,
   ChevronRight,
   CodeXml,
   Cpu,
   Lightbulb,
-  Plug,
   ShieldAlert,
   Square,
-  SwatchBook,
   Wrench,
 } from "lucide-react";
 import { forgetChat } from "@/components/app/agent-tap";
@@ -42,12 +40,13 @@ import { useDesignSystem } from "@/design-systems/context";
 import { DESIGN_SYSTEMS, designSystemLabel } from "@/design-systems/registry";
 import type { DesignSystemId } from "@/design-systems/registry";
 import {
-  groupedExtraPromptsForCatalog,
-  groupedPromptsForCatalog,
-  startersForCatalog,
-  suggestionsForCatalog,
+  groupedExtraPromptsForRail,
+  groupedPromptsForRail,
+  startersForRail,
+  suggestionsForRail,
 } from "@/lib/example-prompts";
 import type { PromptTag } from "@/lib/example-prompts";
+import type { McpRegistrySnapshot } from "@/lib/mcp-api";
 import {
   FORMAT_OPTIONS,
   VALIDATION_MODE_OPTIONS,
@@ -100,11 +99,10 @@ export const focusRing =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--wb-violet-ring)]";
 
 /**
- * A short window or a small square viewport (for example, a landscape phone): the chrome around the
- * answer shrinks. The same query is in compact.css, which does the shrinking; this is for what CSS cannot change.
+ * A short desktop/laptop window (≤700px tall): the chrome around the answer shrinks.
+ * Kept in step with compact.css, which does the shrinking; this is for what CSS cannot change.
  */
-const COMPACT =
-  "(max-height: 700px), (max-width: 899px) and (max-height: 860px) and (min-aspect-ratio: 3/4)";
+const COMPACT = "(max-height: 700px)";
 function mediaStore(query: string) {
   return {
     subscribe: (fn: () => void) => {
@@ -122,10 +120,6 @@ const useCompact = () =>
     compactStore.matches,
     () => false,
   );
-/** A phone held upright, where the long placeholder would wrap to a second line. */
-const narrowStore = mediaStore("(max-width: 639px)");
-const useNarrow = () =>
-  useSyncExternalStore(narrowStore.subscribe, narrowStore.matches, () => false);
 
 /**
  * Keeps a wrapping list to its first two rows: items that would start a third are hidden (and so leave the
@@ -177,9 +171,19 @@ const rule = "mx-1 my-1 h-px bg-[var(--pg-line)]";
 /** A ghost button on the prompt box's second row that opens a menu (Design, the model): its logo brightens when hovered or open. */
 const pickerTriggerBase =
   "group/pick h-8 items-center gap-1.5 rounded-[6px] px-2 text-[13px] font-medium text-[var(--pg-dim)] transition-[background-color,color] hover:bg-[var(--pg-raised)] hover:text-foreground data-[state=open]:bg-[var(--pg-raised)] data-[state=open]:text-foreground [&_.pick-logo]:opacity-80 [&_.pick-logo]:saturate-[.7] [&_.pick-logo]:transition-[filter,opacity] hover:[&_.pick-logo]:opacity-100 hover:[&_.pick-logo]:saturate-100 data-[state=open]:[&_.pick-logo]:opacity-100 data-[state=open]:[&_.pick-logo]:saturate-100";
+
+/** Ensures the landing arrival stagger plays once on initial load, not on every rail or catalog click. */
+let landingRisePlayed = false;
+
+const SANDBOX_THEME_HINTS: Record<DesignSystemId, string> = {
+  surfacekraft: "Surfacekraft obsidian & alabaster token palette.",
+  shadcn: "Neutral shadcn/ui color, border, and radius tokens.",
+  material: "Material 3 Expressive surface and accent tokens.",
+  byoc: "Custom enterprise token palette for host-themed widgets.",
+};
 const pickerTrigger = cn(pickerTriggerBase, "inline-flex flex-none");
 
-/** The lists the menus open. */
+/** The sub-lists the Compiler menu opens. */
 type List =
   | "catalog"
   | "design-system"
@@ -197,15 +201,12 @@ const LIST_TITLE: Record<List, string> = {
 };
 
 /**
- * An entry in the Design menu that opens a list: what it sets, the current choice on the right, and the list in a
- * submenu beside the menu. On a phone, where a submenu would run off the screen, the list takes the menu's place.
+ * An entry in the Compiler menu that opens a submenu beside the menu with the current choice on the right.
  */
 function Opens({
   list,
   icon,
   value,
-  inPlace,
-  onOpen,
   portal,
   subContentClassName,
   children,
@@ -213,41 +214,21 @@ function Opens({
   list: List;
   icon: ReactNode;
   value?: ReactNode;
-  inPlace: boolean;
-  onOpen: (list: List) => void;
   portal: HTMLElement | null;
   subContentClassName?: string;
   children: ReactNode;
 }) {
-  const row = (
-    <>
-      {icon}
-      {LIST_TITLE[list]}
-      {value ? (
-        <span className="ml-auto flex items-center gap-1.5 pl-4 text-[12.5px] text-[var(--pg-dim)]">
-          {value}
-        </span>
-      ) : null}
-      <ChevronRight className={value ? "-ml-1" : "ml-auto"} aria-hidden />
-    </>
-  );
-  if (inPlace)
-    return (
-      <DropdownMenu.Item
-        data-opens={list}
-        onSelect={(e) => {
-          e.preventDefault();
-          onOpen(list);
-        }}
-        className={menuItem}
-      >
-        {row}
-      </DropdownMenu.Item>
-    );
   return (
     <DropdownMenu.Sub>
       <DropdownMenu.SubTrigger data-opens={list} className={menuItem}>
-        {row}
+        {icon}
+        {LIST_TITLE[list]}
+        {value ? (
+          <span className="ml-auto flex items-center gap-1.5 pl-4 text-[12.5px] text-[var(--pg-dim)]">
+            {value}
+          </span>
+        ) : null}
+        <ChevronRight className={value ? "-ml-1" : "ml-auto"} aria-hidden />
       </DropdownMenu.SubTrigger>
       <DropdownMenu.Portal container={portal}>
         <DropdownMenu.SubContent
@@ -320,11 +301,13 @@ function SuggestionTag({ tag }: { tag: PromptTag }) {
 export function Composer({
   landing = false,
   noAILine = true,
+  hasJsonDraft = false,
+  disabledReason = null,
   empty,
+  mcpRegistry = null,
   onSent,
   onStartWithoutAI,
   onOpenCatalog,
-  onOpenMcp,
   onOpenProviders,
   newChatRef,
 }: {
@@ -332,15 +315,20 @@ export function Composer({
   landing?: boolean;
   /** "Or start without AI" under the box; off while the editor is already open. */
   noAILine?: boolean;
+  /** True when a hand-edited JSON draft is open or resumable (e.g. after tapping Back on mobile). */
+  hasJsonDraft?: boolean;
+  /** Non-null when the active catalog/rail cannot execute prompts (e.g. Code Analyzer with Glider disabled). */
+  disabledReason?: string | null;
   empty: boolean;
+  mcpRegistry?: McpRegistrySnapshot | null;
   onSent: () => void;
   onStartWithoutAI: () => void;
   onOpenCatalog?: () => void;
-  onOpenMcp?: () => void;
   onOpenProviders?: () => void;
   newChatRef?: MutableRefObject<(() => void) | null>;
 }) {
   const {
+    rail,
     model,
     setModel,
     format,
@@ -361,20 +349,17 @@ export function Composer({
   const chips = useRef<HTMLUListElement>(null);
   const noteId = useId();
   const compact = useCompact();
-  const narrow = useNarrow();
   // The prompts to start from belong to an empty chat. After a conversation, the box is for a
-  // follow-up and stands alone ("Try a prompt" in the Design menu still lists them).
+  // follow-up and stands alone ("Try a prompt" in the Compiler menu still lists them).
   const suggest = empty && !landing;
   useTwoRows(chips, suggest);
   // The menus portal into the playground's root rather than <body>: their colours are scoped to `.pg-root`.
   const wrap = useRef<HTMLDivElement>(null);
   const [portal, setPortal] = useState<HTMLElement | null>(null);
   // A choice or a starter prompt hands the focus back to the prompt, not to the button that opened the menu.
-  // Not on a touch screen, where the keyboard would come up over the answer.
   const toPrompt = useRef(false);
-  const touched = useRef(false);
   const onMenuClose = (e: Event) => {
-    const handBack = toPrompt.current && !touched.current;
+    const handBack = toPrompt.current;
     toPrompt.current = false;
     if (!handBack) return;
     e.preventDefault();
@@ -383,38 +368,10 @@ export function Composer({
   useEffect(() => {
     setPortal(wrap.current?.closest<HTMLElement>(".pg-root") ?? null);
   }, []);
-  const [menuOpen, setMenuOpen] = useState(false);
   const [showAllStarters, setShowAllStarters] = useState(false);
   useEffect(() => {
     setShowAllStarters(false);
   }, [catalogId]);
-  // On a phone, the Design menu shows a list in place of its entries; elsewhere lists open beside it.
-  const [list, setList] = useState<List | null>(null);
-  const shown = narrow ? list : null;
-  const menuRef = useRef<HTMLDivElement>(null);
-  const lastList = useRef<List | null>(null);
-  // Whether the menu was last driven from the keyboard rather than a pointer.
-  const keyed = useRef(false);
-  // From the keyboard, into a list the focus goes to its first choice and back out to the entry that opened it.
-  // From a pointer (a tap on a phone), to the menu itself, so no row lights up that was not touched.
-  useEffect(() => {
-    const content = menuRef.current;
-    if (!menuOpen || !content) {
-      lastList.current = null;
-      return;
-    }
-    const back = lastList.current;
-    lastList.current = shown;
-    if (!shown && !back) return;
-    const to = !keyed.current
-      ? content
-      : shown
-        ? content.querySelector<HTMLElement>(
-            '[role^="menuitem"]:not([data-menu-back]):not([data-disabled])',
-          )
-        : content.querySelector<HTMLElement>(`[data-opens="${back}"]`);
-    to?.focus();
-  }, [menuOpen, shown]);
 
   // The queued prompt goes out once the run it waited for has ended.
   useEffect(() => {
@@ -424,7 +381,16 @@ export function Composer({
     void send(queued);
   }, [running, queued, send, onSent]);
 
+  const noModels = modelsLoaded && models.length === 0;
+  const effectiveDisabledReason =
+    disabledReason ??
+    (noModels
+      ? "No model provider configured — configure a provider or start without AI."
+      : null);
+  const promptBlocked = Boolean(effectiveDisabledReason);
+
   const go = (prompt: string) => {
+    if (promptBlocked) return;
     const clean = prompt.trim();
     if (!clean) return;
     if (running) {
@@ -437,6 +403,7 @@ export function Composer({
 
   const submit = (e?: SubmitEvent<HTMLFormElement>) => {
     e?.preventDefault();
+    if (promptBlocked) return;
     if (!text.trim()) {
       box.current?.focus();
       return;
@@ -466,7 +433,7 @@ export function Composer({
       live.threadId = crypto.randomUUID();
     }
     runStore.reset();
-    forgetChat();
+    forgetChat(catalogId);
     box.current?.focus();
   };
 
@@ -497,16 +464,36 @@ export function Composer({
     (models.length ? "Select model" : modelsLoaded ? "No model" : "Loading…");
   const currentCatalog =
     CATALOG_CHOICES.find((c) => c.id === catalogId) ?? CATALOG_CHOICES[0];
+  const showCompilerOptions = rail === "a2ui" || rail === "auto";
+  const showNoAiHandEdit = empty && noAILine && showCompilerOptions;
 
-  const starters = startersForCatalog(catalogId);
-  const suggestions = suggestionsForCatalog(catalogId);
-  const groupedPrompts = groupedPromptsForCatalog(catalogId);
-  const extraGroupedPrompts =
-    catalogId === "playground"
-      ? groupedPrompts.filter((g) => g.category !== "Quick Starters")
-      : groupedExtraPromptsForCatalog(catalogId);
+  const [animateLandingRise] = useState(() => !landingRisePlayed);
+  useEffect(() => {
+    landingRisePlayed = true;
+  }, []);
+  const riseClass = animateLandingRise ? "wb-rise" : undefined;
 
-  // What the menus open: the catalog, design system, format, validation policy, model pickers, and starter prompts.
+  // Collapse the expanded prompt list whenever switching protocol rails or catalogs.
+  useEffect(() => {
+    setShowAllStarters(false);
+  }, [rail, catalogId]);
+
+  const starters = startersForRail(rail, catalogId, mcpRegistry);
+  const suggestions = suggestionsForRail(rail, catalogId, mcpRegistry);
+  const groupedPrompts = groupedPromptsForRail(
+    rail,
+    catalogId,
+    mcpRegistry,
+    !empty,
+  );
+  const extraGroupedPrompts = groupedExtraPromptsForRail(
+    rail,
+    catalogId,
+    mcpRegistry,
+    !empty,
+  );
+
+  // What the menus open: catalog, design system, format, validation policy, model pickers, and starter prompts.
   const lists: Record<List, ReactNode> = {
     catalog: (
       <DropdownMenu.RadioGroup
@@ -545,7 +532,11 @@ export function Composer({
             className={choice}
           >
             <DesignSystemLogo id={d.id} className="mt-[2px] size-4" />
-            <Choice label={d.label} note={d.note} hint={d.hint} />
+            <Choice
+              label={d.label}
+              note={showCompilerOptions ? d.note : undefined}
+              hint={showCompilerOptions ? d.hint : SANDBOX_THEME_HINTS[d.id]}
+            />
           </DropdownMenu.RadioItem>
         ))}
       </DropdownMenu.RadioGroup>
@@ -646,11 +637,16 @@ export function Composer({
         {group.items.map((s) => (
           <DropdownMenu.Item
             key={s.id}
+            disabled={promptBlocked}
             onSelect={() => {
               toPrompt.current = true;
               go(s.prompt);
             }}
-            className={cn(menuItem, s.hint ? "items-start" : undefined)}
+            className={cn(
+              menuItem,
+              s.hint ? "items-start" : undefined,
+              "data-[disabled]:pointer-events-none data-[disabled]:opacity-45",
+            )}
           >
             <s.Icon className="mt-0.5 size-4 flex-none" aria-hidden />
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -679,12 +675,12 @@ export function Composer({
       data-landing={landing || undefined}
       className={cn(
         "wb-composer relative flex-none",
-        landing ? "pt-6" : "pb-4 pt-2 max-[899px]:pb-3",
+        landing ? "pt-6" : "pb-4 pt-2",
       )}
     >
       <div
         className={cn(
-          "mx-auto w-full px-8 max-[1279px]:px-6 max-[899px]:px-4",
+          "mx-auto w-full px-8 max-[1279px]:px-6",
           landing ? "max-w-[728px]" : "max-w-[844px]",
         )}
       >
@@ -695,21 +691,27 @@ export function Composer({
               {starters.map((s, i) => (
                 <li
                   key={s.id}
-                  className="wb-rise"
-                  style={{ "--rise": i + 3 } as React.CSSProperties}
+                  className={riseClass}
+                  style={
+                    animateLandingRise
+                      ? ({ "--rise": i + 3 } as React.CSSProperties)
+                      : undefined
+                  }
                 >
                   <button
                     type="button"
+                    disabled={promptBlocked}
+                    title={effectiveDisabledReason ?? undefined}
                     data-suggestion={s.prompt}
                     onClick={() => go(s.prompt)}
                     className={cn(
-                      "group flex h-full w-full items-center gap-3 rounded-[10px] border border-[var(--pg-line-strong)] bg-[var(--pg-panel)] px-3 py-2.5 text-left text-[13.5px] leading-snug text-foreground/85 shadow-[0_10px_30px_-16px_var(--pg-shadow)] transition-[border-color,color,box-shadow] hover:border-[var(--wb-violet-line)] hover:text-foreground",
+                      "group flex h-full w-full items-center gap-3 rounded-[10px] border border-[var(--pg-line-strong)] bg-[var(--pg-panel)] px-3 py-2.5 text-left text-[13.5px] leading-snug text-foreground/85 shadow-[0_10px_30px_-16px_var(--pg-shadow)] transition-[border-color,color,box-shadow] enabled:hover:border-[var(--wb-violet-line)] enabled:hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50",
                       focusRing,
                     )}
                   >
                     <span
                       aria-hidden
-                      className="grid size-8 flex-none place-items-center rounded-[6px] bg-[var(--pg-raised)] text-foreground/75 transition-colors group-hover:bg-primary group-hover:text-primary-foreground"
+                      className="grid size-8 flex-none place-items-center rounded-[6px] bg-[var(--pg-raised)] text-foreground/75 transition-colors group-enabled:group-hover:bg-primary group-enabled:group-hover:text-primary-foreground"
                     >
                       <s.Icon className="size-4" strokeWidth={1.75} />
                     </span>
@@ -718,7 +720,7 @@ export function Composer({
                 </li>
               ))}
             </ul>
-            {extraPromptCount > 0 ? (
+            {extraPromptCount > 0 && !promptBlocked ? (
               <>
                 <div className="mt-2.5 flex justify-center">
                   <button
@@ -751,30 +753,32 @@ export function Composer({
                   aria-hidden={!showAllStarters || undefined}
                 >
                   <div>
-                    <div className="space-y-3 pt-3">
+                    <div className="wb-scroll mt-2.5 max-h-[210px] space-y-3 overflow-y-auto rounded-[10px] border border-[var(--pg-line)] bg-[var(--pg-surface)]/80 p-2.5">
                       {extraGroupedPrompts.map((group) => (
                         <div key={group.category}>
-                          <h3 className="mb-1.5 flex items-center justify-between px-1 text-[12px] font-medium text-[var(--pg-dim)]">
+                          <p className="mb-1.5 flex items-center justify-between px-1 text-[12px] font-medium text-[var(--pg-dim)]">
                             <span>{group.category}</span>
                             <span className="font-mono text-[11px] tabular-nums text-[var(--pg-faint)]">
                               {group.items.length}
                             </span>
-                          </h3>
+                          </p>
                           <ul className="grid grid-cols-2 gap-2 max-[599px]:grid-cols-1">
                             {group.items.map((item) => (
                               <li key={item.id}>
                                 <button
                                   type="button"
+                                  disabled={promptBlocked}
+                                  title={effectiveDisabledReason ?? undefined}
                                   data-suggestion={item.prompt}
                                   onClick={() => go(item.prompt)}
                                   className={cn(
-                                    "group flex h-full w-full items-start gap-3 rounded-[10px] border border-[var(--pg-line)] bg-[var(--pg-panel)] px-3 py-2.5 text-left text-[13px] leading-snug text-foreground/85 transition-[border-color,color,box-shadow] hover:border-[var(--wb-violet-line)] hover:text-foreground",
+                                    "group flex h-full w-full items-start gap-3 rounded-[10px] border border-[var(--pg-line)] bg-[var(--pg-panel)] px-3 py-2.5 text-left text-[13px] leading-snug text-foreground/85 transition-[border-color,color,box-shadow] enabled:hover:border-[var(--wb-violet-line)] enabled:hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50",
                                     focusRing,
                                   )}
                                 >
                                   <span
                                     aria-hidden
-                                    className="mt-0.5 grid size-7 flex-none place-items-center rounded-[6px] bg-[var(--pg-raised)] text-foreground/75 transition-colors group-hover:bg-primary group-hover:text-primary-foreground"
+                                    className="mt-0.5 grid size-7 flex-none place-items-center rounded-[6px] bg-[var(--pg-raised)] text-foreground/75 transition-colors group-enabled:group-hover:bg-primary group-enabled:group-hover:text-primary-foreground"
                                   >
                                     <item.Icon
                                       className="size-3.5"
@@ -819,10 +823,12 @@ export function Composer({
                 <li key={s.id} className="min-w-0 max-w-full">
                   <button
                     type="button"
+                    disabled={promptBlocked}
+                    title={effectiveDisabledReason ?? undefined}
                     data-suggestion={s.prompt}
                     onClick={() => go(s.prompt)}
                     className={cn(
-                      "flex max-w-full items-center gap-2 rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-panel)] px-3 py-1.5 text-[13px] leading-snug text-[var(--pg-dim)] transition-colors hover:border-[var(--pg-line-strong)] hover:bg-[var(--pg-raised)] hover:text-foreground",
+                      "flex max-w-full items-center gap-2 rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-panel)] px-3 py-1.5 text-[13px] leading-snug text-[var(--pg-dim)] transition-colors enabled:hover:border-[var(--pg-line-strong)] enabled:hover:bg-[var(--pg-raised)] enabled:hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50",
                       focusRing,
                     )}
                   >
@@ -863,14 +869,18 @@ export function Composer({
         <form
           onSubmit={submit}
           aria-label="Ask for a UI"
-          style={landing ? ({ "--rise": 7 } as React.CSSProperties) : undefined}
+          style={
+            landing && animateLandingRise
+              ? ({ "--rise": 7 } as React.CSSProperties)
+              : undefined
+          }
           onClick={(e) => {
             // A click on the box's padding goes to the prompt, as in any two-row composer.
             if (e.target === e.currentTarget) box.current?.focus();
           }}
           className={cn(
             "wb-prompt @container flex flex-col gap-1 rounded-[10px] border border-[var(--pg-line-strong)] bg-[var(--pg-panel)] p-2 shadow-[0_10px_30px_-12px_var(--pg-shadow)] transition-[border-color,box-shadow] hover:border-[var(--wb-violet-line)] has-[textarea:focus-visible]:border-[var(--wb-violet-ring)] has-[textarea:focus-visible]:shadow-[0_0_0_3px_var(--wb-blue-wash),0_10px_30px_-12px_var(--pg-shadow)]",
-            landing && "wb-rise",
+            landing && riseClass,
           )}
         >
           <label htmlFor="wb-prompt" className="sr-only">
@@ -880,264 +890,231 @@ export function Composer({
             id="wb-prompt"
             ref={box}
             value={text}
+            disabled={promptBlocked}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={onKeyDown}
             rows={1}
             aria-describedby={noteId}
             placeholder={
-              catalogId === "code-analyzer"
-                ? compact || narrow
-                  ? "Ask about this .NET workspace"
-                  : "Ask about health, diagnostics, package drift, semantic queries, or diff previews"
-                : compact || narrow
-                  ? "Ask for a UI, like a ramen map"
-                  : "Ask for a UI, like a map of ramen spots in Osaka"
+              effectiveDisabledReason
+                ? effectiveDisabledReason
+                : rail === "mcp-apps"
+                  ? compact
+                    ? "Ask a connected MCP App"
+                    : "Ask a connected MCP App, like checking Melbourne weather"
+                  : rail === "intelligent-ui"
+                    ? compact
+                      ? "Ask for an interactive widget"
+                      : "Ask for an interactive HTML/SVG/JS widget, calculator, or simulation"
+                    : rail === "auto"
+                      ? compact
+                        ? "Ask anything (auto-routed)"
+                        : "Ask anything — the router picks Text, A2UI, Intelligent UI, or MCP Apps"
+                      : catalogId === "code-analyzer"
+                        ? compact
+                          ? "Ask about this .NET workspace"
+                          : "Ask about health, diagnostics, package drift, semantic queries, or diff previews"
+                        : compact
+                          ? "Ask for a UI, like a ramen map"
+                          : "Ask for a UI, like a map of ramen spots in Osaka"
             }
-            className="block max-h-[220px] min-h-[52px] w-full min-w-0 resize-none bg-transparent px-2.5 pb-1 pt-1.5 text-[15.5px] leading-[1.5] text-foreground outline-none [field-sizing:content] placeholder:text-[13px] placeholder:text-[var(--pg-faint)] max-[899px]:text-[16px] max-[899px]:leading-[1.4]"
+            className="block max-h-[220px] min-h-[52px] w-full min-w-0 resize-none bg-transparent px-2.5 pb-1 pt-1.5 text-[15.5px] leading-[1.5] text-foreground outline-none [field-sizing:content] placeholder:text-[13px] placeholder:text-[var(--pg-faint)] disabled:cursor-not-allowed disabled:opacity-60"
           />
           <p id={noteId} className="sr-only">
             Enter builds it. Shift and Enter adds a line. While a run is going,
             Enter queues the prompt.
           </p>
-          {/* The second row: the Design menu on the left, format + model and Build on the right. */}
-          <div className="flex min-w-0 items-center gap-0.5">
-            <DropdownMenu.Root
-              open={menuOpen}
-              onOpenChange={(open) => {
-                setMenuOpen(open);
-                // Each time it opens, the menu starts at its top level.
-                if (open) setList(null);
-              }}
-            >
+          {/* The second row (≤4 controls): Design System + contextual Compiler on the left, Model + Build on the right. */}
+          <div className="flex min-w-0 items-center gap-1">
+            <DropdownMenu.Root>
               <DropdownMenu.Trigger
-                aria-label="Design: catalog, components, format, starters and more"
-                title="Design"
-                data-wb-plus
-                className={cn(pickerTrigger, focusRing)}
+                aria-label={`${
+                  rail === "mcp-apps"
+                    ? "Host style tokens"
+                    : rail === "intelligent-ui"
+                      ? "Sandbox theme tokens"
+                      : "Design system"
+                }: ${designSystemLabel(designSystem.id)}`}
+                title={`${
+                  rail === "mcp-apps"
+                    ? "Host style tokens"
+                    : rail === "intelligent-ui"
+                      ? "Sandbox theme tokens"
+                      : "Design system"
+                }: ${designSystemLabel(designSystem.id)}`}
+                data-wb-design-system
+                className={cn(
+                  pickerTrigger,
+                  focusRing,
+                  "flex-none overflow-hidden",
+                )}
               >
-                <span className="pick-logo inline-flex">
+                <span className="pick-logo inline-flex flex-none">
                   <DesignSystemLogo id={designSystem.id} className="size-3.5" />
                 </span>
-                <span>Design</span>
-                <span className="hidden text-[var(--pg-faint)] @[480px]:inline">
-                  · {designSystemLabel(designSystem.id)}
+                <span className="truncate">
+                  {designSystemLabel(designSystem.id)}
                 </span>
-                <ChevronDown className="size-3.5 opacity-60" aria-hidden />
+                <ChevronDown className="size-3.5 flex-none opacity-60" aria-hidden />
               </DropdownMenu.Trigger>
               <DropdownMenu.Portal container={portal}>
                 <DropdownMenu.Content
-                  ref={menuRef}
                   side="top"
                   align="start"
                   sideOffset={8}
-                  onPointerDown={(e) => {
-                    keyed.current = false;
-                    touched.current = e.pointerType === "touch";
-                  }}
-                  onKeyDown={(e) => {
-                    keyed.current = true;
-                    if (shown && e.key === "ArrowLeft") {
-                      e.preventDefault();
-                      setList(null);
-                    }
-                  }}
                   onCloseAutoFocus={onMenuClose}
-                  className={cn(
-                    menu,
-                    "max-[639px]:w-[19rem]",
-                    shown === "prompts" &&
-                      "wb-scroll max-h-[min(70vh,28rem)] overflow-y-auto",
-                  )}
+                  className={cn(menu, "w-[19rem]")}
                 >
-                  {shown ? (
-                    <>
-                      <DropdownMenu.Item
-                        data-menu-back
-                        onSelect={(e) => {
-                          e.preventDefault();
-                          setList(null);
-                        }}
-                        className={cn(menuItem, "font-medium")}
-                      >
-                        <ChevronLeft aria-hidden />
-                        {LIST_TITLE[shown]}
-                      </DropdownMenu.Item>
-                      <DropdownMenu.Separator className={rule} />
-                      {lists[shown]}
-                    </>
-                  ) : (
-                    <>
-                      <Opens
-                        list="catalog"
-                        icon={<Boxes aria-hidden />}
-                        value={currentCatalog.shortLabel}
-                        inPlace={narrow}
-                        onOpen={setList}
-                        portal={portal}
-                      >
-                        {lists.catalog}
-                      </Opens>
-                      {/* The design system draws the answer; the model writes it. Switching it repaints every surface. */}
-                      <Opens
-                        list="design-system"
-                        icon={<SwatchBook aria-hidden />}
-                        value={
-                          <>
-                            <DesignSystemLogo
-                              id={designSystem.id}
-                              className="size-3.5"
-                            />
-                            {designSystemLabel(designSystem.id)}
-                          </>
-                        }
-                        inPlace={narrow}
-                        onOpen={setList}
-                        portal={portal}
-                      >
-                        {lists["design-system"]}
-                      </Opens>
-                      <Opens
-                        list="format"
-                        icon={<CodeXml aria-hidden />}
-                        value={formatLabel}
-                        inPlace={narrow}
-                        onOpen={setList}
-                        portal={portal}
-                      >
-                        {lists.format}
-                      </Opens>
-                      <Opens
-                        list="validation"
-                        icon={
-                          strict ? (
-                            <ShieldAlert aria-hidden />
-                          ) : (
-                            <Wrench aria-hidden />
-                          )
-                        }
-                        value={validationOption.shortLabel}
-                        inPlace={narrow}
-                        onOpen={setList}
-                        portal={portal}
-                      >
-                        {lists.validation}
-                      </Opens>
-                      <DropdownMenu.Separator className={rule} />
-                      <Opens
-                        list="prompts"
-                        icon={<Lightbulb aria-hidden />}
-                        inPlace={narrow}
-                        onOpen={setList}
-                        portal={portal}
-                        subContentClassName="wb-scroll w-[22rem] max-h-[min(70vh,28rem)] overflow-y-auto"
-                      >
-                        {lists.prompts}
-                      </Opens>
-                      {onOpenCatalog ? (
-                        <DropdownMenu.Item
-                          data-inspect-catalog
-                          onSelect={() => {
-                            onOpenCatalog();
-                          }}
-                          className={menuItem}
-                        >
-                          <BookOpen aria-hidden />
-                          Inspect catalog &amp; prompt
-                        </DropdownMenu.Item>
-                      ) : null}
-                      {onOpenMcp ? (
-                        <DropdownMenu.Item
-                          data-configure-mcp
-                          onSelect={() => {
-                            onOpenMcp();
-                          }}
-                          className={menuItem}
-                        >
-                          <Plug aria-hidden />
-                          MCP servers
-                        </DropdownMenu.Item>
-                      ) : null}
-                      {onOpenProviders ? (
-                        <DropdownMenu.Item
-                          data-configure-providers
-                          onSelect={() => {
-                            onOpenProviders();
-                          }}
-                          className={menuItem}
-                        >
-                          <Cpu aria-hidden />
-                          Model providers
-                        </DropdownMenu.Item>
-                      ) : null}
-                    </>
-                  )}
+                  <DropdownMenu.Label className="px-2 pb-1 pt-1.5 text-[12px] font-medium text-[var(--pg-dim)]">
+                    {rail === "mcp-apps"
+                      ? "Host style tokens"
+                      : rail === "intelligent-ui"
+                        ? "Sandbox theme tokens"
+                        : "Design system"}
+                  </DropdownMenu.Label>
+                  <p className="px-2 pb-1.5 text-[11.5px] leading-snug text-[var(--pg-faint)]">
+                    {rail === "mcp-apps"
+                      ? "Forwarded as CSS variables to isolated ui:// MCP Apps."
+                      : rail === "intelligent-ui"
+                        ? "Injected as CSS variables into the isolated HTML/JS sandbox."
+                        : "Swaps component libraries live without re-running the model."}
+                  </p>
+                  {lists["design-system"]}
                 </DropdownMenu.Content>
               </DropdownMenu.Portal>
             </DropdownMenu.Root>
-            <div className="ml-auto flex min-w-0 items-center gap-1">
-              <button
-                type="button"
-                aria-pressed={strict}
-                aria-label={
-                  strict
-                    ? "Validation: Strict. Click to enable repair & fallback."
-                    : "Validation: Repair & fallback. Click to switch to strict validation."
-                }
-                title={validationOption.hint}
-                data-wb-validation-toggle
-                data-validation-mode={validationMode}
-                onClick={() => setValidationMode(strict ? "repair" : "strict")}
-                className={cn(
-                  "hidden h-8 flex-none items-center gap-1.5 rounded-[6px] px-2 text-[13px] font-medium transition-[background-color,color,border-color] @[520px]:inline-flex",
-                  strict
-                    ? "border border-[var(--wb-amber-line)] bg-[var(--wb-amber-wash)] text-[var(--wb-amber)] hover:brightness-110"
-                    : "text-[var(--pg-dim)] hover:bg-[var(--pg-raised)] hover:text-foreground",
-                  focusRing,
-                )}
-              >
-                {strict ? (
-                  <ShieldAlert className="size-3.5" aria-hidden />
-                ) : (
-                  <Wrench className="size-3.5 opacity-75" aria-hidden />
-                )}
-                <span>{validationOption.shortLabel}</span>
-              </button>
+
+            {showCompilerOptions ? (
               <DropdownMenu.Root>
                 <DropdownMenu.Trigger
-                  aria-label={`Format: ${formatLabel}`}
-                  title="A2UI output format"
-                  data-wb-format
+                  aria-label={`A2UI compiler options: ${formatLabel}, ${validationOption.shortLabel}`}
+                  title={`A2UI compiler: ${formatLabel} · ${validationOption.label}`}
+                  data-wb-plus
+                  data-wb-compiler
+                  data-validation-mode={validationMode}
                   className={cn(
-                    pickerTriggerBase,
+                    pickerTrigger,
                     focusRing,
-                    "hidden flex-none @[520px]:inline-flex",
+                    strict &&
+                      "border border-[var(--wb-amber-line)] bg-[var(--wb-amber-wash)] text-[var(--wb-amber)] hover:text-[var(--wb-amber)]",
                   )}
                 >
-                  <CodeXml className="size-3.5 opacity-75" aria-hidden />
+                  {strict ? (
+                    <ShieldAlert className="size-3.5" aria-hidden />
+                  ) : (
+                    <CodeXml className="size-3.5 opacity-75" aria-hidden />
+                  )}
                   <span>{formatLabel}</span>
+                  {strict ? (
+                    <span className="hidden font-mono text-[11px] @[400px]:inline">
+                      · Strict
+                    </span>
+                  ) : null}
                   <ChevronDown className="size-3.5 opacity-60" aria-hidden />
                 </DropdownMenu.Trigger>
                 <DropdownMenu.Portal container={portal}>
                   <DropdownMenu.Content
                     side="top"
-                    align="end"
+                    align="start"
                     sideOffset={8}
-                    onPointerDown={(e) => {
-                      touched.current = e.pointerType === "touch";
-                    }}
-                    onKeyDown={() => {
-                      touched.current = false;
-                    }}
                     onCloseAutoFocus={onMenuClose}
-                    className={cn(menu, "max-[639px]:w-[18rem]")}
+                    className={menu}
                   >
-                    <DropdownMenu.Label className="px-2 pb-1 pt-1.5 text-[12px] font-medium text-[var(--pg-dim)]">
-                      Format
+                    <DropdownMenu.Label className="px-2 pb-0.5 pt-1.5 text-[12px] font-medium text-[var(--pg-dim)]">
+                      A2UI compiler
                     </DropdownMenu.Label>
-                    {lists.format}
+                    <p className="px-2 pb-1.5 text-[11.5px] leading-snug text-[var(--pg-faint)]">
+                      Express streams compact lines; Repair auto-fixes schema errors.
+                    </p>
+                    <Opens
+                      list="format"
+                      icon={<CodeXml aria-hidden />}
+                      value={formatLabel}
+                      portal={portal}
+                    >
+                      {lists.format}
+                    </Opens>
+                    <Opens
+                      list="validation"
+                      icon={
+                        strict ? (
+                          <ShieldAlert aria-hidden />
+                        ) : (
+                          <Wrench aria-hidden />
+                        )
+                      }
+                      value={validationOption.shortLabel}
+                      portal={portal}
+                    >
+                      {lists.validation}
+                    </Opens>
+                    {rail === "a2ui" && !landing ? (
+                      <Opens
+                        list="catalog"
+                        icon={<Boxes aria-hidden />}
+                        value={currentCatalog.shortLabel}
+                        portal={portal}
+                      >
+                        {lists.catalog}
+                      </Opens>
+                    ) : null}
+                    <DropdownMenu.Separator className={rule} />
+                    <Opens
+                      list="prompts"
+                      icon={<Lightbulb aria-hidden />}
+                      portal={portal}
+                      subContentClassName="wb-scroll w-[22rem] max-h-[min(70vh,28rem)] overflow-y-auto"
+                    >
+                      {lists.prompts}
+                    </Opens>
+                    {onOpenCatalog ? (
+                      <DropdownMenu.Item
+                        data-inspect-catalog
+                        onSelect={() => {
+                          onOpenCatalog();
+                        }}
+                        className={menuItem}
+                      >
+                        <BookOpen aria-hidden />
+                        Inspect catalog &amp; prompt
+                      </DropdownMenu.Item>
+                    ) : null}
                   </DropdownMenu.Content>
                 </DropdownMenu.Portal>
               </DropdownMenu.Root>
+            ) : (
+              <DropdownMenu.Root>
+                <DropdownMenu.Trigger
+                  aria-label="Try a prompt"
+                  title="Try an example prompt for this protocol"
+                  data-wb-prompts-trigger
+                  className={cn(pickerTrigger, focusRing)}
+                >
+                  <Lightbulb className="size-3.5 opacity-75" aria-hidden />
+                  <span>Prompts</span>
+                  <ChevronDown className="size-3.5 opacity-60" aria-hidden />
+                </DropdownMenu.Trigger>
+                <DropdownMenu.Portal container={portal}>
+                  <DropdownMenu.Content
+                    side="top"
+                    align="start"
+                    sideOffset={8}
+                    onCloseAutoFocus={onMenuClose}
+                    className={cn(
+                      menu,
+                      "wb-scroll max-h-[min(70vh,28rem)] w-[21rem] overflow-y-auto",
+                    )}
+                  >
+                    <DropdownMenu.Label className="px-2 pb-1 pt-1.5 text-[12px] font-medium text-[var(--pg-dim)]">
+                      Try a prompt
+                    </DropdownMenu.Label>
+                    {lists.prompts}
+                  </DropdownMenu.Content>
+                </DropdownMenu.Portal>
+              </DropdownMenu.Root>
+            )}
+
+            <div className="ml-auto flex min-w-0 items-center gap-1">
               <DropdownMenu.Root>
                 <DropdownMenu.Trigger
                   aria-label={`Model: ${currentModelLabel}`}
@@ -1151,7 +1128,7 @@ export function Composer({
                   <span className="pick-logo inline-flex flex-none">
                     <ModelLogo id={currentModelChoice?.model ?? model} small />
                   </span>
-                  <span className="hidden min-w-0 max-w-[14ch] truncate @[340px]:inline">
+                  <span className="min-w-0 max-w-[24ch] truncate @[560px]:max-w-[34ch]">
                     {currentModelLabel}
                   </span>
                   <ChevronDown
@@ -1164,14 +1141,8 @@ export function Composer({
                     side="top"
                     align="end"
                     sideOffset={8}
-                    onPointerDown={(e) => {
-                      touched.current = e.pointerType === "touch";
-                    }}
-                    onKeyDown={() => {
-                      touched.current = false;
-                    }}
                     onCloseAutoFocus={onMenuClose}
-                    className={cn(menu, "max-[639px]:w-[17rem]")}
+                    className={menu}
                   >
                     <DropdownMenu.Label className="px-2 pb-1 pt-1.5 text-[12px] font-medium text-[var(--pg-dim)]">
                       Model
@@ -1212,12 +1183,13 @@ export function Composer({
               ) : (
                 <button
                   type="submit"
+                  disabled={promptBlocked}
                   data-build
                   aria-label="Build it"
-                  title="Build it"
+                  title={effectiveDisabledReason ?? "Build it"}
                   className={cn(
-                    "ml-0.5 inline-flex size-8 flex-none items-center justify-center rounded-[6px] transition-[background-color,color,transform] active:scale-95",
-                    text.trim()
+                    "ml-0.5 inline-flex size-8 flex-none items-center justify-center rounded-[6px] transition-[background-color,color,transform] enabled:active:scale-95 disabled:cursor-not-allowed disabled:opacity-40",
+                    text.trim() && !promptBlocked
                       ? "bg-primary text-primary-foreground hover:opacity-90"
                       : "text-[var(--pg-faint)]",
                     focusRing,
@@ -1230,33 +1202,75 @@ export function Composer({
           </div>
         </form>
 
-        {/* Under the prompt, until the visitor has asked something: the way in without a model. */}
-        {empty && noAILine ? (
+        {/* Under the prompt, until the visitor has asked something: keyless ways in (hand-editing & /watch replay). */}
+        {empty && (showNoAiHandEdit || landing) ? (
           <p
             className={cn(
-              "mt-1 text-[13px] leading-snug text-[var(--pg-dim)] max-[899px]:text-[12.5px]",
-              landing ? "wb-rise mt-2 text-center" : "pl-1",
+              "mt-1 flex flex-wrap items-center gap-x-1.5 text-[13px] leading-snug text-[var(--pg-dim)]",
+              landing
+                ? cn(riseClass, "mt-2 justify-center text-center")
+                : "pl-1",
             )}
             style={
-              landing ? ({ "--rise": 8 } as React.CSSProperties) : undefined
+              landing && animateLandingRise
+                ? ({ "--rise": 8 } as React.CSSProperties)
+                : undefined
             }
             data-wb-no-ai-line
           >
-            Or{" "}
-            <button
-              type="button"
-              onClick={onStartWithoutAI}
-              data-start-without-ai
+            {noModels ? (
+              <>
+                <span>No model configured —</span>
+                {onOpenProviders ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={onOpenProviders}
+                      data-configure-provider
+                      className={cn(
+                        "inline-flex items-center rounded-sm py-1 font-medium text-[var(--wb-blue)] underline decoration-[var(--wb-blue-line)] underline-offset-4 hover:decoration-[var(--wb-blue)]",
+                        focusRing,
+                      )}
+                    >
+                      configure a provider
+                    </button>
+                    <span className="text-[var(--pg-faint)]" aria-hidden>
+                      ·
+                    </span>
+                  </>
+                ) : null}
+              </>
+            ) : (
+              <span>Or</span>
+            )}
+            {showNoAiHandEdit ? (
+              <>
+                <button
+                  type="button"
+                  onClick={onStartWithoutAI}
+                  data-start-without-ai
+                  className={cn(
+                    "inline-flex items-center rounded-sm py-1 font-medium text-foreground underline decoration-[var(--pg-line-strong)] underline-offset-4 hover:decoration-foreground",
+                    focusRing,
+                  )}
+                >
+                  {hasJsonDraft ? "resume JSON editor" : "start without AI"}
+                </button>
+                <span className="text-[var(--pg-faint)]" aria-hidden>
+                  ·
+                </span>
+              </>
+            ) : null}
+            <Link
+              href="/watch"
+              data-watch-replay-link
               className={cn(
-                "inline-block rounded-sm py-1 font-medium text-foreground underline decoration-[var(--pg-line-strong)] underline-offset-4 hover:decoration-foreground",
+                "inline-flex items-center rounded-sm py-1 font-medium text-foreground underline decoration-[var(--pg-line-strong)] underline-offset-4 hover:decoration-foreground",
                 focusRing,
               )}
             >
-              start without AI
-            </button>
-            <span className="max-[1099px]:hidden">
-              : write A2UI JSON by hand.
-            </span>
+              watch a recorded build
+            </Link>
           </p>
         ) : null}
       </div>

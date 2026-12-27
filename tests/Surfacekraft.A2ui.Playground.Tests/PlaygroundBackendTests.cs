@@ -90,6 +90,7 @@ public sealed class PlaygroundBackendTests
             builder.UseSetting("OPENAI_API_KEY", configureModel ? "test-key" : "");
             builder.UseSetting("PLAYGROUND_FRONTEND_URL", "http://127.0.0.1:3199");
             builder.UseSetting("CODE_ANALYZER_ENABLED", "false");
+            builder.UseSetting("MCP_APPS_DEMO_ENABLED", "false");
             builder.UseSetting("PLAYGROUND_MCP_CONFIG_PATH", Path.Combine(Path.GetTempPath(), $"a2ui-pg-test-{Guid.NewGuid():N}", "mcp.json"));
             builder.UseSetting("PLAYGROUND_PROVIDERS_CONFIG_PATH", Path.Combine(Path.GetTempPath(), $"a2ui-pg-test-{Guid.NewGuid():N}", "providers.json"));
             if (aspireDashboardUrl is not null)
@@ -1267,6 +1268,7 @@ public sealed class PlaygroundBackendTests
             builder.UseSetting("PLAYGROUND_FRONTEND_MODE", "proxy");
             builder.UseSetting("PLAYGROUND_STATIC_PATH", staticRootPath);
             builder.UseSetting("CODE_ANALYZER_ENABLED", "false");
+            builder.UseSetting("MCP_APPS_DEMO_ENABLED", "false");
             builder.UseSetting("PLAYGROUND_MCP_CONFIG_PATH", Path.Combine(Path.GetTempPath(), $"a2ui-pg-prod-test-{Guid.NewGuid():N}", "mcp.json"));
             builder.UseSetting("PLAYGROUND_PROVIDERS_CONFIG_PATH", Path.Combine(Path.GetTempPath(), $"a2ui-pg-prod-test-{Guid.NewGuid():N}", "providers.json"));
             builder.UseSetting("PLAYGROUND_MCP_ALLOW_STDIO", "false");
@@ -1278,6 +1280,8 @@ public sealed class PlaygroundBackendTests
     {
         var tempRoot = Path.Combine(Path.GetTempPath(), "a2ui-playground-static-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(Path.Combine(tempRoot, "components"));
+        Directory.CreateDirectory(Path.Combine(tempRoot, "start", "__next.start"));
+        Directory.CreateDirectory(Path.Combine(tempRoot, "components", "Button", "__next.components", "$d$name"));
         Directory.CreateDirectory(Path.Combine(tempRoot, "_next", "static"));
 
         try
@@ -1286,6 +1290,8 @@ public sealed class PlaygroundBackendTests
             await File.WriteAllTextAsync(Path.Combine(tempRoot, "start.html"), "<html><body>start-page</body></html>");
             await File.WriteAllTextAsync(Path.Combine(tempRoot, "watch.html"), "<html><body>watch-page</body></html>");
             await File.WriteAllTextAsync(Path.Combine(tempRoot, "components", "Button.html"), "<html><body>button-doc</body></html>");
+            await File.WriteAllTextAsync(Path.Combine(tempRoot, "start", "__next.start", "__PAGE__.txt"), "start-rsc-payload");
+            await File.WriteAllTextAsync(Path.Combine(tempRoot, "components", "Button", "__next.components", "$d$name", "__PAGE__.txt"), "button-rsc-payload");
             await File.WriteAllTextAsync(Path.Combine(tempRoot, "404.html"), "<html><body>not-found-page</body></html>");
             await File.WriteAllTextAsync(Path.Combine(tempRoot, "_next", "static", "app.js"), "console.log('ok');");
 
@@ -1308,6 +1314,15 @@ public sealed class PlaygroundBackendTests
             var componentResp = await client.GetAsync("/components/Button");
             componentResp.StatusCode.Should().Be(HttpStatusCode.OK);
             (await componentResp.Content.ReadAsStringAsync()).Should().Contain("button-doc");
+
+            // Next.js 16 dot-flattened RSC prefetch paths rewrite cleanly to nested static export files.
+            var startRscResp = await client.GetAsync("/start/__next.start.__PAGE__.txt?_rsc=abc123");
+            startRscResp.StatusCode.Should().Be(HttpStatusCode.OK);
+            (await startRscResp.Content.ReadAsStringAsync()).Should().Contain("start-rsc-payload");
+
+            var buttonRscResp = await client.GetAsync("/components/Button/__next.components.$d$name.__PAGE__.txt?_rsc=xyz789");
+            buttonRscResp.StatusCode.Should().Be(HttpStatusCode.OK);
+            (await buttonRscResp.Content.ReadAsStringAsync()).Should().Contain("button-rsc-payload");
 
             var buildRedirectResp = await client.GetAsync("/build");
             buildRedirectResp.StatusCode.Should().Be(HttpStatusCode.MovedPermanently);

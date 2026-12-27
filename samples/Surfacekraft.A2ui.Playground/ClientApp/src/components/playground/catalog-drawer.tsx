@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Dialog as DialogPrimitive } from "radix-ui";
 import { ArrowUpRight, BookOpen, Check, Copy, Search, X } from "lucide-react";
 import { useMode } from "@/components/app/providers";
 import {
@@ -11,6 +12,7 @@ import {
 import { copyText } from "@/lib/copy-text";
 import { cn } from "@/lib/utils";
 import { focusRing } from "./composer";
+import { SegmentedRadioGroup } from "./segmented-radio-group";
 
 type CatalogPromptVariant = {
   snippet: string;
@@ -150,23 +152,6 @@ export function CatalogDrawer({
     return () => ctl.abort();
   }, [open]);
 
-  useEffect(() => {
-    if (!open) return;
-    const prev = document.activeElement as HTMLElement | null;
-    requestAnimationFrame(() => closeBtn.current?.focus());
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        onOpenChange(false);
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      if (prev?.isConnected) prev.focus();
-    };
-  }, [open, onOpenChange]);
-
   const active = useMemo(() => {
     if (!payload?.catalogs.length) return null;
     return (
@@ -185,84 +170,82 @@ export function CatalogDrawer({
     );
   }, [active, query]);
 
-  if (!open) return null;
-
   const snippetVariant = active
     ? promptFormat === "express"
       ? active.prompts.express
       : active.prompts.json
     : null;
 
+  const openerRef = useRef<HTMLElement | null>(null);
+  const prevOpenRef = useRef(false);
+  if (open && !prevOpenRef.current && typeof document !== "undefined") {
+    const activeEl = document.activeElement;
+    openerRef.current =
+      activeEl instanceof HTMLElement && activeEl !== document.body
+        ? activeEl
+        : null;
+  }
+  prevOpenRef.current = open;
+
+  const portalContainer =
+    typeof document !== "undefined"
+      ? (document.querySelector<HTMLElement>(".pg-root") ?? undefined)
+      : undefined;
+
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onOpenChange(false);
-      }}
-    >
-      <div
-        aria-hidden
-        className="wb-backdrop pointer-events-none absolute inset-0 bg-black/45 backdrop-blur-[2px]"
-      />
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="catalog-inspector-title"
-        data-catalog-drawer
-        className="wb-dialog relative z-10 flex max-h-[min(86vh,780px)] w-full max-w-[820px] flex-col overflow-hidden rounded-[10px] border border-[var(--pg-line-strong)] bg-[var(--pg-bg)] text-foreground shadow-[0_24px_60px_-20px_var(--pg-shadow)]"
-      >
-        {/* Header */}
-        <div className="flex flex-none flex-wrap items-center justify-between gap-3 border-b border-[var(--pg-line)] bg-[var(--pg-panel)] px-5 py-3.5">
-          <div className="flex min-w-0 items-center gap-2.5">
-            <span className="flex size-8 flex-none items-center justify-center rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-surface)] text-[var(--pg-dim)]">
-              <BookOpen className="size-4" aria-hidden />
-            </span>
-            <div className="min-w-0">
-              <h2
-                id="catalog-inspector-title"
-                className="truncate font-display text-[15px] font-semibold tracking-[-0.01em]"
-              >
-                Catalog &amp; Prompt Inspector
-              </h2>
-              <p className="truncate font-mono text-[11.5px] text-[var(--pg-dim)]">
-                {active
-                  ? `${active.catalogId} · A2UI ${active.protocolVersion}`
-                  : "Surfacekraft.A2ui.AgentSdk CatalogConfig & PromptGenerator"}
-              </p>
+    <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
+      <DialogPrimitive.Portal container={portalContainer}>
+        <DialogPrimitive.Overlay className="wb-backdrop fixed inset-0 z-50 bg-black/45 backdrop-blur-[2px]" />
+        <DialogPrimitive.Content
+          data-catalog-drawer
+          tabIndex={-1}
+          onOpenAutoFocus={(e) => {
+            e.preventDefault();
+            (e.currentTarget as HTMLElement).focus();
+          }}
+          onCloseAutoFocus={(e) => {
+            const target = openerRef.current;
+            openerRef.current = null;
+            if (target?.isConnected) {
+              e.preventDefault();
+              target.focus();
+            }
+          }}
+          className="wb-dialog fixed left-1/2 top-1/2 z-50 flex max-h-[min(86vh,780px)] w-[calc(100vw-2rem)] max-w-[820px] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-[10px] border border-[var(--pg-line-strong)] bg-[var(--pg-bg)] text-foreground shadow-[0_24px_60px_-20px_var(--pg-shadow)] outline-none"
+        >
+          {/* Header */}
+          <div className="flex flex-none flex-wrap items-center justify-between gap-3 border-b border-[var(--pg-line)] bg-[var(--pg-panel)] px-5 py-3.5">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <span className="flex size-8 flex-none items-center justify-center rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-surface)] text-[var(--pg-dim)]">
+                <BookOpen className="size-4" aria-hidden />
+              </span>
+              <div className="min-w-0">
+                <DialogPrimitive.Title
+                  id="catalog-inspector-title"
+                  className="truncate font-display text-[15px] font-semibold tracking-[-0.01em]"
+                >
+                  Catalog &amp; Prompt Inspector
+                </DialogPrimitive.Title>
+                <DialogPrimitive.Description className="truncate font-mono text-[11.5px] text-[var(--pg-dim)]">
+                  {active
+                    ? `${active.catalogId} · A2UI ${active.protocolVersion}`
+                    : "Surfacekraft.A2ui.AgentSdk CatalogConfig & PromptGenerator"}
+                </DialogPrimitive.Description>
+              </div>
             </div>
-          </div>
 
           <div className="ml-auto flex items-center gap-2">
             {payload ? (
-              <div
-                role="radiogroup"
-                aria-label="Inspector view"
-                className="flex flex-none items-center rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-surface)] p-0.5"
-              >
-                {(
-                  [
-                    ["catalog", "Components"],
-                    ["prompt", "PromptSnippet"],
-                  ] as const
-                ).map(([id, label]) => (
-                  <button
-                    key={id}
-                    type="button"
-                    role="radio"
-                    aria-checked={section === id}
-                    onClick={() => setSection(id)}
-                    className={cn(
-                      "rounded-[4px] px-2.5 py-0.5 text-[12px] font-medium transition-colors",
-                      section === id
-                        ? "bg-[var(--pg-raised)] text-foreground"
-                        : "text-muted-foreground hover:text-foreground",
-                      focusRing,
-                    )}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
+              <SegmentedRadioGroup
+                label="Inspector view"
+                value={section}
+                onChange={setSection}
+                className="bg-[var(--pg-surface)]"
+                options={[
+                  { id: "catalog", label: "Components" },
+                  { id: "prompt", label: "PromptSnippet" },
+                ]}
+              />
             ) : null}
             <button
               ref={closeBtn}
@@ -282,46 +265,38 @@ export function CatalogDrawer({
         {/* Catalog Preset Bar */}
         {payload ? (
           <div className="flex flex-none items-center border-b border-[var(--pg-line)] bg-[var(--pg-surface)] px-5 py-2">
-            <div
-              className="flex min-w-0 flex-1 flex-wrap items-center gap-1"
-              role="radiogroup"
-              aria-label="Catalog preset"
-            >
-              {payload.catalogs.map((cat) => {
-                const isSelected = active?.id === cat.id;
+            <SegmentedRadioGroup
+              label="Catalog preset"
+              value={active?.id ?? ""}
+              onChange={setSelectedId}
+              className="min-w-0 flex-1 flex-wrap gap-1 border-0 bg-transparent p-0"
+              optionClassName="inline-flex flex-none items-center gap-1.5 whitespace-nowrap rounded-[6px] border px-2.5 py-1 text-[12px]"
+              activeOptionClassName="border-[var(--pg-line-strong)] bg-[var(--pg-panel)] text-foreground shadow-[0_1px_2px_var(--pg-shadow)]"
+              inactiveOptionClassName="border-transparent text-[var(--pg-dim)] hover:text-foreground"
+              options={payload.catalogs.map((cat) => {
                 const isWorkbenchActive =
                   cat.id ===
                   (catalogId === "code-analyzer"
                     ? "code-analyzer-inference"
                     : "playground-inference");
-                return (
-                  <button
-                    key={cat.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={isSelected}
-                    title={cat.name}
-                    onClick={() => setSelectedId(cat.id)}
-                    className={cn(
-                      "inline-flex flex-none items-center gap-1.5 whitespace-nowrap rounded-[6px] border px-2.5 py-1 text-[12px] font-medium transition-colors",
-                      isSelected
-                        ? "border-[var(--pg-line-strong)] bg-[var(--pg-panel)] text-foreground shadow-[0_1px_2px_var(--pg-shadow)]"
-                        : "border-transparent text-[var(--pg-dim)] hover:text-foreground",
-                      focusRing,
-                    )}
-                  >
-                    {isWorkbenchActive ? (
-                      <span
-                        className="size-1.5 flex-none rounded-full bg-[var(--pg-fixed)]"
-                        title="Active in workbench"
-                        aria-hidden
-                      />
-                    ) : null}
-                    <span>{presetLabelFor(cat)}</span>
-                  </button>
-                );
+                return {
+                  id: cat.id,
+                  title: cat.name,
+                  label: (
+                    <>
+                      {isWorkbenchActive ? (
+                        <span
+                          className="size-1.5 flex-none rounded-full bg-[var(--pg-fixed)]"
+                          title="Active in workbench"
+                          aria-hidden
+                        />
+                      ) : null}
+                      <span>{presetLabelFor(cat)}</span>
+                    </>
+                  ),
+                };
               })}
-            </div>
+            />
           </div>
         ) : null}
 
@@ -455,7 +430,7 @@ export function CatalogDrawer({
                               {c.name}
                             </span>
                             {c.isMacro ? (
-                              <span className="rounded-[4px] bg-[var(--wb-amber-wash)] px-1.5 py-0 font-mono text-[10px] text-[var(--wb-amber)]">
+                              <span className="rounded-[4px] bg-[var(--wb-amber-wash)] px-1.5 py-0 font-mono text-[11px] text-[var(--wb-amber)]">
                                 macro
                               </span>
                             ) : null}
@@ -494,35 +469,16 @@ export function CatalogDrawer({
             <div className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <div
-                    role="radiogroup"
-                    aria-label="Prompt snippet format"
-                    className="flex items-center rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-panel)] p-0.5"
-                  >
-                    {(
-                      [
-                        ["express", "Express"],
-                        ["json", "DirectJson"],
-                      ] as const
-                    ).map(([id, label]) => (
-                      <button
-                        key={id}
-                        type="button"
-                        role="radio"
-                        aria-checked={promptFormat === id}
-                        onClick={() => setPromptFormat(id)}
-                        className={cn(
-                          "rounded-[4px] px-2.5 py-0.5 font-mono text-[11.5px] font-medium transition-colors",
-                          promptFormat === id
-                            ? "bg-[var(--pg-raised)] text-foreground"
-                            : "text-muted-foreground hover:text-foreground",
-                          focusRing,
-                        )}
-                      >
-                        {label}
-                      </button>
-                    ))}
-                  </div>
+                  <SegmentedRadioGroup
+                    label="Prompt snippet format"
+                    value={promptFormat}
+                    onChange={setPromptFormat}
+                    optionClassName="font-mono text-[11.5px]"
+                    options={[
+                      { id: "express", label: "Express" },
+                      { id: "json", label: "DirectJson" },
+                    ]}
+                  />
                   <span className="font-mono text-[12px] text-[var(--pg-dim)] tabular-nums">
                     {(
                       snippetVariant.charCount ??
@@ -564,7 +520,8 @@ export function CatalogDrawer({
             </div>
           ) : null}
         </div>
-      </div>
-    </div>
+        </DialogPrimitive.Content>
+      </DialogPrimitive.Portal>
+    </DialogPrimitive.Root>
   );
 }

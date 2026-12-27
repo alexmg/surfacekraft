@@ -81,9 +81,15 @@ public sealed class A2uiPlaygroundAgent : A2uiAguiAgent
             EmitRawTextDeltas = true,
             ConfigureChatOptions = (runContext, chatOptions) =>
             {
+                var includeMcpApps = PlaygroundIntelligentUiAgent.ShouldAttachMcpAppTools(runContext.RunInput);
+
                 PlaygroundValidationPolicy
                     .Resolve(runContext.RunInput, chatClientOptions)
-                    .ApplyTo(chatOptions);
+                    .ApplyTo(chatOptions)
+                    .WithA2ui(req =>
+                    {
+                        req.SystemPromptBuilder = ctx => BuildSystemPrompt(ctx, analyzerService, mcpRegistry, includeMcpApps);
+                    });
 
                 var requestedModel = ExtractRequestedModelId(runContext.RunInput);
                 if (!string.IsNullOrWhiteSpace(requestedModel))
@@ -92,7 +98,7 @@ public sealed class A2uiPlaygroundAgent : A2uiAguiAgent
                     chatOptions.AdditionalProperties[ModelProviderRoutingChatClient.ProviderIdPropertyKey] = requestedModel;
                 }
 
-                var toolset = mcpRegistry.GetActiveToolset(runContext.CatalogId);
+                var toolset = mcpRegistry.GetActiveToolset(runContext.CatalogId, includeMcpApps);
                 if (toolset.Tools.Count > 0)
                 {
                     chatOptions.Tools ??= [];
@@ -259,11 +265,12 @@ public sealed class A2uiPlaygroundAgent : A2uiAguiAgent
     private static string BuildSystemPrompt(
         A2uiPromptContext ctx,
         ICodeAnalyzerMcpService analyzerService,
-        IMcpServerRegistry mcpRegistry)
+        IMcpServerRegistry mcpRegistry,
+        bool includeMcpApps = false)
     {
         var activeCatalogId = ctx.Processor.ActiveCatalogs.FirstOrDefault()?.CatalogId
             ?? CatalogService.PlaygroundCatalogId;
-        var activeToolset = mcpRegistry.GetActiveToolset(activeCatalogId);
+        var activeToolset = mcpRegistry.GetActiveToolset(activeCatalogId, includeMcpApps);
 
         if (string.Equals(activeCatalogId, CatalogService.CodeAnalyzerCatalogId, StringComparison.Ordinal))
         {

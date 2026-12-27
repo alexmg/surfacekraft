@@ -10,4 +10,5 @@ public sealed record McpToolInfo(
     bool? DestructiveHint,
     bool? IdempotentHint,
     bool? OpenWorldHint,
-    bool IsDryRunPreview = false);
+    bool IsDryRunPreview = false,
+    string? UiResourceUri = null);

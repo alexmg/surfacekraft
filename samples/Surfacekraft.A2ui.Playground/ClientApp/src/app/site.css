@@ -57,6 +57,10 @@
 .docs-tile:hover .docs-tile-name {
   color: var(--foreground);
 }
+.docs-tile p,
+.docs-stage p {
+  text-wrap: pretty;
+}
 
 /* Previews are illustrations inside tiles, not controls. */
 .docs-tile-preview [data-preview-inner] {

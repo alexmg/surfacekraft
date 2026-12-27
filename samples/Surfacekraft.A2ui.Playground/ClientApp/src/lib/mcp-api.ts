@@ -31,6 +31,7 @@ export type McpToolInfo = {
   idempotentHint?: boolean | null;
   openWorldHint?: boolean | null;
   isDryRunPreview?: boolean;
+  uiResourceUri?: string | null;
 };
 
 export type McpServerSnapshot = {

@@ -1,4 +1,5 @@
 using Microsoft.Extensions.AI;
+using Surfacekraft.McpApps;
 
 namespace Surfacekraft.A2ui.Playground.Mcp;
 
@@ -10,4 +11,5 @@ public sealed record McpDiscoveredTool(
     bool? ReadOnlyHint,
     bool? DestructiveHint,
     bool? IdempotentHint,
-    bool? OpenWorldHint);
+    bool? OpenWorldHint,
+    McpAppToolMetadata? UiMetadata = null);

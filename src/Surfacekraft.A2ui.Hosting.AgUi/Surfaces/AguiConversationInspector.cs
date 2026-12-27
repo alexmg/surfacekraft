@@ -19,6 +19,36 @@ public static partial class AguiConversationInspector
     /// <summary>Default maximum character length retained for extracted user prompt text.</summary>
     public const int DefaultMaxPromptChars = 8_000;
 
+    /// <summary>AG-UI activity type emitted by Intelligent UI widgets (<c>open-generative-ui</c>).</summary>
+    public const string IntelligentUiActivityType = "open-generative-ui";
+
+    /// <summary>AG-UI activity type emitted by MCP Apps surfaces (<c>mcp-app</c>).</summary>
+    public const string McpAppActivityType = "mcp-app";
+
+    /// <summary>
+    /// Extracts non-empty AG-UI <see cref="AGUIContext"/> entries from <paramref name="runInput"/>
+    /// (for example, CopilotKit <c>designSkill</c> or <c>sandboxFunctions</c> context descriptors).
+    /// </summary>
+    public static IReadOnlyList<AGUIContext> ExtractContextEntries(RunAgentInput? runInput)
+    {
+        if (runInput?.Context is not { Count: > 0 } context)
+        {
+            return [];
+        }
+
+        var entries = new List<AGUIContext>(context.Count);
+        foreach (var item in context)
+        {
+            if (item is not null &&
+                (!string.IsNullOrWhiteSpace(item.Description) || !string.IsNullOrWhiteSpace(item.Value)))
+            {
+                entries.Add(item);
+            }
+        }
+
+        return entries;
+    }
+
     /// <summary>Extracts and truncates the most recent non-empty user message text from <paramref name="runInput"/> or <paramref name="fallbackMessages"/>.</summary>
     public static string ExtractLatestUserText(
         RunAgentInput? runInput,
@@ -198,6 +228,30 @@ public static partial class AguiConversationInspector
                             lines.Add($"assistant: [Rendered surface \"{sid.GetString()}\"]");
                         }
                         break;
+                    case AGUIActivityMessage act when string.Equals(act.ActivityType, IntelligentUiActivityType, StringComparison.Ordinal):
+                        lines.Add("assistant: [Rendered interactive widget]");
+                        break;
+                    case AGUIActivityMessage act when string.Equals(act.ActivityType, McpAppActivityType, StringComparison.Ordinal):
+                        lines.Add(FormatMcpAppSummary(act.Content));
+                        break;
+                }
+            }
+
+            foreach (var (_, activityEl) in EnumerateStashedActivityMessages(runInput.ForwardedProperties))
+            {
+                if (activityEl.TryGetProperty("activityType", out var actType) &&
+                    actType.ValueKind == JsonValueKind.String)
+                {
+                    var typeName = actType.GetString();
+                    if (string.Equals(typeName, IntelligentUiActivityType, StringComparison.Ordinal))
+                    {
+                        lines.Add("assistant: [Rendered interactive widget]");
+                    }
+                    else if (string.Equals(typeName, McpAppActivityType, StringComparison.Ordinal))
+                    {
+                        var contentEl = activityEl.TryGetProperty("content", out var c) ? c : default;
+                        lines.Add(FormatMcpAppSummary(contentEl));
+                    }
                 }
             }
         }
@@ -340,6 +394,19 @@ public static partial class AguiConversationInspector
         return content.IsText
             ? content.Value.ToString() ?? string.Empty
             : content.ToString() ?? string.Empty;
+    }
+
+    private static string FormatMcpAppSummary(JsonElement content)
+    {
+        if (content.ValueKind == JsonValueKind.Object &&
+            content.TryGetProperty("toolName", out var toolProp) &&
+            toolProp.ValueKind == JsonValueKind.String &&
+            !string.IsNullOrWhiteSpace(toolProp.GetString()))
+        {
+            return $"assistant: [Rendered MCP App \"{toolProp.GetString()}\"]";
+        }
+
+        return "assistant: [Rendered MCP App]";
     }
 
     private static string Truncate(string text, int maxLen) =>

@@ -1,22 +1,19 @@
 /*
- * The workbench in small frames: a short window, a landscape phone, or a narrow desktop pane.
- * The answer is what a visitor came to see, so the chrome around it shrinks.
+ * The workbench in short desktop/laptop windows (≤700px tall) and its collapsible side rail (≥768px).
+ * The answer is what a visitor came to see, so the chrome around it shrinks in short windows.
  *
  * Unlayered, so these rules win over the Tailwind utilities on the same elements. Everything is scoped to
  * `.wb-page`, the playground's page root, because the site header is shared with the other pages.
  *
- * Keep the query in step with COMPACT in composer.tsx:
- *   - any window 700px tall or less (landscape phones, short laptops), and
- *   - a single column (under 900px) up to 860px tall that is not a portrait phone (3:4 or wider), which
- *     covers square frames from 320 to 800px and leaves a 375x812 phone as it was.
+ * Keep the height query in step with COMPACT in composer.tsx (`(max-height: 700px)`).
  */
 
-/* ───────────────────────── the side panel, collapsed (900px and up) ───────────────────────── */
+/* ───────────────────────── the side panel, collapsed (768px and up) ───────────────────────── */
 
 .wb-rail {
   display: none;
 }
-@media (min-width: 900px) {
+@media (min-width: 768px) {
   /* `data-pane` comes from the workbench's state. Before it hydrates, <html data-wb-pane="collapsed"> (set
      by the pre-paint script in src/lib/theme.ts) gives the same layout, so a remembered choice never flashes. */
   .wb-main[data-pane="collapsed"],
@@ -47,10 +44,9 @@
   white-space: nowrap;
 }
 
-/* ───────────────────────── short and small viewports ───────────────────────── */
+/* ───────────────────────── short windows ───────────────────────── */
 
-@media (max-height: 700px),
-  (max-width: 899px) and (max-height: 860px) and (min-aspect-ratio: 3/4) {
+@media (max-height: 700px) {
   /* The site header: 64px to 48px. */
   .wb-page [data-site-bar] {
     height: 48px;
@@ -97,22 +93,6 @@
   }
   .wb-page .wb-floor {
     padding: 12px;
-  }
-  /* In a narrow frame (narrow square viewports), the answer gets the width: 10px gutters, a closer floor, and the
-     generated UI drawn at 7/8 size, so a dashboard reads as a whole instead of filling the frame. `zoom` sits
-     on the surface itself: the resize box around it eases to its zoomed height, and the link outline and the
-     drawing, placed from on-screen rects outside it, stay on it. */
-  @media (max-width: 899px) {
-    .wb-page [data-thread] > div,
-    .wb-page .wb-composer > div {
-      padding-inline: 10px;
-    }
-    .wb-page .wb-floor {
-      padding: 8px;
-    }
-    .wb-page .wb-surface .t-resize > div > :is(.a2-surface-host, .a2-static) {
-      zoom: 0.875;
-    }
   }
 
   /* The composer. */
@@ -171,7 +151,7 @@
     font-size: 12px;
   }
 
-  /* The side panel (and the sheet it becomes under 900px), plus the conversation column head: shorter header and tab row. */
+  /* The side panel and conversation column head: shorter header and tab row. */
   .wb-page [data-wb-conv-head],
   .wb-page [data-wb-pane-head] {
     height: 44px;
@@ -207,6 +187,18 @@
 
 /* No side panel or rail until the first prompt: the landing has the whole width. */
 .wb-main[data-landing],
-html[data-wb-pane="collapsed"] .wb-main[data-landing] {
+html[data-wb-pane="collapsed"] .wb-main[data-landing],
+.wb-main[data-solo-hand],
+html[data-wb-pane="collapsed"] .wb-main[data-solo-hand] {
   grid-template-columns: minmax(0, 1fr);
+}
+@media (min-width: 768px) {
+  .wb-main[data-solo-hand] > [data-wb-pane],
+  html[data-wb-pane="collapsed"] .wb-main[data-solo-hand] > [data-wb-pane] {
+    display: flex;
+  }
+  .wb-main[data-solo-hand] > .wb-rail,
+  html[data-wb-pane="collapsed"] .wb-main[data-solo-hand] > .wb-rail {
+    display: none;
+  }
 }

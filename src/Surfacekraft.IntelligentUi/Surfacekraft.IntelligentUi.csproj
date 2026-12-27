@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <PackageId>Surfacekraft.IntelligentUi</PackageId>
+    <RootNamespace>Surfacekraft.IntelligentUi</RootNamespace>
+    <AssemblyName>Surfacekraft.IntelligentUi</AssemblyName>
+    <Description>Surfacekraft: Intelligent UI support for .NET and ASP.NET Core AG-UI — streaming generateSandboxedUi tool-call parsing, ACTIVITY_SNAPSHOT / ACTIVITY_DELTA emission, OpenAI raw delta extraction, sandbox guardrails, and hybrid presentation routing.</Description>
+    <PackageTags>$(PackageTags);intelligent-ui;AG-UI;AGUI;CopilotKit;AspNetCore;Hosting</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Surfacekraft.A2ui.Hosting.AgUi\Surfacekraft.A2ui.Hosting.AgUi.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="OpenAI" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="$(AssemblyName).Tests" />
+  </ItemGroup>
+</Project>

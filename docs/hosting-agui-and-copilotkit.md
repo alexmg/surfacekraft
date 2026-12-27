@@ -238,10 +238,15 @@ app.MapCopilotKitRuntimeEndpoints(rt =>
     rt.RoutePrefix = "/api/copilotkit";
     rt.AgentId = "default";
     rt.AgentDescription = "A2UI .NET CopilotKit Agent";
+    rt.A2uiEnabled = true;                 // advertises a2uiEnabled + a2ui in /info
+    rt.IntelligentUiEnabled = false;    // set true when hosting IntelligentUiWidgetAguiAgent / IntelligentUiAguiAgent
 });
 
 app.Run();
 ```
+
+> [!TIP]
+> To host **Intelligent UI** widgets or hybrid Text + A2UI + Intelligent UI routing directly from ASP.NET Core without a Node.js `CopilotRuntime` proxy (wire-compatible with CopilotKit v2), install `Surfacekraft.IntelligentUi` and set `rt.IntelligentUiEnabled = true`. See [Open Intelligent UI](./intelligent-ui.md).
 
 > [!WARNING]
 > `.UseCopilotKit(...)` replaces `options.Envelope` with `CopilotKitSurfaceEnvelope.CreateOptions(...)` (which defaults `OperationsPropertyName` to `"operations"`). If your CopilotKit renderer expects `"a2ui_operations"`, assign `options.Envelope.OperationsPropertyName = "a2ui_operations"` **after** calling `.UseCopilotKit()`.

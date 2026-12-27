@@ -2,6 +2,7 @@
   <PropertyGroup>
     <!-- Exclude the nested Next.js workspace from Web SDK default globs and Visual Studio file watching. -->
     <DefaultItemExcludes>$(DefaultItemExcludes);ClientApp\**</DefaultItemExcludes>
+    <NoWarn>$(NoWarn);MCPEXP003</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
@@ -13,11 +14,14 @@
     <ProjectReference Include="..\..\src\Surfacekraft.A2ui.AgentSdk\Surfacekraft.A2ui.AgentSdk.csproj" />
     <ProjectReference Include="..\..\src\Surfacekraft.A2ui.Extensions.AI\Surfacekraft.A2ui.Extensions.AI.csproj" />
     <ProjectReference Include="..\..\src\Surfacekraft.A2ui.Hosting.AgUi\Surfacekraft.A2ui.Hosting.AgUi.csproj" />
+    <ProjectReference Include="..\..\src\Surfacekraft.IntelligentUi\Surfacekraft.IntelligentUi.csproj" />
+    <ProjectReference Include="..\..\src\Surfacekraft.McpApps\Surfacekraft.McpApps.csproj" />
   </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.AI.OpenAI" />
     <PackageReference Include="ModelContextProtocol" />
+    <PackageReference Include="ModelContextProtocol.Extensions.Apps" />
     <PackageReference Include="OpenAI" />
     <PackageReference Include="Yarp.ReverseProxy" />
   </ItemGroup>

@@ -12,6 +12,8 @@ import {
 import type { RefObject } from "react";
 import type { ActivityMessage } from "@ag-ui/client";
 import { A2UI_ACTIVITY_TYPE } from "@/a2ui/protocol";
+import { INTELLIGENT_UI_ACTIVITY_TYPE } from "@/components/intelligent-ui/schema";
+import { MCP_APP_ACTIVITY_TYPE } from "@/components/mcp-apps/schema";
 import { useAgent, useRenderActivityMessage } from "@/lib/agui-client";
 import { ChevronDown, Code2, Scan } from "lucide-react";
 import { DotOutline } from "@/a2ui/catalog/renderers/blueprint";
@@ -28,6 +30,11 @@ import { activeId, runStatus, useLink } from "./lines";
 import type { LineFormat } from "./lines";
 import { runOf } from "./turns";
 import type { Turn } from "./turns";
+import {
+  useViewportState,
+  ViewportControls,
+  ViewportFrame,
+} from "./viewport-frame";
 
 const reducedMotion = () =>
   typeof matchMedia === "function" &&
@@ -43,10 +50,14 @@ export type Selection = {
   ops: A2UIOp[] | null;
 };
 
-/** Selects a turn's surface. `open`: on a phone, open the Express view too (and beside the conversation, the collapsed panel). */
-export type OnSelect = (turnId: string, open: boolean) => void;
+/** Selects a turn's surface (or a specific artifact inside a multi-artifact turn). `open`: on a phone, open the inspector too. */
+export type OnSelect = (
+  turnId: string,
+  open: boolean,
+  artifactKey?: string,
+) => void;
 
-/** Whether the selected surface's lines are on screen beside the conversation (900px and up, panel not collapsed). */
+/** Whether the selected surface's lines are on screen beside the conversation (panel not collapsed). */
 export const LinesBeside = createContext(true);
 
 /**
@@ -174,8 +185,10 @@ export function Thread({
   const updatedKeyOf = new Map<string, string>();
   const shownAt = new Map<string, string>();
   for (const t of turns) {
-    if (t.surfaceKey) {
-      shownAt.set(t.surfaceKey, t.id);
+    if (t.artifacts.length > 0) {
+      for (const a of t.artifacts) {
+        shownAt.set(a.key, t.id);
+      }
       continue;
     }
     // The update may reach the surface without touching its activity message: its tool result names the surface.
@@ -202,26 +215,33 @@ export function Thread({
           actedAt.current = performance.now();
       }}
     >
-      <div className="mx-auto w-full max-w-[1440px] px-8 max-[1279px]:px-6 max-[899px]:px-4">
+      <div className="mx-auto w-full max-w-[1440px] px-8 max-[1279px]:px-6">
         <HoverArea selection={selection}>
           <ol
             aria-label="Conversation"
-            className="flex flex-col gap-10 pb-6 pt-8 max-[899px]:gap-8 max-[899px]:pt-5"
+            className="flex flex-col gap-10 pb-6 pt-8"
             data-wb-turns
           >
             {turns.map((t, i) => {
               const updatedKey = updatedKeyOf.get(t.id) ?? null;
-              const mine = t.surfaceKey ?? updatedKey;
-              const showKey = mine && shownAt.get(mine) === t.id ? mine : null;
+              const mineKeys =
+                t.artifacts.length > 0
+                  ? t.artifacts.map((a) => a.key)
+                  : updatedKey
+                    ? [updatedKey]
+                    : [];
+              const showKeys = mineKeys.filter(
+                (key) => shownAt.get(key) === t.id,
+              );
               return (
                 <TurnView
                   key={t.id}
                   turn={t}
-                  showKey={showKey}
+                  showKeys={showKeys}
                   updatedKey={updatedKey}
                   last={i === turns.length - 1}
                   fill={i === turns.length - 1 && !quiet.has(t.id)}
-                  sel={showKey && showKey === selection.key ? selection : null}
+                  selection={selection}
                   onSelect={onSelect}
                   scroller={scroller}
                 />
@@ -294,31 +314,31 @@ function surfaceHover(
 
 const TurnView = memo(function TurnView({
   turn,
-  showKey,
+  showKeys,
   updatedKey,
   last,
   fill,
-  sel,
+  selection,
   onSelect,
   scroller,
 }: {
   turn: Turn;
-  /** The surface drawn under this turn: its own, or the one it updated, when no later turn took it down. */
-  showKey: string | null;
+  /** The artifacts drawn under this turn (ordered, multi-artifact safe) when no later turn took them down. */
+  showKeys: string[];
   /** The earlier surface this turn changed, if any. */
   updatedKey: string | null;
   last: boolean;
   /** At least as tall as the view, so the turn can scroll to the top with room for its UI below. */
   fill: boolean;
-  sel: Selection | null;
+  selection: Selection;
   onSelect: OnSelect;
   scroller: RefObject<HTMLDivElement | null>;
 }) {
   const run = useRunStore((s) => runOf(turn, s.runs));
   const running = run?.status === "running";
   // This turn's surface was taken further down by a later follow-up; or this turn changed one that stays above.
-  const movedDown = !!turn.surfaceKey && !showKey;
-  const updated = !showKey && !turn.surfaceKey ? updatedKey : null;
+  const movedDown = turn.artifacts.length > 0 && showKeys.length === 0;
+  const updated = showKeys.length === 0 && turn.artifacts.length === 0 ? updatedKey : null;
 
   const reasoningText = (turn.reasoning || run?.reasoning?.text || "").trim();
   const reasoningActive = Boolean(running && run?.reasoning?.active);
@@ -343,15 +363,20 @@ const TurnView = memo(function TurnView({
           durationMs={reasoningMs}
         />
       ) : null}
-      {showKey ? (
-        <SurfaceBlock
-          surfaceKey={showKey}
-          turnId={turn.id}
-          run={run}
-          sel={sel}
-          onSelect={onSelect}
-          scroller={scroller}
-        />
+      {showKeys.length > 0 ? (
+        <div className="flex flex-col gap-4" data-turn-artifacts={showKeys.length}>
+          {showKeys.map((key) => (
+            <SurfaceBlock
+              key={key}
+              surfaceKey={key}
+              turnId={turn.id}
+              run={run}
+              sel={key === selection.key ? selection : null}
+              onSelect={onSelect}
+              scroller={scroller}
+            />
+          ))}
+        </div>
       ) : movedDown ? (
         <p className="text-[13.5px] text-[var(--pg-dim)]" data-moved>
           Updated below.
@@ -371,7 +396,7 @@ const TurnView = memo(function TurnView({
           <button
             type="button"
             onClick={() => {
-              onSelect(turn.id, false);
+              onSelect(turn.id, false, updated);
               scroller.current
                 ?.querySelector(`[data-surface-block="${CSS.escape(updated)}"]`)
                 ?.scrollIntoView({
@@ -412,7 +437,7 @@ function Bubble({ text }: { text: string }) {
   return (
     <div className="flex justify-end">
       <p
-        className="max-w-[min(80%,560px)] whitespace-pre-wrap break-words rounded-[10px] border border-[var(--pg-line)] bg-[var(--pg-panel)] px-4 py-2.5 text-[14.5px] leading-[1.5] text-foreground max-[899px]:max-w-[88%]"
+        className="max-w-[min(80%,560px)] whitespace-pre-wrap break-words rounded-[10px] border border-[var(--pg-line)] bg-[var(--pg-panel)] px-4 py-2.5 text-[14.5px] leading-[1.5] text-foreground"
         data-wb-bubble
       >
         {text}
@@ -518,6 +543,7 @@ function SurfaceBlock({
 }) {
   const { models } = useMode();
   const { highlight } = useLink();
+  const viewport = useViewportState(null);
   const message = useSurfaceMessage(surfaceKey);
   const floor = useRef<HTMLDivElement>(null);
   const written = run?.lines.filter((l) => l.kind === "line") ?? [];
@@ -527,11 +553,23 @@ function SurfaceBlock({
       (run?.format === "json" ? "json" : "express"));
   const count = sel ? sel.count : written.length;
   const running = run?.status === "running";
-  // Nothing to show yet: no surface, or a composed one, which exists from the moment the model starts and is
+  const isIntelligentUi =
+    message?.message.activityType === INTELLIGENT_UI_ACTIVITY_TYPE;
+  const isMcpApp = message?.message.activityType === MCP_APP_ACTIVITY_TYPE;
+  const mcpAppToolName = isMcpApp
+    ? ((message?.message.content as { toolName?: string } | undefined)?.toolName ?? "app")
+    : "";
+  const intelligentUiGenerating =
+    isIntelligentUi &&
+    (message?.message.content as { generating?: boolean } | undefined)
+      ?.generating !== false;
+  // Nothing to show yet: no surface, or a composed A2UI one, which exists from the moment the model starts and is
   // empty until its first statement compiles.
   const waiting =
     !message ||
-    (running &&
+    (!isIntelligentUi &&
+      !isMcpApp &&
+      running &&
       !latestComponents(
         ((message.message.content as { operations?: A2UIOp[] }).operations ??
           []) as A2UIOp[],
@@ -541,12 +579,22 @@ function SurfaceBlock({
       <SurfaceMeta
         chip={!!surfaceKey}
         selected={!!sel}
-        label={`${format === "json" ? "JSON" : "Express"}${count ? ` · ${count} ${count === 1 ? "line" : "lines"}` : ""}`}
-        onOpen={() => onSelect(turnId, true)}
+        showHighlight={!isIntelligentUi && !isMcpApp}
+        label={
+          isIntelligentUi
+            ? `Intelligent UI · ${intelligentUiGenerating ? "streaming" : "sandbox"}`
+            : isMcpApp
+              ? `MCP App · ${mcpAppToolName}`
+              : `${format === "json" ? "JSON" : "Express"}${count ? ` · ${count} ${count === 1 ? "line" : "lines"}` : ""}`
+        }
+        onOpen={() => onSelect(turnId, true, surfaceKey ?? undefined)}
         status={run?.status}
         meta={
           run
             ? [
+                run.rail === "auto" && run.resolvedProtocol
+                  ? `Auto → ${run.resolvedProtocol}`
+                  : null,
                 run.model ? modelLabel(run.model, models) : null,
                 run.path === "fixed" ? "template" : null,
                 running ? runStatus(run) : STATUS[run.status],
@@ -555,21 +603,36 @@ function SurfaceBlock({
                 .join(" · ")
             : null
         }
-      />
+      >
+        {message && !waiting ? (
+          <ViewportControls
+            width={viewport.width}
+            availWidth={viewport.availWidth}
+            onChange={viewport.setWidth}
+            compact
+          />
+        ) : null}
+      </SurfaceMeta>
       <div
         ref={floor}
         className={cn(
-          "wb-floor relative rounded-[10px] border p-5 transition-colors max-[899px]:p-3.5",
+          "wb-floor relative rounded-[10px] border p-5 transition-colors",
           sel ? "border-[var(--pg-line-strong)]" : "border-[var(--pg-line)]",
         )}
         data-link-floor={sel && highlight ? "" : undefined}
         // Any click on a surface selects it (a button inside it still does its own thing).
         onPointerDownCapture={() => {
-          if (!sel) onSelect(turnId, false);
+          if (!sel) onSelect(turnId, false, surfaceKey ?? undefined);
         }}
       >
         {message ? (
-          <LiveSurface message={message.message} version={message.version} />
+          <ViewportFrame
+            width={viewport.width}
+            onWidthChange={viewport.setWidth}
+            onAvailWidthChange={viewport.setAvailWidth}
+          >
+            <LiveSurface message={message.message} version={message.version} />
+          </ViewportFrame>
         ) : null}
         {waiting ? <Waiting /> : null}
         {sel && highlight ? (
@@ -596,6 +659,7 @@ const STATUS: Record<RunRecord["status"], string | null> = {
 function SurfaceMeta({
   chip = true,
   selected,
+  showHighlight = true,
   label,
   onOpen,
   status,
@@ -605,6 +669,7 @@ function SurfaceMeta({
   /** false: no surface yet, so no lines to show; the row keeps its height for the chip that comes. */
   chip?: boolean;
   selected: boolean;
+  showHighlight?: boolean;
   label: string;
   onOpen: () => void;
   status?: RunRecord["status"];
@@ -659,35 +724,37 @@ function SurfaceMeta({
           </span>
         </span>
       ) : null}
-      {chip && selected ? (
-        <button
-          type="button"
-          data-toggle-highlight
-          aria-pressed={highlight}
-          aria-label={
-            highlight
-              ? "Turn off component highlighting"
-              : "Turn on component highlighting"
-          }
-          title={
-            highlight
-              ? "Component highlighting on hover/pin is active — click to turn off"
-              : "Component highlighting is off — click to turn on"
-          }
-          onClick={toggleHighlight}
-          className={cn(
-            "ml-auto inline-flex h-7 flex-none items-center gap-1.5 rounded-[6px] border px-2 font-mono text-[11.5px] transition-colors",
-            highlight
-              ? "border-[var(--wb-blue-line)] bg-[var(--wb-blue-wash)] text-[var(--wb-blue)] hover:bg-[var(--wb-blue-wash)]/80"
-              : "border-[var(--pg-line)] text-[var(--pg-dim)] hover:border-[var(--pg-line-strong)] hover:text-foreground",
-            focusRing,
-          )}
-        >
-          <Scan className="size-3.5" aria-hidden />
-          <span className="hidden @[400px]:inline">Highlight</span>
-        </button>
-      ) : null}
-      {children}
+      <div className="ml-auto flex flex-none items-center gap-1.5">
+        {children}
+        {chip && selected && showHighlight ? (
+          <button
+            type="button"
+            data-toggle-highlight
+            aria-pressed={highlight}
+            aria-label={
+              highlight
+                ? "Turn off component highlighting"
+                : "Turn on component highlighting"
+            }
+            title={
+              highlight
+                ? "Component highlighting on hover/pin is active — click to turn off"
+                : "Component highlighting is off — click to turn on"
+            }
+            onClick={toggleHighlight}
+            className={cn(
+              "inline-flex h-7 flex-none items-center gap-1.5 rounded-[6px] border px-2 font-mono text-[11.5px] transition-colors",
+              highlight
+                ? "border-[var(--wb-blue-line)] bg-[var(--wb-blue-wash)] text-[var(--wb-blue)] hover:bg-[var(--wb-blue-wash)]/80"
+                : "border-[var(--pg-line)] text-[var(--pg-dim)] hover:border-[var(--pg-line-strong)] hover:text-foreground",
+              focusRing,
+            )}
+          >
+            <Scan className="size-3.5" aria-hidden />
+            <span className="hidden @[400px]:inline">Highlight</span>
+          </button>
+        ) : null}
+      </div>
     </div>
   );
 }
@@ -792,8 +859,32 @@ function LinkOverlay({
 
 /* ───────────────────────── surfaces ───────────────────────── */
 
-/** What changes a surface's activity message: its operations (more of them, or new content), or its status. */
+/** What changes a surface or Intelligent UI widget activity message. */
 function surfaceVersion(message: ActivityMessage) {
+  if (message.activityType === MCP_APP_ACTIVITY_TYPE) {
+    const c = message.content as {
+      appId?: string;
+      status?: string;
+      isError?: boolean;
+      toolResult?: unknown;
+      html?: string;
+    };
+    return `mcp|${c.appId ?? ""}|${c.status ?? ""}|${c.isError ?? false}|${c.html?.length ?? 0}|${hash(JSON.stringify(c.toolResult ?? null))}`;
+  }
+  if (message.activityType === INTELLIGENT_UI_ACTIVITY_TYPE) {
+    const c = message.content as {
+      initialHeight?: number;
+      generating?: boolean;
+      cssComplete?: boolean;
+      html?: string[];
+      htmlComplete?: boolean;
+      jsFunctionsComplete?: boolean;
+      jsExpressions?: string[];
+      jsExpressionsComplete?: boolean;
+      placeholderMessages?: string[];
+    };
+    return `iui|${c.initialHeight ?? ""}|${c.generating}|${c.cssComplete}|${c.html?.length ?? 0}|${c.htmlComplete}|${c.jsFunctionsComplete}|${c.jsExpressions?.length ?? 0}|${c.jsExpressionsComplete}|${c.placeholderMessages?.length ?? 0}`;
+  }
   const c = message.content as {
     operations?: unknown[];
     status?: string;
@@ -864,7 +955,9 @@ function useSurfaceMessage(
             (x) =>
               x.id === key &&
               x.role === "activity" &&
-              x.activityType === A2UI_ACTIVITY_TYPE,
+              (x.activityType === A2UI_ACTIVITY_TYPE ||
+                x.activityType === INTELLIGENT_UI_ACTIVITY_TYPE ||
+                x.activityType === MCP_APP_ACTIVITY_TYPE),
           ) as ActivityMessage | undefined)
         : undefined;
       const version = m ? surfaceVersion(m) : "";

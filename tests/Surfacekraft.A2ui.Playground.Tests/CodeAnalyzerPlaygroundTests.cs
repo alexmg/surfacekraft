@@ -240,6 +240,7 @@ public sealed class CodeAnalyzerPlaygroundTests
             builder.UseSetting("OPENAI_API_KEY", "test-key");
             builder.UseSetting("PLAYGROUND_FRONTEND_URL", "http://127.0.0.1:3199");
             builder.UseSetting("CODE_ANALYZER_ENABLED", "false");
+            builder.UseSetting("MCP_APPS_DEMO_ENABLED", "false");
             builder.UseSetting("PLAYGROUND_MCP_CONFIG_PATH", Path.Combine(Path.GetTempPath(), $"a2ui-ca-test-{Guid.NewGuid():N}", "mcp.json"));
             builder.UseSetting("PLAYGROUND_PROVIDERS_CONFIG_PATH", Path.Combine(Path.GetTempPath(), $"a2ui-ca-test-{Guid.NewGuid():N}", "providers.json"));
 
@@ -1225,8 +1226,8 @@ public sealed class CodeAnalyzerPlaygroundTests
             NullLoggerFactory.Instance);
 
         var scan = service.ScanSolutionManifest(slnxPath);
-        scan.ProjectCount.Should().Be(24);
-        scan.ProjectNames.Should().Contain(["Surfacekraft.A2ui.AgentSdk", "Surfacekraft.A2ui.AgentSdk.A2a", "Surfacekraft.A2ui.AgentSdk.AgentFramework", "Surfacekraft.A2ui.Hosting.AgUi", "Surfacekraft.A2ui.Playground"]);
+        scan.ProjectCount.Should().Be(30);
+        scan.ProjectNames.Should().Contain(["Surfacekraft.A2ui.AgentSdk", "Surfacekraft.A2ui.AgentSdk.A2a", "Surfacekraft.A2ui.AgentSdk.AgentFramework", "Surfacekraft.A2ui.Hosting.AgUi", "Surfacekraft.IntelligentUi", "Surfacekraft.McpApps", "Surfacekraft.A2ui.Playground"]);
 
         // Ensure read-only analysis tools are allowed while mutating, lifecycle, and batch tools are excluded.
         GliderMcpService.ReadOnlyLlmToolAllowlist.Should().Contain([

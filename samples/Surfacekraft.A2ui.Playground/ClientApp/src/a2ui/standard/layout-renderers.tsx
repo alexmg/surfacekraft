@@ -122,8 +122,25 @@ function GridComponent(p: P) {
     gap: "12px",
   });
 
-  if (typeof p.columns === "number" && p.columns > 0) {
-    style.gridTemplateColumns = `repeat(${p.columns}, minmax(0, 1fr))`;
+  const numericCols =
+    typeof p.columns === "number" && p.columns > 0
+      ? Math.floor(p.columns)
+      : null;
+
+  if (numericCols === 4) {
+    // 4-column grids collapse cleanly 4 -> 2 -> 1 by container width so 4-KPI rows never strand a 3+1 orphan.
+  } else if (numericCols !== null) {
+    const gapExpr =
+      typeof style.gap === "number"
+        ? `${style.gap}px`
+        : typeof style.gap === "string" && style.gap
+          ? style.gap
+          : "12px";
+    const minTrack = numericCols >= 3 ? "144px" : "200px";
+    style.gridTemplateColumns =
+      numericCols <= 1
+        ? "minmax(0, 1fr)"
+        : `repeat(auto-fit, minmax(min(100%, max(${minTrack}, calc((100% - ${numericCols - 1} * ${gapExpr}) / ${numericCols}))), 1fr))`;
   } else if (typeof p.columns === "string" && p.columns) {
     style.gridTemplateColumns = p.columns;
   } else if (p.minChildWidth != null) {
@@ -140,6 +157,22 @@ function GridComponent(p: P) {
     style.gridTemplateRows = `repeat(${p.rows}, auto)`;
   } else if (typeof p.rows === "string" && p.rows) {
     style.gridTemplateRows = p.rows;
+  }
+
+  if (numericCols === 4) {
+    return (
+      <div className="@container w-full min-w-0">
+        <div
+          ref={ref}
+          role={typeof p.role === "string" ? p.role : undefined}
+          {...aria}
+          className="grid grid-cols-1 @[290px]:grid-cols-2 @[600px]:grid-cols-4"
+          style={style}
+        >
+          {p.children as ReactNode}
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -396,7 +429,7 @@ function CarouselItemComponent(p: P) {
     style.border = `1px solid ${resolveBorderColor(p.borderColor)}`;
   }
   if (!style.borderRadius) {
-    style.borderRadius = "var(--a2ui-radius-lg, 12px)";
+    style.borderRadius = "var(--a2ui-radius-lg, 10px)";
   }
   if (!p.flush && style.padding === undefined) {
     style.padding = "14px";
@@ -421,7 +454,7 @@ function CarouselMediaItemComponent(p: P) {
     flex: `0 0 ${widthFromParent ?? "260px"}`,
     scrollSnapAlign: "start",
     border: `1px solid ${resolveBorderColor(p.borderColor)}`,
-    borderRadius: "var(--a2ui-radius-lg, 12px)",
+    borderRadius: "var(--a2ui-radius-lg, 10px)",
     background: "var(--a2ui-color-surface, var(--a2-surface))",
     overflow: "hidden",
   };

@@ -47,6 +47,11 @@ import { analyzeOps, lineColOf, manifestOf } from "./json-analyze";
 import type { Analysis, Problem } from "./json-analyze";
 import { starters } from "./json-starters";
 import { sendable } from "./sendable";
+import {
+  useViewportState,
+  ViewportControls,
+  ViewportFrame,
+} from "./viewport-frame";
 
 const DEBOUNCE_MS = 200;
 const LINE_PX = 20;
@@ -65,7 +70,7 @@ function surfaceCatalogId(ops: A2UIOp[] | undefined): string | null {
 
 /** Shared look of the small bordered header buttons. */
 export const headerButton =
-  "inline-flex h-7 flex-none items-center gap-1.5 rounded-[6px] border border-[var(--pg-line)] px-2 text-[12px] text-muted-foreground transition-colors hover:border-[var(--pg-line-strong)] hover:text-foreground disabled:pointer-events-none disabled:opacity-40";
+  "inline-flex h-7 flex-none items-center gap-1.5 rounded-[6px] border border-[var(--pg-line)] px-2 text-[12px] text-muted-foreground transition-colors hover:border-[var(--pg-line-strong)] hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--wb-violet-ring)] disabled:pointer-events-none disabled:opacity-40";
 
 /** The Edit toggle, at the left of the JSON tab header in both modes. */
 export function EditToggle({
@@ -101,6 +106,60 @@ type Session = {
   agentKey: string | null;
 };
 
+const DRAFT_KEY_PREFIX = "a2ui-json-editor-draft";
+
+function draftKeyFor(catalogId: string): string {
+  return `${DRAFT_KEY_PREFIX}:${catalogId}`;
+}
+
+function loadStoredDraft(catalogId: string): Session | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = sessionStorage.getItem(draftKeyFor(catalogId));
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<Session> | null;
+    if (
+      parsed &&
+      typeof parsed.source === "string" &&
+      typeof parsed.base === "string" &&
+      typeof parsed.text === "string"
+    ) {
+      return {
+        source: parsed.source,
+        base: parsed.base,
+        text: parsed.text,
+        agentKey: typeof parsed.agentKey === "string" ? parsed.agentKey : null,
+      };
+    }
+  } catch {
+    // Ignore corrupt or unavailable sessionStorage.
+  }
+  return null;
+}
+
+function saveStoredDraft(catalogId: string, session: Session | null) {
+  if (typeof window === "undefined") return;
+  try {
+    if (!session || session.text === session.base) {
+      sessionStorage.removeItem(draftKeyFor(catalogId));
+    } else {
+      sessionStorage.setItem(draftKeyFor(catalogId), JSON.stringify(session));
+    }
+  } catch {
+    // Storage quota or private mode: fall back to in-memory only.
+  }
+}
+
+export function hasStoredJsonDraft(catalogId: string): boolean {
+  const saved = loadStoredDraft(catalogId);
+  return saved !== null && saved.text !== saved.base;
+}
+
+export function clearStoredJsonDraft(catalogId: string) {
+  editorMemory.session = null;
+  saveStoredDraft(catalogId, null);
+}
+
 /**
  * Survives the tab switching away and back (the tab unmounts): whether the
  * tab is in edit mode and what is in the editor. `focus`: the next editor to
@@ -131,16 +190,18 @@ export function JsonEditPane({
   surface,
   wide,
   onWide,
+  canToggleWide = true,
   onExit,
   toggle = true,
 }: {
   surface: SurfaceRecord | undefined;
   wide: boolean;
   onWide: (wide: boolean) => void;
+  canToggleWide?: boolean;
   onExit: () => void;
   toggle?: boolean;
 }) {
-  const { activeCatalogUri } = useMode();
+  const { activeCatalogUri, catalogId } = useMode();
   const list = starters();
   // The agent's surface as it would be sent: its Blueprint frames are not A2UI and never reach the editor.
   const agentText = useMemo(
@@ -155,7 +216,7 @@ export function JsonEditPane({
 
   const agentKey = surface?.key ?? null;
   const [session, setSession] = useState<Session>(() => {
-    const saved = editorMemory.session;
+    const saved = editorMemory.session ?? loadStoredDraft(catalogId);
     // A starter edited before the agent answered gives way to the agent's new surface.
     const stale =
       !saved ||
@@ -170,7 +231,8 @@ export function JsonEditPane({
   const { source, base, text } = session;
   useEffect(() => {
     editorMemory.session = session;
-  }, [session]);
+    saveStoredDraft(catalogId, session);
+  }, [catalogId, session]);
 
   // The agent's surface moved on (another surface selected, or the same one updated): follow it unless the text has edits.
   const agentMoved =
@@ -182,12 +244,17 @@ export function JsonEditPane({
   }, [agentMoved, dirty, agentText, agentKey]);
   // Leaving the editor: unedited text is not worth keeping, so next time it opens on the newest surface.
   const dirtyRef = useRef(dirty);
+  const catalogIdRef = useRef(catalogId);
   useEffect(() => {
     dirtyRef.current = dirty;
+    catalogIdRef.current = catalogId;
   });
   useEffect(
     () => () => {
-      if (!dirtyRef.current) editorMemory.session = null;
+      if (!dirtyRef.current) {
+        editorMemory.session = null;
+        saveStoredDraft(catalogIdRef.current, null);
+      }
     },
     [],
   );
@@ -302,6 +369,7 @@ export function JsonEditPane({
   };
 
   const [copied, setCopied] = useState(false);
+  const viewport = useViewportState(null);
   const copy = () => {
     void copyText(text).then((ok) => {
       if (!ok) return;
@@ -374,23 +442,25 @@ export function JsonEditPane({
           <button type="button" onClick={exportFile} className={headerButton}>
             Export
           </button>
-          <button
-            type="button"
-            onClick={() => onWide(!wide)}
-            aria-label={wide ? "Narrow the editor" : "Widen the editor"}
-            title={wide ? "Narrow the editor" : "Widen the editor"}
-            // Only beside the conversation: in the phone sheet there is no wider to go.
-            className={cn(
-              headerButton,
-              "w-7 justify-center px-0 max-[899px]:hidden",
-            )}
-          >
-            {wide ? (
-              <Minimize2 className="size-3" />
-            ) : (
-              <Maximize2 className="size-3" />
-            )}
-          </button>
+          {canToggleWide ? (
+            <button
+              type="button"
+              onClick={() => onWide(!wide)}
+              aria-label={wide ? "Narrow the editor" : "Widen the editor"}
+              title={wide ? "Narrow the editor" : "Widen the editor"}
+              // Only beside the conversation: in full-bleed hand mode there is no wider to go.
+              className={cn(
+                headerButton,
+                "w-7 justify-center px-0 max-[767px]:hidden",
+              )}
+            >
+              {wide ? (
+                <Minimize2 className="size-3" />
+              ) : (
+                <Maximize2 className="size-3" />
+              )}
+            </button>
+          ) : null}
         </div>
       </div>
 
@@ -474,31 +544,39 @@ export function JsonEditPane({
         </div>
 
         <div className="pg-jed-right flex min-h-0 flex-col border-t border-[var(--pg-line)]">
-          <div className="flex h-9 flex-none items-center gap-2 border-b border-[var(--pg-line)] px-4 text-[12px]">
+          <div className="flex h-10 flex-none items-center gap-2 border-b border-[var(--pg-line)] px-4 text-[12px]">
             <span className="font-medium text-foreground/90">Preview</span>
             {good?.surfaceId ? (
               <span className="truncate font-mono text-[11px] text-[var(--pg-faint)]">
                 {good.surfaceId}
               </span>
             ) : null}
-            <span
-              className="ml-auto flex flex-none items-center gap-1.5 font-mono text-[11px]"
-              data-json-preview-state={stale ? "stale" : "live"}
-            >
-              {stale && good ? (
-                <>
-                  <span className="size-1.5 rounded-full bg-[var(--pg-dynamic)]" />
-                  <span className="text-[var(--pg-dynamic)]">
-                    Last valid version
-                  </span>
-                </>
-              ) : good ? (
-                <>
-                  <span className="size-1.5 rounded-full bg-[var(--pg-fixed)]" />
-                  <span className="text-muted-foreground">Live, no model</span>
-                </>
-              ) : null}
-            </span>
+            <div className="ml-auto flex flex-none items-center gap-2.5">
+              <ViewportControls
+                width={viewport.width}
+                availWidth={viewport.availWidth}
+                onChange={viewport.setWidth}
+                compact
+              />
+              <span
+                className="hidden items-center gap-1.5 font-mono text-[11px] sm:flex"
+                data-json-preview-state={stale ? "stale" : "live"}
+              >
+                {stale && good ? (
+                  <>
+                    <span className="size-1.5 rounded-full bg-[var(--pg-dynamic)]" />
+                    <span className="text-[var(--pg-dynamic)]">
+                      Last valid version
+                    </span>
+                  </>
+                ) : good ? (
+                  <>
+                    <span className="size-1.5 rounded-full bg-[var(--pg-fixed)]" />
+                    <span className="text-muted-foreground">Live, no model</span>
+                  </>
+                ) : null}
+              </span>
+            </div>
           </div>
           <div
             className={cn(
@@ -508,19 +586,25 @@ export function JsonEditPane({
             data-json-preview
           >
             {good ? (
-              <StaticA2uiProvider
-                catalogId={surfaceCatalogId(good.ops) ?? editorCatalogUri}
+              <ViewportFrame
+                width={viewport.width}
+                onWidthChange={viewport.setWidth}
+                onAvailWidthChange={viewport.setAvailWidth}
               >
-                <PreviewBoundary key={good.version}>
-                  <StaticSurface
-                    ops={good.ops}
-                    catalogId={surfaceCatalogId(good.ops) ?? editorCatalogUri}
-                  />
-                </PreviewBoundary>
-              </StaticA2uiProvider>
+                <StaticA2uiProvider
+                  catalogId={surfaceCatalogId(good.ops) ?? editorCatalogUri}
+                >
+                  <PreviewBoundary key={good.version}>
+                    <StaticSurface
+                      ops={good.ops}
+                      catalogId={surfaceCatalogId(good.ops) ?? editorCatalogUri}
+                    />
+                  </PreviewBoundary>
+                </StaticA2uiProvider>
+              </ViewportFrame>
             ) : (
               <p className="p-1 text-[13px] text-muted-foreground">
-                Fix the problems on the left to see the preview.
+                Fix the problems in the editor to see the preview.
               </p>
             )}
           </div>
@@ -569,7 +653,7 @@ function ProblemList({
               type="button"
               disabled={p.offset === undefined}
               onClick={() => p.offset !== undefined && onJump(p.offset)}
-              className="grid w-full grid-cols-[14px_minmax(0,1fr)] gap-x-2 px-3 py-1.5 text-left transition-colors hover:bg-[var(--pg-panel)]"
+              className="grid w-full grid-cols-[14px_minmax(0,1fr)] gap-x-2 px-3 py-1.5 text-left transition-colors hover:bg-[var(--pg-panel)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--wb-violet-ring)]"
               data-severity={p.severity}
             >
               <Icon

@@ -13,6 +13,7 @@ import {
   editorMemory,
   headerButton,
 } from "./json-editor";
+import { SegmentedRadioGroup } from "./segmented-radio-group";
 import { sendable } from "./sendable";
 
 type View = "express" | "json";
@@ -118,12 +119,14 @@ export function useDecompiled(
 export function JsonTab({
   wide,
   onWide,
+  canToggleWide = true,
   jsonOnly = false,
   editing: editingProp,
   onEditing,
 }: {
   wide: boolean;
   onWide: (wide: boolean) => void;
+  canToggleWide?: boolean;
   jsonOnly?: boolean;
   editing?: boolean;
   onEditing?: (on: boolean) => void;
@@ -179,6 +182,7 @@ export function JsonTab({
         surface={surface}
         wide={wide}
         onWide={onWide}
+        canToggleWide={canToggleWide}
         onExit={() => setEditing(false)}
         // The workbench's panel header has its own way out.
         toggle={!onEditing}
@@ -278,31 +282,18 @@ export function JsonTab({
           jsonOnly && "py-2.5",
         )}
       >
-        <div
+        <SegmentedRadioGroup
           hidden={jsonOnly}
-          role="radiogroup"
-          aria-label="Show the surface as"
-          className="flex flex-none items-center rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-panel)] p-0.5"
-        >
-          {VIEWS.map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              role="radio"
-              aria-checked={view === id}
-              onClick={() => setView(id)}
-              data-json-view={id}
-              className={cn(
-                "rounded-[4px] px-2.5 py-0.5 font-mono text-[11.5px] font-medium transition-colors",
-                view === id
-                  ? "bg-[var(--pg-raised)] text-foreground"
-                  : "text-muted-foreground hover:text-foreground",
-              )}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+          label="Show the surface as"
+          value={view}
+          onChange={setView}
+          optionClassName="font-mono text-[11.5px]"
+          options={VIEWS.map(([id, label]) => ({
+            id,
+            label,
+            dataAttr: { "data-json-view": id },
+          }))}
+        />
         <span
           className="min-w-0 text-[12px] leading-snug text-[var(--pg-faint)]"
           data-json-view-note

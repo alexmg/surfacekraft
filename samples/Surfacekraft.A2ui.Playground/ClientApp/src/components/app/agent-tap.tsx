@@ -9,6 +9,7 @@ import {
 } from "@/lib/agui-client";
 import { runStore } from "@/lib/run-store";
 import type { RunRecord } from "@/lib/run-store";
+import { useMode } from "./providers";
 
 type Pipeline = { stage: string; t: number; [k: string]: unknown };
 
@@ -26,29 +27,20 @@ function safeHttpUrl(raw: unknown): string | null {
   }
 }
 
-/** The chat of this tab, kept for the session so leaving the playground and coming back keeps it; a reload clears it. */
-const CHAT_KEY = "a2ui-playground-chat";
+/** Per-catalog session chat storage so switching catalogs or reloading preserves each workspace thread until New chat. */
+const CHAT_KEY_PREFIX = "a2ui-playground-chat";
 
-/** Forgets the chat saved for this session (New chat). */
-export function forgetChat() {
-  try {
-    sessionStorage.removeItem(CHAT_KEY);
-  } catch {}
+function chatKeyFor(catalogId?: string): string {
+  return catalogId ? `${CHAT_KEY_PREFIX}:${catalogId}` : CHAT_KEY_PREFIX;
 }
 
-/**
- * Whether this document came from a reload. Checked once per document, so moving between pages in the app
- * (which remounts the tap) still brings the chat back, while a reload starts a fresh one.
- */
-let reloadChecked = false;
-function forgetChatOnReload() {
-  if (reloadChecked) return;
-  reloadChecked = true;
+/** Forgets the chat saved for the active catalog (New chat). */
+export function forgetChat(catalogId?: string) {
   try {
-    const [nav] = performance.getEntriesByType(
-      "navigation",
-    ) as PerformanceNavigationTiming[];
-    if (nav?.type === "reload") forgetChat();
+    sessionStorage.removeItem(chatKeyFor(catalogId));
+    if (!catalogId || catalogId === "playground") {
+      sessionStorage.removeItem(CHAT_KEY_PREFIX);
+    }
   } catch {}
 }
 
@@ -94,12 +86,14 @@ function startRunFromWindow({
 }) {
   const w = window as {
     __a2uiMode?: string;
+    __a2uiRail?: string;
     __a2uiModel?: string;
     __a2uiFormat?: string;
     __a2uiValidationMode?: "repair" | "strict";
     __a2uiCatalogUri?: string;
   };
   return runStore.startRun(prompt, String(w.__a2uiMode ?? "compose"), {
+    rail: w.__a2uiRail,
     model: w.__a2uiModel,
     format: w.__a2uiFormat,
     validationMode: w.__a2uiValidationMode === "strict" ? "strict" : "repair",
@@ -117,18 +111,25 @@ function startRunFromWindow({
 export function AgentTap() {
   const { agent, isReady } = useAgent({ agentId: "default" });
   const { client } = useAguiClient();
+  const { catalogId } = useMode();
   // Runs whose RUN_STARTED has arrived (or that never will). A run sent by `useSend` is recorded before it
   // starts, and can be stopped before its RUN_STARTED arrives: that late RUN_STARTED is still its own.
   const started = useRef(new Set<string>()).current;
 
-  // The chat for this session: restored once the real agent is up, saved as it changes.
+  // Per-catalog chat preserved across catalog switches and reloads until the user explicitly clicks New chat.
   useEffect(() => {
     if (!agent || !isReady) return;
-    forgetChatOnReload();
+    const storageKey = chatKeyFor(catalogId);
     if (!agent.messages.length) {
       let saved: Message[] | null = null;
       try {
-        saved = JSON.parse(sessionStorage.getItem(CHAT_KEY) ?? "null");
+        saved = JSON.parse(
+          sessionStorage.getItem(storageKey) ??
+            (catalogId === "playground"
+              ? sessionStorage.getItem(CHAT_KEY_PREFIX)
+              : null) ??
+            "null",
+        );
       } catch {}
       if (Array.isArray(saved) && saved.length) agent.setMessages(saved);
       // Nothing to bring back: the inspector starts over with the chat.
@@ -137,7 +138,7 @@ export function AgentTap() {
     let timer = 0;
     const save = () => {
       try {
-        sessionStorage.setItem(CHAT_KEY, JSON.stringify(agent.messages));
+        sessionStorage.setItem(storageKey, JSON.stringify(agent.messages));
       } catch {}
     };
     const later = () => {
@@ -157,7 +158,7 @@ export function AgentTap() {
       if (cur?.status === "running") runStore.endRun(cur.id, "stopped");
       if (agent.isRunning) client.stopAgent({ agent });
     };
-  }, [agent, isReady, client]);
+  }, [agent, isReady, client, catalogId]);
 
   // A run that fails before or outside the agent's own stream (network, server error).
   useEffect(() => {
@@ -284,6 +285,76 @@ export function AgentTap() {
                 tEnd: r.reasoning.tEnd ?? now,
               },
             };
+          });
+        }
+        if (e.type === "CUSTOM" && e.name === "surfacekraft.routing") {
+          const v = (e.value ?? {}) as Record<string, unknown>;
+          const mode = typeof v.mode === "string" ? v.mode : "a2ui";
+          const visualization =
+            typeof v.visualization === "string" ? v.visualization : "";
+          const source = typeof v.source === "string" ? v.source : "router";
+          const elapsedMs =
+            typeof v.elapsedMs === "number" ? `${v.elapsedMs}ms` : "";
+          const resolvedProtocol =
+            mode === "mcp_apps"
+              ? "mcp-apps"
+              : mode === "open_generative_ui"
+                ? "intelligent-ui"
+                : mode === "text"
+                  ? "text"
+                  : "a2ui";
+          const label =
+            resolvedProtocol === "mcp-apps"
+              ? "Routed to MCP Apps"
+              : resolvedProtocol === "intelligent-ui"
+                ? "Routed to Intelligent UI"
+                : resolvedProtocol === "text"
+                  ? "Routed to Text"
+                  : "Routed to A2UI";
+          const detail = [visualization, source, elapsedMs]
+            .filter(Boolean)
+            .join(" · ");
+          runStore.patchRun(run.id, {
+            router: source,
+            resolvedProtocol,
+            routingReason: detail || null,
+            ...(resolvedProtocol === "text" ? { path: "text" } : {}),
+          });
+          runStore.addEvent({
+            kind: "route",
+            label,
+            detail,
+            tone:
+              resolvedProtocol === "mcp-apps"
+                ? "data"
+                : resolvedProtocol === "intelligent-ui"
+                  ? "dynamic"
+                  : "muted",
+          });
+        }
+        if (
+          e.type === "ACTIVITY_SNAPSHOT" &&
+          e.activityType === "mcp-app"
+        ) {
+          const c = (e.content ?? {}) as Record<string, unknown>;
+          const toolName =
+            typeof c.toolName === "string" ? c.toolName : "tool";
+          const resourceUri =
+            typeof c.resourceUri === "string" ? c.resourceUri : "";
+          runStore.patchRun(run.id, { resolvedProtocol: "mcp-apps" });
+          runStore.addEvent({
+            kind: "mcp-app",
+            label: `MCP App · ${toolName}`,
+            detail: resourceUri || undefined,
+            tone: "paint",
+          });
+        }
+        if (e.type === "ACTIVITY_DELTA" && e.activityType === "mcp-app") {
+          runStore.addEvent({
+            kind: "mcp-app",
+            label: "MCP App tool result",
+            detail: typeof e.messageId === "string" ? e.messageId : undefined,
+            tone: "data",
           });
         }
         if (e.type === "CUSTOM" && e.name === "a2ui.pipeline") {

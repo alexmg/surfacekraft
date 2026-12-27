@@ -838,9 +838,8 @@
   min-width: 0;
   padding: 12px 14px;
   background: #ffffff;
-  border: 1px solid #d9dee5;
-  border-left: 3px solid #0b5cff;
-  border-radius: 2px;
+  border: 1px solid #c7d6f7;
+  border-radius: 4px;
 }
 .byoc-metric-label {
   font-size: 12px;
@@ -950,8 +949,7 @@
   width: 100%;
   padding: 10px 12px;
   border: 1px solid #9dbcff;
-  border-left-width: 3px;
-  border-radius: 2px;
+  border-radius: 4px;
   background: #f3f7ff;
   color: #1e293b;
   font-size: 13px;

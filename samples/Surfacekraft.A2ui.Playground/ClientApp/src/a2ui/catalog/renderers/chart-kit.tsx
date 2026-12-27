@@ -343,7 +343,7 @@ export function Plot({
   return (
     <div
       className={cn(
-        "relative w-full min-w-0 [&_.ts-chart-host]:!max-w-full",
+        "relative w-full min-w-0 overflow-hidden [&_.ts-chart-host]:!max-w-full [&_svg]:max-w-full",
         className,
       )}
     >

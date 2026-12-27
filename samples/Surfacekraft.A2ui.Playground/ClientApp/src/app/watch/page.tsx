@@ -48,15 +48,6 @@ export default function BuildPage() {
     <div className="flex h-[100dvh] flex-col overflow-hidden bg-background">
       <SiteHeader active="build" />
       <main className="flex min-h-0 flex-1 flex-col">
-        <div className="flex flex-none flex-wrap items-baseline gap-x-3 gap-y-0.5 border-b border-border px-4 py-2.5 sm:px-6">
-          <h1 className="font-display text-[17px] font-bold tracking-tight">
-            Watch a build
-          </h1>
-          <p className="text-[13.5px] text-muted-foreground">
-            A recorded playground run, replayed: the layout is drawn first, then
-            each component fills in as it arrives.
-          </p>
-        </div>
         <BuildStudio runs={runs} recipes={recipes} />
       </main>
     </div>

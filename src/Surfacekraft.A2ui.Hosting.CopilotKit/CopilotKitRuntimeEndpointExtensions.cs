@@ -48,7 +48,36 @@ public static class CopilotKitRuntimeEndpointExtensions
                     },
                 },
                 ["audioFileTranscriptionEnabled"] = options.AudioFileTranscriptionEnabled,
+                ["a2uiEnabled"] = options.A2uiEnabled,
+                ["openGenerativeUIEnabled"] = options.IntelligentUiEnabled,
             };
+
+            if (options.A2uiEnabled)
+            {
+                var a2uiObj = new JsonObject
+                {
+                    ["enabled"] = true,
+                };
+
+                if (options.A2uiAgentIds is { Count: > 0 } agentIds)
+                {
+                    var agentsArray = new JsonArray();
+                    foreach (var id in agentIds)
+                    {
+                        if (!string.IsNullOrWhiteSpace(id))
+                        {
+                            agentsArray.Add((JsonNode?)JsonValue.Create(id));
+                        }
+                    }
+
+                    if (agentsArray.Count > 0)
+                    {
+                        a2uiObj["agents"] = agentsArray;
+                    }
+                }
+
+                payload["a2ui"] = a2uiObj;
+            }
 
             return WriteJsonAsync(ctx.Response, StatusCodes.Status200OK, payload, ctx.RequestAborted);
         }));

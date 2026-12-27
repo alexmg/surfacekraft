@@ -1,12 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Dialog as DialogPrimitive } from "radix-ui";
 import {
   AlertTriangle,
   ArrowLeft,
   Check,
   ChevronDown,
   ChevronRight,
+  Copy,
   Eye,
   EyeOff,
   FileJson,
@@ -24,6 +26,8 @@ import {
   X,
   Zap,
 } from "lucide-react";
+import { copyText } from "@/lib/copy-text";
+import { formatConfigPath } from "@/lib/format-config-path";
 import {
   addMcpServer,
   deleteMcpServer,
@@ -157,28 +161,46 @@ function originLabel(origin: McpServerSnapshot["origin"]): string {
 function ToolBadges({ tool }: { tool: McpToolInfo }) {
   return (
     <span className="inline-flex flex-wrap items-center gap-1">
+      {tool.uiResourceUri ? (
+        <>
+          <span
+            data-mcp-app-badge
+            className="rounded-[4px] border border-[var(--wb-blue-line)] bg-[var(--wb-blue-wash)] px-1.5 py-0 font-mono text-[11px] font-medium text-[var(--wb-blue)]"
+            title="UI-backed MCP App tool (SEP-1865)"
+          >
+            MCP App
+          </span>
+          <code
+            data-mcp-app-uri
+            className="max-w-[240px] truncate rounded-[4px] border border-[var(--pg-line)] bg-[var(--pg-surface)] px-1.5 py-0 font-mono text-[11px] text-[var(--pg-dim)]"
+            title={tool.uiResourceUri}
+          >
+            {tool.uiResourceUri}
+          </code>
+        </>
+      ) : null}
       {tool.isDryRunPreview ? (
-        <span className="rounded-[4px] border border-[var(--wb-violet-line)] bg-[var(--wb-violet-wash)] px-1.5 py-0 font-mono text-[10px] text-[var(--wb-violet)]">
+        <span className="rounded-[4px] border border-[var(--wb-violet-line)] bg-[var(--wb-violet-wash)] px-1.5 py-0 font-mono text-[11px] text-[var(--wb-violet)]">
           dry-run
         </span>
       ) : null}
       {tool.readOnlyHint === true ? (
-        <span className="rounded-[4px] border border-[color-mix(in_srgb,var(--pg-fixed)_38%,transparent)] bg-[color-mix(in_srgb,var(--pg-fixed)_10%,transparent)] px-1.5 py-0 font-mono text-[10px] text-[var(--pg-fixed)]">
+        <span className="rounded-[4px] border border-[color-mix(in_srgb,var(--pg-fixed)_38%,transparent)] bg-[color-mix(in_srgb,var(--pg-fixed)_10%,transparent)] px-1.5 py-0 font-mono text-[11px] text-[var(--pg-fixed)]">
           read-only
         </span>
       ) : null}
       {tool.destructiveHint === true ? (
-        <span className="rounded-[4px] border border-[var(--wb-red-line)] bg-[var(--wb-red-wash)] px-1.5 py-0 font-mono text-[10px] text-[var(--wb-red)]">
+        <span className="rounded-[4px] border border-[var(--wb-red-line)] bg-[var(--wb-red-wash)] px-1.5 py-0 font-mono text-[11px] text-[var(--wb-red)]">
           destructive
         </span>
       ) : null}
       {tool.idempotentHint === true && tool.readOnlyHint !== true ? (
-        <span className="rounded-[4px] border border-[var(--pg-line)] bg-[var(--pg-surface)] px-1.5 py-0 font-mono text-[10px] text-[var(--pg-dim)]">
+        <span className="rounded-[4px] border border-[var(--pg-line)] bg-[var(--pg-surface)] px-1.5 py-0 font-mono text-[11px] text-[var(--pg-dim)]">
           idempotent
         </span>
       ) : null}
       {tool.openWorldHint === true ? (
-        <span className="rounded-[4px] border border-[var(--wb-amber-line)] bg-[var(--wb-amber-wash)] px-1.5 py-0 font-mono text-[10px] text-[var(--wb-amber)]">
+        <span className="rounded-[4px] border border-[var(--wb-amber-line)] bg-[var(--wb-amber-wash)] px-1.5 py-0 font-mono text-[11px] text-[var(--wb-amber)]">
           open-world
         </span>
       ) : null}
@@ -362,6 +384,34 @@ function toKeyValueInputs(rows: KeyValueRow[]): McpKeyValueInput[] {
     }));
 }
 
+function EnvDisabledFlagButton() {
+  const [copied, setCopied] = useState(false);
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        void copyText("CODE_ANALYZER_ENABLED=true").then((ok) => {
+          if (!ok) return;
+          setCopied(true);
+          setTimeout(() => setCopied(false), 1500);
+        });
+      }}
+      data-mcp-copy-glider-flag
+      className={cn(
+        "mt-1.5 inline-flex h-7 items-center gap-1.5 rounded-[6px] border border-[var(--wb-amber-line)] bg-[var(--pg-panel)] px-2.5 font-mono text-[11.5px] font-medium text-foreground transition-colors hover:bg-[var(--pg-raised)]",
+        focusRing,
+      )}
+    >
+      {copied ? (
+        <Check className="size-3 text-[var(--pg-fixed)]" aria-hidden />
+      ) : (
+        <Copy className="size-3 text-[var(--pg-dim)]" aria-hidden />
+      )}
+      <span>{copied ? "Copied" : "CODE_ANALYZER_ENABLED=true"}</span>
+    </button>
+  );
+}
+
 /**
  * Modal drawer for managing Playground MCP servers:
  * - Built-in Glider Roslyn MCP, appsettings-seeded servers, and user-configured servers
@@ -435,25 +485,7 @@ export function McpDrawer({
     if (!open) return;
     setBannerError(null);
     setConfirmDeleteId(null);
-    const prev = document.activeElement as HTMLElement | null;
-    requestAnimationFrame(() => closeBtn.current?.focus());
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        if (view !== "list") {
-          setView("list");
-          setBannerError(null);
-        } else {
-          onOpenChange(false);
-        }
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      if (prev?.isConnected) prev.focus();
-    };
-  }, [open, onOpenChange, view]);
+  }, [open, view]);
 
   const handleRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -722,76 +754,100 @@ export function McpDrawer({
     return { total: servers.length, connected, tools };
   }, [registry]);
 
-  if (!open) return null;
+  const openerRef = useRef<HTMLElement | null>(null);
+  const prevOpenRef = useRef(false);
+  if (open && !prevOpenRef.current && typeof document !== "undefined") {
+    const activeEl = document.activeElement;
+    openerRef.current =
+      activeEl instanceof HTMLElement && activeEl !== document.body
+        ? activeEl
+        : null;
+  }
+  prevOpenRef.current = open;
+
+  const portalContainer =
+    typeof document !== "undefined"
+      ? (document.querySelector<HTMLElement>(".pg-root") ?? undefined)
+      : undefined;
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 max-[639px]:p-2"
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onOpenChange(false);
-      }}
-    >
-      <div
-        aria-hidden
-        className="wb-backdrop pointer-events-none absolute inset-0 bg-black/45 backdrop-blur-[2px]"
-      />
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="mcp-drawer-title"
-        data-mcp-drawer
-        className="wb-dialog relative z-10 flex max-h-[min(86vh,780px)] w-full max-w-[860px] flex-col overflow-hidden rounded-[10px] border border-[var(--pg-line-strong)] bg-[var(--pg-bg)] text-foreground shadow-[0_24px_60px_-20px_var(--pg-shadow)]"
-      >
-        {/* Header */}
-        <header className="flex flex-none flex-wrap items-center justify-between gap-x-3 gap-y-2.5 border-b border-[var(--pg-line)] bg-[var(--pg-panel)] px-5 py-3.5 max-[639px]:px-4 max-[639px]:py-3">
-          <div className="flex min-w-0 flex-1 items-center gap-2.5">
-            {view !== "list" ? (
-              <button
-                type="button"
-                onClick={() => {
-                  setView("list");
-                  setBannerError(null);
-                }}
-                aria-label="Back to server list"
-                className={cn(
-                  "inline-flex size-8 flex-none items-center justify-center rounded-[6px] border border-[var(--pg-line)] text-[var(--pg-dim)] transition-colors hover:bg-[var(--pg-raised)] hover:text-foreground",
-                  focusRing,
-                )}
-              >
-                <ArrowLeft className="size-4" aria-hidden />
-              </button>
-            ) : (
-              <span className="flex size-8 flex-none items-center justify-center rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-surface)] text-[var(--pg-dim)]">
-                <Plug className="size-4" aria-hidden />
-              </span>
-            )}
-            <div className="min-w-0">
-              <h2
-                id="mcp-drawer-title"
-                className="truncate font-display text-[15px] font-semibold tracking-[-0.01em]"
-              >
-                {view === "list"
-                  ? "MCP Servers"
-                  : view === "import"
-                    ? "Import MCP JSON"
-                    : editingServer
-                      ? `Edit ${editingServer.name}`
-                      : "Add MCP Server"}
-              </h2>
-              <p
-                className={cn(
-                  "truncate text-[var(--pg-dim)]",
-                  view === "list" ? "font-mono text-[11.5px] tabular-nums" : "text-[12px]",
-                )}
-              >
-                {view === "list"
-                  ? `${summary.connected}/${summary.total} connected · ${summary.tools} active tools`
-                  : view === "import"
-                    ? "Paste standard mcpServers JSON (Claude Desktop, Cursor, or VS Code format)"
-                    : "Connect a local stdio or remote Streamable HTTP / SSE MCP server"}
-              </p>
+    <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
+      <DialogPrimitive.Portal container={portalContainer}>
+        <DialogPrimitive.Overlay className="wb-backdrop fixed inset-0 z-50 bg-black/45 backdrop-blur-[2px]" />
+        <DialogPrimitive.Content
+          data-mcp-drawer
+          tabIndex={-1}
+          onOpenAutoFocus={(e) => {
+            e.preventDefault();
+            (e.currentTarget as HTMLElement).focus();
+          }}
+          onCloseAutoFocus={(e) => {
+            const target = openerRef.current;
+            openerRef.current = null;
+            if (target?.isConnected) {
+              e.preventDefault();
+              target.focus();
+            }
+          }}
+          onEscapeKeyDown={(e) => {
+            if (view !== "list") {
+              e.preventDefault();
+              setView("list");
+              setBannerError(null);
+            }
+          }}
+          className="wb-dialog fixed left-1/2 top-1/2 z-50 flex max-h-[min(86vh,780px)] w-[calc(100vw-2rem)] max-w-[860px] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-[10px] border border-[var(--pg-line-strong)] bg-[var(--pg-bg)] text-foreground shadow-[0_24px_60px_-20px_var(--pg-shadow)] outline-none max-[639px]:w-[calc(100vw-1rem)]"
+        >
+          {/* Header */}
+          <header className="flex flex-none flex-wrap items-center justify-between gap-x-3 gap-y-2.5 border-b border-[var(--pg-line)] bg-[var(--pg-panel)] px-5 py-3.5 max-[639px]:px-4 max-[639px]:py-3">
+            <div className="flex min-w-0 flex-1 items-center gap-2.5">
+              {view !== "list" ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setView("list");
+                    setBannerError(null);
+                  }}
+                  aria-label="Back to server list"
+                  className={cn(
+                    "inline-flex size-8 flex-none items-center justify-center rounded-[6px] border border-[var(--pg-line)] text-[var(--pg-dim)] transition-colors hover:bg-[var(--pg-raised)] hover:text-foreground",
+                    focusRing,
+                  )}
+                >
+                  <ArrowLeft className="size-4" aria-hidden />
+                </button>
+              ) : (
+                <span className="flex size-8 flex-none items-center justify-center rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-surface)] text-[var(--pg-dim)]">
+                  <Plug className="size-4" aria-hidden />
+                </span>
+              )}
+              <div className="min-w-0">
+                <DialogPrimitive.Title
+                  id="mcp-drawer-title"
+                  className="truncate font-display text-[15px] font-semibold tracking-[-0.01em]"
+                >
+                  {view === "list"
+                    ? "MCP Servers"
+                    : view === "import"
+                      ? "Import MCP JSON"
+                      : editingServer
+                        ? `Edit ${editingServer.name}`
+                        : "Add MCP Server"}
+                </DialogPrimitive.Title>
+                <DialogPrimitive.Description
+                  className={cn(
+                    "truncate text-[var(--pg-dim)]",
+                    view === "list" ? "font-mono text-[11.5px] tabular-nums" : "text-[12px]",
+                  )}
+                >
+                  {view === "list"
+                    ? `${summary.connected}/${summary.total} connected · ${summary.tools} active tools`
+                    : view === "import"
+                      ? "Paste standard mcpServers JSON (Claude Desktop, Cursor, or VS Code format)"
+                      : "Connect a local stdio or remote Streamable HTTP / SSE MCP server"}
+                </DialogPrimitive.Description>
+              </div>
             </div>
-          </div>
 
           <button
             ref={closeBtn}
@@ -900,6 +956,12 @@ export function McpDrawer({
                 registry.servers.map((server) => {
                   const st = statusStyle(server.status);
                   const isBusy = busyId === server.id;
+                  const envDisabled =
+                    server.id === "glider" &&
+                    server.status === "disabled" &&
+                    (server.statusMessage?.includes("CODE_ANALYZER_ENABLED") ??
+                      false);
+                  const effectivelyEnabled = server.enabled && !envDisabled;
                   const toolsOpen = !!expandedTools[server.id];
                   const q = (toolSearch[server.id] ?? "").trim().toLowerCase();
                   const visibleTools = q
@@ -910,14 +972,16 @@ export function McpDrawer({
                       )
                     : server.tools;
                   const targetSummary =
-                    server.origin === "builtIn"
+                    server.id === "glider"
                       ? server.workspaceSummary ||
                         "Managed by Glider workspace switcher (read-only + dry-run previews)"
-                      : server.transport === "http"
-                        ? server.url || "Remote HTTP endpoint"
-                        : [server.command, ...(server.args ?? [])]
-                            .filter(Boolean)
-                            .join(" ");
+                      : server.id === "mcp-apps-demo"
+                        ? "Built-in Weather MCP Apps demo (in-process MCP server)"
+                        : server.transport === "http"
+                          ? server.url || "Remote HTTP endpoint"
+                          : [server.command, ...(server.args ?? [])]
+                              .filter(Boolean)
+                              .join(" ");
 
                   return (
                     <article
@@ -948,11 +1012,13 @@ export function McpDrawer({
                               ) : (
                                 <Terminal className="size-2.5" aria-hidden />
                               )}
-                              {server.transport === "http"
-                                ? server.httpMode === "sse"
-                                  ? "sse"
-                                  : "http"
-                                : "stdio"}
+                              {server.id === "mcp-apps-demo"
+                                ? "in-process"
+                                : server.transport === "http"
+                                  ? server.httpMode === "sse"
+                                    ? "sse"
+                                    : "http"
+                                  : "stdio"}
                             </span>
                             <span
                               className={cn(
@@ -971,15 +1037,22 @@ export function McpDrawer({
                             <select
                               id={`scope-${server.id}`}
                               value={server.catalogScope}
-                              disabled={isBusy}
+                              disabled={isBusy || envDisabled}
                               onChange={(e) =>
                                 void handlePatchServer(server, {
                                   catalogScope: e.target
                                     .value as McpCatalogScope,
                                 })
                               }
-                              className={cn(selectCls, "h-7 text-[11.5px]")}
-                              title="Which Playground catalogs receive this server's tools"
+                              className={cn(
+                                selectCls,
+                                "h-7 text-[11.5px] disabled:opacity-45",
+                              )}
+                              title={
+                                envDisabled
+                                  ? "Disabled via CODE_ANALYZER_ENABLED=false"
+                                  : "Which Playground catalogs receive this server's tools"
+                              }
                             >
                               {SCOPE_OPTIONS.map((opt) => (
                                 <option key={opt.value} value={opt.value}>
@@ -991,30 +1064,46 @@ export function McpDrawer({
                             <button
                               type="button"
                               role="switch"
-                              aria-checked={server.enabled}
-                              aria-label={`${server.enabled ? "Disable" : "Enable"} ${server.name}`}
-                              disabled={isBusy}
+                              aria-checked={effectivelyEnabled}
+                              aria-label={
+                                envDisabled
+                                  ? `${server.name} is disabled via CODE_ANALYZER_ENABLED=false`
+                                  : `${effectivelyEnabled ? "Disable" : "Enable"} ${server.name}`
+                              }
+                              title={
+                                envDisabled
+                                  ? "Disabled via CODE_ANALYZER_ENABLED=false"
+                                  : undefined
+                              }
+                              disabled={isBusy || envDisabled}
                               onClick={() =>
                                 void handlePatchServer(server, {
                                   enabled: !server.enabled,
                                 })
                               }
                               className={cn(
-                                "relative inline-flex h-5 w-9 flex-none items-center rounded-full border transition-colors disabled:opacity-50",
-                                server.enabled
-                                  ? "border-primary bg-primary"
-                                  : "border-[var(--pg-line-strong)] bg-[var(--pg-surface)]",
+                                "inline-flex flex-none items-center justify-center rounded-[6px] disabled:opacity-60",
                                 focusRing,
                               )}
                             >
                               <span
+                                aria-hidden
                                 className={cn(
-                                  "inline-block size-3.5 rounded-full bg-background shadow transition-transform",
-                                  server.enabled
-                                    ? "translate-x-[17px]"
-                                    : "translate-x-[2px]",
+                                  "relative inline-flex h-5 w-9 flex-none items-center rounded-full border transition-colors",
+                                  effectivelyEnabled
+                                    ? "border-primary bg-primary"
+                                    : "border-[var(--pg-line-strong)] bg-[var(--pg-surface)]",
                                 )}
-                              />
+                              >
+                                <span
+                                  className={cn(
+                                    "inline-block size-3.5 rounded-full shadow transition-transform",
+                                    effectivelyEnabled
+                                      ? "translate-x-[17px] bg-background"
+                                      : "translate-x-[2px] bg-[var(--pg-dim)]",
+                                  )}
+                                />
+                              </span>
                             </button>
                           </div>
                         </div>
@@ -1027,9 +1116,13 @@ export function McpDrawer({
                           <div className="flex flex-none items-center gap-1">
                             <button
                               type="button"
-                              disabled={isBusy || !server.enabled}
+                              disabled={isBusy || !effectivelyEnabled}
                               onClick={() => void handleReconnect(server)}
-                              title="Reconnect and rediscover tools"
+                              title={
+                                envDisabled
+                                  ? "Disabled via CODE_ANALYZER_ENABLED=false"
+                                  : "Reconnect and rediscover tools"
+                              }
                               className={cn(
                                 "inline-flex h-7 items-center gap-1 rounded-[6px] border border-[var(--pg-line)] px-2 text-[11.5px] font-medium text-[var(--pg-dim)] transition-colors hover:border-[var(--pg-line-strong)] hover:text-foreground disabled:opacity-45",
                                 focusRing,
@@ -1061,7 +1154,7 @@ export function McpDrawer({
                             ) : (
                               <button
                                 type="button"
-                                disabled={isBusy}
+                                disabled={isBusy || envDisabled}
                                 onClick={() => {
                                   if (editingInstructionsId === server.id) {
                                     setEditingInstructionsId(null);
@@ -1072,7 +1165,11 @@ export function McpDrawer({
                                     );
                                   }
                                 }}
-                                title="Edit agent instructions for this server"
+                                title={
+                                  envDisabled
+                                    ? "Disabled via CODE_ANALYZER_ENABLED=false"
+                                    : "Edit agent instructions for this server"
+                                }
                                 className={cn(
                                   "inline-flex h-7 items-center gap-1 rounded-[6px] border border-[var(--pg-line)] px-2 text-[11.5px] font-medium text-[var(--pg-dim)] transition-colors hover:border-[var(--pg-line-strong)] hover:text-foreground disabled:opacity-45",
                                   focusRing,
@@ -1198,9 +1295,15 @@ export function McpDrawer({
                       </div>
 
                       {/* Expandable tools drawer */}
+                      {(() => {
+                        const mcpAppToolCount = server.tools.filter((t) =>
+                          Boolean(t.uiResourceUri),
+                        ).length;
+                        return (
                       <div className="border-t border-[var(--pg-line)]">
                         <button
                           type="button"
+                          aria-expanded={toolsOpen}
                           onClick={() =>
                             setExpandedTools((prev) => ({
                               ...prev,
@@ -1223,8 +1326,14 @@ export function McpDrawer({
                             <span className="font-mono text-[11px] tabular-nums">
                               ({server.enabledToolCount}/{server.totalToolCount})
                             </span>
+                            {mcpAppToolCount > 0 ? (
+                              <span className="rounded-[4px] border border-[var(--wb-blue-line)] bg-[var(--wb-blue-wash)] px-1.5 py-0 font-mono text-[11px] text-[var(--wb-blue)]">
+                                {mcpAppToolCount}{" "}
+                                {mcpAppToolCount === 1 ? "MCP App" : "MCP Apps"}
+                              </span>
+                            ) : null}
                           </span>
-                          {server.origin === "builtIn" ? (
+                          {server.id === "glider" ? (
                             <span className="font-mono text-[10.5px] text-[var(--pg-faint)]">
                               strict read-only allowlist
                             </span>
@@ -1234,11 +1343,28 @@ export function McpDrawer({
                         {toolsOpen ? (
                           <div className="space-y-2 border-t border-[var(--pg-line)] bg-[var(--pg-surface)] px-3.5 py-2.5">
                             {server.tools.length === 0 ? (
-                              <p className="text-[12px] text-[var(--pg-faint)]">
-                                {server.enabled
-                                  ? "No tools discovered yet. Click Reconnect to query the server."
-                                  : "Enable this server to discover and select tools."}
-                              </p>
+                              envDisabled ? (
+                                <div className="text-[12px] text-[var(--pg-dim)]">
+                                  <p>
+                                    Glider Roslyn MCP is disabled by{" "}
+                                    <code className="font-mono text-foreground">
+                                      CODE_ANALYZER_ENABLED=false
+                                    </code>
+                                    . Restart the host with{" "}
+                                    <code className="font-mono text-foreground">
+                                      CODE_ANALYZER_ENABLED=true
+                                    </code>{" "}
+                                    to discover tools.
+                                  </p>
+                                  <EnvDisabledFlagButton />
+                                </div>
+                              ) : (
+                                <p className="text-[12px] text-[var(--pg-faint)]">
+                                  {server.enabled
+                                    ? "No tools discovered yet. Click Reconnect to query the server."
+                                    : "Enable this server to discover and select tools."}
+                                </p>
+                              )
                             ) : (
                               <>
                                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1321,7 +1447,7 @@ export function McpDrawer({
                                           {tool.exposedName &&
                                           tool.exposedName !== tool.name ? (
                                             <span
-                                              className="rounded-[4px] border border-[var(--wb-amber-line)] bg-[var(--wb-amber-wash)] px-1.5 py-0 font-mono text-[10px] text-[var(--wb-amber)]"
+                                              className="rounded-[4px] border border-[var(--wb-amber-line)] bg-[var(--wb-amber-wash)] px-1.5 py-0 font-mono text-[11px] text-[var(--wb-amber)]"
                                               title="Auto-prefixed because another enabled server exposes the same tool name"
                                             >
                                               as {tool.exposedName}
@@ -1343,6 +1469,8 @@ export function McpDrawer({
                           </div>
                         ) : null}
                       </div>
+                        );
+                      })()}
                     </article>
                   );
                 })
@@ -1939,8 +2067,11 @@ export function McpDrawer({
         {/* Footer */}
         {registry ? (
           <footer className="flex flex-none flex-wrap items-center justify-between gap-2 border-t border-[var(--pg-line)] bg-[var(--pg-surface)] px-5 py-2 font-mono text-[11px] text-[var(--pg-faint)]">
-            <span className="min-w-0 truncate" title={registry.configPath}>
-              Config: {registry.configPath}
+            <span
+              className="min-w-0 truncate"
+              title={formatConfigPath(registry.configPath)}
+            >
+              Config: {formatConfigPath(registry.configPath)}
             </span>
             <span className="flex-none tabular-nums">
               Timeouts: {registry.connectTimeoutSeconds}s connect ·{" "}
@@ -1948,7 +2079,8 @@ export function McpDrawer({
             </span>
           </footer>
         ) : null}
-      </div>
-    </div>
+        </DialogPrimitive.Content>
+      </DialogPrimitive.Portal>
+    </DialogPrimitive.Root>
   );
 }

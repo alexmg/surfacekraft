@@ -128,6 +128,7 @@ export function WorkspaceSwitcher({
   }, []);
 
   const active = state?.activeWorkspace ?? null;
+  const isDisabled = state?.status === "disabled";
 
   const pillLabel = active
     ? basenameOf(active.path) || active.name
@@ -321,14 +322,7 @@ export function WorkspaceSwitcher({
               )}
             >
               {variant === "landing" ? (
-                <>
-                  <span className="max-[479px]:hidden">
-                    {active.projectCount} projects
-                  </span>
-                  <span className="min-[480px]:hidden">
-                    {active.projectCount}p
-                  </span>
-                </>
+                <span>{active.projectCount} projects</span>
               ) : (
                 <span>{active.projectCount}p</span>
               )}
@@ -426,7 +420,7 @@ export function WorkspaceSwitcher({
                         </span>
                       ) : null}
                       {active.sdkStyleCount ? (
-                        <span className="font-mono text-[10px] text-[var(--pg-faint)] tabular-nums">
+                        <span className="font-mono text-[11px] text-[var(--pg-faint)] tabular-nums">
                           ({active.sdkStyleCount} SDK)
                         </span>
                       ) : null}
@@ -481,9 +475,11 @@ export function WorkspaceSwitcher({
               </div>
             ) : (
               <p className="rounded-[8px] border border-dashed border-[var(--pg-line)] px-2.5 py-2 text-[12px] text-[var(--pg-dim)]">
-                {state?.status === "starting"
-                  ? "Connecting to Glider MCP and loading default workspace..."
-                  : "No workspace loaded yet."}
+                {isDisabled
+                  ? "Glider Roslyn MCP is disabled (start the host with CODE_ANALYZER_ENABLED=true to load a .NET workspace)."
+                  : state?.status === "starting"
+                    ? "Connecting to Glider MCP and loading default workspace..."
+                    : "No workspace loaded yet."}
               </p>
             )}
           </div>
@@ -504,16 +500,17 @@ export function WorkspaceSwitcher({
                 id="code-analyzer-workspace-path"
                 type="text"
                 value={pathInput}
+                disabled={isDisabled || streamingOp || !!busyAction}
                 onChange={(e) => setPathInput(e.target.value)}
                 placeholder="D:\repo\MyApp.slnx"
                 className={cn(
-                  "h-8 min-w-0 flex-1 rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-surface)] px-2.5 font-mono text-[12px] text-foreground placeholder:text-[var(--pg-faint)]",
+                  "h-8 min-w-0 flex-1 rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-surface)] px-2.5 font-mono text-[12px] text-foreground placeholder:text-[var(--pg-faint)] disabled:opacity-50",
                   focusRing,
                 )}
               />
               <button
                 type="submit"
-                disabled={!pathInput.trim() || streamingOp || !!busyAction}
+                disabled={isDisabled || !pathInput.trim() || streamingOp || !!busyAction}
                 data-code-analyzer-load-submit
                 className={cn(
                   "inline-flex h-8 flex-none items-center gap-1 rounded-[6px] bg-primary px-2.5 text-[12px] font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-40",

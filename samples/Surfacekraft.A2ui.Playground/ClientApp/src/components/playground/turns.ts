@@ -10,17 +10,27 @@ import {
   A2UI_ACTIVITY_TYPE,
   a2uiSurfaceMessageId,
 } from "@/a2ui/protocol";
+import { INTELLIGENT_UI_ACTIVITY_TYPE } from "@/components/intelligent-ui/schema";
+import { MCP_APP_ACTIVITY_TYPE } from "@/components/mcp-apps/schema";
 import { useAgent } from "@/lib/agui-client";
 import type { RunRecord } from "@/lib/run-store";
 
+export type TurnArtifact = {
+  key: string;
+  activityType: string;
+};
+
 /**
- * `surfaceKey`: the activity message of the surface this prompt created (an update changes an earlier one in place).
+ * `artifacts`: every activity surface/widget/MCP App emitted by this prompt, in order (deduplicated by message id).
+ * `surfaceKey`: latest activity key for single-surface callers.
  * `updatedKey`: the activity message of the earlier surface it updated, read from its tool result (`{ surface, updated: true }`).
  */
 export type Turn = {
   id: string;
   prompt: string;
+  artifacts: TurnArtifact[];
   surfaceKey: string | null;
+  activityType: string | null;
   reasoning: string | null;
   text: string | null;
   updatedKey: string | null;
@@ -36,7 +46,9 @@ function turnsOf(messages: readonly Message[]): Turn[] {
       out.push({
         id: m.id,
         prompt: typeof m.content === "string" ? m.content : "",
+        artifacts: [],
         surfaceKey: null,
+        activityType: null,
         reasoning: null,
         text: null,
         updatedKey: null,
@@ -45,9 +57,24 @@ function turnsOf(messages: readonly Message[]): Turn[] {
     }
     const cur = out[out.length - 1];
     if (!cur) continue;
-    if (m.role === "activity" && m.activityType === A2UI_ACTIVITY_TYPE)
+    if (
+      m.role === "activity" &&
+      (m.activityType === A2UI_ACTIVITY_TYPE ||
+        m.activityType === INTELLIGENT_UI_ACTIVITY_TYPE ||
+        m.activityType === MCP_APP_ACTIVITY_TYPE)
+    ) {
+      const existingIdx = cur.artifacts.findIndex((a) => a.key === m.id);
+      if (existingIdx >= 0) {
+        cur.artifacts[existingIdx] = {
+          key: m.id,
+          activityType: m.activityType,
+        };
+      } else {
+        cur.artifacts.push({ key: m.id, activityType: m.activityType });
+      }
       cur.surfaceKey = m.id;
-    else if (m.role === "tool")
+      cur.activityType = m.activityType;
+    } else if (m.role === "tool")
       cur.updatedKey = updatedSurface(m.content) ?? cur.updatedKey;
     else if (
       m.role === "reasoning" &&
