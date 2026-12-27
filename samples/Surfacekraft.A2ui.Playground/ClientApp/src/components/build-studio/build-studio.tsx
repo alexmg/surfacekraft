@@ -390,14 +390,8 @@ export function BuildStudio({
           ref={canvas}
           className="bs-canvas relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden"
         >
-          {/* At Full during layout generation, 592px leaves 150px+ on each side for transitions.dev panels;
-              when constrained or resized, ViewportFrame allows testing phone (375px) through desktop (960px). */}
-          <div
-            className={cn(
-              "relative mx-auto w-full px-6 pb-40 pt-12",
-              viewportWidth !== null ? "max-w-[1040px]" : "max-w-[592px]",
-            )}
-          >
+          {/* Desktop-first stage width (~992px inside max-w-[1040px]) so Full is strictly wider than Tablet (768px) and Mobile (375px). */}
+          <div className="relative mx-auto w-full max-w-[1040px] px-6 pb-40 pt-12">
             <div className="relative">
               {p.ops ? (
                 <ViewportFrame

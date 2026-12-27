@@ -158,18 +158,11 @@
   }
 }
 
-/* The runtime's generation texts (skeleton-texts, only used here): a readable size for the side panels,
-   bounded so they never extend past the viewport edge on 1200-1440px screens or narrow split panes. */
+/* The runtime's generation texts (skeleton-texts, only used here): let ui-generation.js's computed PW
+   max-width govern panel width so side panels never extend past the viewport edge. */
 .t-gen--texts .t-gen-panel {
   font-size: 11px;
   line-height: 16px;
-  max-width: min(320px, max(0px, calc(50vw - 340px))) !important;
-}
-@media (max-width: 1199px) {
-  .t-gen--texts .t-gen-panel--log,
-  .t-gen--texts .t-gen-panel--code {
-    display: none !important;
-  }
 }
 .t-gen--texts .t-gen-panel--code {
   mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
