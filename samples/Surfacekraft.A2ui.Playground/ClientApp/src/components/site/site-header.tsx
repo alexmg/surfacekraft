@@ -43,9 +43,9 @@ const NAV: Item[] = [
 ];
 
 const BAR = "site-header sticky top-0 z-40 w-full border-b border-border";
-/** A 36px icon button or link on desktop; expands to 44px touch target on mobile. */
+/** A 36px icon button or link. */
 const SQUARE =
-  "flex size-9 max-[899px]:size-11 flex-none items-center justify-center rounded-[6px] border border-border bg-secondary/50 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground";
+  "flex size-9 flex-none items-center justify-center rounded-[6px] border border-border bg-secondary/50 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground";
 
 /**
  * Global site navbar: 64px, sticky, hairline bottom border. Below 960px (the width the links need) the links
@@ -313,7 +313,7 @@ function MenuSheet({ active }: { active?: Active }) {
                       placeholder="Filter components…"
                       data-menu-catalog-search
                       className={cn(
-                        "h-11 w-full rounded-[6px] border border-border bg-secondary/40 pl-8 pr-3 text-[13.5px] text-foreground placeholder:text-muted-foreground/80 focus:border-[#4338ca] focus:bg-background focus:outline-none dark:focus:border-[#38bdf8]",
+                        "h-9 w-full rounded-[6px] border border-border bg-secondary/40 pl-8 pr-3 text-[13.5px] text-foreground placeholder:text-muted-foreground/80 focus:border-[#4338ca] focus:bg-background focus:outline-none dark:focus:border-[#38bdf8]",
                         focusRing,
                       )}
                     />

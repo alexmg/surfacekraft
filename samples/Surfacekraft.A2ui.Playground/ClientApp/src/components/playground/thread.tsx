@@ -30,6 +30,8 @@ import { activeId, runStatus, useLink } from "./lines";
 import type { LineFormat } from "./lines";
 import { runOf } from "./turns";
 import type { Turn } from "./turns";
+import { ViewportControls, ViewportFrame } from "./viewport-frame";
+import type { ViewportSize } from "./viewport-frame";
 
 const reducedMotion = () =>
   typeof matchMedia === "function" &&
@@ -52,7 +54,7 @@ export type OnSelect = (
   artifactKey?: string,
 ) => void;
 
-/** Whether the selected surface's lines are on screen beside the conversation (900px and up, panel not collapsed). */
+/** Whether the selected surface's lines are on screen beside the conversation (panel not collapsed). */
 export const LinesBeside = createContext(true);
 
 /**
@@ -210,11 +212,11 @@ export function Thread({
           actedAt.current = performance.now();
       }}
     >
-      <div className="mx-auto w-full max-w-[1440px] px-8 max-[1279px]:px-6 max-[899px]:px-4">
+      <div className="mx-auto w-full max-w-[1440px] px-8 max-[1279px]:px-6">
         <HoverArea selection={selection}>
           <ol
             aria-label="Conversation"
-            className="flex flex-col gap-10 pb-6 pt-8 max-[899px]:gap-8 max-[899px]:pt-5"
+            className="flex flex-col gap-10 pb-6 pt-8"
             data-wb-turns
           >
             {turns.map((t, i) => {
@@ -432,7 +434,7 @@ function Bubble({ text }: { text: string }) {
   return (
     <div className="flex justify-end">
       <p
-        className="max-w-[min(80%,560px)] whitespace-pre-wrap break-words rounded-[10px] border border-[var(--pg-line)] bg-[var(--pg-panel)] px-4 py-2.5 text-[14.5px] leading-[1.5] text-foreground max-[899px]:max-w-[88%]"
+        className="max-w-[min(80%,560px)] whitespace-pre-wrap break-words rounded-[10px] border border-[var(--pg-line)] bg-[var(--pg-panel)] px-4 py-2.5 text-[14.5px] leading-[1.5] text-foreground"
         data-wb-bubble
       >
         {text}
@@ -538,6 +540,7 @@ function SurfaceBlock({
 }) {
   const { models } = useMode();
   const { highlight } = useLink();
+  const [viewportWidth, setViewportWidth] = useState<ViewportSize>(null);
   const message = useSurfaceMessage(surfaceKey);
   const floor = useRef<HTMLDivElement>(null);
   const written = run?.lines.filter((l) => l.kind === "line") ?? [];
@@ -597,11 +600,19 @@ function SurfaceBlock({
                 .join(" · ")
             : null
         }
-      />
+      >
+        {message && !waiting ? (
+          <ViewportControls
+            width={viewportWidth}
+            onChange={setViewportWidth}
+            compact
+          />
+        ) : null}
+      </SurfaceMeta>
       <div
         ref={floor}
         className={cn(
-          "wb-floor relative rounded-[10px] border p-5 transition-colors max-[899px]:p-3.5",
+          "wb-floor relative rounded-[10px] border p-5 transition-colors",
           sel ? "border-[var(--pg-line-strong)]" : "border-[var(--pg-line)]",
         )}
         data-link-floor={sel && highlight ? "" : undefined}
@@ -611,7 +622,12 @@ function SurfaceBlock({
         }}
       >
         {message ? (
-          <LiveSurface message={message.message} version={message.version} />
+          <ViewportFrame
+            width={viewportWidth}
+            onWidthChange={setViewportWidth}
+          >
+            <LiveSurface message={message.message} version={message.version} />
+          </ViewportFrame>
         ) : null}
         {waiting ? <Waiting /> : null}
         {sel && highlight ? (
@@ -703,35 +719,37 @@ function SurfaceMeta({
           </span>
         </span>
       ) : null}
-      {chip && selected && showHighlight ? (
-        <button
-          type="button"
-          data-toggle-highlight
-          aria-pressed={highlight}
-          aria-label={
-            highlight
-              ? "Turn off component highlighting"
-              : "Turn on component highlighting"
-          }
-          title={
-            highlight
-              ? "Component highlighting on hover/pin is active — click to turn off"
-              : "Component highlighting is off — click to turn on"
-          }
-          onClick={toggleHighlight}
-          className={cn(
-            "ml-auto inline-flex h-7 flex-none items-center gap-1.5 rounded-[6px] border px-2 font-mono text-[11.5px] transition-colors",
-            highlight
-              ? "border-[var(--wb-blue-line)] bg-[var(--wb-blue-wash)] text-[var(--wb-blue)] hover:bg-[var(--wb-blue-wash)]/80"
-              : "border-[var(--pg-line)] text-[var(--pg-dim)] hover:border-[var(--pg-line-strong)] hover:text-foreground",
-            focusRing,
-          )}
-        >
-          <Scan className="size-3.5" aria-hidden />
-          <span className="hidden @[400px]:inline">Highlight</span>
-        </button>
-      ) : null}
-      {children}
+      <div className="ml-auto flex flex-none items-center gap-1.5">
+        {children}
+        {chip && selected && showHighlight ? (
+          <button
+            type="button"
+            data-toggle-highlight
+            aria-pressed={highlight}
+            aria-label={
+              highlight
+                ? "Turn off component highlighting"
+                : "Turn on component highlighting"
+            }
+            title={
+              highlight
+                ? "Component highlighting on hover/pin is active — click to turn off"
+                : "Component highlighting is off — click to turn on"
+            }
+            onClick={toggleHighlight}
+            className={cn(
+              "inline-flex h-7 flex-none items-center gap-1.5 rounded-[6px] border px-2 font-mono text-[11.5px] transition-colors",
+              highlight
+                ? "border-[var(--wb-blue-line)] bg-[var(--wb-blue-wash)] text-[var(--wb-blue)] hover:bg-[var(--wb-blue-wash)]/80"
+                : "border-[var(--pg-line)] text-[var(--pg-dim)] hover:border-[var(--pg-line-strong)] hover:text-foreground",
+              focusRing,
+            )}
+          >
+            <Scan className="size-3.5" aria-hidden />
+            <span className="hidden @[400px]:inline">Highlight</span>
+          </button>
+        ) : null}
+      </div>
     </div>
   );
 }

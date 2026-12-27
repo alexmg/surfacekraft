@@ -408,7 +408,7 @@ function EnvDisabledFlagButton() {
       }}
       data-mcp-copy-glider-flag
       className={cn(
-        "mt-1.5 inline-flex h-7 max-[899px]:h-11 items-center gap-1.5 rounded-[6px] border border-[var(--wb-amber-line)] bg-[var(--pg-panel)] px-2.5 font-mono text-[11.5px] font-medium text-foreground transition-colors hover:bg-[var(--pg-raised)]",
+        "mt-1.5 inline-flex h-7 items-center gap-1.5 rounded-[6px] border border-[var(--wb-amber-line)] bg-[var(--pg-panel)] px-2.5 font-mono text-[11.5px] font-medium text-foreground transition-colors hover:bg-[var(--pg-raised)]",
         focusRing,
       )}
     >
@@ -865,7 +865,7 @@ export function McpDrawer({
             onClick={() => onOpenChange(false)}
             aria-label="Close MCP servers drawer"
             className={cn(
-              "order-2 inline-flex size-8 max-[899px]:size-11 flex-none items-center justify-center rounded-[6px] text-[var(--pg-dim)] transition-colors hover:bg-[var(--pg-raised)] hover:text-foreground sm:order-3",
+              "order-2 inline-flex size-8 flex-none items-center justify-center rounded-[6px] text-[var(--pg-dim)] transition-colors hover:bg-[var(--pg-raised)] hover:text-foreground sm:order-3",
               focusRing,
             )}
           >
@@ -881,7 +881,7 @@ export function McpDrawer({
                 title="Refresh status"
                 aria-label="Refresh MCP servers"
                 className={cn(
-                  "inline-flex size-8 max-[899px]:size-11 items-center justify-center rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-surface)] text-[var(--pg-dim)] transition-colors hover:border-[var(--pg-line-strong)] hover:bg-[var(--pg-raised)] hover:text-foreground disabled:opacity-50",
+                  "inline-flex size-8 items-center justify-center rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-surface)] text-[var(--pg-dim)] transition-colors hover:border-[var(--pg-line-strong)] hover:bg-[var(--pg-raised)] hover:text-foreground disabled:opacity-50",
                   focusRing,
                 )}
               >
@@ -895,7 +895,7 @@ export function McpDrawer({
                 onClick={openImportView}
                 data-mcp-import-open
                 className={cn(
-                  "inline-flex h-8 max-[899px]:h-11 items-center gap-1.5 rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-surface)] px-2.5 text-[12px] font-medium text-foreground transition-colors hover:border-[var(--pg-line-strong)] hover:bg-[var(--pg-raised)]",
+                  "inline-flex h-8 items-center gap-1.5 rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-surface)] px-2.5 text-[12px] font-medium text-foreground transition-colors hover:border-[var(--pg-line-strong)] hover:bg-[var(--pg-raised)]",
                   focusRing,
                 )}
               >
@@ -907,7 +907,7 @@ export function McpDrawer({
                 onClick={openAddForm}
                 data-mcp-add-open
                 className={cn(
-                  "inline-flex h-8 max-[899px]:h-11 items-center gap-1.5 rounded-[6px] bg-primary px-3 text-[12px] font-medium text-primary-foreground transition-opacity hover:opacity-90",
+                  "inline-flex h-8 items-center gap-1.5 rounded-[6px] bg-primary px-3 text-[12px] font-medium text-primary-foreground transition-opacity hover:opacity-90",
                   focusRing,
                 )}
               >
@@ -1056,7 +1056,7 @@ export function McpDrawer({
                               }
                               className={cn(
                                 selectCls,
-                                "h-7 max-[899px]:h-11 text-[11.5px] disabled:opacity-45",
+                                "h-7 text-[11.5px] disabled:opacity-45",
                               )}
                               title={
                                 envDisabled
@@ -1092,7 +1092,7 @@ export function McpDrawer({
                                 })
                               }
                               className={cn(
-                                "inline-flex flex-none items-center justify-center rounded-[6px] disabled:opacity-60 max-[899px]:size-11",
+                                "inline-flex flex-none items-center justify-center rounded-[6px] disabled:opacity-60",
                                 focusRing,
                               )}
                             >
@@ -1134,7 +1134,7 @@ export function McpDrawer({
                                   : "Reconnect and rediscover tools"
                               }
                               className={cn(
-                                "inline-flex h-7 max-[899px]:h-11 max-[899px]:px-3 items-center gap-1 rounded-[6px] border border-[var(--pg-line)] px-2 text-[11.5px] font-medium text-[var(--pg-dim)] transition-colors hover:border-[var(--pg-line-strong)] hover:text-foreground disabled:opacity-45",
+                                "inline-flex h-7 items-center gap-1 rounded-[6px] border border-[var(--pg-line)] px-2 text-[11.5px] font-medium text-[var(--pg-dim)] transition-colors hover:border-[var(--pg-line-strong)] hover:text-foreground disabled:opacity-45",
                                 focusRing,
                               )}
                             >
@@ -1154,7 +1154,7 @@ export function McpDrawer({
                                 onClick={() => openEditForm(server)}
                                 title="Edit server configuration"
                                 className={cn(
-                                  "inline-flex h-7 max-[899px]:h-11 max-[899px]:px-3 items-center gap-1 rounded-[6px] border border-[var(--pg-line)] px-2 text-[11.5px] font-medium text-[var(--pg-dim)] transition-colors hover:border-[var(--pg-line-strong)] hover:text-foreground disabled:opacity-45",
+                                  "inline-flex h-7 items-center gap-1 rounded-[6px] border border-[var(--pg-line)] px-2 text-[11.5px] font-medium text-[var(--pg-dim)] transition-colors hover:border-[var(--pg-line-strong)] hover:text-foreground disabled:opacity-45",
                                   focusRing,
                                 )}
                               >
@@ -1181,7 +1181,7 @@ export function McpDrawer({
                                     : "Edit agent instructions for this server"
                                 }
                                 className={cn(
-                                  "inline-flex h-7 max-[899px]:h-11 max-[899px]:px-3 items-center gap-1 rounded-[6px] border border-[var(--pg-line)] px-2 text-[11.5px] font-medium text-[var(--pg-dim)] transition-colors hover:border-[var(--pg-line-strong)] hover:text-foreground disabled:opacity-45",
+                                  "inline-flex h-7 items-center gap-1 rounded-[6px] border border-[var(--pg-line)] px-2 text-[11.5px] font-medium text-[var(--pg-dim)] transition-colors hover:border-[var(--pg-line-strong)] hover:text-foreground disabled:opacity-45",
                                   focusRing,
                                 )}
                               >
@@ -1197,7 +1197,7 @@ export function McpDrawer({
                                     disabled={isBusy}
                                     onClick={() => void handleDelete(server)}
                                     className={cn(
-                                      "inline-flex h-7 max-[899px]:h-11 items-center rounded-[6px] border border-[var(--wb-red-line)] bg-[var(--wb-red-wash)] px-2 text-[11.5px] font-medium text-[var(--wb-red)] hover:opacity-90",
+                                      "inline-flex h-7 items-center rounded-[6px] border border-[var(--wb-red-line)] bg-[var(--wb-red-wash)] px-2 text-[11.5px] font-medium text-[var(--wb-red)] hover:opacity-90",
                                       focusRing,
                                     )}
                                   >
@@ -1207,7 +1207,7 @@ export function McpDrawer({
                                     type="button"
                                     onClick={() => setConfirmDeleteId(null)}
                                     className={cn(
-                                      "inline-flex h-7 max-[899px]:h-11 items-center rounded-[6px] border border-[var(--pg-line)] px-1.5 text-[11.5px] text-[var(--pg-dim)] hover:text-foreground",
+                                      "inline-flex h-7 items-center rounded-[6px] border border-[var(--pg-line)] px-1.5 text-[11.5px] text-[var(--pg-dim)] hover:text-foreground",
                                       focusRing,
                                     )}
                                   >
@@ -1222,7 +1222,7 @@ export function McpDrawer({
                                   aria-label={`Delete ${server.name}`}
                                   title="Delete server"
                                   className={cn(
-                                    "inline-flex size-7 max-[899px]:size-11 items-center justify-center rounded-[6px] border border-[var(--pg-line)] text-[var(--pg-dim)] transition-colors hover:border-[var(--wb-red-line)] hover:text-[var(--wb-red)] disabled:opacity-45",
+                                    "inline-flex size-7 items-center justify-center rounded-[6px] border border-[var(--pg-line)] text-[var(--pg-dim)] transition-colors hover:border-[var(--wb-red-line)] hover:text-[var(--wb-red)] disabled:opacity-45",
                                     focusRing,
                                   )}
                                 >
@@ -1321,7 +1321,7 @@ export function McpDrawer({
                             }))
                           }
                           className={cn(
-                            "flex w-full items-center justify-between gap-2 px-3.5 py-2 max-[899px]:min-h-11 text-left text-[12px] text-[var(--pg-dim)] transition-colors hover:bg-[var(--pg-raised)] hover:text-foreground",
+                            "flex w-full items-center justify-between gap-2 px-3.5 py-2 text-left text-[12px] text-[var(--pg-dim)] transition-colors hover:bg-[var(--pg-raised)] hover:text-foreground",
                             focusRing,
                           )}
                         >

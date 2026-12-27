@@ -20,6 +20,11 @@ import { DESIGN_SYSTEMS, designSystemLabel } from "@/design-systems/registry";
 import type { DesignSystemId } from "@/design-systems/registry";
 import { present } from "@/lib/build-timeline";
 import { nodeElements } from "@/lib/node-rects";
+import {
+  ViewportControls,
+  ViewportFrame,
+} from "@/components/playground/viewport-frame";
+import type { ViewportSize } from "@/components/playground/viewport-frame";
 import { cn, focusRing } from "@/lib/utils";
 import { fillRecipe } from "./recipes";
 import type { Recipe, RecordedRun } from "./types";
@@ -44,7 +49,7 @@ export function WatchDesignSystemPicker() {
         title="Switch preview design system live during playback"
         data-watch-design-system
         className={cn(
-          "inline-flex h-8 max-[899px]:h-11 flex-none items-center gap-1.5 rounded-[6px] border border-border bg-secondary/50 px-2.5 text-[12.5px] font-medium text-foreground transition-colors hover:bg-secondary",
+          "inline-flex h-8 flex-none items-center gap-1.5 rounded-[6px] border border-border bg-secondary/50 px-2.5 text-[12.5px] font-medium text-foreground transition-colors hover:bg-secondary",
           focusRing,
         )}
       >
@@ -124,6 +129,7 @@ export function BuildStudio({
   const [playing, setPlaying] = useState(true);
   const [speed, setSpeed] = useState<number>(1);
   const [cycle, setCycle] = useState(0);
+  const [viewportWidth, setViewportWidth] = useState<ViewportSize>(null);
 
   // Deep links for screenshots: ?run=replay&t=5200&speed=0.5&paused=1
   useEffect(() => {
@@ -174,6 +180,10 @@ export function BuildStudio({
   useEffect(() => {
     if (!playing) setGenKey(null);
   }, [playing]);
+  // Cancel any stale fixed-coordinate blueprint overlay when resizing the stage viewport.
+  useEffect(() => {
+    setGenKey(null);
+  }, [viewportWidth]);
   const generating = useUIGeneration(host, {
     runKey: playing && p.ops && genKey === replayKey ? genKey : null,
     mode: "skeleton-texts",
@@ -357,33 +367,62 @@ export function BuildStudio({
 
   return (
     <div className="bs-root flex min-h-0 flex-1 flex-col">
+      <div className="flex flex-none flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border px-4 py-2.5 sm:px-6">
+        <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5">
+          <h1 className="font-display text-[17px] font-bold tracking-tight">
+            Watch a build
+          </h1>
+          <p className="text-[13.5px] text-muted-foreground">
+            A recorded playground run, replayed: the layout is drawn first, then
+            each component fills in as it arrives.
+          </p>
+        </div>
+        <div className="flex flex-none items-center gap-2">
+          <ViewportControls
+            width={viewportWidth}
+            onChange={setViewportWidth}
+          />
+          <WatchDesignSystemPicker />
+        </div>
+      </div>
       <section className="relative flex min-h-0 flex-1 flex-col">
         <div
           ref={canvas}
           className="bs-canvas relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden"
         >
-          {/* 544px wide: the runtime's parts log and motion CSS panels need 150px+ of empty canvas on each side. */}
-          <div className="relative mx-auto w-full max-w-[592px] px-6 pb-40 pt-16">
+          {/* At Full during layout generation, 592px leaves 150px+ on each side for transitions.dev panels;
+              when constrained or resized, ViewportFrame allows testing phone (375px) through desktop (960px). */}
+          <div
+            className={cn(
+              "relative mx-auto w-full px-6 pb-40 pt-12",
+              viewportWidth !== null ? "max-w-[1040px]" : "max-w-[592px]",
+            )}
+          >
             <div className="relative">
               {p.ops ? (
-                <div
-                  ref={host}
-                  key={`${run.file}-${cycle}`}
-                  className="relative"
-                  style={
-                    capped
-                      ? {
-                          maxHeight: "calc(100dvh - 376px)",
-                          overflow: "hidden",
-                        }
-                      : undefined
-                  }
-                  // A recording, not a form: its table headers and inputs stay out of the tab order.
-                  inert
+                <ViewportFrame
+                  width={viewportWidth}
+                  onWidthChange={setViewportWidth}
                 >
-                  {/* While the build plays, the whole recorded surface is in place so the runtime draws every part; paused or stepping shows exactly what had arrived. */}
-                  <StaticSurface ops={shownOps!} />
-                </div>
+                  <div
+                    ref={host}
+                    key={`${run.file}-${cycle}`}
+                    className="relative"
+                    style={
+                      capped
+                        ? {
+                            maxHeight: "calc(100dvh - 376px)",
+                            overflow: "hidden",
+                          }
+                        : undefined
+                    }
+                    // A recording, not a form: its table headers and inputs stay out of the tab order.
+                    inert
+                  >
+                    {/* While the build plays, the whole recorded surface is in place so the runtime draws every part; paused or stepping shows exactly what had arrived. */}
+                    <StaticSurface ops={shownOps!} />
+                  </div>
+                </ViewportFrame>
               ) : (
                 <div className="grid h-[420px] place-items-center">
                   <div className="flex flex-col items-center gap-4 font-mono text-[13px] text-muted-foreground">
@@ -461,13 +500,13 @@ function Controls({
   status: string;
 }) {
   return (
-    <div className="bs-controls relative flex h-12 flex-none items-center gap-3 border-t border-border px-4 font-mono text-[12.5px] max-[899px]:h-auto max-[899px]:flex-wrap max-[899px]:gap-2 max-[899px]:px-3 max-[899px]:py-2">
+    <div className="bs-controls relative flex h-12 flex-none items-center gap-3 border-t border-border px-4 font-mono text-[12.5px] max-[767px]:h-auto max-[767px]:flex-wrap max-[767px]:gap-2 max-[767px]:px-3 max-[767px]:py-2">
       <span
         className="bs-progress"
         style={{ transform: `scaleX(${Math.min(1, Math.max(0, progress))})` }}
         aria-hidden
       />
-      <div className="relative min-w-0 max-w-[260px] max-[899px]:w-full max-[899px]:max-w-none">
+      <div className="relative min-w-0 max-w-[260px] max-[767px]:w-full max-[767px]:max-w-none">
         <select
           aria-label="Recorded run"
           value={runIdx}
@@ -487,11 +526,11 @@ function Controls({
       </div>
       <span
         data-watch-status
-        className="tabular-nums text-muted-foreground max-[899px]:w-full max-[899px]:text-[11.5px]"
+        className="tabular-nums text-muted-foreground max-[767px]:w-full max-[767px]:text-[11.5px]"
       >
         {parts} <span className="bs-faint">·</span> {status}
       </span>
-      <div className="ml-auto flex items-center gap-1 max-[899px]:ml-0">
+      <div className="ml-auto flex items-center gap-1 max-[767px]:ml-0">
         <button
           className="bs-btn"
           aria-label="Step back one event"
@@ -519,7 +558,7 @@ function Controls({
         </button>
       </div>
       <div
-        className="flex items-center gap-0.5 max-[899px]:ml-auto"
+        className="flex items-center gap-0.5 max-[767px]:ml-auto"
         role="group"
         aria-label="Speed"
       >

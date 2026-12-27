@@ -697,24 +697,7 @@ main[tabindex="-1"]:focus {
   pointer-events: none;
   background: linear-gradient(to bottom, transparent, var(--pg-bg));
 }
-/* Phones: the lines open over the conversation. */
-@media (max-width: 899px) {
-  .wb-sheet {
-    animation: wb-sheet-in 200ms cubic-bezier(0.16, 1, 0.3, 1) both;
-  }
-}
-@keyframes wb-sheet-in {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-/* Modal drawers (Catalog, MCP, Providers): crisp fade/lift matching the mobile sheet and menus. */
+/* Modal drawers (Catalog, MCP, Providers): crisp fade/lift matching the workbench menus. */
 .wb-backdrop {
   animation: wb-backdrop-in 200ms ease-out backwards;
 }
@@ -997,7 +980,6 @@ main[tabindex="-1"]:focus {
   .wb-line,
   .wb-caret,
   .wb-pulse,
-  .wb-sheet,
   .wb-wait,
   .wb-floor .a2-blueprint {
     animation: none !important;

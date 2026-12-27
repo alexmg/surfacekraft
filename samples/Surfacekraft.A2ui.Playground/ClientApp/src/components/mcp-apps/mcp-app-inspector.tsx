@@ -68,7 +68,7 @@ function AppHtmlView({ app }: { app: McpAppRecord }) {
       data-mcp-inspector="html"
       className="flex min-h-0 flex-1 flex-col bg-[var(--pg-surface)]"
     >
-      <div className="flex-none space-y-2.5 border-b border-[var(--pg-line)] bg-[var(--pg-bg)] px-5 py-3 max-[899px]:px-4">
+      <div className="flex-none space-y-2.5 border-b border-[var(--pg-line)] bg-[var(--pg-bg)] px-5 py-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="min-w-0">
             <div className="truncate font-mono text-[12px] font-medium text-foreground">
@@ -111,7 +111,7 @@ function AppHtmlView({ app }: { app: McpAppRecord }) {
         </div>
       </div>
 
-      <div className="wb-scroll min-h-0 flex-1 overflow-y-auto px-5 py-3 max-[899px]:px-4">
+      <div className="wb-scroll min-h-0 flex-1 overflow-y-auto px-5 py-3">
         {html ? (
           <pre className="whitespace-pre-wrap break-words font-mono text-[12px] leading-[1.65] text-foreground/90">
             {html}
@@ -136,7 +136,7 @@ function BridgeLogView({ log }: { log: McpBridgeMessage[] }) {
       data-mcp-inspector="bridge"
       className="flex min-h-0 flex-1 flex-col bg-[var(--pg-surface)]"
     >
-      <div className="flex flex-none items-center justify-between border-b border-[var(--pg-line)] bg-[var(--pg-bg)] px-5 py-2.5 font-mono text-[11.5px] text-[var(--pg-dim)] max-[899px]:px-4">
+      <div className="flex flex-none items-center justify-between border-b border-[var(--pg-line)] bg-[var(--pg-bg)] px-5 py-2.5 font-mono text-[11.5px] text-[var(--pg-dim)]">
         <span>MCP Apps JSON-RPC over postMessage</span>
         <span className="tabular-nums">
           {log.length} {log.length === 1 ? "frame" : "frames"}
@@ -227,7 +227,7 @@ function PayloadsView({ app }: { app: McpAppRecord }) {
   return (
     <div
       data-mcp-inspector="payloads"
-      className="wb-scroll min-h-0 flex-1 space-y-4 overflow-y-auto bg-[var(--pg-surface)] px-5 py-4 max-[899px]:px-4"
+      className="wb-scroll min-h-0 flex-1 space-y-4 overflow-y-auto bg-[var(--pg-surface)] px-5 py-4"
     >
       <section className="rounded-[8px] border border-[var(--pg-line)] bg-[var(--pg-panel)]">
         <div className="flex items-center justify-between border-b border-[var(--pg-line)] px-3.5 py-2">

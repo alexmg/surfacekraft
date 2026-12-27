@@ -47,6 +47,8 @@ import { analyzeOps, lineColOf, manifestOf } from "./json-analyze";
 import type { Analysis, Problem } from "./json-analyze";
 import { starters } from "./json-starters";
 import { sendable } from "./sendable";
+import { ViewportControls, ViewportFrame } from "./viewport-frame";
+import type { ViewportSize } from "./viewport-frame";
 
 const DEBOUNCE_MS = 200;
 const LINE_PX = 20;
@@ -65,7 +67,7 @@ function surfaceCatalogId(ops: A2UIOp[] | undefined): string | null {
 
 /** Shared look of the small bordered header buttons. */
 export const headerButton =
-  "inline-flex h-7 max-[899px]:h-11 max-[899px]:px-3 flex-none items-center gap-1.5 rounded-[6px] border border-[var(--pg-line)] px-2 text-[12px] text-muted-foreground transition-colors hover:border-[var(--pg-line-strong)] hover:text-foreground disabled:pointer-events-none disabled:opacity-40";
+  "inline-flex h-7 flex-none items-center gap-1.5 rounded-[6px] border border-[var(--pg-line)] px-2 text-[12px] text-muted-foreground transition-colors hover:border-[var(--pg-line-strong)] hover:text-foreground disabled:pointer-events-none disabled:opacity-40";
 
 /** The Edit toggle, at the left of the JSON tab header in both modes. */
 export function EditToggle({
@@ -364,6 +366,7 @@ export function JsonEditPane({
   };
 
   const [copied, setCopied] = useState(false);
+  const [previewWidth, setPreviewWidth] = useState<ViewportSize>(null);
   const copy = () => {
     void copyText(text).then((ok) => {
       if (!ok) return;
@@ -394,7 +397,7 @@ export function JsonEditPane({
             value={source}
             onChange={(e) => load(e.target.value)}
             data-json-source
-            className="h-7 max-[899px]:h-11 w-full cursor-pointer appearance-none truncate rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-surface)] pl-2 pr-6 text-[12px] text-foreground/90 outline-none transition-colors hover:border-[var(--pg-line-strong)] focus-visible:border-[var(--wb-violet-ring)]"
+            className="h-7 w-full cursor-pointer appearance-none truncate rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-surface)] pl-2 pr-6 text-[12px] text-foreground/90 outline-none transition-colors hover:border-[var(--pg-line-strong)] focus-visible:border-[var(--wb-violet-ring)]"
           >
             {surface ? (
               <option value={AGENT}>Agent: {surface.surfaceId}</option>
@@ -442,10 +445,10 @@ export function JsonEditPane({
               onClick={() => onWide(!wide)}
               aria-label={wide ? "Narrow the editor" : "Widen the editor"}
               title={wide ? "Narrow the editor" : "Widen the editor"}
-              // Only beside the conversation: in the phone sheet or full-bleed hand mode there is no wider to go.
+              // Only beside the conversation: in full-bleed hand mode there is no wider to go.
               className={cn(
                 headerButton,
-                "w-7 justify-center px-0 max-[899px]:hidden",
+                "w-7 justify-center px-0 max-[767px]:hidden",
               )}
             >
               {wide ? (
@@ -538,31 +541,38 @@ export function JsonEditPane({
         </div>
 
         <div className="pg-jed-right flex min-h-0 flex-col border-t border-[var(--pg-line)]">
-          <div className="flex h-9 flex-none items-center gap-2 border-b border-[var(--pg-line)] px-4 text-[12px]">
+          <div className="flex h-10 flex-none items-center gap-2 border-b border-[var(--pg-line)] px-4 text-[12px]">
             <span className="font-medium text-foreground/90">Preview</span>
             {good?.surfaceId ? (
               <span className="truncate font-mono text-[11px] text-[var(--pg-faint)]">
                 {good.surfaceId}
               </span>
             ) : null}
-            <span
-              className="ml-auto flex flex-none items-center gap-1.5 font-mono text-[11px]"
-              data-json-preview-state={stale ? "stale" : "live"}
-            >
-              {stale && good ? (
-                <>
-                  <span className="size-1.5 rounded-full bg-[var(--pg-dynamic)]" />
-                  <span className="text-[var(--pg-dynamic)]">
-                    Last valid version
-                  </span>
-                </>
-              ) : good ? (
-                <>
-                  <span className="size-1.5 rounded-full bg-[var(--pg-fixed)]" />
-                  <span className="text-muted-foreground">Live, no model</span>
-                </>
-              ) : null}
-            </span>
+            <div className="ml-auto flex flex-none items-center gap-2.5">
+              <ViewportControls
+                width={previewWidth}
+                onChange={setPreviewWidth}
+                compact
+              />
+              <span
+                className="hidden items-center gap-1.5 font-mono text-[11px] sm:flex"
+                data-json-preview-state={stale ? "stale" : "live"}
+              >
+                {stale && good ? (
+                  <>
+                    <span className="size-1.5 rounded-full bg-[var(--pg-dynamic)]" />
+                    <span className="text-[var(--pg-dynamic)]">
+                      Last valid version
+                    </span>
+                  </>
+                ) : good ? (
+                  <>
+                    <span className="size-1.5 rounded-full bg-[var(--pg-fixed)]" />
+                    <span className="text-muted-foreground">Live, no model</span>
+                  </>
+                ) : null}
+              </span>
+            </div>
           </div>
           <div
             className={cn(
@@ -572,16 +582,21 @@ export function JsonEditPane({
             data-json-preview
           >
             {good ? (
-              <StaticA2uiProvider
-                catalogId={surfaceCatalogId(good.ops) ?? editorCatalogUri}
+              <ViewportFrame
+                width={previewWidth}
+                onWidthChange={setPreviewWidth}
               >
-                <PreviewBoundary key={good.version}>
-                  <StaticSurface
-                    ops={good.ops}
-                    catalogId={surfaceCatalogId(good.ops) ?? editorCatalogUri}
-                  />
-                </PreviewBoundary>
-              </StaticA2uiProvider>
+                <StaticA2uiProvider
+                  catalogId={surfaceCatalogId(good.ops) ?? editorCatalogUri}
+                >
+                  <PreviewBoundary key={good.version}>
+                    <StaticSurface
+                      ops={good.ops}
+                      catalogId={surfaceCatalogId(good.ops) ?? editorCatalogUri}
+                    />
+                  </PreviewBoundary>
+                </StaticA2uiProvider>
+              </ViewportFrame>
             ) : (
               <p className="p-1 text-[13px] text-muted-foreground">
                 Fix the problems in the editor to see the preview.

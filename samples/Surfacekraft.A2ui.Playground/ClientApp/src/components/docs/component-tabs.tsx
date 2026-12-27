@@ -6,6 +6,11 @@ import { Check, Copy } from "lucide-react";
 import { CATALOG_ID } from "@/a2ui/catalog/ids";
 import { sampleFor, sampleOps } from "@/a2ui/catalog/samples";
 import { JsonView } from "@/components/app/json-view";
+import {
+  ViewportControls,
+  ViewportFrame,
+} from "@/components/playground/viewport-frame";
+import type { ViewportSize } from "@/components/playground/viewport-frame";
 import { cn, focusRing } from "@/lib/utils";
 import { StagePreview } from "./live-preview";
 
@@ -43,6 +48,7 @@ export function ComponentTabs({
   renderer?: Code;
 }) {
   const [tab, setTab] = useState<TabId>("preview");
+  const [previewWidth, setPreviewWidth] = useState<ViewportSize>(null);
   const ops = useMemo(() => {
     const s = sampleFor(name);
     return s ? sampleOps(name, s, catalogId) : [];
@@ -123,7 +129,13 @@ export function ComponentTabs({
             );
           })}
         </div>
-        {file ? (
+        {tab === "preview" ? (
+          <ViewportControls
+            width={previewWidth}
+            onChange={setPreviewWidth}
+            compact
+          />
+        ) : file ? (
           <span className="hidden truncate font-mono text-[11.5px] text-muted-foreground/80 sm:block">
             {file}
           </span>
@@ -141,12 +153,20 @@ export function ComponentTabs({
             data-preview={name}
             className="docs-stage flex min-h-[360px] items-center justify-center rounded-[10px] border border-border px-6 py-12 sm:px-10"
           >
-            <StagePreview
-              name={name}
-              intrinsic={intrinsic}
-              wide={wide}
-              catalogId={catalogId}
-            />
+            <ViewportFrame
+              width={previewWidth}
+              onWidthChange={setPreviewWidth}
+              className="flex justify-center"
+            >
+              <div className="flex w-full justify-center">
+                <StagePreview
+                  name={name}
+                  intrinsic={intrinsic}
+                  wide={wide}
+                  catalogId={catalogId}
+                />
+              </div>
+            </ViewportFrame>
           </div>
         ) : (
           <div className="relative overflow-hidden rounded-[10px] border border-border bg-[#f1f5f9] dark:bg-[#080b10]">

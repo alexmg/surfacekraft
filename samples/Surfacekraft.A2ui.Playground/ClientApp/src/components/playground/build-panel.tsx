@@ -232,7 +232,7 @@ export function BuildPanel({ runId }: { runId?: string | null } = {}) {
 
   if (!run) {
     return (
-      <div className="flex h-full flex-col gap-5 px-5 py-4 max-[899px]:px-4">
+      <div className="flex h-full flex-col gap-5 px-5 py-4">
         <Models />
         <div className="pg-dots flex h-[200px] flex-col items-center justify-center gap-2 rounded-[10px] border border-dashed border-[var(--pg-line)] text-center">
           <MatrixDots idle />
@@ -251,7 +251,7 @@ export function BuildPanel({ runId }: { runId?: string | null } = {}) {
 
   return (
     <div className="wb-scroll flex h-full min-h-0 flex-col overflow-y-auto">
-      <div className="@container flex-none space-y-3.5 border-b border-[var(--pg-line)] px-5 py-4 max-[899px]:px-4">
+      <div className="@container flex-none space-y-3.5 border-b border-[var(--pg-line)] px-5 py-4">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="truncate text-[15px] font-medium">{run.prompt}</p>
@@ -336,7 +336,7 @@ export function BuildPanel({ runId }: { runId?: string | null } = {}) {
             <button
               type="button"
               onClick={() => setOpen((o) => !o)}
-              className="flex flex-none items-center justify-between px-5 py-3 font-mono text-[12.5px] text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--wb-violet-ring)] max-[899px]:px-4"
+              className="flex flex-none items-center justify-between px-5 py-3 font-mono text-[12.5px] text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--wb-violet-ring)]"
             >
               <span>
                 Components written {pad(done, 2)}/{pad(parts.length, 2)}
@@ -361,7 +361,7 @@ export function BuildPanel({ runId }: { runId?: string | null } = {}) {
               )}
             >
               <div className="flex min-h-0 flex-col overflow-hidden">
-                <ol className="wb-scroll min-h-0 flex-1 overflow-y-auto px-5 pb-3 font-mono text-[12.5px] leading-[1.8] max-[899px]:px-4">
+                <ol className="wb-scroll min-h-0 flex-1 overflow-y-auto px-5 pb-3 font-mono text-[12.5px] leading-[1.8]">
                   {parts.map((p) => {
                     const pct = Math.min(
                       99,
@@ -431,7 +431,7 @@ export function BuildPanel({ runId }: { runId?: string | null } = {}) {
             </div>
           </>
         ) : null}
-        <div className="mt-auto flex flex-none flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-[var(--pg-line)] px-5 py-3 font-mono text-[12.5px] text-muted-foreground tabular-nums max-[899px]:px-4">
+        <div className="mt-auto flex flex-none flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-[var(--pg-line)] px-5 py-3 font-mono text-[12.5px] text-muted-foreground tabular-nums">
           <span>
             {run.tps
               ? `${run.tps} tokens/s`
@@ -462,7 +462,7 @@ export function BuildPanel({ runId }: { runId?: string | null } = {}) {
                 : `${run.status === "done" ? "Agent done" : (STATUS_LABEL[run.status] ?? run.status)} ${fmt(elapsed)}`}
           </span>
         </div>
-        <div className="flex-none border-t border-[var(--pg-line)] px-5 py-3.5 max-[899px]:px-4">
+        <div className="flex-none border-t border-[var(--pg-line)] px-5 py-3.5">
           <Models run={run} protocol={effectiveProtocol} />
         </div>
       </div>
@@ -724,14 +724,14 @@ function BlueprintMap({ root, parts }: { root: Rect | null; parts: Part[] }) {
   const H = 210;
   if (!root || !root.w)
     return (
-      <div className="mx-5 mb-3 h-[210px] flex-none rounded-[8px] border border-dashed border-[var(--pg-line)] pg-dots max-[899px]:mx-4" />
+      <div className="mx-5 mb-3 h-[210px] flex-none rounded-[8px] border border-dashed border-[var(--pg-line)] pg-dots" />
     );
   const s = Math.min((W - 24) / root.w, (H - 24) / Math.max(root.h, 1));
   const ox = (W - root.w * s) / 2;
   const oy = 12;
   return (
     <div
-      className="pg-dots relative mx-5 mb-3 flex-none overflow-hidden rounded-[8px] border border-[var(--pg-line)] max-[899px]:mx-4"
+      className="pg-dots relative mx-5 mb-3 flex-none overflow-hidden rounded-[8px] border border-[var(--pg-line)]"
       style={{ height: H }}
     >
       <svg viewBox={`0 0 ${W} ${H}`} className="absolute inset-0 size-full">

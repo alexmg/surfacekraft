@@ -184,7 +184,7 @@ components:
 
 Harmonized with the root `DESIGN.md` for `site/`, the Surfacekraft Playground frames live AI-driven UI generation as a precision compiler workbench. Obsidian Dark mode is the default, paired with an Alabaster Spec Sheet light mode via the header toggle or `?theme=light`.
 
-The front door (`/`, `/playground`) is a two-column workbench: on the left, prompts and inline surfaces rendered onto `26px × 26px` architectural-grid stage floors; on the right, the `WritesPane` displaying live A2UI Express lines, A2UI JSON / code editor, strongly-typed C# snippets, surface data model, and OpenTelemetry diagnostics (`BuildPanel`), with bidirectional line-to-component pinning. Companion routes (`/start`, `/components`, `/components/[name]`, `/components/macros`, `/watch`) share the exact same obsidian/alabaster palette, self-hosted three-font voice, and `4px`/`6px`/`10px` hardware corners.
+The front door (`/`, `/playground`) is a desktop-first two-column workbench (`≥1024px` primary, fluid down to `768px` IDE split-screen): on the left, prompts and inline surfaces rendered onto `26px × 26px` architectural-grid stage floors with a built-in resizable `ViewportFrame` (`375px` Mobile / `768px` Tablet / `Full` + drag handle) to inspect responsive layouts without leaving desktop chrome; on the right, the `WritesPane` displaying live A2UI Express lines, A2UI JSON / code editor, strongly-typed C# snippets, surface data model, and OpenTelemetry diagnostics (`BuildPanel`), with bidirectional line-to-component pinning. Companion routes (`/start`, `/components`, `/components/[name]`, `/components/macros`, `/watch`) share the exact same obsidian/alabaster palette, self-hosted three-font voice, and `4px`/`6px`/`10px` hardware corners.
 
 **Key Characteristics:**
 
@@ -238,4 +238,4 @@ The front door (`/`, `/playground`) is a two-column workbench: on the left, prom
 - Bidirectional `A2UI Express` <-> DOM hover/click highlight & pin outline (`.wb-line-outline`, `data-wb-line-tag`).
 - `transitions.dev` UI generation runtime (`useUIGeneration`, `useLandingReveal`, `useDesignSystemRedraw`) and `prefers-reduced-motion` degradation.
 - Multi-design-system isolation (`surfacekraft`, `shadcn`, `material`, `byoc`) inside `.a2-surface-host`.
-- Interactive Code Analyzer workspace, JSON Editor & live preview, Catalog Drawer, Watch Replay (`/watch`), Start Wizard (`/start`), and Component Reference (`/components`).
+- Interactive Code Analyzer workspace, JSON Editor & live preview, resizable `ViewportFrame` (`Mobile` / `Tablet` / `Full` + drag handle), Catalog Drawer, Watch Replay (`/watch`), Start Wizard (`/start`), and Component Reference (`/components`).

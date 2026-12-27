@@ -322,14 +322,7 @@ export function WorkspaceSwitcher({
               )}
             >
               {variant === "landing" ? (
-                <>
-                  <span className="max-[479px]:hidden">
-                    {active.projectCount} projects
-                  </span>
-                  <span className="min-[480px]:hidden">
-                    {active.projectCount}p
-                  </span>
-                </>
+                <span>{active.projectCount} projects</span>
               ) : (
                 <span>{active.projectCount}p</span>
               )}

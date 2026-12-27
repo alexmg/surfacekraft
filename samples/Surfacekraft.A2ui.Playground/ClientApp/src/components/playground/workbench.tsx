@@ -7,7 +7,6 @@ import {
   useMemo,
   useRef,
   useState,
-  useSyncExternalStore,
 } from "react";
 import { AlertTriangle, Check, Copy, Cpu, PanelRightOpen, SquarePen } from "lucide-react";
 import { AgentTap } from "@/components/app/agent-tap";
@@ -42,7 +41,6 @@ import { WritesPane } from "./writes-pane";
 import type { WritesTab } from "./writes-pane";
 import "./compact.css";
 
-const NARROW = "(max-width: 899px)";
 let heroRisePlayed = false;
 
 function CodeAnalyzerDisabledBanner({
@@ -120,19 +118,6 @@ function CodeAnalyzerDisabledBanner({
     </div>
   );
 }
-const subscribeNarrow = (fn: () => void) => {
-  const mq = matchMedia(NARROW);
-  mq.addEventListener("change", fn);
-  return () => mq.removeEventListener("change", fn);
-};
-/** Under 900px: one column, the conversation, with the lines opening over it. */
-const useNarrow = () =>
-  useSyncExternalStore(
-    subscribeNarrow,
-    () => matchMedia(NARROW).matches,
-    () => false,
-  );
-
 /** The visitor's choice of side panel, kept for the next visit. */
 const PANE_KEY = "a2ui-writes-pane";
 type Pane = "open" | "collapsed";
@@ -140,13 +125,12 @@ type Pane = "open" | "collapsed";
 /**
  * The front door: the conversation first, each generated UI inline under the prompt that asked for it,
  * and beside it the lines the model wrote for the selected surface, linked both ways. The side panel
- * collapses to a rail. On a phone the conversation is the whole screen and the lines open from the chip
- * under a surface.
+ * collapses to a 44px rail from 768px upward, while each surface includes an in-stage responsive
+ * viewport frame (`375px` | `768px` | `Full` + drag resize).
  */
 export function Workbench() {
   const turns = useTurns();
   const { rail: activeRail, model, setModel, models, refreshModels, catalogId } = useMode();
-  const narrow = useNarrow();
   // Agent events for the surfaces, heard from before the first run: the thread mounts only once one starts.
   useAgentPulse();
 
@@ -260,7 +244,7 @@ export function Workbench() {
 
   const [tab, setTab] = useState<WritesTab>("lines");
 
-  // 900px and up: the side panel, open or collapsed to a rail. Unknown (null) until the stored choice is
+  // 768px and up: the side panel, open or collapsed to a rail. Unknown (null) until the stored choice is
   // read, before the first paint.
   const [pane, setPane] = useState<Pane | null>(null);
   useLayoutEffect(() => {
@@ -294,46 +278,12 @@ export function Workbench() {
     requestAnimationFrame(() => collapseBtn.current?.focus());
   };
 
-  // Phones: the lines open over the conversation, and focus goes back to where it came from. Beside the
-  // conversation, asking for the lines (the chip under a surface) opens a collapsed panel.
-  const [codeOpen, setCodeOpen] = useState(false);
-  const opener = useRef<HTMLElement | null>(null);
-  const back = useRef<HTMLButtonElement>(null);
-  const openCode = useCallback(() => {
-    if (!matchMedia(NARROW).matches) {
-      setCollapsed(false);
-      return;
-    }
-    opener.current =
-      document.activeElement instanceof HTMLElement
-        ? document.activeElement
-        : null;
-    setCodeOpen(true);
-    requestAnimationFrame(() => back.current?.focus());
-  }, [setCollapsed]);
-  const closeCode = useCallback(() => {
-    setCodeOpen(false);
-    const from = opener.current;
-    opener.current = null;
-    // The opener can be gone (an item of the "+" menu): then the "+", or the prompt in a frame too small for it.
-    const to = [
-      from,
-      document.querySelector<HTMLElement>("[data-start-without-ai]"),
-      document.querySelector<HTMLElement>("[data-wb-plus]"),
-      document.getElementById("wb-prompt"),
-    ].find((el) => el?.isConnected && el.getClientRects().length > 0);
-    if (to) requestAnimationFrame(() => to.focus());
-  }, []);
-  useEffect(() => {
-    if (!narrow) setCodeOpen(false);
-  }, [narrow]);
-
   const onSelect = useCallback<OnSelect>(
     (turnId, open, artifactKey) => {
       setPicked({ turnId, artifactKey });
-      if (open) openCode();
+      if (open) setCollapsed(false);
     },
-    [openCode],
+    [setCollapsed],
   );
 
   // Editing by hand: the JSON tab's editor, a mode of the panel's own. It opens wide (unless the visitor
@@ -346,8 +296,7 @@ export function Workbench() {
   useEffect(() => {
     setStoredDraft(hasStoredJsonDraft(catalogId));
   }, [catalogId, editing, tab]);
-  const editorVisible = hand && (!narrow || codeOpen);
-  const hasJsonDraft = storedDraft || (hand && !editorVisible);
+  const hasJsonDraft = storedDraft;
   const handFrom = useRef<WritesTab>("lines");
   const keptNarrow = useRef(false);
   const setEditing = (on: boolean) => {
@@ -365,7 +314,6 @@ export function Workbench() {
     setEditing(false);
     setTab(to);
     if (!turns.length) {
-      setCodeOpen(false);
       requestAnimationFrame(() =>
         document.getElementById("wb-prompt")?.focus(),
       );
@@ -377,27 +325,23 @@ export function Workbench() {
   };
 
   // "Start without AI": straight into the editor (a starter, no model).
-  // When resuming an existing hand-edited draft (e.g. after tapping Back on mobile),
-  // keep the active jsonKey so in-progress edits stay intact.
   const startWithoutAI = () => {
-    editorMemory.focus = !matchMedia("(pointer: coarse)").matches;
+    editorMemory.focus = true;
     const resuming = hand;
     setEditing(true);
     setTab("json");
     if (!resuming) setJsonKey((k) => k + 1);
-    openCode();
+    setCollapsed(false);
   };
 
   // A prompt went out: its answer is the selected surface, in the conversation.
-  // The first prompt of an empty chat also opens the side panel (beside the conversation, not over it on a
-  // phone), so the A2UI can be watched streaming in. It does not overwrite the stored choice, and a chat
-  // restored from earlier, which sends nothing, leaves the panel as it was.
+  // The first prompt of an empty chat also opens the side panel so the A2UI can be watched streaming in.
+  // It does not overwrite the stored choice, and a restored chat leaves the panel as it was.
   const emptyChat = useRef(!turns.length);
   emptyChat.current = !turns.length;
   const onSent = useCallback(() => {
     setPicked(null);
-    setCodeOpen(false);
-    if (emptyChat.current && !matchMedia(NARROW).matches) setPane("open");
+    if (emptyChat.current) setPane("open");
   }, []);
 
   const newChatRef = useRef<(() => void) | null>(null);
@@ -405,7 +349,6 @@ export function Workbench() {
     setPicked(null);
     setEditing(false);
     setTab("lines");
-    setCodeOpen(false);
     clearStoredJsonDraft(catalogId);
     setStoredDraft(false);
     newChatRef.current?.();
@@ -442,8 +385,7 @@ export function Workbench() {
   const heroRise = animateHeroRise ? "wb-rise" : undefined;
 
   const wide = jsonWide && hand;
-  const soloHand = hand && !turns.length && !narrow;
-  const covered = narrow && codeOpen;
+  const soloHand = hand && !turns.length;
   const lineCount = hand ? 0 : selection.count;
   const gliderServer = mcpRegistry?.servers.find((s) => s.id === "glider");
   const gliderEnvDisabled =
@@ -459,13 +401,12 @@ export function Workbench() {
       : "Enable Glider Roslyn MCP in MCP servers to run Code Analyzer queries."
     : null;
   // An empty chat is a landing: the heading, starter prompts and the prompt box, centered on their own. The
-  // conversation and the side panel take over with the first prompt (or desktop "start without AI"). On mobile,
-  // closing the hand-editor sheet with zero turns returns cleanly to landing with a "resume JSON editor" link.
-  const landing = !turns.length && !codeOpen && (narrow || !hand);
+  // conversation and the side panel take over with the first prompt (or full-bleed "start without AI").
+  const landing = !turns.length && !hand;
 
   return (
     <LinkContext.Provider value={link}>
-      <LinesBeside.Provider value={!narrow && !collapsed}>
+      <LinesBeside.Provider value={!collapsed}>
         <AgentTap />
         <main
           ref={mainRef}
@@ -477,20 +418,20 @@ export function Workbench() {
             "wb wb-main relative grid min-h-0 flex-1 grid-cols-1 overflow-hidden",
             // Wide, the editor and its preview sit side by side from about 1280px.
             wide
-              ? "min-[900px]:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] min-[1100px]:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]"
-              : "min-[900px]:grid-cols-[minmax(0,1fr)_380px] min-[1280px]:grid-cols-[minmax(0,1fr)_460px]",
+              ? "min-[768px]:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] min-[1100px]:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]"
+              : "min-[768px]:grid-cols-[minmax(0,1fr)_340px] min-[1024px]:grid-cols-[minmax(0,1fr)_380px] min-[1280px]:grid-cols-[minmax(0,1fr)_460px]",
           )}
         >
           <section
             aria-label="Conversation"
-            inert={covered || soloHand || undefined}
-            aria-hidden={covered || soloHand || undefined}
+            inert={soloHand || undefined}
+            aria-hidden={soloHand || undefined}
             className={cn(
               "flex min-h-0 min-w-0 flex-col",
               soloHand && "hidden",
               !landing &&
                 !soloHand &&
-                "min-[900px]:border-r min-[900px]:border-[var(--pg-line)]",
+                "min-[768px]:border-r min-[768px]:border-[var(--pg-line)]",
             )}
           >
             {/* One Composer for the landing and the chat: it only changes layout, so the first send (and New
@@ -504,14 +445,14 @@ export function Workbench() {
               <div
                 className={
                   landing
-                    ? "my-auto py-10 max-[899px]:py-7"
+                    ? "my-auto py-10"
                     : "flex min-h-0 flex-1 flex-col"
                 }
                 data-wb-landing={landing || undefined}
               >
                 {landing ? (
-                  <header className="mx-auto max-w-[680px] px-6 text-center max-[899px]:px-4">
-                    <div className={cn(heroRise, "mb-4 flex justify-center max-[899px]:mb-3")}>
+                  <header className="mx-auto max-w-[680px] px-6 text-center">
+                    <div className={cn(heroRise, "mb-4 flex justify-center")}>
                       <ProtocolSwitcher size="landing" />
                     </div>
                     <h1
@@ -522,7 +463,7 @@ export function Workbench() {
                       }
                       className={cn(
                         heroRise,
-                        "font-display text-balance text-[32px] font-bold leading-[1.08] tracking-[-0.025em] max-[899px]:text-[24px]",
+                        "font-display text-balance text-[32px] font-bold leading-[1.08] tracking-[-0.025em]",
                       )}
                     >
                       {activeRail === "mcp-apps" ? (
@@ -613,7 +554,7 @@ export function Workbench() {
                   <>
                     <div
                       data-wb-conv-head
-                      className="@container flex h-[52px] max-[899px]:h-[60px] min-w-0 flex-none items-center justify-between gap-2 border-b border-[var(--pg-line)] bg-[var(--pg-bg)] px-5 @max-[439px]:px-3.5 max-[899px]:px-4"
+                      className="@container flex h-[52px] min-w-0 flex-none items-center justify-between gap-2 border-b border-[var(--pg-line)] bg-[var(--pg-bg)] px-5 @max-[439px]:px-3.5"
                     >
                       <ProtocolSwitcher size="compact" portal={portal} />
                       <div className="flex flex-none items-center gap-1.5">
@@ -634,7 +575,7 @@ export function Workbench() {
                           aria-label="Model providers"
                           title="Configure model providers"
                           className={cn(
-                            "inline-flex size-8 max-[899px]:size-11 flex-none items-center justify-center rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-panel)] text-[var(--pg-dim)] transition-colors hover:border-[var(--pg-line-strong)] hover:bg-[var(--pg-raised)] hover:text-foreground",
+                            "inline-flex size-8 flex-none items-center justify-center rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-panel)] text-[var(--pg-dim)] transition-colors hover:border-[var(--pg-line-strong)] hover:bg-[var(--pg-raised)] hover:text-foreground",
                             focusRing,
                           )}
                         >
@@ -647,7 +588,7 @@ export function Workbench() {
                           aria-label="New chat"
                           title="Start a new chat"
                           className={cn(
-                            "inline-flex h-8 flex-none items-center justify-center gap-1.5 rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-panel)] px-2.5 text-[12.5px] font-medium text-foreground transition-colors hover:border-[var(--pg-line-strong)] hover:bg-[var(--pg-raised)] min-[900px]:@max-[499px]:size-8 min-[900px]:@max-[499px]:px-0 max-[899px]:size-11 max-[899px]:px-0",
+                            "inline-flex h-8 flex-none items-center justify-center gap-1.5 rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-panel)] px-2.5 text-[12.5px] font-medium text-foreground transition-colors hover:border-[var(--pg-line-strong)] hover:bg-[var(--pg-raised)] @max-[499px]:size-8 @max-[499px]:px-0",
                             focusRing,
                           )}
                         >
@@ -676,7 +617,7 @@ export function Workbench() {
                 <Composer
                   landing={landing}
                   empty={!turns.length}
-                  noAILine={!editorVisible}
+                  noAILine={!hand}
                   hasJsonDraft={hasJsonDraft}
                   disabledReason={composerDisabledReason}
                   mcpRegistry={mcpRegistry}
@@ -693,7 +634,6 @@ export function Workbench() {
           {landing ? null : (
             <>
               <WritesPane
-                ref={back}
                 title={title}
                 linesLabel={linesLabel}
                 shown={shown}
@@ -707,18 +647,13 @@ export function Workbench() {
                 onJsonWide={onJsonWide}
                 editing={editing}
                 soloHand={soloHand}
-                hasTurns={turns.length > 0}
                 portal={portal}
                 onEditing={setEditing}
                 onDone={doneEditing}
-                onBack={soloHand ? doneEditing : closeCode}
                 onCollapse={collapse}
                 onOpenCatalog={() => setCatalogOpen(true)}
                 collapseRef={collapseBtn}
-                className={cn(
-                  "bg-[var(--pg-bg)] max-[899px]:absolute max-[899px]:inset-0 max-[899px]:z-30",
-                  codeOpen ? "wb-sheet" : "max-[899px]:hidden",
-                )}
+                className="bg-[var(--pg-bg)]"
               />
 
               {/* The collapsed panel: a rail at the window's edge, the whole of it a button that opens it again. */}

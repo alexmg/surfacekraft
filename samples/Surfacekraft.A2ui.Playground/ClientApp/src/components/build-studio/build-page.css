@@ -150,24 +150,6 @@
   background: var(--bs-hi);
 }
 
-@media (max-width: 899px), (pointer: coarse) {
-  .bs-btn {
-    width: 44px;
-    height: 44px;
-  }
-  .bs-speed {
-    min-width: 44px;
-    min-height: 44px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-  }
-  .bs-select {
-    min-height: 44px;
-    padding: 8px 30px 8px 10px;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .bs-row,
   .bs-recipe {
@@ -176,11 +158,18 @@
   }
 }
 
-/* The runtime's generation texts (skeleton-texts, only used here): a readable size for the side panels. */
+/* The runtime's generation texts (skeleton-texts, only used here): a readable size for the side panels,
+   bounded so they never extend past the viewport edge on 1200-1440px screens or narrow split panes. */
 .t-gen--texts .t-gen-panel {
   font-size: 11px;
   line-height: 16px;
-  max-width: 340px !important;
+  max-width: min(320px, max(0px, calc(50vw - 340px))) !important;
+}
+@media (max-width: 1199px) {
+  .t-gen--texts .t-gen-panel--log,
+  .t-gen--texts .t-gen-panel--code {
+    display: none !important;
+  }
 }
 .t-gen--texts .t-gen-panel--code {
   mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);

@@ -27,6 +27,7 @@ End-to-end, AOT-friendly .NET 10 support for A2UI that pairs incremental `A2UI E
 ## Operating Context
 
 - **.NET developer workflow:** `.NET 10` SDK, `Surfacekraft.slnx`, NuGet package consumption, .NET Aspire orchestration (`aspire run`) with OpenTelemetry distributed tracing and metrics, IDE/CLI workflows, and OpenAI-compatible `IChatClient` model endpoints.
+- **Desktop-first workbench posture:** Primary target is a desktop browser (`≥1024px`, graceful down to `768px` tiled beside an IDE) running locally against the cloned repo (`dotnet run` / `aspire run`). Rather than optimizing workbench chrome for handheld phones, responsive preview of generated UIs (A2UI surfaces, Intelligent UI sandboxes, and MCP Apps iframes) is provided inside the desktop stage via a resizable `ViewportFrame` (`Mobile 375px` / `Tablet 768px` / `Full` + drag handle).
 - **Web surfaces (`samples/Surfacekraft.A2ui.Playground/ClientApp`):**
   - `/` and `/playground` — interactive workbench pairing conversation and live rendered surfaces with bidirectional `A2UI Express`, JSON, C#, and Run telemetry tabs.
   - `/start` — guided integration flow, setup snippets, and copyable agent setup prompts per design system.
@@ -53,7 +54,7 @@ End-to-end, AOT-friendly .NET 10 support for A2UI that pairs incremental `A2UI E
 ## Evidence on Hand
 
 - Nine library/generator projects under `src/`, test suites under `tests/`, and NuGet package verification (`scripts/Verify-NuGetPackages.ps1`).
-- Runnable Playground host (`samples/Surfacekraft.A2ui.Playground`) and .NET Aspire AppHost (`samples/Surfacekraft.A2ui.AppHost`) with 121 `playground/v1` catalog components (69 standard A2UI v1.0 + 52 custom components across charts, maps, data, inputs, layout, feedback, and domain cards), 116 `code-analyzer/v1` components, macros, C# codegen (`/api/csharp`), and Express decompilation (`/api/express`).
+- Runnable Playground host (`samples/Surfacekraft.A2ui.Playground`) and .NET Aspire AppHost (`samples/Surfacekraft.A2ui.AppHost`) with 122 `playground/v1` catalog components (69 standard A2UI v1.0 + 53 custom components across charts, maps, data, inputs, layout, feedback, and domain cards), 117 `code-analyzer/v1` components, 10 macros, C# codegen (`/api/csharp`), and Express decompilation (`/api/express`).
 - Deterministic recorded streaming replays (`samples/Surfacekraft.A2ui.Playground/ClientApp/src/data/replay*.json`) enabling live-feeling inspection without model API keys.
 - Upstream A2UI protocol submodule (`A2UI/`) and user-facing documentation guides (`docs/`).
 - **Absences not to fabricate:** No external customer logos, user testimonials, case studies, commercial pricing tiers, SLAs, or published comparative benchmark claims exist; never invent social proof or unmeasured performance numbers.

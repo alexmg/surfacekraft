@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  forwardRef,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -81,8 +80,8 @@ function SlidingTabs({
   const [pill, setPill] = useState<{ x: number; w: number } | null>(null);
   const ids = tabs.map(([t]) => t);
   const labels = tabs.map(([, l]) => l).join("|");
-  // Measured again whenever the tabs change size: the panel can mount hidden (collapsed, or the phone sheet
-  // before it opens), where every tab measures 0, and the web font can land after the first measure.
+  // Measured again whenever the tabs change size: the panel can mount hidden (collapsed to rail),
+  // where every tab measures 0, and the web font can land after the first measure.
   useLayoutEffect(() => {
     const root = bar.current;
     if (!root) return;
@@ -141,40 +140,34 @@ function SlidingTabs({
 /**
  * "<Model> writes": the lines of the selected surface as the model writes them (Express, or JSON for a
  * JSON run), the whole surface as JSON with the editor, equivalent C# builder code, live dataModel/actions,
- * and monitor timings. Beside the conversation from 900px, where it collapses to a rail; on a phone it
- * opens over it, with a way back.
+ * and monitor timings. Sits beside the conversation from 768px upward and collapses to a 44px rail.
  *
  * Editing by hand (the JSON tab's editor, or "Start without AI") is a mode of its own: no model wrote
- * these lines, so the tabs for the model's lines and its monitor go, and Done goes back to them.
+ * these lines, so the tabs for the model's lines and its monitor go, and Done (or <- Chat in solo mode)
+ * goes back to them.
  */
-export const WritesPane = forwardRef<HTMLButtonElement, WritesPaneProps>(
-  function WritesPane(
-    {
-      title,
-      linesLabel,
-      shown,
-      lineView,
-      onLineView,
-      tab,
-      onTab,
-      runId,
-      jsonKey,
-      jsonWide,
-      onJsonWide,
-      editing,
-      soloHand = false,
-      hasTurns = true,
-      portal,
-      onEditing,
-      onDone,
-      onBack,
-      onCollapse,
-      onOpenCatalog,
-      collapseRef,
-      className,
-    },
-    backRef,
-  ) {
+export function WritesPane({
+  title,
+  linesLabel,
+  shown,
+  lineView,
+  onLineView,
+  tab,
+  onTab,
+  runId,
+  jsonKey,
+  jsonWide,
+  onJsonWide,
+  editing,
+  soloHand = false,
+  portal,
+  onEditing,
+  onDone,
+  onCollapse,
+  onOpenCatalog,
+  collapseRef,
+  className,
+}: WritesPaneProps) {
     const designSystem = useDesignSystem();
     const selectedWidget = useRunStore((s) =>
       s.selected ? s.widgets[s.selected] : undefined,
@@ -227,45 +220,35 @@ export const WritesPane = forwardRef<HTMLButtonElement, WritesPaneProps>(
         aria-labelledby="wb-writes"
         data-wb-pane
         className={cn("wb-col flex min-h-0 flex-col", className)}
-        onKeyDown={(e) => {
-          // Phones: Escape goes back to the conversation (unless something inside used it, like unpinning a line).
-          if (
-            e.key === "Escape" &&
-            !e.defaultPrevented &&
-            matchMedia("(max-width: 899px)").matches
-          )
-            onBack();
-        }}
       >
         <div
           className={cn(
-            "flex h-[52px] max-[899px]:h-[60px] flex-none items-center justify-between gap-2 border-b border-[var(--pg-line)] px-5 max-[899px]:pl-2 max-[899px]:pr-4 min-[900px]:pr-2.5",
-            soloHand && "min-[900px]:pl-3",
+            "flex h-[52px] flex-none items-center justify-between gap-2 border-b border-[var(--pg-line)] pl-5 pr-2.5",
+            soloHand && "pl-3",
           )}
           data-wb-pane-head
         >
           <div className="flex min-w-0 items-center gap-1">
-            <button
-              ref={backRef}
-              type="button"
-              onClick={onBack}
-              data-code-back
-              className={cn(
-                "inline-flex h-8 max-[899px]:h-11 flex-none items-center gap-1.5 rounded-[6px] px-2 text-[13.5px] font-medium text-[var(--pg-dim)] transition-colors hover:bg-[var(--pg-raised)] hover:text-foreground",
-                !soloHand && "min-[900px]:hidden",
-                focusRing,
-              )}
-            >
-              <ArrowLeft className="size-4" aria-hidden />
-              Chat
-            </button>
-            <span
-              aria-hidden
-              className={cn(
-                "mr-2 h-5 w-px flex-none bg-[var(--pg-line)]",
-                !soloHand && "min-[900px]:hidden",
-              )}
-            />
+            {soloHand ? (
+              <>
+                <button
+                  type="button"
+                  onClick={onDone}
+                  data-code-back
+                  className={cn(
+                    "inline-flex h-8 flex-none items-center gap-1.5 rounded-[6px] px-2 text-[13.5px] font-medium text-[var(--pg-dim)] transition-colors hover:bg-[var(--pg-raised)] hover:text-foreground",
+                    focusRing,
+                  )}
+                >
+                  <ArrowLeft className="size-4" aria-hidden />
+                  Chat
+                </button>
+                <span
+                  aria-hidden
+                  className="mr-2 h-5 w-px flex-none bg-[var(--pg-line)]"
+                />
+              </>
+            ) : null}
             <h2
               id="wb-writes"
               className="truncate font-display text-[14.5px] font-semibold tracking-[-0.01em] text-foreground"
@@ -278,11 +261,7 @@ export const WritesPane = forwardRef<HTMLButtonElement, WritesPaneProps>(
               className="min-w-0 flex-none truncate font-mono text-[12px] text-[var(--pg-dim)] tabular-nums"
               data-lines-label
             >
-              <span
-                className={cn(
-                  count > 0 ? "max-[1279px]:hidden" : "max-[639px]:hidden",
-                )}
-              >
+              <span className={cn(count > 0 && "max-[1279px]:hidden")}>
                 {protocolLabel}
               </span>
               {count ? <span className="max-[1279px]:hidden"> · </span> : null}
@@ -295,23 +274,12 @@ export const WritesPane = forwardRef<HTMLButtonElement, WritesPaneProps>(
                   title="Switch preview design system"
                   data-hand-design-system
                   className={cn(
-                    "ml-1 inline-flex h-8 max-[899px]:h-11 flex-none items-center gap-1.5 rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-panel)] px-2.5 max-[899px]:px-2 text-[12.5px] font-medium text-foreground transition-colors hover:border-[var(--pg-line-strong)] hover:bg-[var(--pg-raised)]",
+                    "ml-1 inline-flex h-8 flex-none items-center gap-1.5 rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-panel)] px-2.5 text-[12.5px] font-medium text-foreground transition-colors hover:border-[var(--pg-line-strong)] hover:bg-[var(--pg-raised)]",
                     focusRing,
                   )}
                 >
                   <DesignSystemLogo id={designSystem.id} className="size-3.5" />
-                  <span className="min-[480px]:hidden">
-                    {designSystem.id === "surfacekraft"
-                      ? "Style"
-                      : designSystem.id === "material"
-                        ? "M3"
-                        : designSystem.id === "byoc"
-                          ? "BYOC"
-                          : "shadcn"}
-                  </span>
-                  <span className="max-[479px]:hidden">
-                    {designSystemLabel(designSystem.id)}
-                  </span>
+                  <span>{designSystemLabel(designSystem.id)}</span>
                   <ChevronDown className="size-3.5 opacity-60" aria-hidden />
                 </DropdownMenu.Trigger>
                 <DropdownMenu.Portal container={portal}>
@@ -369,14 +337,14 @@ export const WritesPane = forwardRef<HTMLButtonElement, WritesPaneProps>(
                 </DropdownMenu.Portal>
               </DropdownMenu.Root>
             ) : null}
-            {hand && hasTurns && !soloHand ? (
+            {hand && !soloHand ? (
               <button
                 type="button"
                 onClick={onDone}
                 aria-label="Done editing"
                 data-hand-done
                 className={cn(
-                  "ml-1 inline-flex h-8 max-[899px]:h-11 flex-none items-center rounded-[6px] border border-[var(--pg-line)] px-3 text-[13px] font-medium text-foreground transition-colors hover:border-[var(--pg-line-strong)] hover:bg-[var(--pg-raised)]",
+                  "ml-1 inline-flex h-8 flex-none items-center rounded-[6px] border border-[var(--pg-line)] px-3 text-[13px] font-medium text-foreground transition-colors hover:border-[var(--pg-line-strong)] hover:bg-[var(--pg-raised)]",
                   focusRing,
                 )}
               >
@@ -391,7 +359,7 @@ export const WritesPane = forwardRef<HTMLButtonElement, WritesPaneProps>(
                 title="Inspect catalog & prompt"
                 data-open-catalog
                 className={cn(
-                  "inline-flex size-8 max-[899px]:size-11 flex-none items-center justify-center rounded-[6px] text-[var(--pg-dim)] transition-colors hover:bg-[var(--pg-raised)] hover:text-foreground",
+                  "inline-flex size-8 flex-none items-center justify-center rounded-[6px] text-[var(--pg-dim)] transition-colors hover:bg-[var(--pg-raised)] hover:text-foreground",
                   focusRing,
                 )}
               >
@@ -410,7 +378,7 @@ export const WritesPane = forwardRef<HTMLButtonElement, WritesPaneProps>(
                 title="Collapse panel"
                 data-wb-collapse
                 className={cn(
-                  "hidden size-8 flex-none items-center justify-center rounded-[6px] text-[var(--pg-dim)] transition-colors hover:bg-[var(--pg-raised)] hover:text-foreground min-[900px]:inline-flex",
+                  "inline-flex size-8 flex-none items-center justify-center rounded-[6px] text-[var(--pg-dim)] transition-colors hover:bg-[var(--pg-raised)] hover:text-foreground",
                   focusRing,
                 )}
               >
@@ -469,8 +437,7 @@ export const WritesPane = forwardRef<HTMLButtonElement, WritesPaneProps>(
         </div>
       </section>
     );
-  },
-);
+}
 
 type WritesPaneProps = {
   title: string;
@@ -486,18 +453,14 @@ type WritesPaneProps = {
   onJsonWide: (wide: boolean) => void;
   /** The JSON tab's editor is open: with the JSON tab, the panel is in its editing-by-hand mode. */
   editing: boolean;
-  /** Desktop "start without AI" before any chat turn: full-bleed editor + preview with no empty chat column. */
+  /** "Start without AI" before any chat turn: full-bleed editor + preview with no empty chat column. */
   soloHand?: boolean;
-  /** Whether the conversation already has at least one turn (controls Done vs single <- Chat exit). */
-  hasTurns?: boolean;
   /** Portal container for header dropdowns so `.pg-root` CSS tokens apply. */
   portal?: HTMLElement | null;
   onEditing: (on: boolean) => void;
   /** Leaves editing by hand. */
   onDone: () => void;
-  /** Phones: back to the conversation. */
-  onBack: () => void;
-  /** 900px and up: fold the panel away, leaving the conversation the full width. */
+  /** Fold the panel away to the 44px rail, leaving the conversation the full width. */
   onCollapse: () => void;
   /** Opens the Catalog & Prompt Inspector drawer. */
   onOpenCatalog?: () => void;
@@ -598,7 +561,7 @@ function LinesView({
     <div className="flex min-h-0 flex-1 flex-col">
       {shown.hasMacros && !shown.writing ? (
         <div
-          className="flex flex-none flex-wrap items-center justify-between gap-2 border-b border-[var(--pg-line)] bg-[var(--pg-surface)] px-5 py-2 max-[899px]:px-4"
+          className="flex flex-none flex-wrap items-center justify-between gap-2 border-b border-[var(--pg-line)] bg-[var(--pg-surface)] px-5 py-2"
           data-macro-bar
         >
           <div className="flex flex-wrap items-center gap-1.5 font-mono text-[11px]">
@@ -657,7 +620,7 @@ function LinesView({
   ) : null}
   {shown.note ? (
     <p
-      className="flex-none border-b border-[var(--pg-line)] px-5 py-2.5 text-[12.5px] leading-snug text-[var(--pg-dim)] max-[899px]:px-4"
+      className="flex-none border-b border-[var(--pg-line)] px-5 py-2.5 text-[12.5px] leading-snug text-[var(--pg-dim)]"
       data-lines-note
     >
       {shown.note}
@@ -703,14 +666,14 @@ function LinesView({
         ) : null}
       </ol>
     ) : shown.status ? (
-      <div className="px-5 max-[899px]:px-4" role="status">
+      <div className="px-5" role="status">
         <p className="flex items-center gap-2.5 font-mono text-[13px] text-[var(--pg-dim)]">
           {shown.writing ? <span className="wb-caret" aria-hidden /> : null}
           <span>{shown.status}</span>
         </p>
       </div>
     ) : (
-      <p className="px-5 text-[13.5px] leading-relaxed text-[var(--pg-dim)] max-[899px]:px-4">
+      <p className="px-5 text-[13.5px] leading-relaxed text-[var(--pg-dim)]">
         The model&apos;s lines show here as it writes them, one per
         component.
       </p>
@@ -718,7 +681,7 @@ function LinesView({
   </div>
   {count ? (
     <div
-      className="flex flex-none flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-[var(--pg-line)] px-5 py-3 font-mono text-[12.5px] text-[var(--pg-dim)] tabular-nums max-[899px]:px-4"
+      className="flex flex-none flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-[var(--pg-line)] px-5 py-3 font-mono text-[12.5px] text-[var(--pg-dim)] tabular-nums"
       data-lines-footer
     >
       <span>{`${kChars(shown.chars)} characters${shown.writing ? " so far" : ""}`}</span>
