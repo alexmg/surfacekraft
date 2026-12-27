@@ -47,8 +47,11 @@ import { analyzeOps, lineColOf, manifestOf } from "./json-analyze";
 import type { Analysis, Problem } from "./json-analyze";
 import { starters } from "./json-starters";
 import { sendable } from "./sendable";
-import { ViewportControls, ViewportFrame } from "./viewport-frame";
-import type { ViewportSize } from "./viewport-frame";
+import {
+  useViewportState,
+  ViewportControls,
+  ViewportFrame,
+} from "./viewport-frame";
 
 const DEBOUNCE_MS = 200;
 const LINE_PX = 20;
@@ -366,7 +369,7 @@ export function JsonEditPane({
   };
 
   const [copied, setCopied] = useState(false);
-  const [previewWidth, setPreviewWidth] = useState<ViewportSize>(null);
+  const viewport = useViewportState(null);
   const copy = () => {
     void copyText(text).then((ok) => {
       if (!ok) return;
@@ -550,8 +553,9 @@ export function JsonEditPane({
             ) : null}
             <div className="ml-auto flex flex-none items-center gap-2.5">
               <ViewportControls
-                width={previewWidth}
-                onChange={setPreviewWidth}
+                width={viewport.width}
+                availWidth={viewport.availWidth}
+                onChange={viewport.setWidth}
                 compact
               />
               <span
@@ -583,8 +587,9 @@ export function JsonEditPane({
           >
             {good ? (
               <ViewportFrame
-                width={previewWidth}
-                onWidthChange={setPreviewWidth}
+                width={viewport.width}
+                onWidthChange={viewport.setWidth}
+                onAvailWidthChange={viewport.setAvailWidth}
               >
                 <StaticA2uiProvider
                   catalogId={surfaceCatalogId(good.ops) ?? editorCatalogUri}

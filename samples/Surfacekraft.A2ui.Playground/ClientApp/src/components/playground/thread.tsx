@@ -30,8 +30,11 @@ import { activeId, runStatus, useLink } from "./lines";
 import type { LineFormat } from "./lines";
 import { runOf } from "./turns";
 import type { Turn } from "./turns";
-import { ViewportControls, ViewportFrame } from "./viewport-frame";
-import type { ViewportSize } from "./viewport-frame";
+import {
+  useViewportState,
+  ViewportControls,
+  ViewportFrame,
+} from "./viewport-frame";
 
 const reducedMotion = () =>
   typeof matchMedia === "function" &&
@@ -540,7 +543,7 @@ function SurfaceBlock({
 }) {
   const { models } = useMode();
   const { highlight } = useLink();
-  const [viewportWidth, setViewportWidth] = useState<ViewportSize>(null);
+  const viewport = useViewportState(null);
   const message = useSurfaceMessage(surfaceKey);
   const floor = useRef<HTMLDivElement>(null);
   const written = run?.lines.filter((l) => l.kind === "line") ?? [];
@@ -603,8 +606,9 @@ function SurfaceBlock({
       >
         {message && !waiting ? (
           <ViewportControls
-            width={viewportWidth}
-            onChange={setViewportWidth}
+            width={viewport.width}
+            availWidth={viewport.availWidth}
+            onChange={viewport.setWidth}
             compact
           />
         ) : null}
@@ -623,8 +627,9 @@ function SurfaceBlock({
       >
         {message ? (
           <ViewportFrame
-            width={viewportWidth}
-            onWidthChange={setViewportWidth}
+            width={viewport.width}
+            onWidthChange={viewport.setWidth}
+            onAvailWidthChange={viewport.setAvailWidth}
           >
             <LiveSurface message={message.message} version={message.version} />
           </ViewportFrame>

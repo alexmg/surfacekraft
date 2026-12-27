@@ -27,6 +27,7 @@ import {
   Zap,
 } from "lucide-react";
 import { copyText } from "@/lib/copy-text";
+import { formatConfigPath } from "@/lib/format-config-path";
 import {
   addMcpServer,
   deleteMcpServer,
@@ -381,17 +382,6 @@ function toKeyValueInputs(rows: KeyValueRow[]): McpKeyValueInput[] {
       isSecret: r.isSecret,
       keepExisting: r.keepExisting,
     }));
-}
-
-function formatConfigPath(raw: string): string {
-  const localAppData = raw.replace(
-    /^[A-Za-z]:\\Users\\[^\\]+\\AppData\\Local\\/i,
-    "%LOCALAPPDATA%\\",
-  );
-  if (localAppData !== raw) return localAppData;
-  const winHome = raw.replace(/^[A-Za-z]:\\Users\\[^\\]+\\/i, "~\\");
-  if (winHome !== raw) return winHome;
-  return raw.replace(/^\/(?:Users|home)\/[^/]+\//i, "~/");
 }
 
 function EnvDisabledFlagButton() {

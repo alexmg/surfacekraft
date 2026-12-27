@@ -7,10 +7,10 @@ import { CATALOG_ID } from "@/a2ui/catalog/ids";
 import { sampleFor, sampleOps } from "@/a2ui/catalog/samples";
 import { JsonView } from "@/components/app/json-view";
 import {
+  useViewportState,
   ViewportControls,
   ViewportFrame,
 } from "@/components/playground/viewport-frame";
-import type { ViewportSize } from "@/components/playground/viewport-frame";
 import { cn, focusRing } from "@/lib/utils";
 import { StagePreview } from "./live-preview";
 
@@ -48,7 +48,7 @@ export function ComponentTabs({
   renderer?: Code;
 }) {
   const [tab, setTab] = useState<TabId>("preview");
-  const [previewWidth, setPreviewWidth] = useState<ViewportSize>(null);
+  const viewport = useViewportState(null);
   const ops = useMemo(() => {
     const s = sampleFor(name);
     return s ? sampleOps(name, s, catalogId) : [];
@@ -131,8 +131,9 @@ export function ComponentTabs({
         </div>
         {tab === "preview" ? (
           <ViewportControls
-            width={previewWidth}
-            onChange={setPreviewWidth}
+            width={viewport.width}
+            availWidth={viewport.availWidth}
+            onChange={viewport.setWidth}
             compact
           />
         ) : file ? (
@@ -154,8 +155,9 @@ export function ComponentTabs({
             className="docs-stage flex min-h-[360px] items-center justify-center rounded-[10px] border border-border px-6 py-12 sm:px-10"
           >
             <ViewportFrame
-              width={previewWidth}
-              onWidthChange={setPreviewWidth}
+              width={viewport.width}
+              onWidthChange={viewport.setWidth}
+              onAvailWidthChange={viewport.setAvailWidth}
               className="flex justify-center"
             >
               <div className="flex w-full justify-center">

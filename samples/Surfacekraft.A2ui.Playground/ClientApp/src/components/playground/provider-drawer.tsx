@@ -18,6 +18,7 @@ import {
   X,
   Zap,
 } from "lucide-react";
+import { formatConfigPath } from "@/lib/format-config-path";
 import type { OpenAiApiMode } from "@/lib/model-options";
 import {
   addProvider,
@@ -662,21 +663,41 @@ export function ProviderDrawer({
                               <option value="responses">Responses API</option>
                             </select>
 
-                            <label className="inline-flex cursor-pointer items-center gap-1.5 text-[12px] text-[var(--pg-dim)]">
-                              <input
-                                type="checkbox"
-                                checked={provider.enabled}
-                                disabled={isBusy}
-                                onChange={(e) =>
-                                  void handlePatchProvider(provider, {
-                                    enabled: e.target.checked,
-                                  })
-                                }
-                                aria-label={`Enable ${provider.label}`}
-                                className="size-3.5 accent-[var(--wb-violet)]"
-                              />
-                              Enabled
-                            </label>
+                            <button
+                              type="button"
+                              role="switch"
+                              aria-checked={provider.enabled}
+                              aria-label={`${provider.enabled ? "Disable" : "Enable"} ${provider.label}`}
+                              disabled={isBusy}
+                              onClick={() =>
+                                void handlePatchProvider(provider, {
+                                  enabled: !provider.enabled,
+                                })
+                              }
+                              className={cn(
+                                "inline-flex flex-none items-center justify-center rounded-[6px] disabled:opacity-60",
+                                focusRing,
+                              )}
+                            >
+                              <span
+                                aria-hidden
+                                className={cn(
+                                  "relative inline-flex h-5 w-9 flex-none items-center rounded-full border transition-colors",
+                                  provider.enabled
+                                    ? "border-primary bg-primary"
+                                    : "border-[var(--pg-line-strong)] bg-[var(--pg-surface)]",
+                                )}
+                              >
+                                <span
+                                  className={cn(
+                                    "inline-block size-3.5 rounded-full shadow transition-transform",
+                                    provider.enabled
+                                      ? "translate-x-[17px] bg-background"
+                                      : "translate-x-[2px] bg-[var(--pg-dim)]",
+                                  )}
+                                />
+                              </span>
+                            </button>
                           </div>
                         </div>
 
@@ -1115,8 +1136,11 @@ export function ProviderDrawer({
         {/* Footer */}
         {registry ? (
           <footer className="flex flex-none flex-wrap items-center justify-between gap-2 border-t border-[var(--pg-line)] bg-[var(--pg-surface)] px-5 py-2 font-mono text-[11px] text-[var(--pg-faint)]">
-            <span className="min-w-0 truncate" title={registry.configPath}>
-              Config: {registry.configPath}
+            <span
+              className="min-w-0 truncate"
+              title={formatConfigPath(registry.configPath)}
+            >
+              Config: {formatConfigPath(registry.configPath)}
             </span>
             <span className="flex-none">
               ${`{ENV_VAR}`} references are expanded on the .NET backend

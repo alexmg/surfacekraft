@@ -552,9 +552,11 @@ export function Workbench() {
                   </header>
                 ) : (
                   <>
-                    <h1 className="sr-only">
-                      Surfacekraft Playground workbench
-                    </h1>
+                    {!soloHand ? (
+                      <h1 className="sr-only">
+                        Surfacekraft Playground workbench
+                      </h1>
+                    ) : null}
                     <div
                       data-wb-conv-head
                       className="@container flex h-[52px] min-w-0 flex-none items-center justify-between gap-2 border-b border-[var(--pg-line)] bg-[var(--pg-bg)] px-5 @max-[439px]:px-3.5"

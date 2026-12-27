@@ -32,29 +32,50 @@ function presetIdOf(width: ViewportSize): "mobile" | "tablet" | "full" | null {
   return null;
 }
 
-function sizeCaption(width: ViewportSize): string {
+function sizeCaption(width: ViewportSize, clamped = false): string {
   if (width === null) return "Full";
+  if (clamped) return `${width}px · max`;
   if (width === 375) return "375px · Mobile";
   if (width === 768) return "768px · Tablet";
   return `${width}px`;
 }
 
+/** Shared state hook keeping `ViewportControls` and `ViewportFrame` synced on the stage's available width. */
+export function useViewportState(initial: ViewportSize = null) {
+  const [width, setWidth] = useState<ViewportSize>(initial);
+  const [availWidth, setAvailWidth] = useState<number>(0);
+  return { width, setWidth, availWidth, setAvailWidth };
+}
+
 /**
  * Compact desktop viewport preset switcher (`Mobile 375px` | `Tablet 768px` | `Full`)
- * plus a tabular-nums pixel readout when a constrained or dragged width is active.
+ * plus a tabular-nums pixel readout (synced to the clamped applied width) that resets to Full on click.
  */
 export function ViewportControls({
   width,
   onChange,
+  availWidth,
   compact = false,
   className,
 }: {
   width: ViewportSize;
   onChange: (next: ViewportSize) => void;
+  /** Available stage width reported by `ViewportFrame` so clamped readouts match the rendered frame truthfully. */
+  availWidth?: number;
   compact?: boolean;
   className?: string;
 }) {
   const activePreset = presetIdOf(width);
+  const maxWidth =
+    availWidth && availWidth > 0 ? Math.max(MIN_WIDTH, availWidth) : null;
+  const appliedWidth =
+    width !== null
+      ? maxWidth !== null
+        ? Math.min(Math.max(width, MIN_WIDTH), maxWidth)
+        : Math.max(width, MIN_WIDTH)
+      : null;
+  const clamped =
+    width !== null && appliedWidth !== null && appliedWidth < width;
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     const curIdx = VIEWPORT_PRESETS.findIndex((p) => p.id === activePreset);
@@ -122,19 +143,24 @@ export function ViewportControls({
           );
         })}
       </div>
-      {width !== null ? (
+      {appliedWidth !== null ? (
         <button
           type="button"
           onClick={() => onChange(null)}
-          title="Reset viewport to full width"
+          title={
+            clamped
+              ? `Clamped to available stage width (${appliedWidth}px of ${width}px). Click to reset to full width.`
+              : "Reset viewport to full width"
+          }
           data-viewport-readout
+          data-viewport-clamped={clamped || undefined}
           className={cn(
             "inline-flex items-center rounded-[4px] border border-[var(--wb-blue-line,var(--border))] bg-[var(--wb-blue-wash,var(--secondary))] px-1.5 font-mono text-[11px] tabular-nums text-[var(--wb-blue,var(--foreground))] transition-opacity hover:opacity-85",
             compact ? "h-6" : "h-7",
             focusRing,
           )}
         >
-          {width}px
+          {appliedWidth}px{clamped ? " (max)" : ""}
         </button>
       ) : null}
     </div>
@@ -148,6 +174,7 @@ export function ViewportControls({
 export function ViewportFrame({
   width,
   onWidthChange,
+  onAvailWidthChange,
   minWidth = MIN_WIDTH,
   framed = true,
   className,
@@ -155,6 +182,8 @@ export function ViewportFrame({
 }: {
   width: ViewportSize;
   onWidthChange: (next: ViewportSize) => void;
+  /** Called whenever the outer stage width changes so `ViewportControls` displays the exact applied width. */
+  onAvailWidthChange?: (availWidth: number) => void;
   minWidth?: number;
   /** When false, renders without the outer device border chrome when constrained. */
   framed?: boolean;
@@ -163,13 +192,19 @@ export function ViewportFrame({
 }) {
   const outerRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
+  const onAvailRef = useRef(onAvailWidthChange);
+  onAvailRef.current = onAvailWidthChange;
   const [availWidth, setAvailWidth] = useState<number>(0);
   const [dragging, setDragging] = useState(false);
 
   useEffect(() => {
     const el = outerRef.current;
     if (!el || typeof ResizeObserver === "undefined") return;
-    const update = () => setAvailWidth(Math.floor(el.clientWidth));
+    const update = () => {
+      const next = Math.floor(el.clientWidth);
+      setAvailWidth(next);
+      onAvailRef.current?.(next);
+    };
     update();
     const ro = new ResizeObserver(update);
     ro.observe(el);
@@ -181,6 +216,8 @@ export function ViewportFrame({
   const appliedWidth = constrained
     ? Math.min(Math.max(width, minWidth), maxWidth)
     : null;
+  const clamped =
+    constrained && appliedWidth !== null && appliedWidth < width;
 
   const dragStart = useRef<{ x: number; startW: number; centered: boolean } | null>(
     null,
@@ -271,18 +308,16 @@ export function ViewportFrame({
         )}
       >
         {constrained && framed ? (
-          <div className="mb-2 flex items-center justify-between gap-2 border-b border-[var(--pg-line,var(--border))] pb-1.5 font-mono text-[11px] text-[var(--pg-dim,var(--muted-foreground))] tabular-nums">
-            <span>{sizeCaption(appliedWidth)}</span>
-            <button
-              type="button"
-              onClick={() => onWidthChange(null)}
-              className={cn(
-                "rounded-[4px] px-1.5 py-0.5 text-[11px] text-[var(--pg-dim,var(--muted-foreground))] transition-colors hover:bg-[var(--pg-raised,var(--secondary))] hover:text-foreground",
-                focusRing,
-              )}
-            >
-              Reset
-            </button>
+          <div
+            data-viewport-ruler
+            className="mb-2 flex items-center justify-between gap-2 border-b border-[var(--pg-line,var(--border))] pb-1.5 font-mono text-[11px] text-[var(--pg-dim,var(--muted-foreground))] tabular-nums"
+          >
+            <span>{sizeCaption(appliedWidth, clamped)}</span>
+            {clamped ? (
+              <span className="text-[var(--pg-faint,var(--muted-foreground))]">
+                stage limit
+              </span>
+            ) : null}
           </div>
         ) : null}
 
@@ -306,10 +341,10 @@ export function ViewportFrame({
           onDoubleClick={() => onWidthChange(null)}
           onKeyDown={onHandleKeyDown}
           className={cn(
-            "absolute -right-2.5 top-1/2 z-10 flex h-12 w-3.5 -translate-y-1/2 cursor-ew-resize items-center justify-center rounded-full transition-opacity",
+            "absolute -right-3 top-1/2 z-10 flex h-14 w-6 -translate-y-1/2 cursor-ew-resize items-center justify-center rounded-full transition-opacity",
             constrained || dragging
-              ? "opacity-90"
-              : "opacity-0 group-hover/vp:opacity-80 focus-visible:opacity-100",
+              ? "opacity-95"
+              : "opacity-40 hover:opacity-100 group-hover/vp:opacity-85 focus-visible:opacity-100",
             focusRing,
           )}
         >

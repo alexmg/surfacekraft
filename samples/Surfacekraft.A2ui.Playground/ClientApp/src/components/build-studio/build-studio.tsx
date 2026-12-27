@@ -21,10 +21,10 @@ import type { DesignSystemId } from "@/design-systems/registry";
 import { present } from "@/lib/build-timeline";
 import { nodeElements } from "@/lib/node-rects";
 import {
+  useViewportState,
   ViewportControls,
   ViewportFrame,
 } from "@/components/playground/viewport-frame";
-import type { ViewportSize } from "@/components/playground/viewport-frame";
 import { cn, focusRing } from "@/lib/utils";
 import { fillRecipe } from "./recipes";
 import type { Recipe, RecordedRun } from "./types";
@@ -129,7 +129,8 @@ export function BuildStudio({
   const [playing, setPlaying] = useState(true);
   const [speed, setSpeed] = useState<number>(1);
   const [cycle, setCycle] = useState(0);
-  const [viewportWidth, setViewportWidth] = useState<ViewportSize>(null);
+  const viewport = useViewportState(null);
+  const viewportWidth = viewport.width;
 
   // Deep links for screenshots: ?run=replay&t=5200&speed=0.5&paused=1
   useEffect(() => {
@@ -390,8 +391,9 @@ export function BuildStudio({
         </div>
         <div className="flex flex-none items-center gap-2">
           <ViewportControls
-            width={viewportWidth}
-            onChange={setViewportWidth}
+            width={viewport.width}
+            availWidth={viewport.availWidth}
+            onChange={viewport.setWidth}
           />
           <WatchDesignSystemPicker />
         </div>
@@ -406,8 +408,9 @@ export function BuildStudio({
             <div className="relative">
               {p.ops ? (
                 <ViewportFrame
-                  width={viewportWidth}
-                  onWidthChange={setViewportWidth}
+                  width={viewport.width}
+                  onWidthChange={viewport.setWidth}
+                  onAvailWidthChange={viewport.setAvailWidth}
                 >
                   <div
                     ref={host}
