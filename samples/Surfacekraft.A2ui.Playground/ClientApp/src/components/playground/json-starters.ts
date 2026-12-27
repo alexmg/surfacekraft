@@ -132,7 +132,7 @@ function build(): Starter[] {
     container("header", "Column", { gap: 1 }, [
       node("title", "Title", { text: "Q3 revenue review", size: "lg" }),
       node("subtitle", "Text", {
-        text: "Billing data, refreshed hourly. Edit any value on the left and watch it re-render.",
+        text: "Billing data, refreshed hourly. Edit any value in the JSON editor and watch it re-render.",
         size: "sm",
         color: "secondary",
       }),

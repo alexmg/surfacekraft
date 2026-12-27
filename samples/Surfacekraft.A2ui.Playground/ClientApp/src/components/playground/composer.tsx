@@ -178,6 +178,13 @@ const rule = "mx-1 my-1 h-px bg-[var(--pg-line)]";
 const pickerTriggerBase =
   "group/pick h-8 max-[899px]:h-11 items-center gap-1.5 rounded-[6px] px-2 text-[13px] font-medium text-[var(--pg-dim)] transition-[background-color,color] hover:bg-[var(--pg-raised)] hover:text-foreground data-[state=open]:bg-[var(--pg-raised)] data-[state=open]:text-foreground [&_.pick-logo]:opacity-80 [&_.pick-logo]:saturate-[.7] [&_.pick-logo]:transition-[filter,opacity] hover:[&_.pick-logo]:opacity-100 hover:[&_.pick-logo]:saturate-100 data-[state=open]:[&_.pick-logo]:opacity-100 data-[state=open]:[&_.pick-logo]:saturate-100";
 
+const SHORT_DESIGN_SYSTEM_LABEL: Record<DesignSystemId, string> = {
+  surfacekraft: "Style",
+  shadcn: "shadcn",
+  material: "M3",
+  byoc: "BYOC",
+};
+
 const SANDBOX_THEME_HINTS: Record<DesignSystemId, string> = {
   surfacekraft: "Surfacekraft obsidian & alabaster token palette.",
   shadcn: "Neutral shadcn/ui color, border, and radius tokens.",
@@ -1000,6 +1007,9 @@ export function Composer({
                 <span className="pick-logo inline-flex flex-none">
                   <DesignSystemLogo id={designSystem.id} className="size-3.5" />
                 </span>
+                <span className="truncate @[420px]:hidden">
+                  {SHORT_DESIGN_SYSTEM_LABEL[designSystem.id]}
+                </span>
                 <span className="hidden truncate @[420px]:inline @[420px]:max-w-[14ch] @[520px]:max-w-none">
                   {designSystemLabel(designSystem.id)}
                 </span>
@@ -1026,13 +1036,13 @@ export function Composer({
                         ? "Sandbox theme tokens"
                         : "Design system"}
                   </DropdownMenu.Label>
-                  {!showCompilerOptions ? (
-                    <p className="px-2 pb-1.5 text-[11.5px] leading-snug text-[var(--pg-faint)]">
-                      {rail === "mcp-apps"
-                        ? "Forwarded as CSS variables to isolated ui:// MCP Apps."
-                        : "Injected as CSS variables into the isolated HTML/JS sandbox."}
-                    </p>
-                  ) : null}
+                  <p className="px-2 pb-1.5 text-[11.5px] leading-snug text-[var(--pg-faint)]">
+                    {rail === "mcp-apps"
+                      ? "Forwarded as CSS variables to isolated ui:// MCP Apps."
+                      : rail === "intelligent-ui"
+                        ? "Injected as CSS variables into the isolated HTML/JS sandbox."
+                        : "Swaps component libraries live without re-running the model."}
+                  </p>
                   {lists["design-system"]}
                 </DropdownMenu.Content>
               </DropdownMenu.Portal>
@@ -1115,9 +1125,12 @@ export function Composer({
                       </>
                     ) : (
                       <>
-                        <DropdownMenu.Label className="px-2 pb-1 pt-1.5 text-[12px] font-medium text-[var(--pg-dim)]">
+                        <DropdownMenu.Label className="px-2 pb-0.5 pt-1.5 text-[12px] font-medium text-[var(--pg-dim)]">
                           A2UI compiler
                         </DropdownMenu.Label>
+                        <p className="px-2 pb-1.5 text-[11.5px] leading-snug text-[var(--pg-faint)]">
+                          Express streams compact lines; Repair auto-fixes schema errors.
+                        </p>
                         <Opens
                           list="format"
                           icon={<CodeXml aria-hidden />}

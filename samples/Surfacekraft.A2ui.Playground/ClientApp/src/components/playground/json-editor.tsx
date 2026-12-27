@@ -584,7 +584,7 @@ export function JsonEditPane({
               </StaticA2uiProvider>
             ) : (
               <p className="p-1 text-[13px] text-muted-foreground">
-                Fix the problems on the left to see the preview.
+                Fix the problems in the editor to see the preview.
               </p>
             )}
           </div>
