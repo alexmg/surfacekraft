@@ -779,7 +779,7 @@ export function Composer({
                 </li>
               ))}
             </ul>
-            {extraPromptCount > 0 ? (
+            {extraPromptCount > 0 && !promptBlocked ? (
               <>
                 <div className="mt-2.5 flex justify-center">
                   <button
@@ -1157,7 +1157,7 @@ export function Composer({
                         >
                           {lists.validation}
                         </Opens>
-                        {rail === "a2ui" ? (
+                        {rail === "a2ui" && !landing ? (
                           <Opens
                             list="catalog"
                             icon={<Boxes aria-hidden />}

@@ -560,7 +560,9 @@ export function Workbench() {
                         {activeRail === "a2ui" ? (
                           <CatalogSwitcher size="compact" />
                         ) : null}
-                        {activeRail === "a2ui" && catalogId === "code-analyzer" ? (
+                        {activeRail === "a2ui" &&
+                        catalogId === "code-analyzer" &&
+                        !codeAnalyzerBlocked ? (
                           <WorkspaceSwitcher portal={portal} variant="landing" />
                         ) : null}
                         <McpTrigger

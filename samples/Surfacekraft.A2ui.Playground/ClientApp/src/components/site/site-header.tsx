@@ -12,6 +12,7 @@ import {
   Menu,
   Moon,
   Play,
+  Search,
   Sun,
   X,
 } from "lucide-react";
@@ -190,6 +191,7 @@ function MenuSheet({ active }: { active?: Active }) {
   const pathname = usePathname();
   const current = catalogEntry(pathname);
   const [catalogOpen, setCatalogOpen] = useState(active === "components");
+  const [catalogQuery, setCatalogQuery] = useState("");
   const standard = useStandardNames(open && catalogOpen);
   const catalog: Array<{ label: string; items: string[] }> = [
     ...GROUPS.map((g) => ({ label: g.cat, items: g.items })),
@@ -200,6 +202,19 @@ function MenuSheet({ active }: { active?: Active }) {
       ? [{ label: "Standard components", items: standard }]
       : []),
   ];
+  const normalizedCatalogQuery = catalogQuery.trim().toLowerCase();
+  const filteredCatalog = normalizedCatalogQuery
+    ? catalog
+        .map((g) => ({
+          label: g.label,
+          items: g.label.toLowerCase().includes(normalizedCatalogQuery)
+            ? g.items
+            : g.items.filter((name) =>
+                name.toLowerCase().includes(normalizedCatalogQuery),
+              ),
+        }))
+        .filter((g) => g.items.length > 0)
+    : catalog;
   return (
     <DialogPrimitive.Root open={open} onOpenChange={setOpen}>
       <DialogPrimitive.Trigger
@@ -285,49 +300,77 @@ function MenuSheet({ active }: { active?: Active }) {
                   id="menu-catalog"
                   className="ml-[21px] border-l border-border pb-2 pl-3"
                 >
-                  <CatalogLink
-                    href="/components"
-                    on={pathname === "/components"}
-                    onPick={close}
-                  >
-                    Overview
-                  </CatalogLink>
-                  <CatalogLink
-                    href="/components/macros"
-                    on={current === "macros"}
-                    onPick={close}
-                  >
-                    Macros
-                  </CatalogLink>
-                  {catalog.map((g) => (
-                    <div key={g.label} className="mt-5 first:mt-4">
-                      <div className="mb-1 flex h-7 items-center justify-between rounded-[4px] bg-secondary px-2 font-mono text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-foreground">
-                        <span>{g.label}</span>
-                        <span className="font-mono text-[11px] tabular-nums opacity-75">
-                          {g.items.length}
-                        </span>
+                  <div className="relative mb-2 mt-2">
+                    <Search
+                      className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
+                      aria-hidden
+                    />
+                    <input
+                      type="search"
+                      value={catalogQuery}
+                      onChange={(e) => setCatalogQuery(e.target.value)}
+                      aria-label="Filter components"
+                      placeholder="Filter components…"
+                      data-menu-catalog-search
+                      className={cn(
+                        "h-11 w-full rounded-[6px] border border-border bg-secondary/40 pl-8 pr-3 text-[13.5px] text-foreground placeholder:text-muted-foreground/80 focus:border-[#4338ca] focus:bg-background focus:outline-none dark:focus:border-[#38bdf8]",
+                        focusRing,
+                      )}
+                    />
+                  </div>
+                  {!normalizedCatalogQuery ? (
+                    <>
+                      <CatalogLink
+                        href="/components"
+                        on={pathname === "/components"}
+                        onPick={close}
+                      >
+                        Overview
+                      </CatalogLink>
+                      <CatalogLink
+                        href="/components/macros"
+                        on={current === "macros"}
+                        onPick={close}
+                      >
+                        Macros
+                      </CatalogLink>
+                    </>
+                  ) : null}
+                  {filteredCatalog.length === 0 ? (
+                    <p className="px-2 py-3 text-[13px] text-muted-foreground">
+                      No components matching &ldquo;{catalogQuery.trim()}&rdquo;.
+                    </p>
+                  ) : (
+                    filteredCatalog.map((g) => (
+                      <div key={g.label} className="mt-5 first:mt-3">
+                        <div className="mb-1 flex h-7 items-center justify-between rounded-[4px] bg-secondary px-2 font-mono text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-foreground">
+                          <span>{g.label}</span>
+                          <span className="font-mono text-[11px] tabular-nums opacity-75">
+                            {g.items.length}
+                          </span>
+                        </div>
+                        {g.items.map((name) => (
+                          <CatalogLink
+                            key={name}
+                            href={`/components/${name}`}
+                            on={current === name}
+                            onPick={close}
+                          >
+                            {name}
+                          </CatalogLink>
+                        ))}
                       </div>
-                      {g.items.map((name) => (
-                        <CatalogLink
-                          key={name}
-                          href={`/components/${name}`}
-                          on={current === name}
-                          onPick={close}
-                        >
-                          {name}
-                        </CatalogLink>
-                      ))}
-                    </div>
-                  ))}
+                    ))
+                  )}
                 </div>
               ) : null}
             </nav>
           </div>
 
-          {/* The foot: the theme and the source, as the header's two square buttons, at the right. */}
+          {/* The foot: the source and the theme, matching the desktop header order. */}
           <div className="flex flex-none items-center justify-end gap-2 border-t border-border px-4 py-4">
-            <ThemeToggle />
             <SourceLink />
+            <ThemeToggle />
           </div>
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>
