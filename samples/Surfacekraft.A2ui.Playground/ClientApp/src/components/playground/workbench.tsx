@@ -9,9 +9,10 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { AlertTriangle, Cpu, PanelRightOpen, SquarePen } from "lucide-react";
+import { AlertTriangle, Check, Copy, Cpu, PanelRightOpen, SquarePen } from "lucide-react";
 import { AgentTap } from "@/components/app/agent-tap";
 import { useMode } from "@/components/app/providers";
+import { copyText } from "@/lib/copy-text";
 import { modelLabel } from "@/lib/model-options";
 import { fetchMcpRegistry } from "@/lib/mcp-api";
 import type { McpRegistrySnapshot } from "@/lib/mcp-api";
@@ -42,6 +43,80 @@ import type { WritesTab } from "./writes-pane";
 import "./compact.css";
 
 const NARROW = "(max-width: 899px)";
+
+function CodeAnalyzerDisabledBanner({
+  envDisabled,
+  compact = false,
+  onOpenMcp,
+}: {
+  envDisabled: boolean;
+  compact?: boolean;
+  onOpenMcp: () => void;
+}) {
+  const [copied, setCopied] = useState(false);
+  const copyFlag = () => {
+    void copyText("CODE_ANALYZER_ENABLED=true").then((ok) => {
+      if (!ok) return;
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    });
+  };
+  return (
+    <div
+      role="status"
+      data-code-analyzer-disabled-banner
+      className={cn(
+        "flex flex-wrap items-center gap-x-2 gap-y-1.5 border border-[var(--wb-amber-line)] bg-[var(--wb-amber-wash)] text-left leading-snug text-foreground",
+        compact
+          ? "border-x-0 border-t-0 px-4 py-2 text-[12px]"
+          : "wb-rise mx-auto mt-3 max-w-[56ch] justify-center rounded-[8px] px-3 py-2 text-[12.5px]",
+      )}
+      style={compact ? undefined : ({ "--rise": 3 } as React.CSSProperties)}
+    >
+      <AlertTriangle
+        className="size-3.5 flex-none text-[var(--wb-amber)]"
+        aria-hidden
+      />
+      <span className="min-w-0 flex-1 text-[var(--pg-dim)]">
+        <strong className="font-medium text-foreground">
+          Glider Roslyn MCP is disabled.
+        </strong>{" "}
+        {envDisabled
+          ? "Restart the host with CODE_ANALYZER_ENABLED=true to run live .NET workspace queries."
+          : "Enable Glider in MCP servers to run live .NET workspace queries."}
+      </span>
+      {envDisabled ? (
+        <button
+          type="button"
+          onClick={copyFlag}
+          data-copy-code-analyzer-flag
+          className={cn(
+            "inline-flex flex-none items-center gap-1.5 rounded-[6px] border border-[var(--wb-amber-line)] bg-[var(--pg-panel)] px-2 py-0.5 font-mono text-[11.5px] font-medium text-foreground transition-colors hover:bg-[var(--pg-raised)]",
+            focusRing,
+          )}
+        >
+          {copied ? (
+            <Check className="size-3 text-[var(--pg-fixed)]" aria-hidden />
+          ) : (
+            <Copy className="size-3 text-[var(--pg-dim)]" aria-hidden />
+          )}
+          <span>{copied ? "Copied" : "CODE_ANALYZER_ENABLED=true"}</span>
+        </button>
+      ) : (
+        <button
+          type="button"
+          onClick={onOpenMcp}
+          className={cn(
+            "flex-none rounded-[6px] border border-[var(--wb-amber-line)] bg-[var(--pg-panel)] px-2 py-0.5 text-[12px] font-medium text-foreground transition-colors hover:bg-[var(--pg-raised)]",
+            focusRing,
+          )}
+        >
+          MCP servers
+        </button>
+      )}
+    </div>
+  );
+}
 const subscribeNarrow = (fn: () => void) => {
   const mq = matchMedia(NARROW);
   mq.addEventListener("change", fn);
@@ -362,8 +437,18 @@ export function Workbench() {
   const covered = narrow && codeOpen;
   const lineCount = hand ? 0 : selection.count;
   const gliderServer = mcpRegistry?.servers.find((s) => s.id === "glider");
+  const gliderEnvDisabled =
+    gliderServer?.status === "disabled" &&
+    Boolean(gliderServer.statusMessage?.includes("CODE_ANALYZER_ENABLED"));
   const gliderDisabled =
     gliderServer?.status === "disabled" || gliderServer?.enabled === false;
+  const codeAnalyzerBlocked =
+    activeRail === "a2ui" && catalogId === "code-analyzer" && gliderDisabled;
+  const composerDisabledReason = codeAnalyzerBlocked
+    ? gliderEnvDisabled
+      ? "Glider Roslyn MCP is disabled — restart with CODE_ANALYZER_ENABLED=true."
+      : "Enable Glider Roslyn MCP in MCP servers to run Code Analyzer queries."
+    : null;
   // An empty chat is a landing: the heading, starter prompts and the prompt box, centered on their own. The
   // conversation and the side panel take over with the first prompt (or desktop "start without AI"). On mobile,
   // closing the hand-editor sheet with zero turns returns cleanly to landing with a "resume JSON editor" link.
@@ -485,38 +570,11 @@ export function Workbench() {
                         />
                       </div>
                     ) : null}
-                    {activeRail === "a2ui" &&
-                    catalogId === "code-analyzer" &&
-                    gliderDisabled ? (
-                      <div
-                        role="status"
-                        data-code-analyzer-disabled-banner
-                        className="wb-rise mx-auto mt-3 flex max-w-[54ch] flex-wrap items-center justify-center gap-x-2 gap-y-1.5 rounded-[8px] border border-[var(--wb-amber-line)] bg-[var(--wb-amber-wash)] px-3 py-2 text-left text-[12.5px] leading-snug text-foreground"
-                        style={{ "--rise": 3 } as React.CSSProperties}
-                      >
-                        <AlertTriangle
-                          className="size-3.5 flex-none text-[var(--wb-amber)]"
-                          aria-hidden
-                        />
-                        <span className="min-w-0 flex-1 text-[var(--pg-dim)]">
-                          <strong className="font-medium text-foreground">
-                            Glider Roslyn MCP is disabled.
-                          </strong>{" "}
-                          {gliderServer?.statusMessage?.includes("CODE_ANALYZER_ENABLED")
-                            ? "Restart the host with CODE_ANALYZER_ENABLED=true to run live .NET workspace queries."
-                            : "Enable Glider in MCP servers to run live .NET workspace queries."}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => setMcpOpen(true)}
-                          className={cn(
-                            "flex-none rounded-[6px] border border-[var(--wb-amber-line)] bg-[var(--pg-panel)] px-2 py-0.5 text-[12px] font-medium text-foreground transition-colors hover:bg-[var(--pg-raised)]",
-                            focusRing,
-                          )}
-                        >
-                          MCP servers
-                        </button>
-                      </div>
+                    {codeAnalyzerBlocked ? (
+                      <CodeAnalyzerDisabledBanner
+                        envDisabled={gliderEnvDisabled}
+                        onOpenMcp={() => setMcpOpen(true)}
+                      />
                     ) : null}
                   </header>
                 ) : (
@@ -569,6 +627,13 @@ export function Workbench() {
                         </button>
                       </div>
                     </div>
+                    {codeAnalyzerBlocked ? (
+                      <CodeAnalyzerDisabledBanner
+                        envDisabled={gliderEnvDisabled}
+                        compact
+                        onOpenMcp={() => setMcpOpen(true)}
+                      />
+                    ) : null}
                     <Thread
                       turns={turns}
                       selection={selection}
@@ -581,6 +646,7 @@ export function Workbench() {
                   empty={!turns.length}
                   noAILine={!editorVisible}
                   hasJsonDraft={hasJsonDraft}
+                  disabledReason={composerDisabledReason}
                   mcpRegistry={mcpRegistry}
                   onSent={onSent}
                   onStartWithoutAI={startWithoutAI}

@@ -321,6 +321,7 @@ export function Composer({
   landing = false,
   noAILine = true,
   hasJsonDraft = false,
+  disabledReason = null,
   empty,
   mcpRegistry = null,
   onSent,
@@ -335,6 +336,8 @@ export function Composer({
   noAILine?: boolean;
   /** True when a hand-edited JSON draft is open or resumable (e.g. after tapping Back on mobile). */
   hasJsonDraft?: boolean;
+  /** Non-null when the active catalog/rail cannot execute prompts (e.g. Code Analyzer with Glider disabled). */
+  disabledReason?: string | null;
   empty: boolean;
   mcpRegistry?: McpRegistrySnapshot | null;
   onSent: () => void;
@@ -428,7 +431,10 @@ export function Composer({
     void send(queued);
   }, [running, queued, send, onSent]);
 
+  const promptBlocked = Boolean(disabledReason);
+
   const go = (prompt: string) => {
+    if (promptBlocked) return;
     const clean = prompt.trim();
     if (!clean) return;
     if (running) {
@@ -441,6 +447,7 @@ export function Composer({
 
   const submit = (e?: SubmitEvent<HTMLFormElement>) => {
     e?.preventDefault();
+    if (promptBlocked) return;
     if (!text.trim()) {
       box.current?.focus();
       return;
@@ -664,11 +671,16 @@ export function Composer({
         {group.items.map((s) => (
           <DropdownMenu.Item
             key={s.id}
+            disabled={promptBlocked}
             onSelect={() => {
               toPrompt.current = true;
               go(s.prompt);
             }}
-            className={cn(menuItem, s.hint ? "items-start" : undefined)}
+            className={cn(
+              menuItem,
+              s.hint ? "items-start" : undefined,
+              "data-[disabled]:pointer-events-none data-[disabled]:opacity-45",
+            )}
           >
             <s.Icon className="mt-0.5 size-4 flex-none" aria-hidden />
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -718,16 +730,18 @@ export function Composer({
                 >
                   <button
                     type="button"
+                    disabled={promptBlocked}
+                    title={disabledReason ?? undefined}
                     data-suggestion={s.prompt}
                     onClick={() => go(s.prompt)}
                     className={cn(
-                      "group flex h-full w-full items-center gap-3 rounded-[10px] border border-[var(--pg-line-strong)] bg-[var(--pg-panel)] px-3 py-2.5 text-left text-[13.5px] leading-snug text-foreground/85 shadow-[0_10px_30px_-16px_var(--pg-shadow)] transition-[border-color,color,box-shadow] hover:border-[var(--wb-violet-line)] hover:text-foreground",
+                      "group flex h-full w-full items-center gap-3 rounded-[10px] border border-[var(--pg-line-strong)] bg-[var(--pg-panel)] px-3 py-2.5 text-left text-[13.5px] leading-snug text-foreground/85 shadow-[0_10px_30px_-16px_var(--pg-shadow)] transition-[border-color,color,box-shadow] enabled:hover:border-[var(--wb-violet-line)] enabled:hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50",
                       focusRing,
                     )}
                   >
                     <span
                       aria-hidden
-                      className="grid size-8 flex-none place-items-center rounded-[6px] bg-[var(--pg-raised)] text-foreground/75 transition-colors group-hover:bg-primary group-hover:text-primary-foreground"
+                      className="grid size-8 flex-none place-items-center rounded-[6px] bg-[var(--pg-raised)] text-foreground/75 transition-colors group-enabled:group-hover:bg-primary group-enabled:group-hover:text-primary-foreground"
                     >
                       <s.Icon className="size-4" strokeWidth={1.75} />
                     </span>
@@ -783,16 +797,18 @@ export function Composer({
                               <li key={item.id}>
                                 <button
                                   type="button"
+                                  disabled={promptBlocked}
+                                  title={disabledReason ?? undefined}
                                   data-suggestion={item.prompt}
                                   onClick={() => go(item.prompt)}
                                   className={cn(
-                                    "group flex h-full w-full items-start gap-3 rounded-[10px] border border-[var(--pg-line)] bg-[var(--pg-panel)] px-3 py-2.5 text-left text-[13px] leading-snug text-foreground/85 transition-[border-color,color,box-shadow] hover:border-[var(--wb-violet-line)] hover:text-foreground",
+                                    "group flex h-full w-full items-start gap-3 rounded-[10px] border border-[var(--pg-line)] bg-[var(--pg-panel)] px-3 py-2.5 text-left text-[13px] leading-snug text-foreground/85 transition-[border-color,color,box-shadow] enabled:hover:border-[var(--wb-violet-line)] enabled:hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50",
                                     focusRing,
                                   )}
                                 >
                                   <span
                                     aria-hidden
-                                    className="mt-0.5 grid size-7 flex-none place-items-center rounded-[6px] bg-[var(--pg-raised)] text-foreground/75 transition-colors group-hover:bg-primary group-hover:text-primary-foreground"
+                                    className="mt-0.5 grid size-7 flex-none place-items-center rounded-[6px] bg-[var(--pg-raised)] text-foreground/75 transition-colors group-enabled:group-hover:bg-primary group-enabled:group-hover:text-primary-foreground"
                                   >
                                     <item.Icon
                                       className="size-3.5"
@@ -837,10 +853,12 @@ export function Composer({
                 <li key={s.id} className="min-w-0 max-w-full">
                   <button
                     type="button"
+                    disabled={promptBlocked}
+                    title={disabledReason ?? undefined}
                     data-suggestion={s.prompt}
                     onClick={() => go(s.prompt)}
                     className={cn(
-                      "flex max-w-full items-center gap-2 rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-panel)] px-3 py-1.5 text-[13px] leading-snug text-[var(--pg-dim)] transition-colors hover:border-[var(--pg-line-strong)] hover:bg-[var(--pg-raised)] hover:text-foreground",
+                      "flex max-w-full items-center gap-2 rounded-[6px] border border-[var(--pg-line)] bg-[var(--pg-panel)] px-3 py-1.5 text-[13px] leading-snug text-[var(--pg-dim)] transition-colors enabled:hover:border-[var(--pg-line-strong)] enabled:hover:bg-[var(--pg-raised)] enabled:hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50",
                       focusRing,
                     )}
                   >
@@ -898,32 +916,35 @@ export function Composer({
             id="wb-prompt"
             ref={box}
             value={text}
+            disabled={promptBlocked}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={onKeyDown}
             rows={1}
             aria-describedby={noteId}
             placeholder={
-              rail === "mcp-apps"
-                ? compact || narrow
-                  ? "Ask a connected MCP App"
-                  : "Ask a connected MCP App, like checking Melbourne weather"
-                : rail === "intelligent-ui"
+              disabledReason
+                ? disabledReason
+                : rail === "mcp-apps"
                   ? compact || narrow
-                    ? "Ask for an interactive widget"
-                    : "Ask for an interactive HTML/SVG/JS widget, calculator, or simulation"
-                  : rail === "auto"
+                    ? "Ask a connected MCP App"
+                    : "Ask a connected MCP App, like checking Melbourne weather"
+                  : rail === "intelligent-ui"
                     ? compact || narrow
-                      ? "Ask anything (auto-routed)"
-                      : "Ask anything — the router picks Text, A2UI, Intelligent UI, or MCP Apps"
-                    : catalogId === "code-analyzer"
+                      ? "Ask for an interactive widget"
+                      : "Ask for an interactive HTML/SVG/JS widget, calculator, or simulation"
+                    : rail === "auto"
                       ? compact || narrow
-                        ? "Ask about this .NET workspace"
-                        : "Ask about health, diagnostics, package drift, semantic queries, or diff previews"
-                      : compact || narrow
-                        ? "Ask for a UI, like a ramen map"
-                        : "Ask for a UI, like a map of ramen spots in Osaka"
+                        ? "Ask anything (auto-routed)"
+                        : "Ask anything — the router picks Text, A2UI, Intelligent UI, or MCP Apps"
+                      : catalogId === "code-analyzer"
+                        ? compact || narrow
+                          ? "Ask about this .NET workspace"
+                          : "Ask about health, diagnostics, package drift, semantic queries, or diff previews"
+                        : compact || narrow
+                          ? "Ask for a UI, like a ramen map"
+                          : "Ask for a UI, like a map of ramen spots in Osaka"
             }
-            className="block max-h-[220px] min-h-[52px] w-full min-w-0 resize-none bg-transparent px-2.5 pb-1 pt-1.5 text-[15.5px] leading-[1.5] text-foreground outline-none [field-sizing:content] placeholder:text-[13px] placeholder:text-[var(--pg-faint)] max-[899px]:text-[16px] max-[899px]:leading-[1.4]"
+            className="block max-h-[220px] min-h-[52px] w-full min-w-0 resize-none bg-transparent px-2.5 pb-1 pt-1.5 text-[15.5px] leading-[1.5] text-foreground outline-none [field-sizing:content] placeholder:text-[13px] placeholder:text-[var(--pg-faint)] disabled:cursor-not-allowed disabled:opacity-60 max-[899px]:text-[16px] max-[899px]:leading-[1.4]"
           />
           <p id={noteId} className="sr-only">
             Enter builds it. Shift and Enter adds a line. While a run is going,
@@ -1195,12 +1216,13 @@ export function Composer({
               ) : (
                 <button
                   type="submit"
+                  disabled={promptBlocked}
                   data-build
                   aria-label="Build it"
-                  title="Build it"
+                  title={disabledReason ?? "Build it"}
                   className={cn(
-                    "ml-0.5 inline-flex size-8 flex-none items-center justify-center rounded-[6px] transition-[background-color,color,transform] active:scale-95",
-                    text.trim()
+                    "ml-0.5 inline-flex size-8 flex-none items-center justify-center rounded-[6px] transition-[background-color,color,transform] enabled:active:scale-95 disabled:cursor-not-allowed disabled:opacity-40",
+                    text.trim() && !promptBlocked
                       ? "bg-primary text-primary-foreground hover:opacity-90"
                       : "text-[var(--pg-faint)]",
                     focusRing,

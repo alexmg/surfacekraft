@@ -37,13 +37,21 @@ export function ProtocolSwitcher({
   const ActiveIcon = RAIL_ICON[activeChoice.id];
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
-    e.preventDefault();
     const idx = RAIL_CHOICES.findIndex((r) => r.id === rail);
-    const delta = e.key === "ArrowRight" ? 1 : -1;
-    const next =
-      RAIL_CHOICES[(idx + delta + RAIL_CHOICES.length) % RAIL_CHOICES.length];
-    if (next) setRail(next.id);
+    let nextIdx = -1;
+    if (e.key === "ArrowRight") nextIdx = (idx + 1) % RAIL_CHOICES.length;
+    else if (e.key === "ArrowLeft")
+      nextIdx = (idx - 1 + RAIL_CHOICES.length) % RAIL_CHOICES.length;
+    else if (e.key === "Home") nextIdx = 0;
+    else if (e.key === "End") nextIdx = RAIL_CHOICES.length - 1;
+    else return;
+    e.preventDefault();
+    const next = RAIL_CHOICES[nextIdx];
+    if (!next) return;
+    setRail(next.id);
+    e.currentTarget
+      .querySelector<HTMLElement>(`[data-wb-protocol="${next.id}"]`)
+      ?.focus();
   };
 
   return (

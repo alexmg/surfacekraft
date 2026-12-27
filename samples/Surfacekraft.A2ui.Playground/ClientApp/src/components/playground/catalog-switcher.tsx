@@ -61,15 +61,21 @@ export function CatalogSwitcher({
     size === "compact" ? DISPLAY_LABEL_COMPACT : DISPLAY_LABEL_LANDING;
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
-    e.preventDefault();
     const idx = CATALOG_CHOICES.findIndex((c) => c.id === catalogId);
-    const delta = e.key === "ArrowRight" ? 1 : -1;
-    const next =
-      CATALOG_CHOICES[
-        (idx + delta + CATALOG_CHOICES.length) % CATALOG_CHOICES.length
-      ];
-    if (next) switchCatalog(next.id);
+    let nextIdx = -1;
+    if (e.key === "ArrowRight") nextIdx = (idx + 1) % CATALOG_CHOICES.length;
+    else if (e.key === "ArrowLeft")
+      nextIdx = (idx - 1 + CATALOG_CHOICES.length) % CATALOG_CHOICES.length;
+    else if (e.key === "Home") nextIdx = 0;
+    else if (e.key === "End") nextIdx = CATALOG_CHOICES.length - 1;
+    else return;
+    e.preventDefault();
+    const next = CATALOG_CHOICES[nextIdx];
+    if (!next) return;
+    switchCatalog(next.id);
+    e.currentTarget
+      .querySelector<HTMLElement>(`[data-wb-catalog="${next.id}"]`)
+      ?.focus();
   };
 
   return (
