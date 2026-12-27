@@ -159,10 +159,24 @@
 }
 
 /* The runtime's generation texts (skeleton-texts, only used here): let ui-generation.js's computed PW
-   max-width govern panel width so side panels never extend past the viewport edge. */
+   max-width govern panel width on wide side gutters, and route panels below the stage when side gutter < 240px. */
 .t-gen--texts .t-gen-panel {
   font-size: 11px;
   line-height: 16px;
+}
+.t-gen--texts[data-panels="below"] .t-gen-panel--log,
+.t-gen--texts[data-panels="below"] .t-gen-panel--code {
+  top: calc(100% + 56px);
+  max-width: calc(50% - 16px) !important;
+  text-align: left;
+}
+.t-gen--texts[data-panels="below"] .t-gen-panel--log {
+  left: 0 !important;
+  right: auto !important;
+}
+.t-gen--texts[data-panels="below"] .t-gen-panel--code {
+  left: calc(50% + 16px) !important;
+  right: auto !important;
 }
 .t-gen--texts .t-gen-panel--code {
   mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);

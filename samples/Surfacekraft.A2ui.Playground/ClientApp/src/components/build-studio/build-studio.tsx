@@ -402,7 +402,7 @@ export function BuildStudio({
           className="bs-canvas relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden"
         >
           {/* Desktop-first stage width (~992px inside max-w-[1040px]) so Full is strictly wider than Tablet (768px) and Mobile (375px). */}
-          <div className="relative mx-auto w-full max-w-[1040px] px-6 pb-40 pt-12">
+          <div className="relative mx-auto w-full max-w-[1040px] px-6 pb-56 pt-12">
             <div className="relative">
               {p.ops ? (
                 <ViewportFrame

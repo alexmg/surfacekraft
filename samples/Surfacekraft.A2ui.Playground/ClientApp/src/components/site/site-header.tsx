@@ -48,8 +48,9 @@ const SQUARE =
   "flex size-9 flex-none items-center justify-center rounded-[6px] border border-border bg-secondary/50 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground";
 
 /**
- * Global site navbar: 64px, sticky, hairline bottom border. Below 960px (the width the links need) the links
- * move into a menu sheet. The playground shrinks it to 48px in a short window (compact.css).
+ * Global site navbar: 64px, sticky, hairline bottom border. Links and theme toggle remain inline down to
+ * 768px (IDE split-screen posture), collapsing into a menu sheet only below 768px. The playground shrinks
+ * it to 48px in a short window (compact.css).
  */
 export function SiteHeader({ active }: { active?: Active }) {
   return (
@@ -73,20 +74,20 @@ export function SiteHeader({ active }: { active?: Active }) {
             <SurfacekraftMark className="size-[19px] flex-none" />
           </span>
           <span className="flex min-w-0 flex-col gap-0.5 whitespace-nowrap">
-            <span className="font-display text-[16px] font-bold leading-none tracking-[-0.015em]">
+            <span className="font-display text-[15px] font-bold leading-none tracking-[-0.015em] min-[960px]:text-[16px]">
               Surfacekraft Playground
             </span>
-            <span className="font-mono text-[11px] leading-none text-muted-foreground">
+            <span className="hidden font-mono text-[11px] leading-none text-muted-foreground min-[960px]:inline">
               Microsoft Agent Framework &amp; AG-UI
             </span>
           </span>
         </Link>
         <span
-          className="hidden h-7 w-px flex-none bg-border min-[960px]:block"
+          className="hidden h-7 w-px flex-none bg-border min-[768px]:block"
           aria-hidden="true"
         />
         <nav
-          className="hidden min-w-0 items-center gap-1 overflow-x-auto [scrollbar-width:none] min-[960px]:flex"
+          className="hidden min-w-0 items-center gap-1 overflow-x-auto [scrollbar-width:none] min-[768px]:flex"
           aria-label="Main"
         >
           {NAV.map((n) => (
@@ -94,13 +95,13 @@ export function SiteHeader({ active }: { active?: Active }) {
               key={n.id}
               item={n}
               active={active}
-              className="whitespace-nowrap rounded-[6px] px-3 py-1.5 text-[14.5px] font-medium"
+              className="whitespace-nowrap rounded-[6px] px-2.5 py-1.5 text-[13.5px] font-medium min-[960px]:px-3 min-[960px]:text-[14.5px]"
             />
           ))}
         </nav>
-        {/* Under 960px all of it is in the menu sheet, so the header is the mark and the menu button. */}
+        {/* Under 768px all of it moves into the menu sheet so narrow viewports keep the mark and menu button. */}
         <div className="ml-auto flex min-w-0 items-center gap-2">
-          <div className="flex min-w-0 items-center gap-2 max-[959px]:hidden">
+          <div className="flex min-w-0 items-center gap-2 max-[767px]:hidden">
             <SourceLink />
             <ThemeToggle />
           </div>
@@ -219,7 +220,7 @@ function MenuSheet({ active }: { active?: Active }) {
     <DialogPrimitive.Root open={open} onOpenChange={setOpen}>
       <DialogPrimitive.Trigger
         aria-label="Open menu"
-        className={cn(SQUARE, focusRing, "min-[960px]:hidden")}
+        className={cn(SQUARE, focusRing, "min-[768px]:hidden")}
       >
         <Menu className="size-[18px]" />
       </DialogPrimitive.Trigger>

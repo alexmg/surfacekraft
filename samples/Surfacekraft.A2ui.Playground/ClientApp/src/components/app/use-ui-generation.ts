@@ -86,6 +86,10 @@ export function useUIGeneration(
         layer.style.left = `${R.left + window.scrollX}px`;
         layer.style.top = `${R.top + window.scrollY}px`;
         layer.style.height = `${R.height}px`;
+        // Route side trace panels below the stage whenever remaining side gutter is under 240px so text never clips.
+        const sideGutter = (window.innerWidth - R.width) / 2;
+        if (sideGutter < 240) layer.dataset.panels = "below";
+        else delete layer.dataset.panels;
         const sc = scrollParent(el);
         if (sc) {
           const S = sc.getBoundingClientRect();
