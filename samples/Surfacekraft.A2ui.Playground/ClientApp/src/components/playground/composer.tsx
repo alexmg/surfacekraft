@@ -753,15 +753,15 @@ export function Composer({
                   aria-hidden={!showAllStarters || undefined}
                 >
                   <div>
-                    <div className="space-y-3 pt-3">
+                    <div className="wb-scroll mt-2.5 max-h-[210px] space-y-3 overflow-y-auto rounded-[10px] border border-[var(--pg-line)] bg-[var(--pg-surface)]/80 p-2.5">
                       {extraGroupedPrompts.map((group) => (
                         <div key={group.category}>
-                          <h3 className="mb-1.5 flex items-center justify-between px-1 text-[12px] font-medium text-[var(--pg-dim)]">
+                          <p className="mb-1.5 flex items-center justify-between px-1 text-[12px] font-medium text-[var(--pg-dim)]">
                             <span>{group.category}</span>
                             <span className="font-mono text-[11px] tabular-nums text-[var(--pg-faint)]">
                               {group.items.length}
                             </span>
-                          </h3>
+                          </p>
                           <ul className="grid grid-cols-2 gap-2 max-[599px]:grid-cols-1">
                             {group.items.map((item) => (
                               <li key={item.id}>

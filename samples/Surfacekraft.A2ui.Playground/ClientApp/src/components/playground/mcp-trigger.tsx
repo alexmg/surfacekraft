@@ -41,14 +41,22 @@ export function McpTrigger({
       !serverAppliesToCatalog(s.catalogScope, catalogId),
   );
   const readyServers = applicable.filter((s) => s.status === "ready");
-  const readyCount = readyServers.length;
   const connectingCount = applicable.filter(
     (s) => s.status === "connecting",
   ).length;
   const errorCount = applicable.filter((s) => s.status === "error").length;
 
   const includeMcpApps = rail === "mcp-apps" || rail === "auto";
-  const activeTools = readyServers.reduce((sum, s) => {
+  const activeReadyServers = readyServers.filter((s) =>
+    s.tools.some((t) => t.enabled && (includeMcpApps || !t.uiResourceUri)),
+  );
+  const isolatedMcpAppServers = readyServers.filter(
+    (s) =>
+      !activeReadyServers.includes(s) &&
+      s.tools.some((t) => t.enabled && Boolean(t.uiResourceUri)),
+  );
+  const activeReadyCount = activeReadyServers.length;
+  const activeTools = activeReadyServers.reduce((sum, s) => {
     const count = s.tools.filter(
       (t) => t.enabled && (includeMcpApps || !t.uiResourceUri),
     ).length;
@@ -63,9 +71,9 @@ export function McpTrigger({
   const dotClass =
     connectingCount > 0
       ? "bg-[var(--wb-amber)] wb-pulse"
-      : errorCount > 0 && readyCount === 0
+      : errorCount > 0 && activeReadyCount === 0
         ? "bg-[var(--wb-red)]"
-        : readyCount > 0
+        : activeReadyCount > 0
           ? "bg-[var(--pg-fixed)]"
           : "bg-[var(--pg-faint)]";
 
@@ -73,8 +81,8 @@ export function McpTrigger({
     applicable.length === 0
       ? "0"
       : errorCount > 0
-        ? `${readyCount}/${applicable.length}`
-        : String(readyCount);
+        ? `${activeReadyCount}/${applicable.length}`
+        : String(activeReadyCount);
 
   const scopeLabel = catalogId === "code-analyzer" ? "Code Analyzer" : "UI Playground";
   const toolSummary =
@@ -83,6 +91,10 @@ export function McpTrigger({
       : !includeMcpApps && mcpAppCount > 0
         ? `${activeTools} active tool${activeTools === 1 ? "" : "s"} in A2UI · ${mcpAppCount} MCP App${mcpAppCount === 1 ? "" : "s"} isolated to MCP Apps`
         : `${activeTools} active tool${activeTools === 1 ? "" : "s"}`;
+  const isolatedNote =
+    isolatedMcpAppServers.length > 0
+      ? ` (${isolatedMcpAppServers.map((s) => s.name).join(", ")} active on MCP Apps rail)`
+      : "";
   const otherNote =
     otherReady.length > 0
       ? ` · ${otherReady.length} other connected in another scope (${otherReady.map((s) => s.name).join(", ")})`
@@ -91,7 +103,9 @@ export function McpTrigger({
   const title =
     applicable.length === 0
       ? `No MCP servers scoped to ${scopeLabel}${otherNote}`
-      : `${readyCount} of ${applicable.length} MCP server${applicable.length === 1 ? "" : "s"} connected for ${scopeLabel} (${toolSummary})${otherNote}`;
+      : activeReadyCount === 0 && isolatedMcpAppServers.length > 0
+        ? `0 active MCP servers for ${scopeLabel} in A2UI (${toolSummary})${isolatedNote}${otherNote}`
+        : `${activeReadyCount} of ${applicable.length} MCP server${applicable.length === 1 ? "" : "s"} active for ${scopeLabel} (${toolSummary})${isolatedNote}${otherNote}`;
 
   return (
     <button
