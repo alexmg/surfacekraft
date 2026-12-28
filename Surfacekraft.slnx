@@ -29,6 +29,7 @@
     <Project Path="samples/getting-started/06-AgUiServer/06-AgUiServer.csproj" />
     <Project Path="samples/getting-started/07-IntelligentUiServer/07-IntelligentUiServer.csproj" />
     <Project Path="samples/getting-started/08-McpAppsServer/08-McpAppsServer.csproj" />
+    <Project Path="samples/getting-started/09-MultiRailChatClient/09-MultiRailChatClient.csproj" />
   </Folder>
   <Folder Name="/.github/" />
   <Folder Name="/.github/workflows/">

@@ -1226,7 +1226,7 @@ public sealed class CodeAnalyzerPlaygroundTests
             NullLoggerFactory.Instance);
 
         var scan = service.ScanSolutionManifest(slnxPath);
-        scan.ProjectCount.Should().Be(33);
+        scan.ProjectCount.Should().Be(34);
         scan.ProjectNames.Should().Contain(["Surfacekraft.Abstractions", "Surfacekraft.A2ui.AgentSdk", "Surfacekraft.A2ui.AgentSdk.A2a", "Surfacekraft.A2ui.AgentSdk.AgentFramework", "Surfacekraft.A2ui.Hosting.AgUi", "Surfacekraft.IntelligentUi", "Surfacekraft.IntelligentUi.Hosting.AgUi", "Surfacekraft.McpApps", "Surfacekraft.McpApps.Hosting.AgUi", "Surfacekraft.A2ui.Playground"]);
 
         // Ensure read-only analysis tools are allowed while mutating, lifecycle, and batch tools are excluded.

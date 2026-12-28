@@ -8,24 +8,26 @@ When no OpenTelemetry listener is attached, tracing and metrics incur near-zero 
 
 ## Wiring OpenTelemetry Tracing & Metrics
 
-Both `Surfacekraft.A2ui.AgentSdk` and `Surfacekraft.A2ui.Extensions.AI` emit traces and metrics under the single source and meter name exposed on `A2uiDiagnostics`:
-- **ActivitySource:** `A2uiDiagnostics.ActivitySourceName` (`"Surfacekraft.A2ui.AgentSdk"`)
-- **Meter:** `A2uiDiagnostics.MeterName` (`"Surfacekraft.A2ui.AgentSdk"`)
+Every Surfacekraft protocol package emits traces and metrics using shared source/meter constants in **`Surfacekraft.Abstractions`** (`SurfacekraftDiagnostics`):
 
-Register them in your ASP.NET Core, Worker, or .NET Aspire `ServiceDefaults` setup:
+- **A2UI:** `"Surfacekraft.A2ui.AgentSdk"` (`A2uiDiagnostics.ActivitySourceName` / `MeterName`)
+- **Open Intelligent UI:** `"Surfacekraft.IntelligentUi"` (`IntelligentUiDiagnostics.ActivitySourceName` / `MeterName`)
+- **MCP Apps:** `"Surfacekraft.McpApps"` (`McpAppDiagnostics.ActivitySourceName` / `MeterName`)
+
+Register all three at once in your ASP.NET Core, Worker, or .NET Aspire `ServiceDefaults` setup via `SurfacekraftDiagnostics.AllActivitySourceNames` and `SurfacekraftDiagnostics.AllMeterNames`:
 
 ```csharp
-using Surfacekraft.A2ui.AgentSdk.Diagnostics;
+using Surfacekraft.Abstractions;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Trace;
 
 builder.Services.AddOpenTelemetry()
     .WithTracing(tracing => tracing
         .AddAspNetCoreInstrumentation()
-        .AddSource(A2uiDiagnostics.ActivitySourceName))
+        .AddSource(SurfacekraftDiagnostics.AllActivitySourceNames))
     .WithMetrics(metrics => metrics
         .AddAspNetCoreInstrumentation()
-        .AddMeter(A2uiDiagnostics.MeterName));
+        .AddMeter(SurfacekraftDiagnostics.AllMeterNames));
 ```
 
 ---
@@ -71,6 +73,30 @@ Whenever an operation fails, `A2uiDiagnostics` marks the span with `ActivityStat
 | `a2ui.chat.requests` | `Counter<long>` | `{request}` | Number of chat turns by format, fallback usage, and outcome. |
 | `a2ui.chat.retries` | `Counter<long>` | `{retry}` | Number of compile/validation retries triggered by `A2uiChatClient`. |
 | `a2ui.chat.fallbacks` | `Counter<long>` | `{fallback}` | Number of automatic Express → DirectJson fallbacks triggered. |
+
+### Open Intelligent UI Metrics (`Surfacekraft.IntelligentUi`)
+
+| Instrument | Type | Unit | Description |
+|---|---|---|---|
+| `intelligent_ui.routing.duration` | `Histogram<double>` | `ms` | Duration of presentation routing classification (`intelligent_ui.mode`, `intelligent_ui.source`). |
+| `intelligent_ui.routing.decisions` | `Counter<long>` | `{decision}` | Count of routing decisions by `mode`, `visualization`, and `source`. |
+| `intelligent_ui.widget.duration` | `Histogram<double>` | `ms` | End-to-end widget generation duration by `transport` (`streamed` / `buffered`) and `outcome`. |
+| `intelligent_ui.widget.generations` | `Counter<long>` | `{widget}` | Count of generated widgets by `transport` and `outcome`. |
+| `intelligent_ui.validation.issues` | `Counter<long>` | `{issue}` | Count of static guardrail findings (`IUI001`–`IUI007`) by `code` and `severity`. |
+| `intelligent_ui.widget.retries` | `Counter<long>` | `{retry}` | Count of validation retries triggered by `IntelligentUiChatClient`. |
+
+### MCP Apps Metrics (`Surfacekraft.McpApps`)
+
+| Instrument | Type | Unit | Description |
+|---|---|---|---|
+| `mcp_apps.resource.load.duration` | `Histogram<double>` | `ms` | Duration of `ui://` resource fetch and validation (`cache`, `delivery`, `outcome`). |
+| `mcp_apps.resource.loads` | `Counter<long>` | `{load}` | Count of resource loads by `cache` (`hit`/`miss`), `delivery` (`inline`/`lazy`), and `outcome`. |
+| `mcp_apps.validation.issues` | `Counter<long>` | `{issue}` | Count of `McpAppCspBuilder` / URI validation findings (`MCPAPP001`–`MCPAPP005`). |
+| `mcp_apps.bridge.requests` | `Counter<long>` | `{request}` | Count of mediated bridge calls by `method` (`tools/call`, `resources/read`, `ui/update-model-context`), `decision` (`allow`/`confirm`/`deny`), `server`, and `tool`. |
+
+### Per-Run & Bridge Observers
+
+Implement `IA2uiAguiRunObserver`, `IIntelligentUiRunObserver` (`Surfacekraft.IntelligentUi.Hosting.AgUi`), or `IMcpAppBridgeObserver` (`Surfacekraft.McpApps.Hosting.AgUi`) to emit custom AG-UI telemetry or audit logs per turn or bridge call.
 
 ---
 

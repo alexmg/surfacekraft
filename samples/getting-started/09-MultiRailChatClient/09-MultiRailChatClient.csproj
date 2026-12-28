@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>MultiRailChatClient</RootNamespace>
+    <AssemblyName>MultiRailChatClient</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\src\Surfacekraft.A2ui.AgentSdk\Surfacekraft.A2ui.AgentSdk.csproj" />
+    <ProjectReference Include="..\..\..\src\Surfacekraft.A2ui.Extensions.AI\Surfacekraft.A2ui.Extensions.AI.csproj" />
+    <ProjectReference Include="..\..\..\src\Surfacekraft.IntelligentUi\Surfacekraft.IntelligentUi.csproj" />
+    <ProjectReference Include="..\..\..\src\Surfacekraft.McpApps\Surfacekraft.McpApps.csproj" />
+  </ItemGroup>
+
+</Project>

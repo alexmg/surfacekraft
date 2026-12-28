@@ -1,6 +1,6 @@
 ---
 title: Unify Open Intelligent UI and MCP Apps Across the Surfacekraft Agent SDK
-status: in-progress
+status: done
 created: 2026-12-28
 summary: Close security and protocol gaps, align Open Intelligent UI and MCP Apps with A2UI's layered package naming (Surfacekraft.Abstractions + transport-neutral MEAI packages + *.Hosting.AgUi), add a zero-extra-package AOT-safe tool-args delta adapter/plugin architecture, unify multi-rail orchestration and MCP client plumbing, add OpenTelemetry diagnostics, and extend AgentFramework and A2A interop.
 ---
@@ -266,26 +266,26 @@ Bring Intelligent UI's security, host interactivity, and error-recovery capabili
 
 Complete ecosystem coverage across LLM providers, Microsoft Agent Framework, A2A, samples, and documentation without shipping vendor-specific NuGet packages.
 
-- [ ] **7.1 Multi-provider plugin validation & recipes (zero extra NuGet packages)**
+- [x] **7.1 Multi-provider plugin validation & recipes (zero extra NuGet packages)**
   - Verify `CompositeToolArgsDeltaExtractor` + `ToolArgsDeltaExtractorBuilder` + `JsonElementToolArgsDeltaExtractor` end-to-end with realistic streaming test fixtures for **OpenAI** (Chat Completions + Responses API), **Anthropic** (`content_block_start` / `input_json_delta` / `content_block_stop`), **Google Gemini** (`functionCall`), and **AWS Bedrock** (`contentBlockStart` / `contentBlockDelta` / `contentBlockStop`), plus buffered `FunctionCallContent` fallback.
   - Document copy-ready 15-line `AddSurfacekraftToolArgsDeltaExtractor(...)` recipes for Anthropic, Gemini, and Bedrock in `docs/intelligent-ui.md` and `docs/mcp-apps.md`.
 
-- [ ] **7.2 Multi-rail `Surfacekraft.A2ui.AgentSdk.AgentFramework` integration**
+- [x] **7.2 Multi-rail `Surfacekraft.A2ui.AgentSdk.AgentFramework` integration**
   - Add `SurfacekraftAgentBuilder` (or fluent `.WithIntelligentUi(...)`, `.WithMcpApps(...)`, `.WithPresentationRouter(...)` extensions on `A2uiAgentBuilder`) so Microsoft Agent Framework apps can compose all three rails from one builder.
   - Extend subagent mapping (`A2uiSubagentMap` / `SurfacekraftSubagentMap`) to preserve and route Intelligent UI widget and MCP App outputs returned by subagents without surface ID collisions.
   - Add unit tests in `Surfacekraft.A2ui.AgentSdk.AgentFramework.Tests`.
 
-- [ ] **7.3 Multi-rail `Surfacekraft.A2ui.AgentSdk.A2a` integration**
+- [x] **7.3 Multi-rail `Surfacekraft.A2ui.AgentSdk.A2a` integration**
   - Add A2A AgentCard extension descriptors and negotiation helpers for Open Intelligent UI and MCP Apps alongside `A2uiA2a.GetA2uiAgentExtension(...)`.
   - Add typed A2A data part helpers (`IntelligentUiDataPart`, `McpAppDataPart`, MIME type constants, detection predicates) so remote A2A agents can exchange all three UI protocols cleanly.
   - Add unit tests in `Surfacekraft.A2ui.AgentSdk.A2a.Tests`.
 
-- [ ] **7.4 Samples & documentation updates**
+- [x] **7.4 Samples & documentation updates**
   - Add a minimal non-AG-UI getting-started sample (`09-MultiRailChatClient`) demonstrating `IChatClient` + `.UseA2ui()` / `.UseIntelligentUi()` / `.UseMcpApps()` directly in a console host without ASP.NET Core.
   - Update `07-IntelligentUiServer` and `08-McpAppsServer` to showcase `A2uiCatalogSummaryBuilder`, `McpClientAppHostBackend`, `ui/update-model-context`, `CopilotKitRuntimeOptions.McpAppsEnabled`, and the `*.Hosting.AgUi` packages.
   - Update `docs/supported-protocols.md`, `docs/intelligent-ui.md`, `docs/mcp-apps.md`, `docs/extensions-ai.md`, `docs/hosting-agui-and-copilotkit.md`, `docs/observability.md`, `docs/agents-a2a-and-rpc.md`, `README.md`, and `site/` navigation.
 
-- [ ] **7.5 End-to-end verification**
+- [x] **7.5 End-to-end verification**
   - `dotnet build Surfacekraft.slnx -c Release` (`0` warnings, `0` errors).
   - `dotnet test --solution Surfacekraft.slnx -c Release --no-build` (all unit, `TestServer`, convention, and OTel tests passing).
   - `dotnet pack Surfacekraft.slnx -c Release --no-build -o ./artifacts/packages` + `./scripts/Verify-NuGetPackages.ps1 -PackagesDirectory ./artifacts/packages` (verifying deterministic builds, SourceLink, trim/AOT cleanliness, XML docs, and consumer smoke test for every package).

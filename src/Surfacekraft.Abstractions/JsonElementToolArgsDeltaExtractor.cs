@@ -186,21 +186,23 @@ public sealed class JsonElementToolArgsDeltaExtractor : IToolArgsDeltaExtractor
             yield break;
         }
 
-        var itemId = TryGetString(item, "id");
-        var callId = TryGetString(item, "call_id") ?? itemId;
+        var callId = TryGetString(item, "call_id") ?? TryGetString(item, "id");
+        var itemId = TryGetString(item, "id") ?? callId;
         var name = TryGetString(item, "name");
         if (string.IsNullOrEmpty(itemId) || string.IsNullOrEmpty(callId))
         {
             yield break;
         }
 
-        _byItemId[itemId] = new CallState { CallId = callId, ToolName = name, StartEmitted = true };
+        var state = new CallState { CallId = callId, ToolName = name, StartEmitted = true };
+        _byItemId[itemId] = state;
+        _byItemId[callId] = state;
         yield return new ToolArgsDeltaContent(callId, name, argumentsDelta: null, isCompleted: false);
     }
 
     private IEnumerable<ToolArgsDeltaContent> ExtractOpenAiResponsesDelta(JsonElement root)
     {
-        var itemId = TryGetString(root, "item_id");
+        var itemId = TryGetString(root, "item_id") ?? TryGetString(root, "call_id");
         if (string.IsNullOrEmpty(itemId) ||
             !_byItemId.TryGetValue(itemId, out var state) ||
             string.IsNullOrEmpty(state.CallId))
@@ -217,7 +219,7 @@ public sealed class JsonElementToolArgsDeltaExtractor : IToolArgsDeltaExtractor
 
     private IEnumerable<ToolArgsDeltaContent> ExtractOpenAiResponsesDone(JsonElement root)
     {
-        var itemId = TryGetString(root, "item_id");
+        var itemId = TryGetString(root, "item_id") ?? TryGetString(root, "call_id");
         if (string.IsNullOrEmpty(itemId) ||
             !_byItemId.TryGetValue(itemId, out var state) ||
             string.IsNullOrEmpty(state.CallId))
