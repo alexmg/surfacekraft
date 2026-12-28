@@ -46,6 +46,8 @@ string prompt = builder.BuildSystemPrompt();
 var a2aExtensions = builder.BuildA2aExtensions(); // A2UI + Intelligent UI + MCP Apps
 ```
 
+`WithPresentationRouter(IPresentationRouter)` stores the router that picks Text, A2UI, Intelligent UI, or MCP Apps per turn; read it back from `builder.PresentationRouter` when constructing the hybrid `IntelligentUiAguiAgent`, so prompt and routing configuration live in one builder.
+
 ### 2. Tool-Based UI Emission (`SendA2uiToClientToolset`)
 
 If your agent architecture emits UI via an explicit LLM tool call rather than inline `<a2ui>` text blocks, `SendA2uiToClientToolset` provides the standard `send_a2ui_json_to_client` tool handler with automatic `PayloadFixer` repair and catalog schema validation:

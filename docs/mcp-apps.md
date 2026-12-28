@@ -95,6 +95,17 @@ await foreach (var update in chatClient.GetStreamingResponseAsync(messages, new 
 }
 ```
 
+`McpClientAppHostBackend` wraps each `McpClient` in a public `McpAppClientSession` (per-request timeouts: 30 s for resource reads, 60 s for tool calls, or `McpAppHostOptions.ClientRequestTimeout` when set). It subscribes to `notifications/resources/list_changed` and drops that server's cached `ui://` bundles, so edited UI resources show up without a restart.
+
+In a generic host, `AddMcpAppClient` registers the backend and connects (and, on shutdown, unregisters) a server at startup:
+
+```csharp
+builder.Services.AddMcpAppClient(
+    serverId: "flags",
+    serverName: "Feature Flags",
+    transportFactory: _ => new HttpClientTransport(new() { Endpoint = new Uri("https://flags.example/mcp") }));
+```
+
 ## Hosting & Mediating MCP Apps over AG-UI
 
 ```csharp
@@ -110,6 +121,9 @@ builder.Services.AddMcpAppsHosting(options =>
     options.Policy.AllowCrossServerCalls = false;          // deny cross-server tools/call and resources/read
     options.Policy.AllowOpenLinkHttp = false;              // HTTPS only for ui/open-link
     options.Policy.AllowModelContextUpdates = true;        // allow POST /api/mcp-apps/context
+    options.RequireSessionBinding = true;                  // deny host calls that carry no session binding
+    options.IncludeToolErrorDetails = false;               // keep raw tool exception text out of results
+    options.CollisionPolicy = McpAppCollisionPolicy.PreferMcpApp; // see below
 });
 
 // Use the built-in McpClientAppHostBackend (or register a custom IMcpAppHostBackend)
@@ -140,9 +154,15 @@ app.MapMcpAppHostEndpoints("/api/mcp-apps");
 | `POST /api/mcp-apps/resources/read` | Mediates server-scoped text and binary (`BlobResourceContents`) `resources/read` requests for the owning MCP server |
 | `POST /api/mcp-apps/context` | Accepts guest `ui/update-model-context` snapshots (enforcing `AllowModelContextUpdates`, session ownership, and `MaxModelContextChars`) so `McpAppAguiBridgeAgent` injects them into the next LLM turn |
 
+### Model Context & Collision Policy
+
+- **Model context reaches every rail.** Guest `ui/update-model-context` snapshots are stored per session. `McpAppAguiBridgeAgent` passes them to the wrapped agent both as a system message and as run-option extra context (`surfacekraft.extra_context`), which `A2uiAguiAgent` and `IntelligentUiWidgetAguiAgent` fold into the prompts they rebuild from the AG-UI input. For pure `IChatClient` hosts, set `McpAppsChatClientOptions.ModelContextStore` (and `ModelContextScopeKeyResolver`) to prepend the same context.
+- **Collision policy.** When an MCP App launches during a turn that also produced A2UI or Intelligent UI output, `McpAppHostOptions.CollisionPolicy` decides what the client sees: `AllowBoth` (default), `SuppressSecondaryUi` (once an `mcp-app` activity is emitted, later A2UI or Intelligent UI frames are dropped and assistant text is kept), or `PreferMcpApp` (same suppression, and the router also favors MCP Apps on `auto`). The bridge applies it, because it wraps the inner agents and is the only place that sees both kinds of frame.
+
 ### Live Streaming & Full SEP-1865 Lifecycle
 
-- **Streaming partial input:** `UseMcpApps` uses `CompositeToolArgsDeltaExtractor` (same plugin architecture as Intelligent UI) to pre-fetch `ui://` HTML and stream `ui/notifications/tool-input-partial` (`status: "streaming_input"`) before `FunctionInvokingChatClient` executes the tool.
+- **Streaming partial input:** `UseMcpApps` uses `CompositeToolArgsDeltaExtractor` (same plugin architecture as Intelligent UI) to pre-fetch `ui://` HTML and stream `ui/notifications/tool-input-partial` (`status: "streaming_input"`) before `FunctionInvokingChatClient` executes the tool. Register provider-specific adapters (Anthropic, Gemini, Bedrock) with `AddSurfacekraftToolArgsDeltaExtractor(...)`; full recipes are in [Intelligent UI](intelligent-ui.md#multi-provider-streaming-via-itoolargsdeltaextractor-plugins-zero-extra-packages). One registration serves both rails.
+- **Cancellation:** stopping a run through `ActiveRunRegistry` cancels the in-flight tool call, and the host sends `ui/notifications/tool-cancelled` to the guest.
 - **Full host lifecycle:** Supports rich `hostContext` (`theme`, `locale`, `timeZone`, `displayMode`, `availableDisplayModes`, `containerDimensions`), `ui/request-display-mode` (`inline` / `fullscreen` / `pip`), `ui/notifications/host-context-changed`, `ui/notifications/tool-cancelled`, and `ui/notifications/teardown`.
 
 ---

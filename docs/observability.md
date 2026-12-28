@@ -96,7 +96,7 @@ Whenever an operation fails, `A2uiDiagnostics` marks the span with `ActivityStat
 
 ### Per-Run & Bridge Observers
 
-Implement `IA2uiAguiRunObserver`, `IIntelligentUiRunObserver` (`Surfacekraft.IntelligentUi.Hosting.AgUi`), or `IMcpAppBridgeObserver` (`Surfacekraft.McpApps.Hosting.AgUi`) to emit custom AG-UI telemetry or audit logs per turn or bridge call.
+Implement `IA2uiAguiRunObserver`, `IIntelligentUiRunObserver` (`Surfacekraft.IntelligentUi.Hosting.AgUi`), or `IMcpAppBridgeObserver` (`Surfacekraft.McpApps.Hosting.AgUi`) to emit custom AG-UI telemetry or audit logs per turn or bridge call. The Playground's `PlaygroundIntelligentUiObserver` turns Intelligent UI validation results and widget completion into `a2ui.pipeline` custom events (`iui:validation`, `iui:widget`) that show up in the Run tab. MCP App bridge decisions are shown in the Run tab from the client side, because the server-side bridge observer cannot write into the AG-UI stream.
 
 ---
 

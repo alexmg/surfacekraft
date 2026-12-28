@@ -54,8 +54,35 @@ builder.Services.AddSurfacekraftToolArgsDeltaExtractor(
                 : null)
         .BuildFactory());
 
-// Example: Google Gemini / AWS Bedrock adapters follow the exact same .CreateState<T>().On<TUpdate>(...) or .For<TUpdate>(...) pattern.
+// Google Gemini delivers each function call whole in one chunk, so a stateless adapter is enough.
+builder.Services.AddSurfacekraftToolArgsDeltaExtractor<GeminiFunctionCallPart>(part =>
+    new ToolArgsDeltaContent(part.Id, part.Name, part.ArgsJson, isCompleted: true));
+
+// AWS Bedrock ConverseStream: contentBlockStart / contentBlockDelta / contentBlockStop, keyed by block index.
+builder.Services.AddSurfacekraftToolArgsDeltaExtractor(
+    ToolArgsDeltaExtractorBuilder
+        .CreateState<Dictionary<int, (string Id, string Name)>>()
+        .On<ContentBlockStartEvent>((state, s) =>
+        {
+            if (s.Start?.ToolUse is { } use)
+            {
+                state[s.ContentBlockIndex] = (use.ToolUseId, use.Name);
+                return new ToolArgsDeltaContent(use.ToolUseId, use.Name, string.Empty);
+            }
+            return null;
+        })
+        .On<ContentBlockDeltaEvent>((state, d) =>
+            d.Delta?.ToolUse is { } delta && state.TryGetValue(d.ContentBlockIndex, out var call)
+                ? new ToolArgsDeltaContent(call.Id, call.Name, delta.Input)
+                : null)
+        .On<ContentBlockStopEvent>((state, stop) =>
+            state.TryGetValue(stop.ContentBlockIndex, out var call)
+                ? new ToolArgsDeltaContent(call.Id, call.Name, string.Empty, isCompleted: true)
+                : null)
+        .BuildFactory());
 ```
+
+The vendor type names (`ContentBlockStartEvent`, `GeminiFunctionCallPart`, …) are placeholders for the types your SDK exposes in `ChatResponseUpdate.RawRepresentation`; the adapter only needs a type test and the call id, tool name, and JSON fragment. The tested shape of each recipe is in `MultiProviderDeltaExtractorTests`. The same registrations feed `.UseMcpApps()`.
 
 - **Automatic buffered fallback:** If no streaming extractor matches a provider's raw update type, `IntelligentUiChatClient` automatically falls back to materialized `FunctionCallContent` with full validation and retries.
 
@@ -202,7 +229,7 @@ Clients can override routing per turn via `forwardedProps.rail`: `"a2ui"`, `"int
 - **Streaming-safe retries:** Set `RetryOnStreamedValidationError = true` (with `MaxValidationRetries > 0`) so critical `IUI001`–`IUI004`/`IUI007` violations automatically re-prompt and emit a replacement `ACTIVITY_SNAPSHOT` (`Replace = true`) on the same activity message ID.
 - **Structured runtime error repair:** Frontends can send `forwardedProps.intelligentUi.runtimeError` (`{ widgetMessageId, errorMessage, sourceSnippet }`) so `IntelligentUiWidgetAguiAgent` crafts a targeted repair prompt.
 - **Widget continuity:** Optional `title`, `summary`, and `libraries` fields enrich `AguiConversationInspector` history (`[Rendered interactive widget: "Title" — Summary]`), and opt-in `RecallPriorWidgetSourceOnEdit = true` supplies bounded prior HTML/CSS/JS on explicit edit turns.
-- **Mediated host functions:** Register typed `IntelligentUiHostFunction` handlers with `AddIntelligentUiHostFunctions(...)` and `MapIntelligentUiSandboxEndpoints("/api/intelligent-ui")`. Functions are automatically advertised to the LLM and protected by deny-by-default `IntelligentUiHostFunctionPolicy` with single-use confirmation challenge tokens for non-read-only or destructive calls.
+- **Mediated host functions:** Register typed `IntelligentUiHostFunction` handlers with `AddIntelligentUiHostFunctions(...)` and `MapIntelligentUiSandboxEndpoints("/api/intelligent-ui")`. Functions are automatically advertised to the LLM and protected by deny-by-default `IntelligentUiHostFunctionPolicy` with single-use confirmation challenge tokens for non-read-only or destructive calls. Set `RequireSession = true` to reject calls without a session binding, and `MaxPendingChallenges` (default 512) bounds the outstanding challenges.
 
 > [!WARNING]
 > Because Intelligent UI widgets execute model-authored JavaScript in the browser, clients must always render widgets inside an isolated `<iframe sandbox="allow-scripts">` (never `allow-same-origin`), enforce a strict Content-Security-Policy CDN allowlist, clamp reported resize heights, and validate all `Websandbox.connection.remote.*` host callbacks (`sendPrompt`, HTTPS-only `openLink`).
