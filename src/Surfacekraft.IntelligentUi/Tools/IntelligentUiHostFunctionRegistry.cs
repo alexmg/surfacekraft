@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Surfacekraft.Abstractions;
 
 namespace Surfacekraft.IntelligentUi;
 
@@ -14,16 +15,24 @@ namespace Surfacekraft.IntelligentUi;
 public sealed class IntelligentUiHostFunctionRegistry
 {
     private readonly ConcurrentDictionary<string, IntelligentUiHostFunction> _functions = new(StringComparer.Ordinal);
-    private readonly ConcurrentDictionary<string, PendingChallenge> _challenges = new(StringComparer.Ordinal);
+    private readonly BoundedExpiringMap<string, PendingChallenge> _challenges;
     private readonly TimeProvider _timeProvider;
 
     /// <summary>Initializes a new <see cref="IntelligentUiHostFunctionRegistry"/>.</summary>
+    /// <remarks>
+    /// <see cref="IntelligentUiHostFunctionPolicy.MaxPendingChallenges"/> is read once here, so set it on the policy before
+    /// constructing the registry.
+    /// </remarks>
     public IntelligentUiHostFunctionRegistry(
         IntelligentUiHostFunctionPolicy? policy = null,
         TimeProvider? timeProvider = null)
     {
         Policy = policy ?? new IntelligentUiHostFunctionPolicy();
         _timeProvider = timeProvider ?? TimeProvider.System;
+        _challenges = new BoundedExpiringMap<string, PendingChallenge>(
+            Policy.MaxPendingChallenges,
+            _timeProvider,
+            StringComparer.Ordinal);
     }
 
     /// <summary>Gets the authorization policy applied to invocations against this registry.</summary>
@@ -107,18 +116,21 @@ public sealed class IntelligentUiHostFunctionRegistry
         return arr;
     }
 
-    /// <summary>Issues a single-use cryptographic confirmation token bound to <paramref name="functionName"/> and <paramref name="arguments"/>.</summary>
-    public string IssueConfirmationToken(string functionName, JsonObject? arguments)
+    /// <summary>
+    /// Issues a single-use cryptographic confirmation token bound to <paramref name="functionName"/>, <paramref name="arguments"/>,
+    /// and <paramref name="sessionKey"/>. The token proves the server issued the challenge to this session for exactly these
+    /// arguments; it does not itself prove a human approved the call, so the client UI must gate the second request.
+    /// </summary>
+    public string IssueConfirmationToken(string functionName, JsonObject? arguments, string? sessionKey = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(functionName);
 
-        PruneExpiredChallenges();
         var bytes = RandomNumberGenerator.GetBytes(24);
         var token = Convert.ToBase64String(bytes).Replace('+', '-').Replace('/', '_').TrimEnd('=');
         var hash = ComputeArgumentsHash(arguments);
-        _challenges[token] = new PendingChallenge(
-            functionName.Trim(),
-            hash,
+        _challenges.Set(
+            token,
+            new PendingChallenge(functionName.Trim(), hash, sessionKey),
             _timeProvider.GetUtcNow() + Policy.ConfirmationTokenTtl);
         return token;
     }
@@ -128,6 +140,7 @@ public sealed class IntelligentUiHostFunctionRegistry
         string? token,
         string functionName,
         JsonObject? arguments,
+        string? sessionKey,
         out string errorCode,
         out string errorMessage)
     {
@@ -138,17 +151,26 @@ public sealed class IntelligentUiHostFunctionRegistry
             return false;
         }
 
-        if (!_challenges.TryRemove(token.Trim(), out var pending))
+        var trimmed = token.Trim();
+        if (!_challenges.TryPeek(trimmed, out var pending, out var expiresAt))
         {
             errorCode = "token_invalid";
             errorMessage = "Confirmation token is invalid or has already been consumed.";
             return false;
         }
 
-        if (pending.ExpiresAt <= _timeProvider.GetUtcNow())
+        if (expiresAt <= _timeProvider.GetUtcNow())
         {
+            _challenges.TryRemove(trimmed);
             errorCode = "token_expired";
             errorMessage = "Confirmation token has expired.";
+            return false;
+        }
+
+        if (!string.Equals(pending.SessionKey, sessionKey, StringComparison.Ordinal))
+        {
+            errorCode = "session_mismatch";
+            errorMessage = "Confirmation token does not belong to the active session.";
             return false;
         }
 
@@ -159,29 +181,23 @@ public sealed class IntelligentUiHostFunctionRegistry
             return false;
         }
 
-        var argsHash = ComputeArgumentsHash(arguments);
-        if (!string.Equals(pending.ArgumentsHash, argsHash, StringComparison.Ordinal))
+        if (!string.Equals(pending.ArgumentsHash, ComputeArgumentsHash(arguments), StringComparison.Ordinal))
         {
             errorCode = "arguments_mismatch";
             errorMessage = "Confirmation token does not match the submitted arguments.";
             return false;
         }
 
+        if (!_challenges.TryRemove(trimmed))
+        {
+            errorCode = "token_invalid";
+            errorMessage = "Confirmation token has already been consumed.";
+            return false;
+        }
+
         errorCode = string.Empty;
         errorMessage = string.Empty;
         return true;
-    }
-
-    private void PruneExpiredChallenges()
-    {
-        var now = _timeProvider.GetUtcNow();
-        foreach (var (key, value) in _challenges)
-        {
-            if (value.ExpiresAt <= now)
-            {
-                _challenges.TryRemove(key, out _);
-            }
-        }
     }
 
     private static string ComputeArgumentsHash(JsonObject? arguments)
@@ -231,5 +247,5 @@ public sealed class IntelligentUiHostFunctionRegistry
         return node.ToJsonString();
     }
 
-    private sealed record PendingChallenge(string FunctionName, string ArgumentsHash, DateTimeOffset ExpiresAt);
+    private sealed record PendingChallenge(string FunctionName, string ArgumentsHash, string? SessionKey);
 }

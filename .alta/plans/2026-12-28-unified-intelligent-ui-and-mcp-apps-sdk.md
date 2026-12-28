@@ -1,6 +1,6 @@
 ---
 title: Unify Open Intelligent UI and MCP Apps Across the Surfacekraft Agent SDK
-status: done
+status: in-progress
 created: 2026-12-28
 summary: Close security and protocol gaps, align Open Intelligent UI and MCP Apps with A2UI's layered package naming (Surfacekraft.Abstractions + transport-neutral MEAI packages + *.Hosting.AgUi), add a zero-extra-package AOT-safe tool-args delta adapter/plugin architecture, unify multi-rail orchestration and MCP client plumbing, add OpenTelemetry diagnostics, and extend AgentFramework and A2A interop.
 ---
@@ -177,7 +177,7 @@ Match the observability depth of `A2uiDiagnostics`, `A2uiChatDiagnostics`, and `
     - `mcp_apps.bridge.requests` (counter by `method: tools/call|resources/read|context`, `decision: allow|confirm|deny`, `server`, `tool`)
   - Add `[LoggerMessage]` source-generated structured logging.
 
-- [x] **3.3 Run observers & Aspire `ServiceDefaults` integration**
+- [ ] **3.3 Run observers & Aspire `ServiceDefaults` integration** *(partial: observers + ServiceDefaults wired; Playground Run-tab wiring still open)*
   - Add `IIntelligentUiRunObserver` (in `Surfacekraft.IntelligentUi.Hosting.AgUi`) and `IMcpAppBridgeObserver` (in `Surfacekraft.McpApps.Hosting.AgUi`), mirroring `IA2uiAguiRunObserver`, for per-run custom AG-UI telemetry or audit hooks.
   - Expose shared source/meter name constants in `Surfacekraft.Abstractions` (`SurfacekraftDiagnostics.AllActivitySourceNames`, `AllMeterNames`) and register them in `samples/Surfacekraft.A2ui.ServiceDefaults/Extensions.cs`.
   - Wire observer telemetry into Playground's `Run` tab so routing decisions, Intelligent UI validation findings, and MCP App bridge decisions appear alongside A2UI spans.
@@ -213,7 +213,7 @@ Eliminate ad-hoc rail subclasses and make Text, A2UI, Intelligent UI, and MCP Ap
 
 Eliminate host boilerplate for connecting `ModelContextProtocol.Client.McpClient` instances and complete the SEP-1865 bridge contract.
 
-- [x] **5.1 Built-in `McpClientAppHostBackend` & `ui://` resource caching (`Surfacekraft.McpApps`)**
+- [ ] **5.1 Built-in `McpClientAppHostBackend` & `ui://` resource caching (`Surfacekraft.McpApps`)** *(partial: `McpClientAppHostBackend` + cache shipped; no `AddMcpAppClient`, no `list_changed` subscription, Playground does not yet delegate to it)*
   - Ship `IMcpAppResourceCache` (`InMemoryMcpAppResourceCache` with configurable sliding/absolute TTL, max entries, and explicit invalidation on MCP `notifications/resources/list_changed`).
   - Ship `McpClientAppHostBackend` + `AddMcpAppClient(...)` DI registration wrapping one or more `McpClient` connections:
     - Advertises `McpAppMetadataReader.CreateClientCapabilities()` automatically.
@@ -221,13 +221,13 @@ Eliminate host boilerplate for connecting `ModelContextProtocol.Client.McpClient
     - Serves cached `ui://` HTML snapshots and arbitrary text/binary `resources/read` payloads with `McpAppHostOptions.AllowLoopbackHttpCsp` applied consistently.
   - Refactor Playground's `McpServerRegistryService` & `McpClientFactory` to delegate MCP Apps tool/resource mediation to the shared SDK helpers.
 
-- [x] **5.2 End-to-end `ui/update-model-context` loop**
+- [ ] **5.2 End-to-end `ui/update-model-context` loop** *(partial: only `McpAppAguiBridgeAgent` injects model context; inspector/agents/`UseMcpApps` do not; keyed by session+thread, not appId)*
   - Add `IMcpAppModelContextStore` (`InMemoryMcpAppModelContextStore`, keyed by `(threadId, appId)` with `McpAppBridgePolicy.MaxModelContextChars` truncation and sliding TTL) in `Surfacekraft.McpApps`.
   - Add `POST {prefix}/context` to `McpAppEndpointExtensions` in `Surfacekraft.McpApps.Hosting.AgUi` (validating `appId`, session ownership, `McpAppBridgePolicy.AllowModelContextUpdates`, and max char budget).
   - Wire `AguiConversationInspector` (and `A2uiAguiAgent` / `IntelligentUiAguiAgent` / `UseMcpApps`) to include active MCP App model context snapshots in subsequent turn prompts so the LLM sees user interactions performed inside mounted MCP Apps.
   - Wire `onModelContextUpdate` in Playground's `ClientApp/src/components/mcp-apps/mcp-app-renderer.tsx` to `POST /api/mcp-apps/context` and verify multi-turn context propagation end-to-end.
 
-- [x] **5.3 Complete SEP-1865 host lifecycle & rich `hostContext`**
+- [ ] **5.3 Complete SEP-1865 host lifecycle & rich `hostContext`** *(partial: no `styles.variables`, `pip` not selectable, `tool-cancelled` not tied to `ActiveRunRegistry`)*
   - Add constants and typed DTOs to `McpAppConstants` / `Surfacekraft.McpApps` for:
     - `ui/request-display-mode` (`inline`, `fullscreen`, `pip`)
     - `ui/notifications/tool-cancelled` (emitted when `ActiveRunRegistry` cancels an in-flight tool call)
@@ -266,11 +266,11 @@ Bring Intelligent UI's security, host interactivity, and error-recovery capabili
 
 Complete ecosystem coverage across LLM providers, Microsoft Agent Framework, A2A, samples, and documentation without shipping vendor-specific NuGet packages.
 
-- [x] **7.1 Multi-provider plugin validation & recipes (zero extra NuGet packages)**
+- [ ] **7.1 Multi-provider plugin validation & recipes (zero extra NuGet packages)** *(partial: `docs/mcp-apps.md` recipes missing; only Anthropic shown in full)*
   - Verify `CompositeToolArgsDeltaExtractor` + `ToolArgsDeltaExtractorBuilder` + `JsonElementToolArgsDeltaExtractor` end-to-end with realistic streaming test fixtures for **OpenAI** (Chat Completions + Responses API), **Anthropic** (`content_block_start` / `input_json_delta` / `content_block_stop`), **Google Gemini** (`functionCall`), and **AWS Bedrock** (`contentBlockStart` / `contentBlockDelta` / `contentBlockStop`), plus buffered `FunctionCallContent` fallback.
   - Document copy-ready 15-line `AddSurfacekraftToolArgsDeltaExtractor(...)` recipes for Anthropic, Gemini, and Bedrock in `docs/intelligent-ui.md` and `docs/mcp-apps.md`.
 
-- [x] **7.2 Multi-rail `Surfacekraft.A2ui.AgentSdk.AgentFramework` integration**
+- [ ] **7.2 Multi-rail `Surfacekraft.A2ui.AgentSdk.AgentFramework` integration** *(partial: `.WithPresentationRouter(...)` missing)*
   - Add `SurfacekraftAgentBuilder` (or fluent `.WithIntelligentUi(...)`, `.WithMcpApps(...)`, `.WithPresentationRouter(...)` extensions on `A2uiAgentBuilder`) so Microsoft Agent Framework apps can compose all three rails from one builder.
   - Extend subagent mapping (`A2uiSubagentMap` / `SurfacekraftSubagentMap`) to preserve and route Intelligent UI widget and MCP App outputs returned by subagents without surface ID collisions.
   - Add unit tests in `Surfacekraft.A2ui.AgentSdk.AgentFramework.Tests`.
@@ -280,12 +280,12 @@ Complete ecosystem coverage across LLM providers, Microsoft Agent Framework, A2A
   - Add typed A2A data part helpers (`IntelligentUiDataPart`, `McpAppDataPart`, MIME type constants, detection predicates) so remote A2A agents can exchange all three UI protocols cleanly.
   - Add unit tests in `Surfacekraft.A2ui.AgentSdk.A2a.Tests`.
 
-- [x] **7.4 Samples & documentation updates**
+- [ ] **7.4 Samples & documentation updates** *(partial: `08-McpAppsServer` and `site/` navigation not updated)*
   - Add a minimal non-AG-UI getting-started sample (`09-MultiRailChatClient`) demonstrating `IChatClient` + `.UseA2ui()` / `.UseIntelligentUi()` / `.UseMcpApps()` directly in a console host without ASP.NET Core.
   - Update `07-IntelligentUiServer` and `08-McpAppsServer` to showcase `A2uiCatalogSummaryBuilder`, `McpClientAppHostBackend`, `ui/update-model-context`, `CopilotKitRuntimeOptions.McpAppsEnabled`, and the `*.Hosting.AgUi` packages.
   - Update `docs/supported-protocols.md`, `docs/intelligent-ui.md`, `docs/mcp-apps.md`, `docs/extensions-ai.md`, `docs/hosting-agui-and-copilotkit.md`, `docs/observability.md`, `docs/agents-a2a-and-rpc.md`, `README.md`, and `site/` navigation.
 
-- [x] **7.5 End-to-end verification**
+- [ ] **7.5 End-to-end verification** *(partial: live smoke only covered page load and HTTP endpoints)*
   - `dotnet build Surfacekraft.slnx -c Release` (`0` warnings, `0` errors).
   - `dotnet test --solution Surfacekraft.slnx -c Release --no-build` (all unit, `TestServer`, convention, and OTel tests passing).
   - `dotnet pack Surfacekraft.slnx -c Release --no-build -o ./artifacts/packages` + `./scripts/Verify-NuGetPackages.ps1 -PackagesDirectory ./artifacts/packages` (verifying deterministic builds, SourceLink, trim/AOT cleanliness, XML docs, and consumer smoke test for every package).
@@ -313,3 +313,14 @@ Complete ecosystem coverage across LLM providers, Microsoft Agent Framework, A2A
 | `ui/notifications/tool-input-partial` racing with `ui/initialize` in guest iframes | Buffer latest partial/final `toolInput` in `jsonrpc-bridge.ts` until `ui/notifications/initialized` arrives, matching existing `tool-result` buffering |
 | Vendor SDK raw update shapes changing across Anthropic/Gemini/Bedrock releases | Keep vendor-typed adapters strictly user-registered via `ToolArgsDeltaExtractorBuilder` (zero preview vendor deps in `Directory.Packages.props`), backed by `JsonElementToolArgsDeltaExtractor` and automatic buffered `FunctionCallContent` fallback |
 | `CodeAnalyzerPlaygroundTests` hardcoding solution project count (`30`) | Update the expected project count and project-name assertions whenever new `src/` or `tests/` projects are added to `Surfacekraft.slnx` |
+
+---
+
+## Review follow-ups (open)
+
+- [x] Standards defects: bounded stores (BoundedExpiringMap), host-function token cap + session binding, error-message leaks, session-mismatch oracle, RequireSessionBinding, bridge producer cancellation, observer isolation.
+- [ ] Commit-message convention: breaking changes in 5b55d9 / 
+d665f1 lack !/BREAKING CHANGE:; cdfc38 typed 
+eat instead of 
+ix (needs a history rewrite or PR-title fix).
+- [ ] Spec gaps listed as *(partial)* above.

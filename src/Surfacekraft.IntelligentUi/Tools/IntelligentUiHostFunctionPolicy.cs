@@ -21,6 +21,18 @@ public sealed class IntelligentUiHostFunctionPolicy
     /// <summary>Gets or sets the lifetime of single-use confirmation challenge tokens. Defaults to 2 minutes.</summary>
     public TimeSpan ConfirmationTokenTtl { get; set; } = TimeSpan.FromMinutes(2);
 
+    /// <summary>
+    /// Gets or sets the maximum number of unconsumed confirmation challenges retained; the oldest are evicted first.
+    /// Defaults to 512. Read when <see cref="IntelligentUiHostFunctionRegistry"/> is constructed.
+    /// </summary>
+    public int MaxPendingChallenges { get; set; } = 512;
+
+    /// <summary>
+    /// When <see langword="true"/>, <c>POST /invoke</c> rejects requests without a session key (for example, anonymous callers)
+    /// with <c>401</c>. Defaults to <see langword="false"/> for local development; enable it on any host exposed beyond localhost.
+    /// </summary>
+    public bool RequireSession { get; set; }
+
     /// <summary>Gets or sets the maximum accepted JSON body size in bytes for invocation requests. Defaults to 64 KiB.</summary>
     public int MaxRequestBodyBytes { get; set; } = 64 * 1024;
 

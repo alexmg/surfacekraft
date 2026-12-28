@@ -1,9 +1,11 @@
+using System.Security.Claims;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace Surfacekraft.IntelligentUi.Hosting.AgUi;
 
@@ -19,16 +21,24 @@ public static class IntelligentUiSandboxEndpointExtensions
     /// <summary>
     /// Maps <c>GET {prefix}/functions</c> and <c>POST {prefix}/invoke</c> backed by
     /// <see cref="IntelligentUiHostFunctionRegistry"/> with deny-by-default authorization and
-    /// single-use confirmation challenge tokens for non-read-only or destructive functions.
+    /// single-use confirmation challenge tokens (bound to the caller's session) for non-read-only or destructive functions.
     /// </summary>
+    /// <param name="endpoints">The endpoint route builder.</param>
+    /// <param name="routePrefix">The route prefix; defaults to <see cref="DefaultRoutePrefix"/>.</param>
+    /// <param name="sessionKeyResolver">
+    /// Optional resolver returning the caller's session key. Defaults to the authenticated user's identity,
+    /// or <see langword="null"/> for anonymous callers.
+    /// </param>
     public static IEndpointRouteBuilder MapIntelligentUiSandboxEndpoints(
         this IEndpointRouteBuilder endpoints,
-        string routePrefix = DefaultRoutePrefix)
+        string routePrefix = DefaultRoutePrefix,
+        Func<HttpContext, string?>? sessionKeyResolver = null)
     {
         ArgumentNullException.ThrowIfNull(endpoints);
 
         var prefix = (string.IsNullOrWhiteSpace(routePrefix) ? DefaultRoutePrefix : routePrefix).TrimEnd('/');
         var fallbackRegistry = new IntelligentUiHostFunctionRegistry();
+        var resolveSession = sessionKeyResolver ?? DefaultSessionKey;
 
         endpoints.MapGet($"{prefix}/functions", (RequestDelegate)(async ctx =>
         {
@@ -46,6 +56,17 @@ public static class IntelligentUiSandboxEndpointExtensions
         endpoints.MapPost($"{prefix}/invoke", (RequestDelegate)(async ctx =>
         {
             var registry = ctx.RequestServices.GetService<IntelligentUiHostFunctionRegistry>() ?? fallbackRegistry;
+            var sessionKey = resolveSession(ctx);
+            if (registry.Policy.RequireSession && string.IsNullOrWhiteSpace(sessionKey))
+            {
+                await WriteJsonAsync(
+                    ctx.Response,
+                    StatusCodes.Status401Unauthorized,
+                    new JsonObject { ["error"] = "An authenticated session is required to invoke host functions." },
+                    ctx.RequestAborted).ConfigureAwait(false);
+                return;
+            }
+
             var body = await ReadJsonObjectBodyAsync(ctx, registry.Policy.MaxRequestBodyBytes).ConfigureAwait(false);
             if (body is null)
             {
@@ -101,7 +122,7 @@ public static class IntelligentUiSandboxEndpointExtensions
             {
                 if (!confirmed)
                 {
-                    var challengeToken = registry.IssueConfirmationToken(fn.Name, arguments);
+                    var challengeToken = registry.IssueConfirmationToken(fn.Name, arguments, sessionKey);
                     await WriteJsonAsync(
                         ctx.Response,
                         StatusCodes.Status202Accepted,
@@ -121,6 +142,7 @@ public static class IntelligentUiSandboxEndpointExtensions
                         confirmationToken,
                         fn.Name,
                         arguments,
+                        sessionKey,
                         out var errorCode,
                         out var errorMessage))
                 {
@@ -158,19 +180,36 @@ public static class IntelligentUiSandboxEndpointExtensions
             }
             catch (Exception ex)
             {
+                ctx.RequestServices.GetService<ILoggerFactory>()
+                    ?.CreateLogger("Surfacekraft.IntelligentUi.Hosting.AgUi.Sandbox")
+                    .LogError(ex, "Intelligent UI host function '{Function}' failed.", fn.Name);
                 await WriteJsonAsync(
                     ctx.Response,
                     StatusCodes.Status500InternalServerError,
                     new JsonObject
                     {
                         ["ok"] = false,
-                        ["error"] = ex.Message,
+                        ["error"] = "The host function failed.",
                     },
                     ctx.RequestAborted).ConfigureAwait(false);
             }
         }));
 
         return endpoints;
+    }
+
+    private static string? DefaultSessionKey(HttpContext ctx)
+    {
+        var user = ctx.User;
+        if (user.Identity?.IsAuthenticated != true)
+        {
+            return null;
+        }
+
+        var id = user.FindFirst(ClaimTypes.NameIdentifier)?.Value
+            ?? user.FindFirst("sub")?.Value
+            ?? user.Identity.Name;
+        return string.IsNullOrWhiteSpace(id) ? null : $"user:{id.Trim()}";
     }
 
     private static string? TryReadString(JsonObject obj, string key) =>
