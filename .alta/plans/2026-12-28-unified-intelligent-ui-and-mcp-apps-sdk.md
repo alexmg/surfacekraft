@@ -1,6 +1,6 @@
 ---
 title: Unify Open Intelligent UI and MCP Apps Across the Surfacekraft Agent SDK
-status: in-progress
+status: done
 created: 2026-12-28
 summary: Close security and protocol gaps, align Open Intelligent UI and MCP Apps with A2UI's layered package naming (Surfacekraft.Abstractions + transport-neutral MEAI packages + *.Hosting.AgUi), add a zero-extra-package AOT-safe tool-args delta adapter/plugin architecture, unify multi-rail orchestration and MCP client plumbing, add OpenTelemetry diagnostics, and extend AgentFramework and A2A interop.
 ---
