@@ -18,7 +18,7 @@ public sealed class McpServerRegistryService : IMcpServerRegistry, IMcpAppHostBa
 {
     public const string BuiltInGliderId = "glider";
     public const string BuiltInMcpAppsDemoId = "mcp-apps-demo";
-    public const string BuiltInMcpAppsDemoName = "MCP Apps Demo (Weather)";
+    public const string BuiltInMcpAppsDemoName = "MCP Apps Demo (Feature Flags)";
     internal const string BuiltInInProcessCommand = "in-process://mcp-apps-demo";
 
     private static readonly JsonSerializerOptions StorageJsonOptions = new()

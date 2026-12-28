@@ -35,8 +35,8 @@ public static class Program
                     };
                 })
                 .WithStdioServerTransport()
-                .WithTools<WeatherAppTools>()
-                .WithResources<WeatherAppResources>()
+                .WithTools<FeatureFlagAppTools>()
+                .WithResources<FeatureFlagAppResources>()
                 .WithMcpApps();
 
             await stdioBuilder.Build().RunAsync().ConfigureAwait(false);
@@ -55,8 +55,8 @@ public static class Program
                 };
             })
             .WithHttpTransport()
-            .WithTools<WeatherAppTools>()
-            .WithResources<WeatherAppResources>()
+            .WithTools<FeatureFlagAppTools>()
+            .WithResources<FeatureFlagAppResources>()
             .WithMcpApps();
 
         var app = builder.Build();
@@ -65,7 +65,7 @@ public static class Program
         {
             name = "Surfacekraft Demo MCP Apps Server",
             mcpEndpoint = "/mcp",
-            resourceUri = WeatherAppResources.WeatherCardUri,
+            resourceUri = FeatureFlagAppResources.ConsoleUri,
             mimeType = McpAppConstants.HtmlMimeType,
         }));
 

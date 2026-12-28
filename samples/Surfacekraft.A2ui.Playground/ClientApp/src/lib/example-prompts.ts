@@ -1,12 +1,10 @@
 import {
   Activity,
   AppWindow,
-  Bell,
   Calculator,
   CandlestickChart,
   ChartColumn,
   ChefHat,
-  CloudSun,
   Compass,
   FileWarning,
   FlaskConical,
@@ -20,6 +18,7 @@ import {
   Plane,
   Plug,
   Scale,
+  ShieldAlert,
   SlidersHorizontal,
   Sparkles,
   Wallet,
@@ -358,41 +357,41 @@ export const INTELLIGENT_UI_PROMPTS: ExamplePrompt[] = [
 
 export const DEFAULT_MCP_APP_PROMPTS: ExamplePrompt[] = [
   {
-    id: "mcp-weather-melbourne",
-    title: "Check the current weather in Melbourne",
-    prompt: "Check the current weather in Melbourne",
+    id: "mcp-flags-prod",
+    title: "Show the feature flags in prod",
+    prompt: "Show the feature flags in prod",
     category: "MCP Apps (ui://)",
-    Icon: CloudSun,
-    hint: "Opens ui://demo/weather-card.html",
+    Icon: SlidersHorizontal,
+    hint: "Opens ui://demo/feature-flags.html",
     starter: true,
   },
   {
-    id: "mcp-weather-tokyo-f",
-    title: "Show Tokyo weather in Fahrenheit",
-    prompt: "Show Tokyo weather in Fahrenheit",
+    id: "mcp-flags-staging",
+    title: "Inspect feature flag rollouts in staging",
+    prompt: "List the feature flags in staging so I can adjust rollout percentages",
     category: "MCP Apps (ui://)",
-    Icon: CloudSun,
-    hint: "get_weather(city='Tokyo', unit='F')",
+    Icon: Activity,
+    hint: "list_flags(environment='staging')",
     starter: true,
   },
   {
-    id: "mcp-weather-alert",
-    title: "Check London weather and arm a 30°C alert",
+    id: "mcp-flags-ramp",
+    title: "Ramp checkout_v2 to 50% in prod",
     prompt:
-      "Check London weather and arm a severe weather alert threshold at 30°C",
+      "Show the prod feature flags and ramp checkout_v2 to 50% rollout",
     category: "MCP Apps (ui://)",
-    Icon: Bell,
-    hint: "Weather MCP App + write confirmation flow",
+    Icon: ShieldAlert,
+    hint: "Feature Flag Console + write/destructive gating",
     starter: true,
   },
   {
-    id: "mcp-weather-compare",
-    title: "Check Sydney weather so I can compare cities",
+    id: "mcp-flags-audit",
+    title: "Open prod flags to inspect audit logs",
     prompt:
-      "Show the interactive weather card for Sydney so I can switch cities and units",
+      "Open the Feature Flag Console for prod so I can filter active flags and review audit trails",
     category: "MCP Apps (ui://)",
-    Icon: Compass,
-    hint: "Interactive tools/call city & °C/°F switcher",
+    Icon: FileWarning,
+    hint: "Interactive tools/call + resources/read audit logs",
     starter: true,
   },
 ];
@@ -408,12 +407,12 @@ export const AUTO_RAIL_PROMPTS: ExamplePrompt[] = [
     starter: true,
   },
   {
-    id: "auto-mcp-weather",
-    title: "Check the current weather in Melbourne",
-    prompt: "Check the current weather in Melbourne",
+    id: "auto-mcp-flags",
+    title: "Show the feature flags in prod",
+    prompt: "Show the feature flags in prod",
     category: "Auto-Routed Showcase",
-    Icon: CloudSun,
-    hint: "Routes to Weather MCP App (ui://)",
+    Icon: SlidersHorizontal,
+    hint: "Routes to Feature Flag Console MCP App (ui://)",
     starter: true,
   },
   {
@@ -448,7 +447,7 @@ function buildMcpAppPrompts(
     if (!server.enabled || server.status !== "ready") continue;
     for (const tool of server.tools) {
       if (!tool.enabled || !tool.uiResourceUri) continue;
-      if (tool.name === "get_weather") continue;
+      if (tool.name === "list_flags") continue;
       const key = `${server.id}:${tool.name}`;
       if (seen.has(key)) continue;
       seen.add(key);

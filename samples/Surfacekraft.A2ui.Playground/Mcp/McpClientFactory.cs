@@ -55,8 +55,8 @@ public sealed class McpClientFactory(ILoggerFactory loggerFactory) : IMcpClientF
                     };
                 })
                 .WithStreamServerTransport(clientToServer.Reader.AsStream(), serverToClient.Writer.AsStream())
-                .WithTools<BuiltInWeatherAppTools>()
-                .WithResources<BuiltInWeatherAppResources>()
+                .WithTools<BuiltInFeatureFlagAppTools>()
+                .WithResources<BuiltInFeatureFlagAppResources>()
                 .WithMcpApps();
 
             inProcessServerHost = hostBuilder.Build();
