@@ -21,7 +21,7 @@ env:
 jobs:
   build-and-test:
     name: Build, Conformance & Package Verification (${{ matrix.os }})
-    if: "github.event_name != 'push' || !startsWith(github.event.head_commit.message, 'chore(main): release ')"
+    if: "(github.event_name != 'push' || !startsWith(github.event.head_commit.message, 'chore(main): release ')) && (github.event_name != 'pull_request' || !startsWith(github.head_ref, 'release-please--'))"
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -63,3 +63,18 @@ jobs:
           name: nuget-packages-${{ matrix.os }}
           path: artifacts/packages/*.nupkg
           if-no-files-found: error
+
+  ci-pass:
+    name: CI Status Gate
+    needs: [build-and-test]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify build-and-test result
+        env:
+          BUILD_RESULT: ${{ needs.build-and-test.result }}
+        run: |
+          echo "build-and-test result: $BUILD_RESULT"
+          if [[ "$BUILD_RESULT" != "success" && "$BUILD_RESULT" != "skipped" ]]; then
+            exit 1
+          fi
