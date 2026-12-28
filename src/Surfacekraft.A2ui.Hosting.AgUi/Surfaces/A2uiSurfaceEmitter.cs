@@ -255,6 +255,16 @@ public static class A2uiSurfaceEmitter
     public static AgentResponseUpdate Text(string text) =>
         new(new ChatResponseUpdate(ChatRole.Assistant, text));
 
+    /// <summary>
+    /// Emits an assistant text <see cref="AgentResponseUpdate"/> bound to <paramref name="messageId"/>
+    /// so consecutive streamed deltas coalesce into one AG-UI text message.
+    /// </summary>
+    public static AgentResponseUpdate Text(string text, string? messageId) =>
+        new(new ChatResponseUpdate(ChatRole.Assistant, text)
+        {
+            MessageId = messageId,
+        });
+
     /// <summary>Wraps a raw AG-UI <see cref="BaseEvent"/> in an <see cref="AgentResponseUpdate"/> for pass-through by <c>MapAGUIServer</c>.</summary>
     public static AgentResponseUpdate WrapEvent(BaseEvent aguiEvent)
     {

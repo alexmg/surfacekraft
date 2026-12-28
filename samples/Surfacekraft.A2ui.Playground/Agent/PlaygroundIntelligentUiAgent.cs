@@ -139,6 +139,7 @@ public sealed class PlaygroundIntelligentUiAgent : IntelligentUiAguiAgent
             .GetAsyncEnumerator(ct);
 
         string? activeReasoningId = null;
+        string? activeTextMessageId = null;
 
         try
         {
@@ -163,6 +164,7 @@ public sealed class PlaygroundIntelligentUiAgent : IntelligentUiAguiAgent
                 {
                     if (content is TextReasoningContent reasoning && !string.IsNullOrEmpty(reasoning.Text))
                     {
+                        activeTextMessageId = null;
                         if (activeReasoningId is null)
                         {
                             activeReasoningId = $"reason-{Guid.NewGuid().ToString("N")[..12]}";
@@ -181,7 +183,8 @@ public sealed class PlaygroundIntelligentUiAgent : IntelligentUiAguiAgent
                             activeReasoningId = null;
                         }
 
-                        yield return A2uiSurfaceEmitter.Text(text.Text);
+                        activeTextMessageId ??= $"msg-{Guid.NewGuid().ToString("N")[..16]}";
+                        yield return A2uiSurfaceEmitter.Text(text.Text, activeTextMessageId);
                     }
                 }
             }

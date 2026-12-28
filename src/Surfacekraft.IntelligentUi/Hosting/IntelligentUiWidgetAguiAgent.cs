@@ -139,6 +139,7 @@ public class IntelligentUiWidgetAguiAgent : DelegatingAIAgent
                         switch (content)
                         {
                             case TextReasoningContent reasoning:
+                                runState.ActiveTextMessageId = null;
                                 foreach (var ev in ProcessReasoningContent(reasoning, runState))
                                 {
                                     yield return ev;
@@ -151,10 +152,12 @@ public class IntelligentUiWidgetAguiAgent : DelegatingAIAgent
                                     yield return ev;
                                 }
 
-                                yield return A2uiSurfaceEmitter.Text(textContent.Text);
+                                runState.ActiveTextMessageId ??= $"msg-{Guid.NewGuid().ToString("N")[..16]}";
+                                yield return A2uiSurfaceEmitter.Text(textContent.Text, runState.ActiveTextMessageId);
                                 break;
 
                             case FunctionCallContent toolCall when IsGenerateSandboxedUi(toolCall.Name):
+                                runState.ActiveTextMessageId = null;
                                 foreach (var ev in CloseActiveReasoning(runState))
                                 {
                                     yield return ev;
@@ -689,6 +692,7 @@ public class IntelligentUiWidgetAguiAgent : DelegatingAIAgent
         public Dictionary<string, string> KnownToolNames { get; } = new(StringComparer.Ordinal);
         public Dictionary<string, ActiveStreamCall> ActiveCalls { get; } = new(StringComparer.Ordinal);
         public string? ActiveReasoningMessageId { get; set; }
+        public string? ActiveTextMessageId { get; set; }
         public int StreamedCallCount { get; set; }
         public int BufferedCallCount { get; set; }
     }
