@@ -185,4 +185,64 @@ public sealed class McpAppsChatClientTests
         firstPartialIdx.Should().BeLessThan(launchIdx);
         launchIdx.Should().BeLessThan(resultIdx);
     }
+
+    private sealed class NonStreamingOnlyChatClient(McpAppToolWrapper wrapper) : IChatClient
+    {
+        public int GetResponseCalls { get; private set; }
+
+        public async Task<ChatResponse> GetResponseAsync(
+            IEnumerable<ChatMessage> messages,
+            ChatOptions? options = null,
+            CancellationToken cancellationToken = default)
+        {
+            GetResponseCalls++;
+            var result = await wrapper.InvokeAsync(
+                new AIFunctionArguments(new Dictionary<string, object?> { ["city"] = "Sydney" }),
+                cancellationToken);
+            return new ChatResponse(new ChatMessage(ChatRole.Assistant, $"Summary: {result}"));
+        }
+
+        public IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(
+            IEnumerable<ChatMessage> messages,
+            ChatOptions? options = null,
+            CancellationToken cancellationToken = default) =>
+            throw new InvalidOperationException("GetResponseAsync must not force streaming on the inner client.");
+
+        public object? GetService(Type serviceType, object? serviceKey = null) => null;
+        public void Dispose() { }
+    }
+
+    [Fact]
+    public async Task UseMcpApps_GetResponseAsync_UsesInnerNonStreamingCallAndCollectsEmittedContents()
+    {
+        var snapshot = new McpAppResourceSnapshot(
+            "ui://weather/card.html",
+            "<!doctype html><html><body>Weather</body></html>",
+            McpAppConstants.HtmlMimeType,
+            McpAppResourceMetadata.Empty,
+            McpAppCspBuilder.Build(McpAppResourceMetadata.Empty));
+
+        var rawTool = AIFunctionFactory.Create((string city) => $"24C in {city}", "get_forecast");
+        var wrapper = new McpAppToolWrapper(
+            rawTool,
+            serverId: "weather",
+            serverName: "Weather",
+            rawToolName: "get_forecast",
+            toolMetadata: new McpAppToolMetadata("ui://weather/card.html", []),
+            resourceLoader: (_, _) => Task.FromResult<McpAppResourceSnapshot?>(snapshot),
+            registry: new InMemoryMcpAppHostRegistry(),
+            options: new McpAppHostOptions());
+
+        var inner = new NonStreamingOnlyChatClient(wrapper);
+        var client = inner.AsBuilder().UseMcpApps().Build();
+
+        var response = await client.GetResponseAsync(
+            [new ChatMessage(ChatRole.User, "Weather in Sydney?")],
+            new ChatOptions { Tools = [wrapper] });
+
+        inner.GetResponseCalls.Should().Be(1);
+        response.Messages.SelectMany(m => m.Contents).OfType<McpAppLaunchContent>().Should().ContainSingle();
+        response.Messages.SelectMany(m => m.Contents).OfType<McpAppResultContent>().Should().ContainSingle();
+        response.Text.Should().Contain("24C in Sydney");
+    }
 }

@@ -45,14 +45,36 @@ public sealed class McpAppsChatClient : DelegatingChatClient
     {
         ArgumentNullException.ThrowIfNull(messages);
 
-        var updates = new List<ChatResponseUpdate>();
-        await foreach (var update in GetStreamingResponseAsync(messages, options, cancellationToken)
-            .ConfigureAwait(false))
+        messages = InjectModelContext(messages, options);
+
+        // Preserve non-streaming calls on the inner client (for example routers, health checks, and
+        // non-streaming OpenAI Chat/Responses stubs) instead of forcing them through SSE streaming.
+        if (McpAppEventContext.HasActiveSink)
         {
-            updates.Add(update);
+            return await InnerClient.GetResponseAsync(messages, options, cancellationToken)
+                .ConfigureAwait(false);
         }
 
-        return updates.ToChatResponse();
+        var emitted = new List<AIContent>();
+        ChatResponse response;
+        using (McpAppEventContext.BeginScope(content =>
+        {
+            lock (emitted)
+            {
+                emitted.Add(content);
+            }
+        }))
+        {
+            response = await InnerClient.GetResponseAsync(messages, options, cancellationToken)
+                .ConfigureAwait(false);
+        }
+
+        if (emitted.Count > 0)
+        {
+            response.Messages.Add(new ChatMessage(ChatRole.Assistant, emitted));
+        }
+
+        return response;
     }
 
     /// <inheritdoc />
@@ -63,11 +85,7 @@ public sealed class McpAppsChatClient : DelegatingChatClient
     {
         ArgumentNullException.ThrowIfNull(messages);
 
-        if (_options.ModelContextStore is { } contextStore &&
-            contextStore.FormatPromptContext(_options.ModelContextScopeKeyResolver?.Invoke(options) ?? "default") is { Length: > 0 } activeContext)
-        {
-            messages = [new ChatMessage(ChatRole.System, activeContext), .. messages];
-        }
+        messages = InjectModelContext(messages, options);
 
         var channel = Channel.CreateUnbounded<ChatResponseUpdate>(new UnboundedChannelOptions
         {
@@ -150,6 +168,19 @@ public sealed class McpAppsChatClient : DelegatingChatClient
                 // Expected when the consumer stopped early.
             }
         }
+    }
+
+    private IEnumerable<ChatMessage> InjectModelContext(
+        IEnumerable<ChatMessage> messages,
+        ChatOptions? options)
+    {
+        if (_options.ModelContextStore is { } contextStore &&
+            contextStore.FormatPromptContext(_options.ModelContextScopeKeyResolver?.Invoke(options) ?? "default") is { Length: > 0 } activeContext)
+        {
+            return [new ChatMessage(ChatRole.System, activeContext), .. messages];
+        }
+
+        return messages;
     }
 
     private async Task ProcessPartialDeltasAsync(
