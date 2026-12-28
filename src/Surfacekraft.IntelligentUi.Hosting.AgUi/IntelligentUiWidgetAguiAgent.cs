@@ -100,7 +100,8 @@ public class IntelligentUiWidgetAguiAgent : DelegatingAIAgent
             threadId,
             runId);
 
-        var runState = new RunBridgeState(_options.EmitToolCallEvents, _options.EmitReasoningUpdates);
+        var observer = _options.RunObserverFactory?.Invoke(runInput);
+        var runState = new RunBridgeState(_options.EmitToolCallEvents, _options.EmitReasoningUpdates, threadId, runId, stopwatch, observer);
         var streamEnumerator = _intelligentUiChatClient
             .GetStreamingResponseAsync(conversation, chatOptions, ct)
             .GetAsyncEnumerator(ct);
@@ -250,6 +251,20 @@ public class IntelligentUiWidgetAguiAgent : DelegatingAIAgent
                 }
                 yield break;
 
+            case IntelligentUiValidationContent validationContent:
+                if (state.Observer is not null)
+                {
+                    foreach (var ev in state.Observer.OnWidgetValidation(
+                        state.ThreadId,
+                        state.RunId,
+                        validationContent.ToolCallId,
+                        validationContent.Issues))
+                    {
+                        yield return ev;
+                    }
+                }
+                yield break;
+
             case IntelligentUiPayloadContent payloadContent:
                 if (payloadContent.WasStreamed)
                 {
@@ -258,6 +273,18 @@ public class IntelligentUiWidgetAguiAgent : DelegatingAIAgent
                 else
                 {
                     state.BufferedCallCount++;
+                }
+
+                if (state.Observer is not null)
+                {
+                    foreach (var ev in state.Observer.OnWidgetCompleted(
+                        state.ThreadId,
+                        state.RunId,
+                        payloadContent,
+                        state.Stopwatch.Elapsed))
+                    {
+                        yield return ev;
+                    }
                 }
 
                 if (state.EmitToolCallEvents)
@@ -558,10 +585,20 @@ public class IntelligentUiWidgetAguiAgent : DelegatingAIAgent
         public bool EndFlushed { get; set; }
     }
 
-    private sealed class RunBridgeState(bool emitToolCallEvents, bool emitReasoningUpdates)
+    private sealed class RunBridgeState(
+        bool emitToolCallEvents,
+        bool emitReasoningUpdates,
+        string threadId,
+        string runId,
+        Stopwatch stopwatch,
+        IIntelligentUiRunObserver? observer)
     {
         public bool EmitToolCallEvents { get; } = emitToolCallEvents;
         public bool EmitReasoningUpdates { get; } = emitReasoningUpdates;
+        public string ThreadId { get; } = threadId;
+        public string RunId { get; } = runId;
+        public Stopwatch Stopwatch { get; } = stopwatch;
+        public IIntelligentUiRunObserver? Observer { get; } = observer;
         public Dictionary<string, TrackedCall> Calls { get; } = new(StringComparer.Ordinal);
         public string? ActiveReasoningMessageId { get; set; }
         public int StreamedCallCount { get; set; }

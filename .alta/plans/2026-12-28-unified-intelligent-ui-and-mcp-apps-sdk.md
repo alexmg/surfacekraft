@@ -163,21 +163,21 @@ Align Intelligent UI and MCP Apps with A2UI's package architecture and lift both
 
 Match the observability depth of `A2uiDiagnostics`, `A2uiChatDiagnostics`, and `IA2uiAguiRunObserver`.
 
-- [ ] **3.1 `IntelligentUiDiagnostics` (`ActivitySource` & `Meter` `"Surfacekraft.IntelligentUi"`)**
+- [x] **3.1 `IntelligentUiDiagnostics` (`ActivitySource` & `Meter` `"Surfacekraft.IntelligentUi"`)**
   - Add spans and metrics:
     - `intelligent_ui.routing.duration` (histogram, ms) and `intelligent_ui.routing.decisions` (counter by `mode`, `visualization`, `source`)
     - `intelligent_ui.widget.duration` (histogram, ms) and `intelligent_ui.widget.generations` (counter by `transport: streamed|buffered`, `outcome`)
     - `intelligent_ui.validation.issues` (counter by `code`, `severity`) and `intelligent_ui.widget.retries` (counter)
   - Add `[LoggerMessage]` source-generated structured logging matching `A2uiChatDiagnostics`.
 
-- [ ] **3.2 `McpAppDiagnostics` (`ActivitySource` & `Meter` `"Surfacekraft.McpApps"`)**
+- [x] **3.2 `McpAppDiagnostics` (`ActivitySource` & `Meter` `"Surfacekraft.McpApps"`)**
   - Add spans and metrics:
     - `mcp_apps.resource.load.duration` (histogram, ms) and `mcp_apps.resource.loads` (counter by `cache: hit|miss`, `delivery: inline|lazy`, `outcome`)
     - `mcp_apps.validation.issues` (counter by `code`, `severity`)
     - `mcp_apps.bridge.requests` (counter by `method: tools/call|resources/read|context`, `decision: allow|confirm|deny`, `server`, `tool`)
   - Add `[LoggerMessage]` source-generated structured logging.
 
-- [ ] **3.3 Run observers & Aspire `ServiceDefaults` integration**
+- [x] **3.3 Run observers & Aspire `ServiceDefaults` integration**
   - Add `IIntelligentUiRunObserver` (in `Surfacekraft.IntelligentUi.Hosting.AgUi`) and `IMcpAppBridgeObserver` (in `Surfacekraft.McpApps.Hosting.AgUi`), mirroring `IA2uiAguiRunObserver`, for per-run custom AG-UI telemetry or audit hooks.
   - Expose shared source/meter name constants in `Surfacekraft.Abstractions` (`SurfacekraftDiagnostics.AllActivitySourceNames`, `AllMeterNames`) and register them in `samples/Surfacekraft.A2ui.ServiceDefaults/Extensions.cs`.
   - Wire observer telemetry into Playground's `Run` tab so routing decisions, Intelligent UI validation findings, and MCP App bridge decisions appear alongside A2UI spans.

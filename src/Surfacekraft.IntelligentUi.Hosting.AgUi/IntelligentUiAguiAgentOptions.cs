@@ -68,6 +68,9 @@ public sealed class IntelligentUiAguiAgentOptions
     /// <summary>Gets or sets the maximum character length retained for extracted user prompt text.</summary>
     public int MaxPromptChars { get; set; } = AguiConversationInspector.DefaultMaxPromptChars;
 
+    /// <summary>Optional factory creating a per-run <see cref="IIntelligentUiRunObserver"/> for custom AG-UI telemetry or audit events.</summary>
+    public Func<RunAgentInput?, IIntelligentUiRunObserver?>? RunObserverFactory { get; set; }
+
     /// <summary>
     /// Default explicit rail resolver reading <c>forwardedProps.rail</c>
     /// (<c>"a2ui"</c>, <c>"intelligent-ui"</c>, <c>"text"</c>, or <c>"auto"</c>).

@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.AI;
@@ -67,6 +68,9 @@ public sealed class IntelligentUiChatClient : DelegatingChatClient
         var conversation = messages.ToList();
         var effectiveOptions = PrepareChatOptions(options);
         var maxAttempts = 1 + _options.MaxValidationRetries;
+        var widgetStopwatch = Stopwatch.StartNew();
+        using var activity = IntelligentUiDiagnostics.ActivitySource.StartActivity("intelligent_ui.widget");
+        activity?.SetTag("intelligent_ui.max_retries", _options.MaxValidationRetries);
 
         for (var attempt = 1; attempt <= maxAttempts; attempt++)
         {
@@ -152,6 +156,7 @@ public sealed class IntelligentUiChatClient : DelegatingChatClient
                         if (_options.ValidateOutput)
                         {
                             issues = IntelligentUiValidator.Validate(bufferedPayload);
+                            IntelligentUiDiagnostics.RecordValidationIssues(issues);
                             LogValidationIssues(callId, issues);
                             if (attempt < maxAttempts)
                             {
@@ -177,6 +182,10 @@ public sealed class IntelligentUiChatClient : DelegatingChatClient
                             emittedContents.Add(new IntelligentUiDeltaContent(d));
                         }
 
+                        IntelligentUiDiagnostics.RecordWidgetGeneration(
+                            wasStreamed: false,
+                            succeeded: !issues.Any(static i => i.Severity == IntelligentUiValidationSeverity.Error),
+                            widgetStopwatch.Elapsed.TotalMilliseconds);
                         emittedContents.Add(new IntelligentUiPayloadContent(
                             callId,
                             bufferedPayload,
@@ -222,10 +231,8 @@ public sealed class IntelligentUiChatClient : DelegatingChatClient
 
             if (retryFeedback is not null && attempt < maxAttempts)
             {
-                _logger.LogWarning(
-                    "Open Intelligent UI buffered validation failed on attempt {Attempt}; retrying: {Reason}",
-                    attempt,
-                    retryFeedback);
+                IntelligentUiDiagnostics.WidgetRetries.Add(1);
+                IntelligentUiDiagnostics.ValidationRetrying(_logger, attempt, retryFeedback);
                 conversation.Add(new ChatMessage(ChatRole.User, retryFeedback));
                 continue;
             }
@@ -302,26 +309,33 @@ public sealed class IntelligentUiChatClient : DelegatingChatClient
 
         activeCall.PayloadEmitted = true;
         var payload = activeCall.Parser.BuildPayloadSnapshot();
-        EmitValidationIfEnabled(activeCall.CallId, payload, emittedContents);
+        var hasErrors = EmitValidationIfEnabled(activeCall.CallId, payload, emittedContents);
+        IntelligentUiDiagnostics.RecordWidgetGeneration(
+            wasStreamed: true,
+            succeeded: !hasErrors,
+            activeCall.Stopwatch.Elapsed.TotalMilliseconds);
         emittedContents.Add(new IntelligentUiPayloadContent(activeCall.CallId, payload, wasStreamed: true));
     }
 
-    private void EmitValidationIfEnabled(
+    private bool EmitValidationIfEnabled(
         string callId,
         IntelligentUiPayload payload,
         List<AIContent> emittedContents)
     {
         if (!_options.ValidateOutput)
         {
-            return;
+            return false;
         }
 
         var issues = IntelligentUiValidator.Validate(payload);
+        IntelligentUiDiagnostics.RecordValidationIssues(issues);
         LogValidationIssues(callId, issues);
         if (issues.Count > 0)
         {
             emittedContents.Add(new IntelligentUiValidationContent(callId, issues));
         }
+
+        return issues.Any(static i => i.Severity == IntelligentUiValidationSeverity.Error);
     }
 
     private void LogValidationIssues(string callId, IReadOnlyList<IntelligentUiValidationIssue> issues)
@@ -330,19 +344,11 @@ public sealed class IntelligentUiChatClient : DelegatingChatClient
         {
             if (issue.Severity == IntelligentUiValidationSeverity.Error)
             {
-                _logger.LogWarning(
-                    "Intelligent UI validation error on call {CallId} ({Code}): {Message}",
-                    callId,
-                    issue.Code,
-                    issue.Message);
+                IntelligentUiDiagnostics.ValidationError(_logger, callId, issue.Code, issue.Message);
             }
             else
             {
-                _logger.LogDebug(
-                    "Intelligent UI validation warning on call {CallId} ({Code}): {Message}",
-                    callId,
-                    issue.Code,
-                    issue.Message);
+                IntelligentUiDiagnostics.ValidationWarning(_logger, callId, issue.Code, issue.Message);
             }
         }
     }
@@ -407,6 +413,7 @@ public sealed class IntelligentUiChatClient : DelegatingChatClient
     {
         public string CallId { get; } = callId;
         public IntelligentUiArgsParser Parser { get; } = new(callId);
+        public Stopwatch Stopwatch { get; } = Stopwatch.StartNew();
         public bool Completed { get; set; }
         public bool PayloadEmitted { get; set; }
     }

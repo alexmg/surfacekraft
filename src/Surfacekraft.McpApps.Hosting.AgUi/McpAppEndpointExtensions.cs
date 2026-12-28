@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Builder;
@@ -145,6 +146,11 @@ public static class McpAppEndpointExtensions
                 return;
             }
 
+            using var bridgeActivity = McpAppDiagnostics.ActivitySource.StartActivity("mcp_apps.bridge.tools_call");
+            bridgeActivity?.SetTag("mcp_apps.server", targetServerId);
+            bridgeActivity?.SetTag("mcp_apps.tool", descriptor.ToolName);
+            var observers = ctx.RequestServices.GetServices<IMcpAppBridgeObserver>().ToList();
+
             var initialDecision = options.Policy.EvaluateToolCall(new McpAppToolCallRequestContext(
                 OwningServerId: record.ServerId,
                 TargetServerId: targetServerId,
@@ -156,6 +162,8 @@ public static class McpAppEndpointExtensions
 
             if (initialDecision.Kind == McpAppBridgeDecisionKind.Deny)
             {
+                McpAppDiagnostics.RecordBridgeRequest(McpAppConstants.MethodToolsCall, "deny", targetServerId, descriptor.ToolName);
+                foreach (var obs in observers) obs.OnBridgeDecision(record.AppId, McpAppConstants.MethodToolsCall, targetServerId, descriptor.ToolName, "deny", initialDecision.Reason);
                 await WriteJsonAsync(
                     ctx.Response,
                     StatusCodes.Status403Forbidden,
@@ -176,6 +184,8 @@ public static class McpAppEndpointExtensions
 
                 if (!confirmed)
                 {
+                    McpAppDiagnostics.RecordBridgeRequest(McpAppConstants.MethodToolsCall, "confirm", targetServerId, descriptor.ToolName);
+                    foreach (var obs in observers) obs.OnBridgeDecision(record.AppId, McpAppConstants.MethodToolsCall, targetServerId, descriptor.ToolName, "confirm", initialDecision.Reason);
                     var challengeToken = tokenStore.Issue(
                         record.AppId,
                         sessionKey,
@@ -211,6 +221,8 @@ public static class McpAppEndpointExtensions
 
                 if (!validation.IsValid)
                 {
+                    McpAppDiagnostics.RecordBridgeRequest(McpAppConstants.MethodToolsCall, "deny", targetServerId, descriptor.ToolName);
+                    foreach (var obs in observers) obs.OnBridgeDecision(record.AppId, McpAppConstants.MethodToolsCall, targetServerId, descriptor.ToolName, "deny", validation.ErrorMessage);
                     await WriteJsonAsync(
                         ctx.Response,
                         StatusCodes.Status403Forbidden,
@@ -226,8 +238,16 @@ public static class McpAppEndpointExtensions
                 }
             }
 
+            McpAppDiagnostics.RecordBridgeRequest(McpAppConstants.MethodToolsCall, "allow", targetServerId, descriptor.ToolName);
+            foreach (var obs in observers) obs.OnBridgeDecision(record.AppId, McpAppConstants.MethodToolsCall, targetServerId, descriptor.ToolName, "allow");
+
+            var execStopwatch = Stopwatch.StartNew();
             var execResult = await backend.CallToolAsync(targetServerId, descriptor.ToolName, arguments, ctx.RequestAborted)
                 .ConfigureAwait(false);
+            execStopwatch.Stop();
+            bridgeActivity?.SetTag("mcp_apps.is_error", execResult.IsError);
+            bridgeActivity?.Dispose();
+            foreach (var obs in observers) obs.OnToolCallExecuted(record.AppId, targetServerId, descriptor.ToolName, execResult.IsError, execStopwatch.Elapsed);
 
             var responseObj = new JsonObject
             {
@@ -298,9 +318,16 @@ public static class McpAppEndpointExtensions
                 ? record.ServerId
                 : requestedServerId.Trim();
 
+            using var readActivity = McpAppDiagnostics.ActivitySource.StartActivity("mcp_apps.bridge.resources_read");
+            readActivity?.SetTag("mcp_apps.server", targetServerId);
+            readActivity?.SetTag("mcp_apps.resource_uri", uri.Trim());
+            var observers = ctx.RequestServices.GetServices<IMcpAppBridgeObserver>().ToList();
+
             var decision = options.Policy.EvaluateResourceRead(record.ServerId, targetServerId, uri);
             if (decision.Kind != McpAppBridgeDecisionKind.Allow)
             {
+                McpAppDiagnostics.RecordBridgeRequest(McpAppConstants.MethodResourcesRead, "deny", targetServerId);
+                foreach (var obs in observers) obs.OnBridgeDecision(record.AppId, McpAppConstants.MethodResourcesRead, targetServerId, uri, "deny", decision.Reason);
                 await WriteJsonAsync(
                     ctx.Response,
                     StatusCodes.Status403Forbidden,
@@ -314,9 +341,13 @@ public static class McpAppEndpointExtensions
                 return;
             }
 
+            McpAppDiagnostics.RecordBridgeRequest(McpAppConstants.MethodResourcesRead, "allow", targetServerId);
+            foreach (var obs in observers) obs.OnBridgeDecision(record.AppId, McpAppConstants.MethodResourcesRead, targetServerId, uri, "allow");
+
             var backend = ctx.RequestServices.GetRequiredService<IMcpAppHostBackend>();
             var resource = await backend.ReadRawResourceAsync(targetServerId, uri.Trim(), ctx.RequestAborted)
                 .ConfigureAwait(false);
+            readActivity?.Dispose();
 
             if (resource is null)
             {

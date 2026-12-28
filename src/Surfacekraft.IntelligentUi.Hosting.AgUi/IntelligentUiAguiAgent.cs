@@ -85,48 +85,55 @@ public class IntelligentUiAguiAgent : DelegatingAIAgent
 
         var routingStopwatch = Stopwatch.StartNew();
         PresentationDecision decision;
-
-        var explicitMode = _options.ExplicitModeResolver?.Invoke(runInput);
-        if (explicitMode is { } forcedMode)
+        using (var routingActivity = IntelligentUiDiagnostics.ActivitySource.StartActivity("intelligent_ui.routing"))
         {
-            decision = forcedMode switch
+            var explicitMode = _options.ExplicitModeResolver?.Invoke(runInput);
+            if (explicitMode is { } forcedMode)
             {
-                PresentationMode.Text => PresentationDecision.Text(source: "explicit"),
-                PresentationMode.A2ui => PresentationDecision.A2ui(source: "explicit"),
-                PresentationMode.IntelligentUi => PresentationDecision.IntelligentUi(source: "explicit"),
-                _ => PresentationDecision.A2ui(source: "explicit"),
-            };
-        }
-        else if (_options.StickyA2uiSurfaceUpdates && IsStickyA2uiUpdate(runInput, latestUserPrompt))
-        {
-            decision = PresentationDecision.A2ui(
-                visualizationKind: "surface_update",
-                source: "sticky-a2ui");
-        }
-        else
-        {
-            var hasPriorA2ui = HasAnyPriorA2uiSurface(runInput);
-            var catalogSummary = _options.CatalogSummaryResolver?.Invoke(runInput);
-            var routingContext = AguiPresentationRoutingContextExtensions.CreateFromAgui(
-                runInput,
-                historyList,
-                catalogSummary,
-                hasPriorA2ui);
-
-            using var routingRegistration = _runRegistry.Register(threadId, runId, cancellationToken);
-            try
-            {
-                decision = await _router
-                    .RouteAsync(routingContext, routingRegistration.Token)
-                    .ConfigureAwait(false);
+                decision = forcedMode switch
+                {
+                    PresentationMode.Text => PresentationDecision.Text(source: "explicit"),
+                    PresentationMode.A2ui => PresentationDecision.A2ui(source: "explicit"),
+                    PresentationMode.IntelligentUi => PresentationDecision.IntelligentUi(source: "explicit"),
+                    _ => PresentationDecision.A2ui(source: "explicit"),
+                };
             }
-            catch (OperationCanceledException) when (routingRegistration.Token.IsCancellationRequested)
+            else if (_options.StickyA2uiSurfaceUpdates && IsStickyA2uiUpdate(runInput, latestUserPrompt))
             {
-                yield break;
+                decision = PresentationDecision.A2ui(
+                    visualizationKind: "surface_update",
+                    source: "sticky-a2ui");
             }
-        }
+            else
+            {
+                var hasPriorA2ui = HasAnyPriorA2uiSurface(runInput);
+                var catalogSummary = _options.CatalogSummaryResolver?.Invoke(runInput);
+                var routingContext = AguiPresentationRoutingContextExtensions.CreateFromAgui(
+                    runInput,
+                    historyList,
+                    catalogSummary,
+                    hasPriorA2ui);
 
-        routingStopwatch.Stop();
+                using var routingRegistration = _runRegistry.Register(threadId, runId, cancellationToken);
+                try
+                {
+                    decision = await _router
+                        .RouteAsync(routingContext, routingRegistration.Token)
+                        .ConfigureAwait(false);
+                }
+                catch (OperationCanceledException) when (routingRegistration.Token.IsCancellationRequested)
+                {
+                    yield break;
+                }
+            }
+
+            routingStopwatch.Stop();
+            routingActivity?.SetTag("intelligent_ui.mode", decision.ModeWireName);
+            routingActivity?.SetTag("intelligent_ui.visualization", decision.VisualizationKind);
+            routingActivity?.SetTag("intelligent_ui.source", decision.Source);
+            routingActivity?.SetTag("intelligent_ui.confidence", decision.Confidence);
+            IntelligentUiDiagnostics.RecordRoutingDecision(decision, routingStopwatch.Elapsed.TotalMilliseconds);
+        }
 
         _logger.LogInformation(
             "Intelligent UI routed turn: thread={ThreadId}, run={RunId}, mode={Mode}, visualization={Visualization}, source={Source}, confidence={Confidence:F2}, routingMs={RoutingMs}",
@@ -137,6 +144,15 @@ public class IntelligentUiAguiAgent : DelegatingAIAgent
             decision.Source,
             decision.Confidence,
             routingStopwatch.ElapsedMilliseconds);
+
+        var observer = _options.RunObserverFactory?.Invoke(runInput);
+        if (observer is not null)
+        {
+            foreach (var ev in observer.OnRoutingDecided(threadId, runId, decision, routingStopwatch.Elapsed))
+            {
+                yield return ev;
+            }
+        }
 
         if (_options.EmitRoutingEvent)
         {

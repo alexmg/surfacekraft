@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -101,52 +102,65 @@ public sealed class McpAppToolWrapper : DelegatingAIFunction
         }
 
         string? appId = null;
-        try
+        var loadStopwatch = Stopwatch.StartNew();
+        using (var loadActivity = McpAppDiagnostics.ActivitySource.StartActivity("mcp_apps.resource.load"))
         {
-            McpAppResourceSnapshot? resource;
-            string? preflightAppId = null;
-            var wasPrelaunched = false;
+            loadActivity?.SetTag("mcp_apps.server", _serverId);
+            loadActivity?.SetTag("mcp_apps.tool", _rawToolName);
+            loadActivity?.SetTag("mcp_apps.resource_uri", _toolMetadata.ResourceUri);
+            try
+            {
+                McpAppResourceSnapshot? resource;
+                string? preflightAppId = null;
+                var wasPrelaunched = false;
+                var cacheHit = false;
 
-            if (McpAppEventContext.TryDequeuePreflight(Name, out var candidateId, out var prefetchTask, out var prelaunched))
-            {
-                preflightAppId = candidateId;
-                wasPrelaunched = prelaunched;
-                resource = await prefetchTask.ConfigureAwait(false)
-                    ?? await _resourceLoader(_toolMetadata.ResourceUri, cancellationToken).ConfigureAwait(false);
-            }
-            else
-            {
-                resource = await _resourceLoader(_toolMetadata.ResourceUri, cancellationToken).ConfigureAwait(false);
-            }
-
-            if (resource is not null)
-            {
-                var payloadIssues = McpAppCspBuilder.ValidateResourcePayload(resource.ResourceUri, resource.Html);
-                if (!payloadIssues.Any(i => i.Severity == McpAppValidationSeverity.Error))
+                if (McpAppEventContext.TryDequeuePreflight(Name, out var candidateId, out var prefetchTask, out var prelaunched))
                 {
-                    appId = preflightAppId ?? GenerateOpaqueAppId();
-                    var record = RegisterInvocation(appId, resource);
-
-                    var toolInputJson = SerializeArgumentsToJsonObject(arguments);
-                    McpAppEventContext.TryEmit(new McpAppLaunchContent(record, toolInputJson, _options, wasPrelaunched));
+                    preflightAppId = candidateId;
+                    wasPrelaunched = prelaunched;
+                    cacheHit = prefetchTask.IsCompletedSuccessfully;
+                    resource = await prefetchTask.ConfigureAwait(false)
+                        ?? await _resourceLoader(_toolMetadata.ResourceUri, cancellationToken).ConfigureAwait(false);
                 }
                 else
                 {
-                    _logger.LogWarning(
-                        "Skipping MCP App launch for tool {ToolName} ({ResourceUri}) due to validation error(s): {Errors}",
-                        _rawToolName,
-                        _toolMetadata.ResourceUri,
-                        string.Join("; ", payloadIssues.Select(i => $"{i.Code}: {i.Message}")));
+                    resource = await _resourceLoader(_toolMetadata.ResourceUri, cancellationToken).ConfigureAwait(false);
+                }
+
+                if (resource is not null)
+                {
+                    var payloadIssues = McpAppCspBuilder.ValidateResourcePayload(resource.ResourceUri, resource.Html);
+                    McpAppDiagnostics.RecordValidationIssues(payloadIssues);
+                    McpAppDiagnostics.RecordValidationIssues(resource.Csp.Issues);
+
+                    var inlineDelivery = Encoding.UTF8.GetByteCount(resource.Html) <= _options.InlineHtmlMaxBytes;
+                    if (!payloadIssues.Any(i => i.Severity == McpAppValidationSeverity.Error))
+                    {
+                        appId = preflightAppId ?? GenerateOpaqueAppId();
+                        var record = RegisterInvocation(appId, resource);
+
+                        var toolInputJson = SerializeArgumentsToJsonObject(arguments);
+                        McpAppEventContext.TryEmit(new McpAppLaunchContent(record, toolInputJson, _options, wasPrelaunched));
+                        McpAppDiagnostics.RecordResourceLoad(_serverId, _rawToolName, cacheHit, inlineDelivery, succeeded: true, loadStopwatch.Elapsed.TotalMilliseconds);
+                    }
+                    else
+                    {
+                        McpAppDiagnostics.RecordResourceLoad(_serverId, _rawToolName, cacheHit, inlineDelivery, succeeded: false, loadStopwatch.Elapsed.TotalMilliseconds);
+                        McpAppDiagnostics.ResourceValidationFailed(
+                            _logger,
+                            _rawToolName,
+                            _toolMetadata.ResourceUri,
+                            string.Join("; ", payloadIssues.Select(i => $"{i.Code}: {i.Message}")));
+                    }
                 }
             }
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            _logger.LogWarning(
-                ex,
-                "Failed to load MCP App resource '{ResourceUri}' for tool '{ToolName}'; falling back to standard tool result.",
-                _toolMetadata.ResourceUri,
-                _rawToolName);
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                loadActivity?.SetStatus(ActivityStatusCode.Error, ex.Message);
+                McpAppDiagnostics.RecordResourceLoad(_serverId, _rawToolName, cacheHit: false, inlineDelivery: false, succeeded: false, loadStopwatch.Elapsed.TotalMilliseconds);
+                McpAppDiagnostics.ResourceLoadFailed(_logger, ex, _toolMetadata.ResourceUri, _rawToolName);
+            }
         }
 
         try

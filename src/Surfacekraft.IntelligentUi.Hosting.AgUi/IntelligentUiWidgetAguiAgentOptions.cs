@@ -71,6 +71,9 @@ public sealed class IntelligentUiWidgetAguiAgentOptions
     /// <summary>Gets or sets the maximum character length retained for extracted user prompt text.</summary>
     public int MaxPromptChars { get; set; } = AguiConversationInspector.DefaultMaxPromptChars;
 
+    /// <summary>Optional factory creating a per-run <see cref="IIntelligentUiRunObserver"/> for custom AG-UI telemetry or audit events.</summary>
+    public Func<RunAgentInput?, IIntelligentUiRunObserver?>? RunObserverFactory { get; set; }
+
     internal void Validate()
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(Name);
