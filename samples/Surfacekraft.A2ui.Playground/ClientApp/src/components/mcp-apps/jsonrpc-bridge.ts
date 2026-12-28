@@ -7,6 +7,19 @@ import {
 
 const THEME_SYNC_TYPE = "__sk_mcp_app_theme";
 
+/** Extracts `--custom-property: value;` declarations from theme CSS for SEP-1865 `hostContext.styles.variables`. */
+export function extractCssVariables(css: string, limit = 256): Record<string, string> {
+  const variables: Record<string, string> = {};
+  const pattern = /(--[a-zA-Z0-9_-]+)\s*:\s*([^;{}]+);/g;
+  let match: RegExpExecArray | null;
+  let count = 0;
+  while ((match = pattern.exec(css)) !== null && count < limit) {
+    variables[match[1]] = match[2].trim();
+    count++;
+  }
+  return variables;
+}
+
 export interface McpBridgeEvent {
   readonly direction: "guest->host" | "host->guest";
   readonly method: string;
@@ -96,7 +109,7 @@ export function createMcpAppFrame(options: {
     permissions,
     themeCss,
     isDark,
-    availableDisplayModes = ["inline", "fullscreen"],
+    availableDisplayModes = ["inline", "fullscreen", "pip"],
     onHeight,
     onDisplayModeChange,
     onSendMessage,
@@ -129,6 +142,7 @@ export function createMcpAppFrame(options: {
       ...(timeZone ? { timeZone } : {}),
       displayMode: latestDisplayMode,
       availableDisplayModes: [...availableDisplayModes],
+      styles: { variables: extractCssVariables(latestThemeCss) },
       containerDimensions: {
         width: Math.round(rect.width || container.clientWidth || 640),
         height: Math.round(rect.height || container.clientHeight || 260),
@@ -575,7 +589,10 @@ export function createMcpAppFrame(options: {
       }
       postToGuest({ type: THEME_SYNC_TYPE, css });
       if (initialized && darkChanged && !destroyed) {
-        const params = { theme: latestIsDark ? "dark" : "light" };
+        const params = {
+          theme: latestIsDark ? "dark" : "light",
+          styles: { variables: extractCssVariables(latestThemeCss) },
+        };
         onBridgeEvent?.({
           direction: "host->guest",
           method: "ui/notifications/host-context-changed",

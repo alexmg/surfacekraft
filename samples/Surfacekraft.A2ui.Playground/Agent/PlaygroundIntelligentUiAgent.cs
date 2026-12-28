@@ -7,6 +7,8 @@ using Surfacekraft.A2ui.Hosting.AgUi;
 using Surfacekraft.A2ui.Playground.Catalogs;
 using Surfacekraft.A2ui.Playground.Mcp;
 using Surfacekraft.A2ui.Playground.Providers;
+using Surfacekraft.A2ui.Playground.Telemetry;
+using Surfacekraft.Abstractions;
 using Surfacekraft.IntelligentUi;
 using Surfacekraft.IntelligentUi.Hosting.AgUi;
 using Surfacekraft.McpApps;
@@ -98,6 +100,7 @@ public sealed class PlaygroundIntelligentUiAgent : IntelligentUiAguiAgent
             CspOptions = new IntelligentUiCspOptions(),
             HostFunctions = hostFunctions,
             RecallPriorWidgetSourceOnEdit = true,
+            RunObserverFactory = _ => new PlaygroundIntelligentUiObserver(),
             ConfigureChatOptions = (runInput, chatOptions) =>
                 ApplyPlaygroundModelAndMcpTools(
                     runInput,

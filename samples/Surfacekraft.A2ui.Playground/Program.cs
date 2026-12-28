@@ -10,6 +10,7 @@ using Surfacekraft.A2ui.Playground.Mcp;
 using Surfacekraft.A2ui.Playground.Providers;
 using Surfacekraft.A2ui.Playground.Telemetry;
 using Surfacekraft.A2ui.ServiceDefaults;
+using Surfacekraft.Abstractions;
 using Surfacekraft.IntelligentUi;
 using Surfacekraft.IntelligentUi.Hosting.AgUi;
 using Surfacekraft.McpApps;
@@ -58,7 +59,7 @@ builder.Services.AddIntelligentUiHostFunctions(registry =>
         }),
         readOnlyHint: true));
 });
-builder.Services.AddMcpAppsHosting();
+builder.Services.AddMcpAppsHosting(options => options.CollisionPolicy = McpAppCollisionPolicy.PreferMcpApp);
 builder.Services.AddSingleton<IMcpAppHostBackend>(sp => sp.GetRequiredService<McpServerRegistryService>());
 
 builder.Services.ConfigureHttpJsonOptions(options =>

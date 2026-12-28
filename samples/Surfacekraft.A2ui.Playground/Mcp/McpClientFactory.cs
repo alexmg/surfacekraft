@@ -291,136 +291,70 @@ public sealed class McpClientFactory(
         }
     }
 
-    private sealed class McpClientHandle(
-        McpClient client,
-        IReadOnlyList<McpDiscoveredTool> tools,
-        IReadOnlyList<string> warnings,
-        TimeSpan toolTimeout,
-        bool allowLoopbackHttpCsp,
-        IHost? inProcessServerHost = null) : IMcpClientHandle
+    private sealed class McpClientHandle : IMcpClientHandle
     {
-        public IReadOnlyList<McpDiscoveredTool> Tools { get; } = tools;
-        public IReadOnlyList<string> Warnings { get; } = warnings;
+        private readonly McpClient _client;
+        private readonly McpAppClientSession _session;
+        private readonly IHost? _inProcessServerHost;
 
-        public async Task<McpAppResourceSnapshot?> ReadResourceAsync(
-            string resourceUri,
-            CancellationToken cancellationToken = default)
+        public McpClientHandle(
+            McpClient client,
+            IReadOnlyList<McpDiscoveredTool> tools,
+            IReadOnlyList<string> warnings,
+            TimeSpan toolTimeout,
+            bool allowLoopbackHttpCsp,
+            IHost? inProcessServerHost = null)
         {
-            using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-            timeoutCts.CancelAfter(toolTimeout > TimeSpan.Zero ? toolTimeout : TimeSpan.FromSeconds(30));
-
-            var result = await client.ReadResourceAsync(resourceUri, cancellationToken: timeoutCts.Token)
-                .ConfigureAwait(false);
-            var textContent = result.Contents?.OfType<TextResourceContents>().FirstOrDefault();
-            if (textContent is null || string.IsNullOrWhiteSpace(textContent.Text))
-            {
-                return null;
-            }
-
-            var mimeType = string.IsNullOrWhiteSpace(textContent.MimeType)
-                ? McpAppConstants.HtmlMimeType
-                : textContent.MimeType;
-            var meta = McpAppMetadataReader.ReadResourceMetadata(textContent.Meta);
-            var csp = McpAppCspBuilder.Build(meta, allowLoopbackHttp: allowLoopbackHttpCsp);
-
-            return new McpAppResourceSnapshot(
-                ResourceUri: textContent.Uri ?? resourceUri,
-                Html: textContent.Text,
-                MimeType: mimeType,
-                Metadata: meta,
-                Csp: csp);
+            _client = client;
+            _session = new McpAppClientSession(client, toolTimeout, allowLoopbackHttpCsp);
+            _inProcessServerHost = inProcessServerHost;
+            Tools = tools;
+            Warnings = warnings;
         }
 
-        public async Task<McpAppResourceReadResult?> ReadRawResourceAsync(
+        public IReadOnlyList<McpDiscoveredTool> Tools { get; }
+        public IReadOnlyList<string> Warnings { get; }
+
+        public Task<McpAppResourceSnapshot?> ReadResourceAsync(
             string resourceUri,
-            CancellationToken cancellationToken = default)
-        {
-            using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-            timeoutCts.CancelAfter(toolTimeout > TimeSpan.Zero ? toolTimeout : TimeSpan.FromSeconds(30));
+            CancellationToken cancellationToken = default) =>
+            _session.ReadResourceAsync(resourceUri, cancellationToken);
 
-            var result = await client.ReadResourceAsync(resourceUri, cancellationToken: timeoutCts.Token)
-                .ConfigureAwait(false);
-            var first = result.Contents?.FirstOrDefault();
-            if (first is TextResourceContents textContent)
-            {
-                return new McpAppResourceReadResult(
-                    Uri: textContent.Uri ?? resourceUri,
-                    MimeType: textContent.MimeType,
-                    Text: textContent.Text);
-            }
+        public Task<McpAppResourceReadResult?> ReadRawResourceAsync(
+            string resourceUri,
+            CancellationToken cancellationToken = default) =>
+            _session.ReadRawResourceAsync(resourceUri, cancellationToken);
 
-            if (first is BlobResourceContents blobContent)
-            {
-                var base64 = !blobContent.Blob.IsEmpty
-                    ? Encoding.UTF8.GetString(blobContent.Blob.Span)
-                    : !blobContent.DecodedData.IsEmpty
-                        ? Convert.ToBase64String(blobContent.DecodedData.Span)
-                        : string.Empty;
-                return new McpAppResourceReadResult(
-                    Uri: blobContent.Uri ?? resourceUri,
-                    MimeType: blobContent.MimeType,
-                    BlobBase64: base64);
-            }
-
-            return null;
-        }
-
-        public async Task<McpAppToolExecutionResult> CallToolAsync(
+        public Task<McpAppToolExecutionResult> CallToolAsync(
             string toolName,
             JsonObject? arguments,
-            CancellationToken cancellationToken = default)
-        {
-            using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-            timeoutCts.CancelAfter(toolTimeout > TimeSpan.Zero ? toolTimeout : TimeSpan.FromSeconds(60));
+            CancellationToken cancellationToken = default) =>
+            _session.CallToolAsync(toolName, arguments, cancellationToken);
 
-            Dictionary<string, object?>? argDict = null;
-            if (arguments is { Count: > 0 })
-            {
-                argDict = new Dictionary<string, object?>(StringComparer.Ordinal);
-                foreach (var (key, value) in arguments)
-                {
-                    if (value is null)
-                    {
-                        argDict[key] = null;
-                    }
-                    else
-                    {
-                        using var doc = JsonDocument.Parse(value.ToJsonString());
-                        argDict[key] = doc.RootElement.Clone();
-                    }
-                }
-            }
-
-            var callResult = await client.CallToolAsync(
-                toolName,
-                arguments: argDict,
-                cancellationToken: timeoutCts.Token).ConfigureAwait(false);
-
-            var (node, isError) = McpAppToolWrapper.ConvertToolResultToJson(callResult);
-            return new McpAppToolExecutionResult(node, isError);
-        }
+        public IAsyncDisposable? SubscribeResourceListChanged(Action onResourceListChanged) =>
+            _session.SubscribeResourceListChanged(onResourceListChanged);
 
         public async ValueTask DisposeAsync()
         {
             try
             {
-                await client.DisposeAsync().ConfigureAwait(false);
+                await _client.DisposeAsync().ConfigureAwait(false);
             }
             finally
             {
-                if (inProcessServerHost is not null)
+                if (_inProcessServerHost is not null)
                 {
                     try
                     {
                         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
-                        await inProcessServerHost.StopAsync(cts.Token).ConfigureAwait(false);
+                        await _inProcessServerHost.StopAsync(cts.Token).ConfigureAwait(false);
                     }
                     catch
                     {
                         // Best-effort cleanup on shutdown.
                     }
 
-                    inProcessServerHost.Dispose();
+                    _inProcessServerHost.Dispose();
                 }
             }
         }

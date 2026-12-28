@@ -1274,6 +1274,9 @@ public sealed class McpServerRegistryService : IMcpServerRegistry, IMcpAppHostBa
                 managed.StatusMessage = $"Connected ({handle.Tools.Count} {(handle.Tools.Count == 1 ? "tool" : "tools")}){warnSuffix}";
             }
 
+            // Cached ui:// bundles are stale once the server reports that its resource list changed.
+            handle.SubscribeResourceListChanged(() => _mcpAppResourceCache?.InvalidateServer(def.Id));
+
             _logger.LogInformation(
                 "Custom MCP server '{Name}' ({Id}, {Transport}) connected with {ToolCount} tools.",
                 def.Name,

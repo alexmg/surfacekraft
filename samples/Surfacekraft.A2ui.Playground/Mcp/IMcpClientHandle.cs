@@ -28,4 +28,10 @@ public interface IMcpClientHandle : IAsyncDisposable
         JsonObject? arguments,
         CancellationToken cancellationToken = default) =>
         Task.FromResult(new McpAppToolExecutionResult(null, IsError: true, ErrorMessage: "Direct MCP tool calls are not supported by this client handle."));
+
+    /// <summary>
+    /// Subscribes to the server's <c>notifications/resources/list_changed</c>; handles that cannot receive
+    /// notifications return <see langword="null"/>.
+    /// </summary>
+    IAsyncDisposable? SubscribeResourceListChanged(Action onResourceListChanged) => null;
 }

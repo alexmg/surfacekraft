@@ -122,9 +122,9 @@ export function McpAppActivityView({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [activeConfirmation, handleDeny]);
 
-  // Escape exits fullscreen display mode when no confirmation banner is open.
+  // Escape exits fullscreen/pip display modes when no confirmation banner is open.
   useEffect(() => {
-    if (displayMode !== "fullscreen" || activeConfirmation) return;
+    if (displayMode === "inline" || activeConfirmation) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.preventDefault();
@@ -275,12 +275,14 @@ export function McpAppActivityView({
     : [];
 
   const isFullscreen = displayMode === "fullscreen";
+  const isPip = displayMode === "pip";
 
   return (
     <div
       className={cn(
         "w-full space-y-2",
         isFullscreen && "fixed inset-4 z-50 flex flex-col rounded-xl border border-[var(--pg-line)] bg-[var(--pg-surface)] p-4 shadow-2xl",
+        isPip && "fixed bottom-4 right-4 z-50 w-[380px] max-w-[calc(100vw-2rem)] rounded-xl border border-[var(--pg-line)] bg-[var(--pg-surface)] p-3 shadow-2xl",
       )}
       data-mcp-app-frame
       data-mcp-app-id={content.appId}
@@ -485,7 +487,7 @@ export function McpAppActivityView({
               ? undefined
               : "rounded-lg border border-[var(--pg-line)]",
           )}
-          style={isFullscreen ? undefined : { height: `${height}px` }}
+          style={isFullscreen ? undefined : { height: `${isPip ? Math.min(height, 260) : height}px` }}
         >
           <div ref={containerRef} className="h-full w-full" />
           {isLoading ? (
