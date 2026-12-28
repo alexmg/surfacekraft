@@ -1,12 +1,10 @@
-using AGUI.Abstractions;
 using Microsoft.Extensions.AI;
-using Surfacekraft.A2ui.Hosting.AgUi;
 
 namespace Surfacekraft.IntelligentUi;
 
 /// <summary>
-/// Input context supplied to an <see cref="IPresentationRouter"/> to decide the optimal presentation rail
-/// for a user turn.
+/// Transport-neutral input context supplied to an <see cref="IPresentationRouter"/> to decide the optimal
+/// presentation rail for a user turn.
 /// </summary>
 public sealed class PresentationRoutingContext
 {
@@ -28,60 +26,38 @@ public sealed class PresentationRoutingContext
     /// <summary>Gets or sets a value indicating whether the conversation already contains a prior A2UI surface.</summary>
     public bool HasPriorA2uiSurface { get; init; }
 
-    /// <summary>Gets or sets the originating AG-UI <see cref="RunAgentInput"/>, when available.</summary>
-    public RunAgentInput? RunInput { get; init; }
+    /// <summary>Optional transport-specific properties bag (for example, AG-UI <c>RunAgentInput</c>).</summary>
+    public IDictionary<string, object?> Properties { get; init; } = new Dictionary<string, object?>(StringComparer.Ordinal);
 
     /// <summary>
-    /// Builds a bounded <see cref="PresentationRoutingContext"/> from AG-UI and fallback chat messages,
-    /// stripping tool outputs, system prompts, and raw activity markup.
+    /// Builds a bounded <see cref="PresentationRoutingContext"/> from <see cref="ChatMessage"/> history,
+    /// stripping tool outputs and system prompts.
     /// </summary>
     public static PresentationRoutingContext Create(
-        RunAgentInput? runInput,
-        IReadOnlyList<ChatMessage> fallbackMessages,
+        IReadOnlyList<ChatMessage> messages,
         string? catalogSummary = null,
         bool hasPriorA2uiSurface = false,
         int maxRecentMessages = DefaultMaxRecentMessages,
         int maxMessageChars = DefaultMaxMessageChars)
     {
-        ArgumentNullException.ThrowIfNull(fallbackMessages);
+        ArgumentNullException.ThrowIfNull(messages);
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(maxRecentMessages, 0);
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(maxMessageChars, 0);
 
-        var latestUser = AguiConversationInspector.ExtractLatestUserText(runInput, fallbackMessages, maxMessageChars);
+        var latestUser = string.Empty;
         var recent = new List<PresentationRoutingMessage>();
 
-        if (runInput?.Messages is { Count: > 0 } aguiMessages)
+        foreach (var msg in messages)
         {
-            foreach (var msg in aguiMessages)
+            if (msg.Role == ChatRole.User && !string.IsNullOrWhiteSpace(msg.Text))
             {
-                switch (msg)
-                {
-                    case AGUIUserMessage u:
-                        var uText = AguiConversationInspector.ExtractContentText(u.Content);
-                        if (!string.IsNullOrWhiteSpace(uText))
-                        {
-                            recent.Add(new PresentationRoutingMessage("human", Truncate(uText, maxMessageChars)));
-                        }
-                        break;
-
-                    case AGUIAssistantMessage a when !string.IsNullOrWhiteSpace(a.Content):
-                        recent.Add(new PresentationRoutingMessage("ai", Truncate(a.Content, maxMessageChars)));
-                        break;
-                }
+                var truncated = Truncate(msg.Text, maxMessageChars);
+                latestUser = truncated;
+                recent.Add(new PresentationRoutingMessage("human", truncated));
             }
-        }
-        else
-        {
-            foreach (var msg in fallbackMessages)
+            else if (msg.Role == ChatRole.Assistant && !string.IsNullOrWhiteSpace(msg.Text))
             {
-                if (msg.Role == ChatRole.User && !string.IsNullOrWhiteSpace(msg.Text))
-                {
-                    recent.Add(new PresentationRoutingMessage("human", Truncate(msg.Text, maxMessageChars)));
-                }
-                else if (msg.Role == ChatRole.Assistant && !string.IsNullOrWhiteSpace(msg.Text))
-                {
-                    recent.Add(new PresentationRoutingMessage("ai", Truncate(msg.Text, maxMessageChars)));
-                }
+                recent.Add(new PresentationRoutingMessage("ai", Truncate(msg.Text, maxMessageChars)));
             }
         }
 
@@ -96,7 +72,6 @@ public sealed class PresentationRoutingContext
             RecentMessages = recent,
             CatalogSummary = catalogSummary,
             HasPriorA2uiSurface = hasPriorA2uiSurface,
-            RunInput = runInput,
         };
     }
 

@@ -16,7 +16,9 @@
     <ProjectReference Include="..\..\src\Surfacekraft.A2ui.Hosting.AgUi\Surfacekraft.A2ui.Hosting.AgUi.csproj" />
     <ProjectReference Include="..\..\src\Surfacekraft.A2ui.Hosting.CopilotKit\Surfacekraft.A2ui.Hosting.CopilotKit.csproj" />
     <ProjectReference Include="..\..\src\Surfacekraft.IntelligentUi\Surfacekraft.IntelligentUi.csproj" />
+    <ProjectReference Include="..\..\src\Surfacekraft.IntelligentUi.Hosting.AgUi\Surfacekraft.IntelligentUi.Hosting.AgUi.csproj" />
     <ProjectReference Include="..\..\src\Surfacekraft.McpApps\Surfacekraft.McpApps.csproj" />
+    <ProjectReference Include="..\..\src\Surfacekraft.McpApps.Hosting.AgUi\Surfacekraft.McpApps.Hosting.AgUi.csproj" />
   </ItemGroup>
 
   <ItemGroup>

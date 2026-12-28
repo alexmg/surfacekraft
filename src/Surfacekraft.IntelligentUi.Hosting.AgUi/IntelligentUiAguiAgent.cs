@@ -10,7 +10,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Surfacekraft.A2ui.Hosting.AgUi;
 
-namespace Surfacekraft.IntelligentUi;
+namespace Surfacekraft.IntelligentUi.Hosting.AgUi;
 
 /// <summary>
 /// Composite AG-UI <see cref="AIAgent"/> that implements hybrid Open Intelligent UI routing across three rails:
@@ -86,7 +86,6 @@ public class IntelligentUiAguiAgent : DelegatingAIAgent
         var routingStopwatch = Stopwatch.StartNew();
         PresentationDecision decision;
 
-        // 1. Check explicit per-request rail override (e.g. forwardedProps.rail).
         var explicitMode = _options.ExplicitModeResolver?.Invoke(runInput);
         if (explicitMode is { } forcedMode)
         {
@@ -98,19 +97,17 @@ public class IntelligentUiAguiAgent : DelegatingAIAgent
                 _ => PresentationDecision.A2ui(source: "explicit"),
             };
         }
-        // 2. Preserve in-place A2UI surface edits / A2UI action dispatches.
         else if (_options.StickyA2uiSurfaceUpdates && IsStickyA2uiUpdate(runInput, latestUserPrompt))
         {
             decision = PresentationDecision.A2ui(
                 visualizationKind: "surface_update",
                 source: "sticky-a2ui");
         }
-        // 3. Delegate to IPresentationRouter.
         else
         {
             var hasPriorA2ui = HasAnyPriorA2uiSurface(runInput);
             var catalogSummary = _options.CatalogSummaryResolver?.Invoke(runInput);
-            var routingContext = PresentationRoutingContext.Create(
+            var routingContext = AguiPresentationRoutingContextExtensions.CreateFromAgui(
                 runInput,
                 historyList,
                 catalogSummary,
@@ -237,7 +234,6 @@ public class IntelligentUiAguiAgent : DelegatingAIAgent
             .GetAsyncEnumerator(ct);
 
         string? activeReasoningId = null;
-        string? activeTextMessageId = null;
 
         try
         {
@@ -262,7 +258,6 @@ public class IntelligentUiAguiAgent : DelegatingAIAgent
                 {
                     if (content is TextReasoningContent reasoning && !string.IsNullOrEmpty(reasoning.Text))
                     {
-                        activeTextMessageId = null;
                         if (activeReasoningId is null)
                         {
                             activeReasoningId = $"reason-{Guid.NewGuid().ToString("N")[..12]}";
@@ -281,8 +276,7 @@ public class IntelligentUiAguiAgent : DelegatingAIAgent
                             activeReasoningId = null;
                         }
 
-                        activeTextMessageId ??= $"msg-{Guid.NewGuid().ToString("N")[..16]}";
-                        yield return A2uiSurfaceEmitter.Text(text.Text, activeTextMessageId);
+                        yield return A2uiSurfaceEmitter.Text(text.Text);
                     }
                 }
             }
@@ -316,8 +310,6 @@ public class IntelligentUiAguiAgent : DelegatingAIAgent
             return true;
         }
 
-        // Only bypass the router for explicit A2UI targets (action/surfaceId props or a named prior surface ID).
-        // Generic edit-intent verbs alone must still flow through IPresentationRouter with HasPriorA2uiSurface set.
         return AguiConversationInspector.FindTargetPriorSurface(
             runInput,
             A2uiSurfaceEnvelopeOptions.DefaultActivityType,

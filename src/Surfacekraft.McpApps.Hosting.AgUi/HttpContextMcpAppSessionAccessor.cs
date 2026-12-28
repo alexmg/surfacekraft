@@ -1,7 +1,7 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http;
 
-namespace Surfacekraft.McpApps;
+namespace Surfacekraft.McpApps.Hosting.AgUi;
 
 /// <summary>
 /// Default ASP.NET Core <see cref="IMcpAppSessionAccessor"/> that binds MCP App invocations to the

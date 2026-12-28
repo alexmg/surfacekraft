@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Surfacekraft.McpApps;
+namespace Surfacekraft.McpApps.Hosting.AgUi;
 
 /// <summary>
 /// ASP.NET Core endpoint route builder extensions for mediated MCP Apps host endpoints:
@@ -145,7 +145,6 @@ public static class McpAppEndpointExtensions
                 return;
             }
 
-            // First evaluate policy without trusting client-supplied confirmation flag.
             var initialDecision = options.Policy.EvaluateToolCall(new McpAppToolCallRequestContext(
                 OwningServerId: record.ServerId,
                 TargetServerId: targetServerId,

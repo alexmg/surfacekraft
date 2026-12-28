@@ -1,5 +1,4 @@
 using System.Text;
-using AGUI.Abstractions;
 
 namespace Surfacekraft.IntelligentUi;
 
@@ -59,13 +58,13 @@ public static class IntelligentUiPrompts
 
     /// <summary>
     /// Composes effective system instructions from <paramref name="baseInstructions"/>,
-    /// <paramref name="defaultDesignSkill"/>, and any client-provided AG-UI <paramref name="clientContext"/>
+    /// <paramref name="defaultDesignSkill"/>, and any client-provided <paramref name="clientContext"/>
     /// (for example, CopilotKit's <c>designSkill</c> and <c>sandboxFunctions</c> context entries).
     /// </summary>
     public static string BuildSystemInstructions(
         string? baseInstructions,
         string? defaultDesignSkill,
-        IReadOnlyList<AGUIContext> clientContext)
+        IReadOnlyList<IntelligentUiContextEntry> clientContext)
     {
         var sb = new StringBuilder();
         sb.AppendLine(string.IsNullOrWhiteSpace(baseInstructions) ? DefaultSystemPrompt : baseInstructions.Trim());

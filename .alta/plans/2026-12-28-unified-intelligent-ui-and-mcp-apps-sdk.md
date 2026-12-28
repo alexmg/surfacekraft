@@ -121,7 +121,7 @@ Close verified security, correctness, and wire-interop gaps before refactoring p
 
 Align Intelligent UI and MCP Apps with A2UI's package architecture and lift both to transport-neutral `IChatClient` middleware.
 
-- [ ] **2.1 Create `Surfacekraft.Abstractions` and split `*.Hosting.AgUi` packages**
+- [x] **2.1 Create `Surfacekraft.Abstractions` and split `*.Hosting.AgUi` packages**
   - Create `src/Surfacekraft.Abstractions` targeting `net10.0` (referencing only `Microsoft.Extensions.AI.Abstractions` and `Microsoft.Extensions.DependencyInjection.Abstractions` — zero `Surfacekraft.A2ui.*`, zero MCP, zero OpenAI, zero ASP.NET Core).
   - Refactor `src/Surfacekraft.IntelligentUi` to remove `<FrameworkReference Include="Microsoft.AspNetCore.App" />` and `Surfacekraft.A2ui.Hosting.AgUi`, leaving transport-neutral protocol, streaming, validation, routing, prompts, host functions, and MEAI middleware.
   - Create `src/Surfacekraft.IntelligentUi.Hosting.AgUi` holding `IntelligentUiWidgetAguiAgent`, `IntelligentUiAguiAgent`, `IntelligentUiSurfaceEmitter`, `IIntelligentUiRunObserver`, `MapIntelligentUiSandboxEndpoints`, and `AddIntelligentUiHosting`.
@@ -129,12 +129,12 @@ Align Intelligent UI and MCP Apps with A2UI's package architecture and lift both
   - Create `src/Surfacekraft.McpApps.Hosting.AgUi` holding `McpAppAguiBridgeAgent`, `McpAppSurfaceEmitter`, `IMcpAppBridgeObserver`, `MapMcpAppHostEndpoints`, and `AddMcpAppsHosting`.
   - Register all new projects/folders in `Surfacekraft.slnx`, `CodebaseConventionTests.cs`, `CodeAnalyzerPlaygroundTests.cs`, and `scripts/Verify-NuGetPackages.ps1`, and update Playground + getting-started sample project references.
 
-- [ ] **2.2 Implement the AOT-safe tool-call delta adapter/plugin system (`Surfacekraft.Abstractions`)**
+- [x] **2.2 Implement the AOT-safe tool-call delta adapter/plugin system (`Surfacekraft.Abstractions`)**
   - Implement `ToolArgsDeltaContent`, `IToolArgsDeltaExtractor`, `IToolArgsDeltaExtractorFactory`, `CompositeToolArgsDeltaExtractor`, `ToolArgsDeltaExtractorBuilder`, `JsonElementToolArgsDeltaExtractor`, and `AddSurfacekraftToolArgsDeltaExtractor(...)` DI helpers in `Surfacekraft.Abstractions`.
   - Refactor `OpenAiToolArgsDeltaExtractor` in `Surfacekraft.IntelligentUi` to implement `IToolArgsDeltaExtractor` (and remove duplicate `IntelligentUiToolArgsDeltaContent` / `IIntelligentUiToolArgsDeltaExtractor` types cleanly since there are no external consumers yet).
   - Add unit tests covering direct pass-through, stateless/stateful builder plugins, composite dispatch, and `JsonElementToolArgsDeltaExtractor` across OpenAI, Anthropic, Gemini, and Bedrock JSON fixtures.
 
-- [ ] **2.3 `UseIntelligentUi(...)` (`IntelligentUiChatClient : DelegatingChatClient` in `Surfacekraft.IntelligentUi`)**
+- [x] **2.3 `UseIntelligentUi(...)` (`IntelligentUiChatClient : DelegatingChatClient` in `Surfacekraft.IntelligentUi`)**
   - Implement `IntelligentUiChatClient`, `IntelligentUiChatClientOptions`, and `ChatClientBuilderExtensions.UseIntelligentUi(...)`.
   - Emit typed `AIContent` items on `ChatResponseUpdate`:
     - `IntelligentUiDeltaContent` (progressive `initialHeight`, `placeholderMessages`, `css`, chunked `html`, `jsFunctions`, `jsExpressions`, completion flags)
@@ -143,7 +143,7 @@ Align Intelligent UI and MCP Apps with A2UI's package architecture and lift both
   - Refactor `IntelligentUiWidgetAguiAgent` (in `Surfacekraft.IntelligentUi.Hosting.AgUi`) to sit cleanly on top of `IntelligentUiChatClient` (matching `A2uiAguiAgent` → `A2uiChatClient`).
   - Add unit tests verifying pure `IChatClient` streaming, buffered fallback, and validation retries without ASP.NET Core.
 
-- [ ] **2.4 `UseMcpApps(...)` (`McpAppsChatClient : DelegatingChatClient` in `Surfacekraft.McpApps`)**
+- [x] **2.4 `UseMcpApps(...)` (`McpAppsChatClient : DelegatingChatClient` in `Surfacekraft.McpApps`)**
   - Implement `McpAppsChatClient`, `McpAppsChatClientOptions`, and `ChatClientBuilderExtensions.UseMcpApps(...)`.
   - Emit typed `AIContent` items directly on `ChatResponseUpdate`:
     - `McpAppToolInputPartialContent` (streamed partial tool arguments)
@@ -152,7 +152,7 @@ Align Intelligent UI and MCP Apps with A2UI's package architecture and lift both
   - Bridge cleanly into `McpAppAguiBridgeAgent` (in `Surfacekraft.McpApps.Hosting.AgUi`) while allowing non-AG-UI hosts to consume MCP App events directly from `IChatClient.GetStreamingResponseAsync(...)`.
   - Add unit tests verifying pure `IChatClient` MCP App streaming and fallback with no ASP.NET Core host.
 
-- [ ] **2.5 Live `ui/notifications/tool-input-partial` & early `ui://` resource pre-fetch**
+- [x] **2.5 Live `ui/notifications/tool-input-partial` & early `ui://` resource pre-fetch**
   - Use `CompositeToolArgsDeltaExtractor` inside `UseMcpApps` / `McpAppAguiBridgeAgent` to detect an in-flight call to a UI-linked MCP tool before `FunctionInvokingChatClient` executes it.
   - Trigger asynchronous `ui://` resource pre-fetching immediately, emit an initial `mcp-app` `ACTIVITY_SNAPSHOT` with `status: "streaming_input"`, and stream `ACTIVITY_DELTA` updates for partial `toolInput` → forwarded by Playground `jsonrpc-bridge.ts` as SEP-1865 `ui/notifications/tool-input-partial`.
   - Add integration tests verifying `tool-input-partial` → `tool-input` → `tool-result` ordering.

@@ -4,7 +4,7 @@ using AGUI.Abstractions;
 using Microsoft.Agents.AI;
 using Surfacekraft.A2ui.Hosting.AgUi;
 
-namespace Surfacekraft.IntelligentUi;
+namespace Surfacekraft.IntelligentUi.Hosting.AgUi;
 
 /// <summary>
 /// Builds AG-UI <see cref="ActivitySnapshotEvent"/>, <see cref="ActivityDeltaEvent"/>, and tool-call
@@ -13,6 +13,21 @@ namespace Surfacekraft.IntelligentUi;
 /// </summary>
 public static class IntelligentUiSurfaceEmitter
 {
+    /// <summary>Converts a transport-neutral <see cref="IntelligentUiDelta"/> into an AG-UI <see cref="AgentResponseUpdate"/>.</summary>
+    public static AgentResponseUpdate FromDelta(IntelligentUiDelta delta)
+    {
+        ArgumentNullException.ThrowIfNull(delta);
+
+        return delta.Kind switch
+        {
+            IntelligentUiDeltaKind.Snapshot => Snapshot(delta.MessageId, delta.InitialHeight, delta.Generating),
+            IntelligentUiDeltaKind.AddProperty => AddProperty(delta.MessageId, delta.PropertyName!, delta.Value!),
+            IntelligentUiDeltaKind.AppendArrayItem => AppendArrayItem(delta.MessageId, delta.PropertyName!, delta.ArrayItem!),
+            IntelligentUiDeltaKind.Complete => Complete(delta.MessageId),
+            _ => throw new ArgumentOutOfRangeException(nameof(delta), delta.Kind, "Unsupported IntelligentUiDeltaKind."),
+        };
+    }
+
     /// <summary>
     /// Emits an AG-UI <see cref="ActivitySnapshotEvent"/> initializing an <c>open-generative-ui</c> activity.
     /// </summary>

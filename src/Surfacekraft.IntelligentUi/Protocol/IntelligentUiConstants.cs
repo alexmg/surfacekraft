@@ -11,12 +11,12 @@ public static class IntelligentUiConstants
     /// <summary>Canonical tool name invoked by agents to emit sandboxed HTML/CSS/JS widgets.</summary>
     public const string ToolName = "generateSandboxedUi";
 
-    /// <summary>AG-UI custom event name emitted by <see cref="IntelligentUiAguiAgent"/> when reporting a turn's routing decision.</summary>
+    /// <summary>AG-UI custom event name emitted by <c>IntelligentUiAguiAgent</c> when reporting a turn's routing decision.</summary>
     public const string RoutingEventName = "surfacekraft.routing";
 
     /// <summary>
     /// <see cref="Microsoft.Extensions.AI.ChatOptions.AdditionalProperties"/> key used by
-    /// <see cref="IntelligentUiAguiAgent"/> to pass a turn's <see cref="PresentationDecision"/> to <see cref="IntelligentUiWidgetAguiAgent"/>.
+    /// <c>IntelligentUiAguiAgent</c> to pass a turn's <see cref="PresentationDecision"/> to <c>IntelligentUiWidgetAguiAgent</c>.
     /// </summary>
     public const string RoutingDecisionPropertyKey = "surfacekraft.intelligent_ui.routing_decision";
 

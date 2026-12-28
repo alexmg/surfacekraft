@@ -3,7 +3,7 @@ using System.Text.Json.Nodes;
 namespace Surfacekraft.McpApps;
 
 /// <summary>
-/// Host abstraction connecting <see cref="McpAppEndpointExtensions"/> and <see cref="McpAppToolWrapper"/>
+/// Host abstraction connecting mediated MCP Apps endpoints and <see cref="McpAppToolWrapper"/>
 /// to connected MCP servers for mediated <c>tools/call</c> and <c>resources/read</c> execution.
 /// </summary>
 public interface IMcpAppHostBackend

@@ -60,15 +60,41 @@ public sealed class McpAppToolWrapper : DelegatingAIFunction
         _logger = logger ?? NullLogger.Instance;
     }
 
+    /// <summary>Gets the owning MCP server identifier.</summary>
+    public string ServerId => _serverId;
+
+    /// <summary>Gets the human-readable owning MCP server name.</summary>
+    public string ServerName => _serverName;
+
+    /// <summary>Gets the raw MCP tool name on the owning server.</summary>
+    public string RawToolName => _rawToolName;
+
     /// <summary>Gets the normalized MCP Apps UI metadata associated with this tool.</summary>
     public McpAppToolMetadata ToolMetadata => _toolMetadata;
+
+    internal Task<McpAppResourceSnapshot?> LoadResourceAsync(CancellationToken cancellationToken) =>
+        _resourceLoader(_toolMetadata.ResourceUri, cancellationToken);
+
+    internal McpAppInvocationRecord RegisterInvocation(string appId, McpAppResourceSnapshot resource)
+    {
+        var record = new McpAppInvocationRecord(
+            AppId: appId,
+            ServerId: _serverId,
+            ServerName: _serverName,
+            ToolName: _rawToolName,
+            Resource: resource,
+            CreatedAt: DateTimeOffset.UtcNow,
+            SessionKey: _sessionAccessor?.GetCurrentSessionKey());
+        _registry.Register(record);
+        return record;
+    }
 
     /// <inheritdoc />
     protected override async ValueTask<object?> InvokeCoreAsync(
         AIFunctionArguments arguments,
         CancellationToken cancellationToken)
     {
-        // When no AG-UI MCP Apps sink is active (for example, CLI or non-UI host), fall back transparently.
+        // When no MCP Apps sink is active (for example, CLI or non-UI host), fall back transparently.
         if (!McpAppEventContext.HasActiveSink)
         {
             return await base.InvokeCoreAsync(arguments, cancellationToken).ConfigureAwait(false);
@@ -77,25 +103,32 @@ public sealed class McpAppToolWrapper : DelegatingAIFunction
         string? appId = null;
         try
         {
-            var resource = await _resourceLoader(_toolMetadata.ResourceUri, cancellationToken).ConfigureAwait(false);
+            McpAppResourceSnapshot? resource;
+            string? preflightAppId = null;
+            var wasPrelaunched = false;
+
+            if (McpAppEventContext.TryDequeuePreflight(Name, out var candidateId, out var prefetchTask, out var prelaunched))
+            {
+                preflightAppId = candidateId;
+                wasPrelaunched = prelaunched;
+                resource = await prefetchTask.ConfigureAwait(false)
+                    ?? await _resourceLoader(_toolMetadata.ResourceUri, cancellationToken).ConfigureAwait(false);
+            }
+            else
+            {
+                resource = await _resourceLoader(_toolMetadata.ResourceUri, cancellationToken).ConfigureAwait(false);
+            }
+
             if (resource is not null)
             {
                 var payloadIssues = McpAppCspBuilder.ValidateResourcePayload(resource.ResourceUri, resource.Html);
                 if (!payloadIssues.Any(i => i.Severity == McpAppValidationSeverity.Error))
                 {
-                    appId = GenerateOpaqueAppId();
-                    var record = new McpAppInvocationRecord(
-                        AppId: appId,
-                        ServerId: _serverId,
-                        ServerName: _serverName,
-                        ToolName: _rawToolName,
-                        Resource: resource,
-                        CreatedAt: DateTimeOffset.UtcNow,
-                        SessionKey: _sessionAccessor?.GetCurrentSessionKey());
-                    _registry.Register(record);
+                    appId = preflightAppId ?? GenerateOpaqueAppId();
+                    var record = RegisterInvocation(appId, resource);
 
                     var toolInputJson = SerializeArgumentsToJsonObject(arguments);
-                    McpAppEventContext.TryEmit(McpAppSurfaceEmitter.ActivitySnapshot(record, toolInputJson, _options));
+                    McpAppEventContext.TryEmit(new McpAppLaunchContent(record, toolInputJson, _options, wasPrelaunched));
                 }
                 else
                 {
@@ -122,7 +155,7 @@ public sealed class McpAppToolWrapper : DelegatingAIFunction
             if (appId is not null)
             {
                 var (resultNode, isError) = ConvertToolResultToJson(result);
-                McpAppEventContext.TryEmit(McpAppSurfaceEmitter.ToolResultDelta(appId, resultNode, isError));
+                McpAppEventContext.TryEmit(new McpAppResultContent(appId, resultNode, isError));
             }
 
             return result;
@@ -131,7 +164,7 @@ public sealed class McpAppToolWrapper : DelegatingAIFunction
         {
             if (appId is not null && ex is not OperationCanceledException)
             {
-                McpAppEventContext.TryEmit(McpAppSurfaceEmitter.ToolResultDelta(
+                McpAppEventContext.TryEmit(new McpAppResultContent(
                     appId,
                     new JsonObject { ["error"] = ex.Message },
                     isError: true,
@@ -328,7 +361,7 @@ public sealed class McpAppToolWrapper : DelegatingAIFunction
             : string.Empty;
     }
 
-    private static string GenerateOpaqueAppId() =>
+    internal static string GenerateOpaqueAppId() =>
         Convert.ToBase64String(RandomNumberGenerator.GetBytes(16))
             .Replace('+', '-')
             .Replace('/', '_')

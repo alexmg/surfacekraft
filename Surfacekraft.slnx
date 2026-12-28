@@ -58,6 +58,7 @@
   </Folder>
   <Folder Name="/src/">
     <File Path="src/Directory.Build.props" />
+    <Project Path="src/Surfacekraft.Abstractions/Surfacekraft.Abstractions.csproj" />
     <Project Path="src/Surfacekraft.A2ui.AgentSdk/Surfacekraft.A2ui.AgentSdk.csproj" />
     <Project Path="src/Surfacekraft.A2ui.AgentSdk.A2a/Surfacekraft.A2ui.AgentSdk.A2a.csproj" />
     <Project Path="src/Surfacekraft.A2ui.AgentSdk.AgentFramework/Surfacekraft.A2ui.AgentSdk.AgentFramework.csproj" />
@@ -66,7 +67,9 @@
     <Project Path="src/Surfacekraft.A2ui.Hosting.CopilotKit/Surfacekraft.A2ui.Hosting.CopilotKit.csproj" />
     <Project Path="src/Surfacekraft.A2ui.SourceGenerator/Surfacekraft.A2ui.SourceGenerator.csproj" />
     <Project Path="src/Surfacekraft.IntelligentUi/Surfacekraft.IntelligentUi.csproj" />
+    <Project Path="src/Surfacekraft.IntelligentUi.Hosting.AgUi/Surfacekraft.IntelligentUi.Hosting.AgUi.csproj" />
     <Project Path="src/Surfacekraft.McpApps/Surfacekraft.McpApps.csproj" />
+    <Project Path="src/Surfacekraft.McpApps.Hosting.AgUi/Surfacekraft.McpApps.Hosting.AgUi.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <File Path="tests/Directory.Build.props" />

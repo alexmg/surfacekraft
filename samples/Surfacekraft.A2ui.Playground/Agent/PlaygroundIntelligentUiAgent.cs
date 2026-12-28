@@ -11,6 +11,7 @@ using Surfacekraft.A2ui.Playground.Catalogs;
 using Surfacekraft.A2ui.Playground.Mcp;
 using Surfacekraft.A2ui.Playground.Providers;
 using Surfacekraft.IntelligentUi;
+using Surfacekraft.IntelligentUi.Hosting.AgUi;
 
 namespace Surfacekraft.A2ui.Playground.Agent;
 
@@ -270,7 +271,7 @@ public sealed class PlaygroundIntelligentUiAgent : IntelligentUiAguiAgent
             loggerFactory: loggerFactory,
             configureChatOptions: (context, chatOptions) =>
             {
-                var requestedModel = A2uiPlaygroundAgent.ExtractRequestedModelId(context.RunInput);
+                var requestedModel = A2uiPlaygroundAgent.ExtractRequestedModelId(context.GetRunAgentInput());
                 if (!string.IsNullOrWhiteSpace(requestedModel))
                 {
                     chatOptions.AdditionalProperties ??= [];

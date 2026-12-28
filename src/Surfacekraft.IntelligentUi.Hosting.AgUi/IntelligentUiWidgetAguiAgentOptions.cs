@@ -1,8 +1,9 @@
 using AGUI.Abstractions;
 using Microsoft.Extensions.AI;
 using Surfacekraft.A2ui.Hosting.AgUi;
+using Surfacekraft.Abstractions;
 
-namespace Surfacekraft.IntelligentUi;
+namespace Surfacekraft.IntelligentUi.Hosting.AgUi;
 
 /// <summary>
 /// Configuration options for <see cref="IntelligentUiWidgetAguiAgent"/>.
@@ -51,11 +52,11 @@ public sealed class IntelligentUiWidgetAguiAgentOptions
     public int MaxValidationRetries { get; set; }
 
     /// <summary>
-    /// Optional factory creating a per-run <see cref="IIntelligentUiToolArgsDeltaExtractor"/> to stream live
+    /// Optional factory creating a per-run <see cref="IToolArgsDeltaExtractor"/> to stream live
     /// tool-call argument fragments from provider-specific <see cref="ChatResponseUpdate.RawRepresentation"/>.
     /// Defaults to <see cref="OpenAiToolArgsDeltaExtractor"/>.
     /// </summary>
-    public Func<IIntelligentUiToolArgsDeltaExtractor>? ToolArgsDeltaExtractorFactory { get; set; } =
+    public Func<IToolArgsDeltaExtractor>? ToolArgsDeltaExtractorFactory { get; set; } =
         static () => new OpenAiToolArgsDeltaExtractor();
 
     /// <summary>

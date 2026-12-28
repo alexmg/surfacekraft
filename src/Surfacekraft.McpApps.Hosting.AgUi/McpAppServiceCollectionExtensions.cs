@@ -1,17 +1,17 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
-namespace Surfacekraft.McpApps;
+namespace Surfacekraft.McpApps.Hosting.AgUi;
 
 /// <summary>
-/// Dependency injection registration helpers for <c>Surfacekraft.McpApps</c>.
+/// Dependency injection registration helpers for <c>Surfacekraft.McpApps.Hosting.AgUi</c>.
 /// </summary>
 public static class McpAppServiceCollectionExtensions
 {
     /// <summary>
     /// Registers <see cref="McpAppHostOptions"/>, <see cref="IMcpAppHostRegistry"/>,
     /// <see cref="IMcpAppConfirmationTokenStore"/>, and <see cref="IMcpAppSessionAccessor"/>
-    /// for hosting MCP Apps alongside AG-UI agents.
+    /// for hosting MCP Apps alongside ASP.NET Core AG-UI agents.
     /// </summary>
     public static IServiceCollection AddMcpAppsHosting(
         this IServiceCollection services,

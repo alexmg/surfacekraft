@@ -17,6 +17,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Surfacekraft.McpApps\Surfacekraft.McpApps.csproj" />
+    <ProjectReference Include="..\..\src\Surfacekraft.McpApps.Hosting.AgUi\Surfacekraft.McpApps.Hosting.AgUi.csproj" />
   </ItemGroup>
 
 </Project>

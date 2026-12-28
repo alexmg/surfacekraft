@@ -172,7 +172,8 @@ export function McpAppActivityView({
       permissions: content.permissions,
       themeCss,
       isDark,
-      initialToolInput: content.toolInput,
+      initialToolInput: content.status === "streaming_input" ? undefined : content.toolInput,
+      initialPartialToolInput: content.partialToolInput,
       initialToolResult: content.toolResult,
       onHeight: (h) => setHeight(h),
       onSendMessage: (text) => {
@@ -194,6 +195,20 @@ export function McpAppActivityView({
     // Mount only when appId or resolvedHtml changes; toolResult & theme sync incrementally below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [content.appId, resolvedHtml]);
+
+  // Push streamed partial tool input updates (SEP-1865 ui/notifications/tool-input-partial)
+  useEffect(() => {
+    if (content.partialToolInput !== undefined && content.status === "streaming_input") {
+      frameRef.current?.pushToolInputPartial(content.partialToolInput);
+    }
+  }, [content.partialToolInput, content.status]);
+
+  // Push finalized toolInput once streaming_input transitions to loading/ready
+  useEffect(() => {
+    if (content.toolInput !== undefined && content.status !== "streaming_input") {
+      frameRef.current?.pushToolInput(content.toolInput);
+    }
+  }, [content.toolInput, content.status]);
 
   // Push updated toolResult deltas without rebuilding the iframe
   useEffect(() => {

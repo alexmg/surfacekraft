@@ -3,25 +3,23 @@
     <PackageId>Surfacekraft.McpApps</PackageId>
     <RootNamespace>Surfacekraft.McpApps</RootNamespace>
     <AssemblyName>Surfacekraft.McpApps</AssemblyName>
-    <Description>Surfacekraft: MCP Apps (SEP-1865 / io.modelcontextprotocol/ui) support for .NET and ASP.NET Core AG-UI — server authoring helpers built on ModelContextProtocol.Extensions.Apps, metadata/CSP validation, deterministic McpAppToolWrapper interception, AG-UI mcp-app activity emission, and deny-by-default host RPC mediation.</Description>
-    <PackageTags>$(PackageTags);mcp;mcp-apps;model-context-protocol;AG-UI;AGUI;AspNetCore;Hosting</PackageTags>
+    <Description>Surfacekraft: Transport-neutral MCP Apps (SEP-1865 / io.modelcontextprotocol/ui) core and Microsoft.Extensions.AI middleware — server authoring helpers, metadata/CSP validation, McpAppBridgePolicy, confirmation tokens, McpAppToolWrapper, and UseMcpApps() streaming.</Description>
+    <PackageTags>$(PackageTags);mcp;mcp-apps;model-context-protocol;microsoft-extensions-ai</PackageTags>
     <NoWarn>$(NoWarn);MCPEXP003</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
-    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="..\Surfacekraft.Abstractions\Surfacekraft.Abstractions.csproj" />
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\Surfacekraft.A2ui.Hosting.AgUi\Surfacekraft.A2ui.Hosting.AgUi.csproj" />
-  </ItemGroup>
-
-  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.AI" />
     <PackageReference Include="ModelContextProtocol" />
     <PackageReference Include="ModelContextProtocol.Extensions.Apps" />
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="Surfacekraft.McpApps.Hosting.AgUi" />
     <InternalsVisibleTo Include="$(AssemblyName).Tests" />
   </ItemGroup>
 </Project>

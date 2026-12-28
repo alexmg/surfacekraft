@@ -9,6 +9,7 @@ using Surfacekraft.A2ui.Extensions.AI;
 using Surfacekraft.A2ui.Hosting.AgUi;
 using Surfacekraft.A2ui.Hosting.CopilotKit;
 using Surfacekraft.IntelligentUi;
+using Surfacekraft.IntelligentUi.Hosting.AgUi;
 
 var builder = WebApplication.CreateBuilder(args);
 

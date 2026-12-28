@@ -3,7 +3,7 @@ using AGUI.Abstractions;
 using Microsoft.Extensions.AI;
 using Surfacekraft.A2ui.Hosting.AgUi;
 
-namespace Surfacekraft.IntelligentUi;
+namespace Surfacekraft.IntelligentUi.Hosting.AgUi;
 
 /// <summary>
 /// Configuration options for <see cref="IntelligentUiAguiAgent"/>.

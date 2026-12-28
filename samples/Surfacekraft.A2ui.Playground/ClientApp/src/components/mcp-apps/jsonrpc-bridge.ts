@@ -27,6 +27,7 @@ export interface PendingToolConfirmation {
 
 export interface McpAppFrameHandle {
   readonly iframe: HTMLIFrameElement;
+  pushToolInputPartial(partial: Record<string, unknown>): void;
   pushToolInput(input: Record<string, unknown>): void;
   pushToolResult(result: unknown): void;
   updateTheme(css: string, isDark?: boolean): void;
@@ -70,6 +71,7 @@ export function createMcpAppFrame(options: {
   themeCss: string;
   isDark: boolean;
   initialToolInput?: Record<string, unknown>;
+  initialPartialToolInput?: Record<string, unknown>;
   initialToolResult?: unknown;
   onHeight?: (height: number) => void;
   onSendMessage?: (text: string) => void;
@@ -100,6 +102,7 @@ export function createMcpAppFrame(options: {
   let latestThemeCss = themeCss;
   let latestIsDark = isDark;
   let latestToolInput: Record<string, unknown> | undefined = options.initialToolInput;
+  let latestPartialToolInput: Record<string, unknown> | undefined = options.initialPartialToolInput;
   let latestToolResult: unknown = options.initialToolResult;
 
   const postToGuest = (payload: unknown) => {
@@ -133,6 +136,19 @@ export function createMcpAppFrame(options: {
     if (!initialized || destroyed) return;
     // Re-sync the latest theme CSS after guest script boot so any toggle during load is never dropped.
     postToGuest({ type: THEME_SYNC_TYPE, css: latestThemeCss });
+    if (latestPartialToolInput !== undefined && latestToolInput === undefined) {
+      onBridgeEvent?.({
+        direction: "host->guest",
+        method: "ui/notifications/tool-input-partial",
+        status: "notification",
+        payload: latestPartialToolInput,
+      });
+      postToGuest({
+        jsonrpc: "2.0",
+        method: "ui/notifications/tool-input-partial",
+        params: { arguments: latestPartialToolInput },
+      });
+    }
     if (latestToolInput !== undefined) {
       onBridgeEvent?.({
         direction: "host->guest",
@@ -411,6 +427,22 @@ export function createMcpAppFrame(options: {
 
   return {
     iframe,
+    pushToolInputPartial(partial: Record<string, unknown>) {
+      latestPartialToolInput = partial;
+      if (initialized && !destroyed) {
+        onBridgeEvent?.({
+          direction: "host->guest",
+          method: "ui/notifications/tool-input-partial",
+          status: "notification",
+          payload: partial,
+        });
+        postToGuest({
+          jsonrpc: "2.0",
+          method: "ui/notifications/tool-input-partial",
+          params: { arguments: partial },
+        });
+      }
+    },
     pushToolInput(input: Record<string, unknown>) {
       latestToolInput = input;
       if (initialized && !destroyed) {

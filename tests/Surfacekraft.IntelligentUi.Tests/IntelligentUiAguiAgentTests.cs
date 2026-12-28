@@ -16,6 +16,7 @@ using Surfacekraft.A2ui.AgentSdk.Processor;
 using Surfacekraft.A2ui.AgentSdk.Schema;
 using Surfacekraft.A2ui.Extensions.AI;
 using Surfacekraft.A2ui.Hosting.AgUi;
+using Surfacekraft.IntelligentUi.Hosting.AgUi;
 using ChatMessage = Microsoft.Extensions.AI.ChatMessage;
 
 namespace Surfacekraft.IntelligentUi.Tests;

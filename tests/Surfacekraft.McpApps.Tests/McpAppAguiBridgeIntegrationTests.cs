@@ -12,6 +12,7 @@ using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using ModelContextProtocol.Protocol;
 using Surfacekraft.A2ui.Hosting.AgUi;
+using Surfacekraft.McpApps.Hosting.AgUi;
 using ChatMessage = Microsoft.Extensions.AI.ChatMessage;
 
 namespace Surfacekraft.McpApps.Tests;

@@ -3,10 +3,9 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using AGUI.Abstractions;
 using Microsoft.Agents.AI;
-using Microsoft.Extensions.AI;
 using Surfacekraft.A2ui.Hosting.AgUi;
 
-namespace Surfacekraft.McpApps;
+namespace Surfacekraft.McpApps.Hosting.AgUi;
 
 /// <summary>
 /// Builds AG-UI <see cref="ActivitySnapshotEvent"/> and <see cref="ActivityDeltaEvent"/> frames
@@ -22,7 +21,8 @@ public static class McpAppSurfaceEmitter
     public static AgentResponseUpdate ActivitySnapshot(
         McpAppInvocationRecord record,
         JsonObject? toolInput,
-        McpAppHostOptions options)
+        McpAppHostOptions options,
+        string initialStatus = "loading")
     {
         ArgumentNullException.ThrowIfNull(record);
         ArgumentNullException.ThrowIfNull(options);
@@ -49,7 +49,7 @@ public static class McpAppSurfaceEmitter
             ["permissions"] = permissionsArr,
             ["prefersBorder"] = record.Resource.Metadata.PrefersBorder,
             ["toolInput"] = toolInput?.DeepClone() ?? new JsonObject(),
-            ["status"] = "loading",
+            ["status"] = initialStatus,
             ["isError"] = false,
             ["bridgeBaseUrl"] = prefix,
         };
@@ -74,6 +74,82 @@ public static class McpAppSurfaceEmitter
         };
 
         return A2uiSurfaceEmitter.WrapEvent(snapshotEvent);
+    }
+
+    /// <summary>
+    /// Emits an AG-UI <see cref="ActivityDeltaEvent"/> updating streamed partial tool input
+    /// (forwarded by clients as SEP-1865 <c>ui/notifications/tool-input-partial</c>).
+    /// </summary>
+    public static AgentResponseUpdate ToolInputPartialDelta(
+        string appId,
+        string partialArgumentsJson,
+        JsonObject? partialArguments = null)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(appId);
+
+        var ops = new JsonArray
+        {
+            (JsonNode)new JsonObject
+            {
+                ["op"] = "add",
+                ["path"] = "/partialToolInputJson",
+                ["value"] = partialArgumentsJson ?? string.Empty,
+            },
+        };
+
+        if (partialArguments is not null)
+        {
+            ops.Add((JsonNode)new JsonObject
+            {
+                ["op"] = "add",
+                ["path"] = "/partialToolInput",
+                ["value"] = partialArguments.DeepClone(),
+            });
+        }
+
+        var deltaEvent = new ActivityDeltaEvent
+        {
+            MessageId = McpAppConstants.FormatActivityMessageId(appId),
+            ActivityType = McpAppConstants.ActivityType,
+            Patch = ToJsonElement(ops),
+        };
+
+        return A2uiSurfaceEmitter.WrapEvent(deltaEvent);
+    }
+
+    /// <summary>
+    /// Emits an AG-UI <see cref="ActivityDeltaEvent"/> transitioning a pre-launched <c>mcp-app</c> surface
+    /// from <c>streaming_input</c> to <c>loading</c> with final <paramref name="toolInput"/>.
+    /// </summary>
+    public static AgentResponseUpdate ToolInputFinalDelta(string appId, JsonObject toolInput)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(appId);
+        ArgumentNullException.ThrowIfNull(toolInput);
+
+        var ops = new JsonArray
+        {
+            (JsonNode)new JsonObject
+            {
+                ["op"] = "replace",
+                ["path"] = "/status",
+                ["value"] = "loading",
+            },
+            (JsonNode)new JsonObject
+            {
+                ["op"] = "replace",
+                ["path"] = "/toolInput",
+                ["value"] = toolInput.DeepClone(),
+            },
+        };
+
+        var deltaEvent = new ActivityDeltaEvent
+        {
+            MessageId = McpAppConstants.FormatActivityMessageId(appId),
+            ActivityType = McpAppConstants.ActivityType,
+            Patch = ToJsonElement(ops),
+        };
+
+        return A2uiSurfaceEmitter.WrapEvent(deltaEvent);
     }
 
     /// <summary>
