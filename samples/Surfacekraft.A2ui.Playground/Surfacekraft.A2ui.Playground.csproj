@@ -51,6 +51,8 @@
                       Lines="$(_GliderVersion)"
                       Overwrite="true"
                       WriteOnlyWhenDifferent="true" />
+    <!-- Advance the stamp timestamp even when the version string is unchanged so subsequent no-op builds skip. -->
+    <Touch Files="$(IntermediateOutputPath)glider-tool.stamp" AlwaysCreate="false" />
     <ItemGroup>
       <FileWrites Include="$(IntermediateOutputPath)glider-tool.stamp" />
     </ItemGroup>

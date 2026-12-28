@@ -9,7 +9,7 @@
     <PackageReference Include="Aspire.Hosting.AppHost" />
     <PackageReference Include="Aspire.Hosting.Dotnet" />
     <PackageReference Include="Aspire.Hosting.JavaScript" />
-    <!-- Pin transitive YamlDotNet from Aspire.Hosting 13.6.5 to patched version (GHSA-r5w3-c3gf-w53h). -->
+    <!-- Pin transitive YamlDotNet from Aspire.Hosting to patched version (GHSA-r5w3-c3gf-w53h). -->
     <PackageReference Include="YamlDotNet" />
   </ItemGroup>
 
