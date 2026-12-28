@@ -1,5 +1,6 @@
 using System.ClientModel;
 using Surfacekraft.A2ui.Playground.Configuration;
+using Surfacekraft.McpApps;
 using Microsoft.Extensions.AI;
 using OpenAI;
 using OpenAI.Responses;
@@ -29,6 +30,7 @@ public sealed class ModelProviderClientFactory
             {
                 fi.MaximumIterationsPerRequest = 12;
             })
+            .UseMcpApps(loggerFactory: _loggerFactory)
             .Build(_services);
     }
 

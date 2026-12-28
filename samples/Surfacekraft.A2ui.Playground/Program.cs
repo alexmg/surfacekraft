@@ -59,6 +59,7 @@ builder.Services.AddIntelligentUiHostFunctions(registry =>
         }),
         readOnlyHint: true));
 });
+builder.Services.AddSurfacekraftToolArgsDeltaExtractor(() => new OpenAiToolArgsDeltaExtractor());
 builder.Services.AddMcpAppsHosting(options => options.CollisionPolicy = McpAppCollisionPolicy.PreferMcpApp);
 builder.Services.AddSingleton<IMcpAppHostBackend>(sp => sp.GetRequiredService<McpServerRegistryService>());
 

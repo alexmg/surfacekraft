@@ -76,6 +76,7 @@ public sealed class McpAppsChatClient : DelegatingChatClient
         });
 
         var mcpAppWrappers = IndexMcpAppWrappers(options);
+        var forwardToOuterSink = McpAppEventContext.HasActiveSink;
 
         // Linked so abandoning enumeration (early break, disconnect) stops the producer instead of leaving it
         // running and buffering into the unbounded channel.
@@ -84,8 +85,13 @@ public sealed class McpAppsChatClient : DelegatingChatClient
 
         var innerTask = Task.Run(async () =>
         {
-            using var scope = McpAppEventContext.BeginScope(content =>
-                channel.Writer.TryWrite(new ChatResponseUpdate(ChatRole.Assistant, [content])));
+            // When hosted inside an outer McpAppEventContext scope (such as McpAppAguiBridgeAgent),
+            // keep that scope active so tool-input-partial, preflight state, launch, and result events
+            // all flow through the single outer sink without shadowing it.
+            using var scope = forwardToOuterSink
+                ? null
+                : McpAppEventContext.BeginScope(content =>
+                    channel.Writer.TryWrite(new ChatResponseUpdate(ChatRole.Assistant, [content])));
 
             var extractor = _options.EnablePartialToolInputStreaming && mcpAppWrappers.Count > 0
                 ? CompositeToolArgsDeltaExtractor.FromFactories(
@@ -110,6 +116,7 @@ public sealed class McpAppsChatClient : DelegatingChatClient
                             knownToolNames,
                             activePartials,
                             channel.Writer,
+                            forwardToOuterSink,
                             producerToken).ConfigureAwait(false);
                     }
 
@@ -152,6 +159,7 @@ public sealed class McpAppsChatClient : DelegatingChatClient
         Dictionary<string, string> knownToolNames,
         Dictionary<string, ActivePartialCall> activePartials,
         ChannelWriter<ChatResponseUpdate> writer,
+        bool forwardToOuterSink,
         CancellationToken cancellationToken)
     {
         foreach (var delta in extractor.Extract(update))
@@ -215,9 +223,16 @@ public sealed class McpAppsChatClient : DelegatingChatClient
                 partialArguments: parsedObj,
                 isFinal: delta.IsCompleted);
 
-            await writer.WriteAsync(
-                new ChatResponseUpdate(ChatRole.Assistant, [content]),
-                cancellationToken).ConfigureAwait(false);
+            if (forwardToOuterSink)
+            {
+                McpAppEventContext.TryEmit(content);
+            }
+            else
+            {
+                await writer.WriteAsync(
+                    new ChatResponseUpdate(ChatRole.Assistant, [content]),
+                    cancellationToken).ConfigureAwait(false);
+            }
         }
     }
 

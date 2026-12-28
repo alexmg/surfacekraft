@@ -114,4 +114,75 @@ public sealed class McpAppsChatClientTests
         firstPartialIdx.Should().BeLessThan(launchIdx);
         launchIdx.Should().BeLessThan(resultIdx);
     }
+
+    [Fact]
+    public async Task UseMcpApps_InsideOuterEventContextScope_ForwardsPartialLaunchAndResultWithoutShadowing()
+    {
+        var loaderCalls = 0;
+        var snapshot = new McpAppResourceSnapshot(
+            "ui://weather/card.html",
+            "<!doctype html><html><body>Weather</body></html>",
+            McpAppConstants.HtmlMimeType,
+            McpAppResourceMetadata.Empty,
+            McpAppCspBuilder.Build(McpAppResourceMetadata.Empty));
+
+        var rawTool = AIFunctionFactory.Create((string city) => $"22C in {city}", "get_forecast");
+        var registry = new InMemoryMcpAppHostRegistry();
+        var options = new McpAppHostOptions();
+        var wrapper = new McpAppToolWrapper(
+            rawTool,
+            serverId: "weather",
+            serverName: "Weather",
+            rawToolName: "get_forecast",
+            toolMetadata: new McpAppToolMetadata("ui://weather/card.html", []),
+            resourceLoader: (_, _) =>
+            {
+                Interlocked.Increment(ref loaderCalls);
+                return Task.FromResult<McpAppResourceSnapshot?>(snapshot);
+            },
+            registry: registry,
+            options: options);
+
+        var inner = new PartialStreamingToolChatClient(wrapper);
+        var client = inner.AsBuilder().UseMcpApps().Build();
+
+        var outerEvents = new List<AIContent>();
+        var streamContents = new List<AIContent>();
+
+        using (McpAppEventContext.BeginScope(content =>
+        {
+            lock (outerEvents)
+            {
+                outerEvents.Add(content);
+            }
+        }))
+        {
+            await foreach (var update in client.GetStreamingResponseAsync(
+                [new ChatMessage(ChatRole.User, "Weather in Melbourne?")],
+                new ChatOptions { Tools = [wrapper] }))
+            {
+                streamContents.AddRange(update.Contents);
+            }
+        }
+
+        // All MCP App lifecycle events flow through the outer sink (e.g. McpAppAguiBridgeAgent) without shadowing.
+        streamContents.Where(c => c is McpAppToolInputPartialContent or McpAppLaunchContent or McpAppResultContent)
+            .Should().BeEmpty();
+
+        var partials = outerEvents.OfType<McpAppToolInputPartialContent>().ToList();
+        var launch = outerEvents.OfType<McpAppLaunchContent>().Single();
+        var result = outerEvents.OfType<McpAppResultContent>().Single();
+
+        partials.Should().NotBeEmpty();
+        partials.Any(p => p.PartialArguments?["city"]?.GetValue<string>() == "Melbourne").Should().BeTrue();
+        partials.Select(p => p.AppId).Distinct().Should().ContainSingle().Which.Should().Be(launch.Record.AppId);
+        result.AppId.Should().Be(launch.Record.AppId);
+        loaderCalls.Should().Be(1);
+
+        var firstPartialIdx = outerEvents.FindIndex(c => c is McpAppToolInputPartialContent);
+        var launchIdx = outerEvents.FindIndex(c => c is McpAppLaunchContent);
+        var resultIdx = outerEvents.FindIndex(c => c is McpAppResultContent);
+        firstPartialIdx.Should().BeLessThan(launchIdx);
+        launchIdx.Should().BeLessThan(resultIdx);
+    }
 }
