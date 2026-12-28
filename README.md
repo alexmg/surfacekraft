@@ -14,24 +14,29 @@ Runtime libraries target `net10.0` with trimming/Native AOT annotations, XML doc
 
 | Package | Target | Description |
 |---|---|---|
-| [`Surfacekraft.Abstractions`](src/Surfacekraft.Abstractions) | `net10.0` | Cross-protocol AOT-safe abstractions (`IToolArgsDeltaExtractor`, `ToolArgsDeltaExtractorBuilder`, `JsonElementToolArgsDeltaExtractor`, `SurfacekraftDiagnostics`) |
+| [`Surfacekraft.Abstractions`](src/Surfacekraft.Abstractions) | `net10.0` | Cross-protocol AOT-safe abstractions (`IToolArgsDeltaExtractor`, `ToolArgsDeltaExtractorBuilder`, `JsonElementToolArgsDeltaExtractor`, `McpAppCollisionPolicy`, `SurfacekraftDiagnostics`) |
 | [`Surfacekraft.A2ui.AgentSdk`](src/Surfacekraft.A2ui.AgentSdk) | `net10.0` | Core SDK (catalogs, `A2uiCatalogSummaryBuilder`, Express & DirectJson formats, streaming parsers, validation, fluent builders, macros, skills, v1.0 RPC, OpenTelemetry diagnostics) |
 | [`Surfacekraft.A2ui.AgentSdk.A2a`](src/Surfacekraft.A2ui.AgentSdk.A2a) | `net10.0` | Agent-to-Agent (A2A) extension advertisement, version negotiation, and typed data parts across A2UI, Intelligent UI (`IntelligentUiA2a`), and MCP Apps (`McpAppsA2a`) |
-| [`Surfacekraft.A2ui.AgentSdk.AgentFramework`](src/Surfacekraft.A2ui.AgentSdk.AgentFramework) | `net10.0` | `A2uiAgentBuilder`, multi-rail `SurfacekraftAgentBuilder`, `SendA2uiToClientToolset`, `A2uiSubagentMap`, `SurfacekraftSubagentMap`, and event/part converters |
+| [`Surfacekraft.A2ui.AgentSdk.AgentFramework`](src/Surfacekraft.A2ui.AgentSdk.AgentFramework) | `net10.0` | `A2uiAgentBuilder`, multi-rail `SurfacekraftAgentBuilder` (with `WithPresentationRouter`), `SendA2uiToClientToolset`, `A2uiSubagentMap`, `SurfacekraftSubagentMap`, and event/part converters |
 | [`Surfacekraft.A2ui.Extensions.AI`](src/Surfacekraft.A2ui.Extensions.AI) | `net10.0` | `Microsoft.Extensions.AI` (`IChatClient`) delegating middleware (`UseA2ui`) with validation retries and Express → DirectJson fallback |
 | [`Surfacekraft.A2ui.Hosting.AgUi`](src/Surfacekraft.A2ui.Hosting.AgUi) | `net10.0` | ASP.NET Core AG-UI progressive surface streaming (`A2uiAguiAgent`, `A2uiSurfaceEmitter`, `MapA2uiExpressEndpoint`) |
 | [`Surfacekraft.A2ui.Hosting.CopilotKit`](src/Surfacekraft.A2ui.Hosting.CopilotKit) | `net10.0` | CopilotKit Runtime v2 companion endpoints (`MapCopilotKitRuntimeEndpoints` with A2UI, Intelligent UI, and MCP Apps capability flags) and `generative-ui-surface` envelope helpers |
 | [`Surfacekraft.A2ui.SourceGenerator`](src/Surfacekraft.A2ui.SourceGenerator) | `netstandard2.0` (Analyzer) | Incremental Roslyn source generator emitting strongly-typed C# catalog builders and models at compile time |
-| [`Surfacekraft.IntelligentUi`](src/Surfacekraft.IntelligentUi) | `net10.0` | Transport-neutral Open Intelligent UI `IChatClient` middleware (`UseIntelligentUi`), progressive streaming, `IntelligentUiValidator` (`IUI001`–`IUI007`), `IntelligentUiCspOptions`, typed `IntelligentUiHostFunctionRegistry`, OpenTelemetry diagnostics, and multi-rail presentation routers |
-| [`Surfacekraft.IntelligentUi.Hosting.AgUi`](src/Surfacekraft.IntelligentUi.Hosting.AgUi) | `net10.0` | ASP.NET Core AG-UI hosting for Open Intelligent UI (`IntelligentUiWidgetAguiAgent`, 4-rail `IntelligentUiAguiAgent`, `MapIntelligentUiSandboxEndpoints`, `IIntelligentUiRunObserver`) |
-| [`Surfacekraft.McpApps`](src/Surfacekraft.McpApps) | `net10.0` | Transport-neutral MCP Apps (SEP-1865 / `io.modelcontextprotocol/ui`) `IChatClient` middleware (`UseMcpApps`), turnkey `McpClientAppHostBackend`, `IMcpAppResourceCache`, `IMcpAppModelContextStore`, single-use confirmation tokens, CSP/metadata validation, and OpenTelemetry diagnostics |
-| [`Surfacekraft.McpApps.Hosting.AgUi`](src/Surfacekraft.McpApps.Hosting.AgUi) | `net10.0` | ASP.NET Core AG-UI bridge (`McpAppAguiBridgeAgent`), mediated host endpoints (`MapMcpAppHostEndpoints`: `/resource`, `/tools/call`, `/resources/read`, `/context`), and `IMcpAppBridgeObserver` |
+| [`Surfacekraft.IntelligentUi`](src/Surfacekraft.IntelligentUi) | `net10.0` | Transport-neutral Open Intelligent UI `IChatClient` middleware (`UseIntelligentUi`), progressive streaming, `IntelligentUiValidator` (`IUI001`–`IUI007`), `IntelligentUiCspOptions`, typed `IntelligentUiHostFunctionRegistry` (session-bound confirmation tokens), OpenTelemetry diagnostics, and multi-rail presentation routers |
+| [`Surfacekraft.IntelligentUi.Hosting.AgUi`](src/Surfacekraft.IntelligentUi.Hosting.AgUi) | `net10.0` | ASP.NET Core AG-UI hosting for Open Intelligent UI (`IntelligentUiWidgetAguiAgent`, 4-rail `IntelligentUiAguiAgent` with cross-rail model context, `MapIntelligentUiSandboxEndpoints`, `IIntelligentUiRunObserver`) |
+| [`Surfacekraft.McpApps`](src/Surfacekraft.McpApps) | `net10.0` | Transport-neutral MCP Apps (SEP-1865 / `io.modelcontextprotocol/ui`) `IChatClient` middleware (`UseMcpApps`, nested `McpAppEventContext` forwarding), `McpClientAppHostBackend`, `AddMcpAppClient`, `McpAppClientSession` (timeouts & `resources/list_changed` invalidation), `IMcpAppResourceCache`, `IMcpAppModelContextStore`, single-use confirmation tokens, `RequireSessionBinding`, CSP/metadata validation, and OpenTelemetry diagnostics |
+| [`Surfacekraft.McpApps.Hosting.AgUi`](src/Surfacekraft.McpApps.Hosting.AgUi) | `net10.0` | ASP.NET Core AG-UI bridge (`McpAppAguiBridgeAgent` with `McpAppCollisionPolicy`), mediated host endpoints (`MapMcpAppHostEndpoints`: `/resource`, `/tools/call`, `/resources/read`, `/context`), and `IMcpAppBridgeObserver` |
 
 ### Installation
 
 ```powershell
+# A2UI core + Microsoft.Extensions.AI middleware
 dotnet add package Surfacekraft.A2ui.AgentSdk --prerelease
 dotnet add package Surfacekraft.A2ui.Extensions.AI --prerelease
+
+# Optional: Open Intelligent UI & MCP Apps (add *.Hosting.AgUi for ASP.NET Core endpoints)
+dotnet add package Surfacekraft.IntelligentUi --prerelease
+dotnet add package Surfacekraft.McpApps --prerelease
 ```
 
 ### Build, test, and pack locally
@@ -76,7 +81,7 @@ Start with these nine standalone .NET 10 projects in [`samples/getting-started`]
 
 ## Surfacekraft Playground
 
-The Playground lives in [`samples/Surfacekraft.A2ui.Playground`](samples/Surfacekraft.A2ui.Playground), a .NET AG-UI backend with a Next.js A2UI 1.0 frontend under [`ClientApp`](samples/Surfacekraft.A2ui.Playground/ClientApp). It ships two catalogs: Playground v1.0 and Code Analyzer v1, which connects to the [Glider](https://glidermcp.com/) Roslyn MCP server (`dotnet tool exec "glider@*"`, checked during build) for live `.sln`/`.slnx`/`.csproj` analysis. You can switch workspaces at runtime, inspect tool telemetry in the Run tab, and switch model providers via `OPENAI_*` / `OPENAI_API_MODE`, `appsettings.json` (`Providers:Profiles`), or the Model providers drawer:
+The Playground lives in [`samples/Surfacekraft.A2ui.Playground`](samples/Surfacekraft.A2ui.Playground), a 4-rail .NET AG-UI backend (`A2UI`, `Intelligent UI`, `MCP Apps`, and `Auto` routing) with a Next.js frontend under [`ClientApp`](samples/Surfacekraft.A2ui.Playground/ClientApp). It ships two A2UI catalogs (Playground v1.0 and Code Analyzer v1 via the [Glider](https://glidermcp.com/) Roslyn MCP server), an in-process Feature Flag Console MCP App (`ui://demo/feature-flags.html`) with live `tool-input-partial` streaming (`UseMcpApps`), `styles.variables` and fullscreen/PiP host context, destructive confirmation prompts, cross-rail `ui/update-model-context`, and `iui:validation` / `iui:widget` telemetry in the Run tab. Switch model providers via `OPENAI_*` / `OPENAI_API_MODE`, `appsettings.json` (`Providers:Profiles`), or the Model providers drawer:
 
 ```powershell
 # Aspire dev mode (recommended)

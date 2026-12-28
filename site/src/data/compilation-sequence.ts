@@ -515,7 +515,7 @@ export const FAULT_LINES: WireLine[] = [
 export interface PackageStation {
   code: string;
   name: string;
-  branch: 'core' | 'ai-web' | 'agents';
+  branch: 'core' | 'ai-web' | 'protocols' | 'agents';
   target: string;
   role: string;
   whenToUse: string;
@@ -527,18 +527,30 @@ export interface PackageStation {
 export const PACKAGE_STATIONS: PackageStation[] = [
   {
     code: '01',
+    name: 'Surfacekraft.Abstractions',
+    branch: 'core',
+    target: 'net10.0 · AOT',
+    role: 'Shared Cross-Protocol Delta Plugins & Telemetry',
+    whenToUse:
+      'Register AOT-safe IToolArgsDeltaExtractor adapters for OpenAI, Anthropic, Gemini, or Bedrock (zero vendor packages), share McpAppCollisionPolicy, and emit unified diagnostics.',
+    install: 'dotnet add package Surfacekraft.Abstractions --prerelease',
+    guideHref: '/docs/supported-protocols/',
+    guideLabel: 'Supported Protocols',
+  },
+  {
+    code: '02',
     name: 'Surfacekraft.A2ui.AgentSdk',
     branch: 'core',
     target: 'net10.0 · AOT',
     role: 'Core Protocol, Parser, Validation & Builders',
     whenToUse:
-      'Parse or stream Express DSL and DirectJson, validate catalog topologies, expand server-side macros, negotiate capabilities, or build surfaces in C#.',
+      'Parse or stream Express DSL and DirectJson, validate catalog topologies, build A2uiCatalogSummaryBuilder hints, expand macros, or build surfaces in C#.',
     install: 'dotnet add package Surfacekraft.A2ui.AgentSdk --prerelease',
     guideHref: '/docs/getting-started/',
     guideLabel: 'Getting Started',
   },
   {
-    code: '02',
+    code: '03',
     name: 'Surfacekraft.A2ui.Extensions.AI',
     branch: 'ai-web',
     target: 'net10.0 · AOT',
@@ -550,7 +562,7 @@ export const PACKAGE_STATIONS: PackageStation[] = [
     guideLabel: 'Extensions.AI Guide',
   },
   {
-    code: '03',
+    code: '04',
     name: 'Surfacekraft.A2ui.SourceGenerator',
     branch: 'core',
     target: 'netstandard2.0 · Roslyn',
@@ -562,7 +574,7 @@ export const PACKAGE_STATIONS: PackageStation[] = [
     guideLabel: 'C# Builders & Codegen',
   },
   {
-    code: '04',
+    code: '05',
     name: 'Surfacekraft.A2ui.Hosting.AgUi',
     branch: 'ai-web',
     target: 'net10.0 · ASP.NET Core',
@@ -574,37 +586,85 @@ export const PACKAGE_STATIONS: PackageStation[] = [
     guideLabel: 'AG-UI & CopilotKit',
   },
   {
-    code: '05',
+    code: '06',
     name: 'Surfacekraft.A2ui.Hosting.CopilotKit',
     branch: 'ai-web',
     target: 'net10.0 · ASP.NET Core',
     role: 'CopilotKit Runtime v2 Endpoints & Envelope',
     whenToUse:
-      'Connect an ASP.NET Core A2UI agent backend directly to <CopilotKit> v2 React frontends and generative-ui-surface envelopes.',
+      'Connect ASP.NET Core backends to <CopilotKit> v2 React frontends with A2UI, Intelligent UI, and MCP Apps capability flags on /info.',
     install: 'dotnet add package Surfacekraft.A2ui.Hosting.CopilotKit --prerelease',
     guideHref: '/docs/hosting-agui-and-copilotkit/#copilotkit-integration-surfacekrafta2uihostingcopilotkit',
     guideLabel: 'CopilotKit Setup',
   },
   {
-    code: '06',
+    code: '07',
+    name: 'Surfacekraft.IntelligentUi',
+    branch: 'protocols',
+    target: 'net10.0 · AOT',
+    role: 'Open Intelligent UI Core & IChatClient Middleware',
+    whenToUse:
+      'Stream bespoke sandboxed widgets via .UseIntelligentUi(), validate IUI001–IUI007 with CSP options, register typed host functions, and route across 4 rails.',
+    install: 'dotnet add package Surfacekraft.IntelligentUi --prerelease',
+    guideHref: '/docs/intelligent-ui/',
+    guideLabel: 'Intelligent UI Guide',
+  },
+  {
+    code: '08',
+    name: 'Surfacekraft.IntelligentUi.Hosting.AgUi',
+    branch: 'protocols',
+    target: 'net10.0 · ASP.NET Core',
+    role: 'Intelligent UI AG-UI Host & 4-Rail Router',
+    whenToUse:
+      'Host IntelligentUiWidgetAguiAgent, 4-rail IntelligentUiAguiAgent, MapIntelligentUiSandboxEndpoints, streaming retries, and run observers.',
+    install: 'dotnet add package Surfacekraft.IntelligentUi.Hosting.AgUi --prerelease',
+    guideHref: '/docs/intelligent-ui/#hybrid-intelligent-ui-routing-intelligentuiaguiagent',
+    guideLabel: 'Hybrid Routing',
+  },
+  {
+    code: '09',
+    name: 'Surfacekraft.McpApps',
+    branch: 'protocols',
+    target: 'net10.0 · AOT',
+    role: 'MCP Apps (SEP-1865) Core & IChatClient Middleware',
+    whenToUse:
+      'Use .UseMcpApps() with live tool-input-partial, McpClientAppHostBackend, AddMcpAppClient, McpAppClientSession, caching, CSP validation, and confirmation tokens.',
+    install: 'dotnet add package Surfacekraft.McpApps --prerelease',
+    guideHref: '/docs/mcp-apps/',
+    guideLabel: 'MCP Apps Guide',
+  },
+  {
+    code: '10',
+    name: 'Surfacekraft.McpApps.Hosting.AgUi',
+    branch: 'protocols',
+    target: 'net10.0 · ASP.NET Core',
+    role: 'MCP Apps AG-UI Bridge & Mediated Host Endpoints',
+    whenToUse:
+      'Wrap any AIAgent in McpAppAguiBridgeAgent with collision policies, cross-rail model context, and /resource, /tools/call, /resources/read, and /context endpoints.',
+    install: 'dotnet add package Surfacekraft.McpApps.Hosting.AgUi --prerelease',
+    guideHref: '/docs/mcp-apps/#hosting--mediating-mcp-apps-over-ag-ui',
+    guideLabel: 'Bridge & Mediation',
+  },
+  {
+    code: '11',
     name: 'Surfacekraft.A2ui.AgentSdk.A2a',
     branch: 'agents',
     target: 'net10.0 · AOT',
     role: 'Agent-to-Agent Negotiation & DataParts',
     whenToUse:
-      'Negotiate A2UI catalog capabilities across A2A agent boundaries and exchange typed A2uiDataPart payloads.',
+      'Negotiate A2UI, Intelligent UI (IntelligentUiA2a), and MCP Apps (McpAppsA2a) capabilities across A2A agent boundaries.',
     install: 'dotnet add package Surfacekraft.A2ui.AgentSdk.A2a --prerelease',
     guideHref: '/docs/agents-a2a-and-rpc/',
     guideLabel: 'Agents, A2A & RPC',
   },
   {
-    code: '07',
+    code: '12',
     name: 'Surfacekraft.A2ui.AgentSdk.AgentFramework',
     branch: 'agents',
     target: 'net10.0 · AOT',
-    role: 'AgentBuilder, Toolsets & Subagent Surface Map',
+    role: 'Multi-Rail AgentBuilder, Routers & Subagent Maps',
     whenToUse:
-      'Isolate surface IDs across sub-agents (A2uiSubagentMap), expose send_a2ui_json_to_client tools, and orchestrate Microsoft Agent Framework hosts.',
+      'Compose A2UI, Intelligent UI, and MCP Apps prompts and presentation routers (SurfacekraftAgentBuilder.WithPresentationRouter) and isolate sub-agent IDs.',
     install: 'dotnet add package Surfacekraft.A2ui.AgentSdk.AgentFramework --prerelease',
     guideHref: '/docs/agents-a2a-and-rpc/',
     guideLabel: 'Agent Orchestration',
@@ -682,6 +742,10 @@ export const QUICKSTART_TABS: QuickstartTab[] = [
     [{ text: '' }],
     [{ text: '# Optional: ASP.NET Core AG-UI progressive SSE host', kind: 'dim' }],
     formatInstallSpans('dotnet add package Surfacekraft.A2ui.Hosting.AgUi --prerelease'),
+    [{ text: '' }],
+    [{ text: '# Optional: Open Intelligent UI & MCP Apps (SEP-1865)', kind: 'dim' }],
+    formatInstallSpans('dotnet add package Surfacekraft.IntelligentUi --prerelease'),
+    formatInstallSpans('dotnet add package Surfacekraft.McpApps --prerelease'),
   ]),
   makeQuickstartTab('meai', '02 · Wire UseA2ui', [
     [
