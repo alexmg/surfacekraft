@@ -2,6 +2,7 @@ using System.Text;
 using Surfacekraft.A2ui.AgentSdk.A2a;
 using Surfacekraft.A2ui.AgentSdk.Core;
 using Surfacekraft.A2ui.AgentSdk.Schema;
+using Surfacekraft.IntelligentUi;
 
 namespace Surfacekraft.A2ui.AgentSdk.AgentFramework;
 
@@ -21,6 +22,7 @@ public sealed class SurfacekraftAgentBuilder
     private bool _mcpAppsEnabled;
     private string? _mcpAppsServerSummary;
     private string? _routingGuidance;
+    private IPresentationRouter? _presentationRouter;
 
     /// <summary>Enables and configures the A2UI rail using <see cref="A2uiAgentBuilder"/>.</summary>
     public SurfacekraftAgentBuilder WithA2ui(Action<A2uiAgentBuilder> configure)
@@ -81,6 +83,20 @@ public sealed class SurfacekraftAgentBuilder
         _routingGuidance = string.IsNullOrWhiteSpace(guidance) ? null : guidance.Trim();
         return this;
     }
+
+    /// <summary>
+    /// Sets the <see cref="IPresentationRouter"/> that picks Text, A2UI, Intelligent UI, or MCP Apps per turn, so the same
+    /// builder supplies the router when the host constructs its hybrid agent (read it back via <see cref="PresentationRouter"/>).
+    /// </summary>
+    public SurfacekraftAgentBuilder WithPresentationRouter(IPresentationRouter router)
+    {
+        ArgumentNullException.ThrowIfNull(router);
+        _presentationRouter = router;
+        return this;
+    }
+
+    /// <summary>Gets the router configured with <see cref="WithPresentationRouter"/>, if any.</summary>
+    public IPresentationRouter? PresentationRouter => _presentationRouter;
 
     /// <summary>Gets whether the A2UI rail is enabled.</summary>
     public bool IsA2uiEnabled => _a2uiEnabled;

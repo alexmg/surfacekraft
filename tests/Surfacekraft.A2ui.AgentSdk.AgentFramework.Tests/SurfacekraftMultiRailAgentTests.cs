@@ -10,6 +10,24 @@ namespace Surfacekraft.A2ui.AgentSdk.AgentFramework.Tests;
 public sealed class SurfacekraftMultiRailAgentTests
 {
     [Fact]
+    public void SurfacekraftAgentBuilder_ExposesTheConfiguredPresentationRouter()
+    {
+        var router = new StubRouter();
+        var builder = new SurfacekraftAgentBuilder().WithIntelligentUi().WithPresentationRouter(router);
+
+        builder.PresentationRouter.Should().BeSameAs(router);
+        new SurfacekraftAgentBuilder().PresentationRouter.Should().BeNull();
+    }
+
+    private sealed class StubRouter : Surfacekraft.IntelligentUi.IPresentationRouter
+    {
+        public Task<Surfacekraft.IntelligentUi.PresentationDecision> RouteAsync(
+            Surfacekraft.IntelligentUi.PresentationRoutingContext context,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult(Surfacekraft.IntelligentUi.PresentationDecision.Text(source: "stub"));
+    }
+
+    [Fact]
     public void SurfacekraftAgentBuilder_ComposesAllThreeRailsIntoPromptAndA2aExtensions()
     {
         var builder = new SurfacekraftAgentBuilder()

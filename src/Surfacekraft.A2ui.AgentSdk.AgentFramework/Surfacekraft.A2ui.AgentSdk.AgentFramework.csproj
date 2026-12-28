@@ -10,6 +10,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Surfacekraft.A2ui.AgentSdk\Surfacekraft.A2ui.AgentSdk.csproj" />
     <ProjectReference Include="..\Surfacekraft.A2ui.AgentSdk.A2a\Surfacekraft.A2ui.AgentSdk.A2a.csproj" />
+    <ProjectReference Include="..\Surfacekraft.IntelligentUi\Surfacekraft.IntelligentUi.csproj" />
   </ItemGroup>
 
   <ItemGroup>
