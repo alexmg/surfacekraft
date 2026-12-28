@@ -81,8 +81,10 @@ internal static class ConformanceTestHelper
     {
         var suitePath = ResolveSuitePath(fileName);
         var node = LoadYamlNode(suitePath);
-        return node?.AsArray()
+        var cases = node?.AsArray()
                ?? throw new InvalidOperationException($"Failed to parse suite '{fileName}'.");
+        Assert.NotEmpty(cases);
+        return cases;
     }
 
     private static string SanitizeYamlSurrogateEscapes(string yaml)

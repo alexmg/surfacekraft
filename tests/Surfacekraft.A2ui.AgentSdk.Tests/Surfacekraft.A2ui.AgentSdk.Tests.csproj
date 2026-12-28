@@ -22,10 +22,9 @@
   </ItemGroup>
 
   <ItemGroup>
-    <None Remove="..\..\..\A2UI\specification\**\*.*" />
-    <None Include="..\..\..\A2UI\specification\**\*.*">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      <Link>specification\%(RecursiveDir)%(Filename)%(Extension)</Link>
+    <None Remove="..\..\A2UI\specification\**\*.*" />
+    <None Include="..\..\A2UI\specification\**\*.*">
+      <Link>Specifications\%(RecursiveDir)%(Filename)%(Extension)</Link>
     </None>
   </ItemGroup>
 
