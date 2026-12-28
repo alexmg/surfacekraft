@@ -9,6 +9,7 @@ using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Surfacekraft.A2ui.Hosting.AgUi;
+using Surfacekraft.Abstractions;
 
 namespace Surfacekraft.IntelligentUi.Hosting.AgUi;
 
@@ -248,16 +249,7 @@ public class IntelligentUiAguiAgent : DelegatingAIAgent
         var mcpAppSeen = false;
         await foreach (var update in stream.WithCancellation(cancellationToken).ConfigureAwait(false))
         {
-            var rawEvent = update.RawRepresentation is ChatResponseUpdate cru
-                ? cru.RawRepresentation
-                : update.RawRepresentation;
-
-            var activityType = rawEvent switch
-            {
-                ActivitySnapshotEvent snap => snap.ActivityType,
-                ActivityDeltaEvent delta => delta.ActivityType,
-                _ => null,
-            };
+            var activityType = AguiConversationInspector.GetActivityType(update);
 
             if (string.Equals(activityType, AguiConversationInspector.McpAppActivityType, StringComparison.Ordinal))
             {

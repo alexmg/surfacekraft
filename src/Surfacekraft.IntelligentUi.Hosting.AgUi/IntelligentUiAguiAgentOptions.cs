@@ -2,6 +2,7 @@ using System.Text.Json;
 using AGUI.Abstractions;
 using Microsoft.Extensions.AI;
 using Surfacekraft.A2ui.Hosting.AgUi;
+using Surfacekraft.Abstractions;
 
 namespace Surfacekraft.IntelligentUi.Hosting.AgUi;
 

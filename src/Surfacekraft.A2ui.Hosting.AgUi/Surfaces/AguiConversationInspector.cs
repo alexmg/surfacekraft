@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using AGUI.Abstractions;
+using Microsoft.Agents.AI;
 using Microsoft.Extensions.AI;
 
 namespace Surfacekraft.A2ui.Hosting.AgUi;
@@ -24,6 +25,46 @@ public static partial class AguiConversationInspector
 
     /// <summary>AG-UI activity type emitted by MCP Apps surfaces (<c>mcp-app</c>).</summary>
     public const string McpAppActivityType = "mcp-app";
+
+    /// <summary>
+    /// <see cref="ChatOptions.AdditionalProperties"/> key under which a host (for example, the MCP Apps bridge agent) passes
+    /// extra per-run prompt context that inner agents rebuilding their prompt from <see cref="RunAgentInput"/> must still include.
+    /// </summary>
+    public const string ExtraContextPropertyKey = "surfacekraft.extra_context";
+
+    /// <summary>
+    /// Returns the AG-UI <c>activityType</c> of an <c>ACTIVITY_SNAPSHOT</c> or <c>ACTIVITY_DELTA</c> frame carried by
+    /// <paramref name="update"/>, or <see langword="null"/> for any other update.
+    /// </summary>
+    public static string? GetActivityType(AgentResponseUpdate update)
+    {
+        ArgumentNullException.ThrowIfNull(update);
+
+        var rawEvent = update.RawRepresentation is ChatResponseUpdate chatUpdate
+            ? chatUpdate.RawRepresentation
+            : update.RawRepresentation;
+
+        return rawEvent switch
+        {
+            ActivitySnapshotEvent snapshot => snapshot.ActivityType,
+            ActivityDeltaEvent delta => delta.ActivityType,
+            _ => null,
+        };
+    }
+
+    /// <summary>Reads the extra prompt context a host stored under <see cref="ExtraContextPropertyKey"/>, or <see langword="null"/>.</summary>
+    public static string? ExtractExtraContext(AgentRunOptions? options)
+    {
+        if (options is ChatClientAgentRunOptions { ChatOptions.AdditionalProperties: { } props } &&
+            props.TryGetValue(ExtraContextPropertyKey, out var value) &&
+            value is string text &&
+            !string.IsNullOrWhiteSpace(text))
+        {
+            return text;
+        }
+
+        return null;
+    }
 
     /// <summary>
     /// Extracts non-empty AG-UI <see cref="AGUIContext"/> entries from <paramref name="runInput"/>

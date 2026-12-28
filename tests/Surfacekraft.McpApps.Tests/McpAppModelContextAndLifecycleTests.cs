@@ -24,6 +24,7 @@ public sealed class McpAppModelContextAndLifecycleTests
     private sealed class CapturingAgent(Func<CancellationToken, Task>? onRun = null) : AIAgent
     {
         public List<ChatMessage> LastMessages { get; private set; } = [];
+        public string? LastExtraContext { get; private set; }
         public override string? Name => "default";
 
         protected override ValueTask<AgentSession> CreateSessionCoreAsync(CancellationToken cancellationToken = default) =>
@@ -63,6 +64,7 @@ public sealed class McpAppModelContextAndLifecycleTests
             [EnumeratorCancellation] CancellationToken cancellationToken = default)
         {
             LastMessages = messages.ToList();
+            LastExtraContext = AguiConversationInspector.ExtractExtraContext(options);
             if (onRun is not null)
             {
                 await onRun(cancellationToken);
@@ -197,6 +199,9 @@ public sealed class McpAppModelContextAndLifecycleTests
         capturing.LastMessages.Should().Contain(m =>
             m.Role == ChatRole.System &&
             m.Text.Contains("Selected dark-mode flag (enabled=true)", StringComparison.Ordinal));
+
+        // Inner agents that rebuild their prompt from RunAgentInput (A2UI, Intelligent UI widgets) read this key instead.
+        capturing.LastExtraContext.Should().Contain("Selected dark-mode flag (enabled=true)");
     }
 
     [Fact]

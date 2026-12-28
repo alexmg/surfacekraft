@@ -62,7 +62,8 @@ public static class McpAppServiceCollectionExtensions
 
     /// <summary>
     /// Registers the turnkey <see cref="McpClientAppHostBackend"/> as both itself and
-    /// <see cref="IMcpAppHostBackend"/> for hosting <c>ModelContextProtocol.Client.McpClient</c> connections.
+    /// <see cref="IMcpAppHostBackend"/>. Connect servers with <c>AddMcpAppClient(...)</c> (<c>Surfacekraft.McpApps</c>)
+    /// or call <see cref="McpClientAppHostBackend.RegisterClientAsync"/> with clients you manage yourself.
     /// </summary>
     public static IServiceCollection AddMcpAppClientBackend(this IServiceCollection services)
     {

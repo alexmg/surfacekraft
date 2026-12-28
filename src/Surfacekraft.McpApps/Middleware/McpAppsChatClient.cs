@@ -63,6 +63,12 @@ public sealed class McpAppsChatClient : DelegatingChatClient
     {
         ArgumentNullException.ThrowIfNull(messages);
 
+        if (_options.ModelContextStore is { } contextStore &&
+            contextStore.FormatPromptContext(_options.ModelContextScopeKeyResolver?.Invoke(options) ?? "default") is { Length: > 0 } activeContext)
+        {
+            messages = [new ChatMessage(ChatRole.System, activeContext), .. messages];
+        }
+
         var channel = Channel.CreateUnbounded<ChatResponseUpdate>(new UnboundedChannelOptions
         {
             SingleReader = true,

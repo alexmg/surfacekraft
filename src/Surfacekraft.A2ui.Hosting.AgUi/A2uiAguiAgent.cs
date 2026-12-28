@@ -93,7 +93,7 @@ public class A2uiAguiAgent : DelegatingAIAgent
         using var runRegistration = _runRegistry.Register(threadId, runId, cancellationToken);
         var ct = runRegistration.Token;
 
-        var state = CreateRunState(messages, runInput, threadId, runId, runStopwatch);
+        var state = CreateRunState(messages, runInput, threadId, runId, runStopwatch, AguiConversationInspector.ExtractExtraContext(options));
 
         if (state.Observer is not null)
         {
@@ -183,7 +183,8 @@ public class A2uiAguiAgent : DelegatingAIAgent
         RunAgentInput? runInput,
         string threadId,
         string runId,
-        Stopwatch runStopwatch)
+        Stopwatch runStopwatch,
+        string? extraContext)
     {
         var defaultFormat = _options.ChatClientOptions?.DefaultFormat ?? A2uiInferenceFormat.Express;
         var requestedFormat = _options.FormatResolver?.Invoke(runInput) ?? defaultFormat;
@@ -202,6 +203,12 @@ public class A2uiAguiAgent : DelegatingAIAgent
             _envelope.ActivityType,
             _options.MaxHistoryMessages,
             _options.MaxPromptChars);
+        if (!string.IsNullOrWhiteSpace(extraContext))
+        {
+            conversationSummary = string.IsNullOrWhiteSpace(conversationSummary)
+                ? extraContext
+                : $"{extraContext}\n\n{conversationSummary}";
+        }
 
         var activeCatalog = (_options.CatalogResolver?.Invoke(runInput) ?? _options.Catalog)
             ?? throw new InvalidOperationException(

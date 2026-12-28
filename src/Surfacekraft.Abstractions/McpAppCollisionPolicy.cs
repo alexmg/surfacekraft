@@ -1,7 +1,7 @@
-namespace Surfacekraft.IntelligentUi.Hosting.AgUi;
+namespace Surfacekraft.Abstractions;
 
 /// <summary>
-/// Controls how <see cref="IntelligentUiAguiAgent"/> behaves if a UI-backed MCP App launches
+/// Controls how a hybrid UI agent behaves if a UI-backed MCP App launches
 /// during a turn routed to A2UI or Intelligent UI.
 /// </summary>
 public enum McpAppCollisionPolicy

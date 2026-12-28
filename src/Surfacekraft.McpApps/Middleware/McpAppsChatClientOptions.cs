@@ -1,3 +1,4 @@
+using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging;
 using Surfacekraft.Abstractions;
 
@@ -27,6 +28,15 @@ public sealed class McpAppsChatClientOptions
     /// <summary>Optional <see cref="ILoggerFactory"/> for diagnostic logging.</summary>
     public ILoggerFactory? LoggerFactory { get; set; }
 
+    /// <summary>
+    /// Optional store of active MCP App model context (from <c>ui/update-model-context</c>). When set, its formatted context for
+    /// <see cref="ModelContextScopeKeyResolver"/>'s scope is prepended to each request as a system message.
+    /// </summary>
+    public IMcpAppModelContextStore? ModelContextStore { get; set; }
+
+    /// <summary>Resolves the <see cref="ModelContextStore"/> scope key for a request; defaults to <c>"default"</c>.</summary>
+    public Func<ChatOptions?, string>? ModelContextScopeKeyResolver { get; set; }
+
     internal McpAppsChatClientOptions Clone()
     {
         var copy = new McpAppsChatClientOptions
@@ -34,6 +44,8 @@ public sealed class McpAppsChatClientOptions
             EnablePartialToolInputStreaming = EnablePartialToolInputStreaming,
             IncludeJsonElementExtractor = IncludeJsonElementExtractor,
             LoggerFactory = LoggerFactory,
+            ModelContextStore = ModelContextStore,
+            ModelContextScopeKeyResolver = ModelContextScopeKeyResolver,
         };
         foreach (var factory in ExtractorFactories)
         {

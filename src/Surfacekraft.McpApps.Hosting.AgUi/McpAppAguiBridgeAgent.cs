@@ -5,6 +5,8 @@ using AGUI.Abstractions;
 using AGUI.Server;
 using Microsoft.Agents.AI;
 using Microsoft.Extensions.AI;
+using Surfacekraft.A2ui.Hosting.AgUi;
+using Surfacekraft.Abstractions;
 
 namespace Surfacekraft.McpApps.Hosting.AgUi;
 
@@ -66,12 +68,40 @@ public sealed class McpAppAguiBridgeAgent : DelegatingAIAgent
         });
 
         var emittedSnapshots = new ConcurrentDictionary<string, byte>(StringComparer.Ordinal);
+        var mcpAppSeen = new StrongBox<bool>();
+
+        // Applies McpAppHostOptions.CollisionPolicy: once an mcp-app activity was emitted this turn, secondary
+        // A2UI / Intelligent UI activity frames are dropped (assistant text is never affected).
+        bool ShouldSuppress(AgentResponseUpdate update)
+        {
+            if (_options.CollisionPolicy == McpAppCollisionPolicy.AllowBoth)
+            {
+                return false;
+            }
+
+            var activityType = AguiConversationInspector.GetActivityType(update);
+            if (activityType is null)
+            {
+                return false;
+            }
+
+            if (string.Equals(activityType, AguiConversationInspector.McpAppActivityType, StringComparison.Ordinal))
+            {
+                Volatile.Write(ref mcpAppSeen.Value, true);
+                return false;
+            }
+
+            return Volatile.Read(ref mcpAppSeen.Value);
+        }
 
         void EmitFromContent(AIContent content)
         {
             foreach (var aguiUpdate in TranslateContent(content, emittedSnapshots, _options))
             {
-                channel.Writer.TryWrite(aguiUpdate);
+                if (!ShouldSuppress(aguiUpdate))
+                {
+                    channel.Writer.TryWrite(aguiUpdate);
+                }
             }
         }
 
@@ -101,7 +131,10 @@ public sealed class McpAppAguiBridgeAgent : DelegatingAIAgent
                             {
                                 foreach (var translated in TranslateContent(item, emittedSnapshots, _options))
                                 {
-                                    await channel.Writer.WriteAsync(translated, producerToken).ConfigureAwait(false);
+                                    if (!ShouldSuppress(translated))
+                                    {
+                                        await channel.Writer.WriteAsync(translated, producerToken).ConfigureAwait(false);
+                                    }
                                 }
                             }
                             else
@@ -123,7 +156,7 @@ public sealed class McpAppAguiBridgeAgent : DelegatingAIAgent
                                 producerToken).ConfigureAwait(false);
                         }
                     }
-                    else
+                    else if (!ShouldSuppress(update))
                     {
                         await channel.Writer.WriteAsync(update, producerToken).ConfigureAwait(false);
                     }
@@ -247,6 +280,14 @@ public sealed class McpAppAguiBridgeAgent : DelegatingAIAgent
 
         var list = messages.ToList();
         list.Insert(0, new ChatMessage(ChatRole.System, formatted));
+
+        // Inner agents that rebuild their prompt from RunAgentInput (such as the Intelligent UI widget agent) read this key.
+        if (options is ChatClientAgentRunOptions { ChatOptions: { } runOptions })
+        {
+            runOptions.AdditionalProperties ??= [];
+            runOptions.AdditionalProperties[AguiConversationInspector.ExtraContextPropertyKey] = formatted;
+        }
+
         return list;
     }
 

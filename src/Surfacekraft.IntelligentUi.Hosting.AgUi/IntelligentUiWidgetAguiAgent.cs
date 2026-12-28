@@ -92,7 +92,7 @@ public class IntelligentUiWidgetAguiAgent : DelegatingAIAgent
 
         var historyMessages = messages.ToList();
         var routingDecision = ResolveRoutingDecision(options);
-        var conversation = BuildConversation(runInput, historyMessages, routingDecision);
+        var conversation = BuildConversation(runInput, historyMessages, routingDecision, AguiConversationInspector.ExtractExtraContext(options));
         var chatOptions = BuildChatOptions(runInput);
 
         _logger.LogInformation(
@@ -365,7 +365,8 @@ public class IntelligentUiWidgetAguiAgent : DelegatingAIAgent
     private List<ChatMessage> BuildConversation(
         RunAgentInput? runInput,
         IReadOnlyList<ChatMessage> fallbackMessages,
-        PresentationDecision? routingDecision)
+        PresentationDecision? routingDecision,
+        string? extraContext)
     {
         var aguiContext = AguiConversationInspector.ExtractContextEntries(runInput);
         var clientContext = aguiContext
@@ -417,6 +418,10 @@ public class IntelligentUiWidgetAguiAgent : DelegatingAIAgent
         }
 
         var runtimeError = ExtractRuntimeError(runInput);
+        if (!string.IsNullOrWhiteSpace(extraContext))
+        {
+            conversation.Add(new ChatMessage(ChatRole.System, extraContext));
+        }
         if (runtimeError is not null)
         {
             var repairPrompt = new System.Text.StringBuilder();

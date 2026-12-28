@@ -1,3 +1,5 @@
+using Surfacekraft.Abstractions;
+
 namespace Surfacekraft.McpApps;
 
 /// <summary>
@@ -37,6 +39,12 @@ public sealed class McpAppHostOptions
     public bool AllowLoopbackHttpCsp { get; set; }
 
     /// <summary>
+    /// Gets or sets the timeout applied to each MCP client request issued by <see cref="McpAppClientSession"/>.
+    /// <see cref="TimeSpan.Zero"/> (default) uses built-in limits of 30 s for resource reads and 60 s for tool calls.
+    /// </summary>
+    public TimeSpan ClientRequestTimeout { get; set; }
+
+    /// <summary>
     /// When <see langword="true"/>, every mediated host endpoint rejects requests that have no session key
     /// (for example, anonymous callers) with <c>401</c> instead of treating them as an unbound shared session.
     /// Defaults to <see langword="false"/> for local development; enable it on any host exposed beyond localhost.
@@ -52,4 +60,12 @@ public sealed class McpAppHostOptions
 
     /// <summary>Gets the deny-by-default mediation policy applied to guest-initiated RPC calls.</summary>
     public McpAppBridgePolicy Policy { get; } = new();
+
+    /// <summary>
+    /// Gets or sets how <c>McpAppAguiBridgeAgent</c> treats secondary A2UI / Intelligent UI activity frames once an
+    /// <c>mcp-app</c> activity has been emitted in the same turn. Defaults to <see cref="McpAppCollisionPolicy.AllowBoth"/>.
+    /// Configure it here when the bridge wraps a hybrid agent; the bridge sits outside the hybrid agent, so the hybrid agent
+    /// cannot see the bridge's <c>mcp-app</c> frames.
+    /// </summary>
+    public McpAppCollisionPolicy CollisionPolicy { get; set; } = McpAppCollisionPolicy.AllowBoth;
 }

@@ -3,6 +3,7 @@ using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.Json.Nodes;
 using AwesomeAssertions;
+using Microsoft.Agents.AI;
 using Microsoft.Agents.AI.Hosting.AGUI.AspNetCore;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -154,6 +155,54 @@ public sealed class IntelligentUiAguiAgentTests
         }
 
         return events;
+    }
+
+    [Fact]
+    public async Task WidgetAndA2uiAgents_IncludeExtraContextFromRunOptions()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        const string extra = "Active MCP App UI state: [flags:open_flags] dark-mode enabled";
+        var seen = new List<string>();
+
+        var catalog = new BundledCatalogProvider(A2uiVersion.V10).Load();
+        var generator = new A2uiGenerator([new CatalogConfig(catalog)]);
+        var registry = new ActiveRunRegistry();
+
+        var recordingClient = new ScriptedChatClient((messages, _, _) =>
+        {
+            seen.AddRange(messages.Select(m => m.Text));
+            return Empty();
+
+            static async IAsyncEnumerable<ChatResponseUpdate> Empty()
+            {
+                await Task.Yield();
+                yield return new ChatResponseUpdate(ChatRole.Assistant, "ok");
+            }
+        });
+
+        var runOptions = new ChatClientAgentRunOptions(new ChatOptions
+        {
+            AdditionalProperties = new AdditionalPropertiesDictionary
+            {
+                [AguiConversationInspector.ExtraContextPropertyKey] = extra,
+            },
+        });
+        var userMessage = new ChatMessage(ChatRole.User, "Build me a dashboard");
+
+        var widgetAgent = new IntelligentUiWidgetAguiAgent(
+            recordingClient,
+            new IntelligentUiWidgetAguiAgentOptions { EmitToolCallEvents = false },
+            registry);
+        await foreach (var _ in widgetAgent.RunStreamingAsync([userMessage], options: runOptions, cancellationToken: ct)) { }
+        seen.Should().Contain(t => t.Contains(extra, StringComparison.Ordinal), "the widget agent rebuilds its prompt from RunAgentInput");
+
+        seen.Clear();
+        var a2uiAgent = new A2uiAguiAgent(
+            recordingClient.AsBuilder().UseA2ui(generator).Build(),
+            new A2uiAguiAgentOptions { Catalog = catalog },
+            registry);
+        await foreach (var _ in a2uiAgent.RunStreamingAsync([userMessage], options: runOptions, cancellationToken: ct)) { }
+        seen.Should().Contain(t => t.Contains(extra, StringComparison.Ordinal), "the A2UI agent rebuilds its prompt from RunAgentInput");
     }
 
     [Fact]
