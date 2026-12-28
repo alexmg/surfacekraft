@@ -208,6 +208,7 @@ public class IntelligentUiAguiAgent : DelegatingAIAgent
                     runId,
                     mcpPrompt,
                     mcpConfigure,
+                    AguiConversationInspector.ExtractExtraContext(options),
                     cancellationToken).ConfigureAwait(false))
                 {
                     yield return update;
@@ -224,6 +225,7 @@ public class IntelligentUiAguiAgent : DelegatingAIAgent
                     runId,
                     _options.TextSystemPrompt,
                     _options.ConfigureTextChatOptions,
+                    AguiConversationInspector.ExtractExtraContext(options),
                     cancellationToken).ConfigureAwait(false))
                 {
                     yield return update;
@@ -277,6 +279,7 @@ public class IntelligentUiAguiAgent : DelegatingAIAgent
         string runId,
         string systemPrompt,
         Action<RunAgentInput?, ChatOptions>? configureChatOptions,
+        string? extraContext,
         [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         using var runRegistration = _runRegistry.Register(threadId, runId, cancellationToken);
@@ -286,6 +289,11 @@ public class IntelligentUiAguiAgent : DelegatingAIAgent
         {
             new(ChatRole.System, systemPrompt),
         };
+
+        if (!string.IsNullOrWhiteSpace(extraContext))
+        {
+            conversation.Add(new ChatMessage(ChatRole.System, extraContext));
+        }
 
         var summary = AguiConversationInspector.BuildConversationSummary(
             runInput,

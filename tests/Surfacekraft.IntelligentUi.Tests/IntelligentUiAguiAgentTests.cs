@@ -203,6 +203,22 @@ public sealed class IntelligentUiAguiAgentTests
             registry);
         await foreach (var _ in a2uiAgent.RunStreamingAsync([userMessage], options: runOptions, cancellationToken: ct)) { }
         seen.Should().Contain(t => t.Contains(extra, StringComparison.Ordinal), "the A2UI agent rebuilds its prompt from RunAgentInput");
+
+        foreach (var mode in new[] { PresentationMode.Text, PresentationMode.McpApp })
+        {
+            seen.Clear();
+            var hybridAgent = new IntelligentUiAguiAgent(
+                a2uiAgent,
+                widgetAgent,
+                recordingClient,
+                new FixedPresentationRouter(mode, source: "test"),
+                new IntelligentUiAguiAgentOptions { EmitRoutingEvent = false },
+                registry);
+            await foreach (var _ in hybridAgent.RunStreamingAsync([userMessage], options: runOptions, cancellationToken: ct)) { }
+            seen.Should().Contain(
+                t => t.Contains(extra, StringComparison.Ordinal),
+                $"the hybrid {mode} rail rebuilds its prompt from RunAgentInput");
+        }
     }
 
     [Fact]
