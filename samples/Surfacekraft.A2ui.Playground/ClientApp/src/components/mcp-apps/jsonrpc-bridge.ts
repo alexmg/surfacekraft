@@ -166,6 +166,7 @@ export function createMcpAppFrame(options: {
     toolName: string,
     args: Record<string, unknown> | undefined,
     confirmed: boolean,
+    confirmationToken?: string,
   ): Promise<{ ok: boolean; error?: string }> => {
     try {
       const resp = await fetch(`${bridgeBaseUrl.replace(/\/+$/, "")}/tools/call`, {
@@ -176,6 +177,7 @@ export function createMcpAppFrame(options: {
           toolName,
           arguments: args ?? {},
           confirmed,
+          ...(confirmationToken ? { confirmationToken } : {}),
         }),
       });
 
@@ -185,6 +187,7 @@ export function createMcpAppFrame(options: {
         result?: unknown;
         reason?: string;
         serverName?: string;
+        confirmationToken?: string;
         error?: string;
       };
 
@@ -212,7 +215,7 @@ export function createMcpAppFrame(options: {
           serverName: body.serverName ?? serverName,
           reason: body.reason ?? `Allow '${toolName}' to run on ${serverName}?`,
           arguments: args,
-          approve: () => executeHostToolCall(id, toolName, args, true),
+          approve: () => executeHostToolCall(id, toolName, args, true, body.confirmationToken),
           deny: () => {
             replyError(id, -32001, `User declined tool call '${toolName}'.`, `tools/call (${toolName})`);
           },

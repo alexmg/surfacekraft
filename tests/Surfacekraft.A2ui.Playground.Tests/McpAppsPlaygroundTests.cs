@@ -33,6 +33,9 @@ public sealed class McpAppsPlaygroundTests
             var killFlagFn = AIFunctionFactory.Create(
                 (string flagKey, string environment) => $"{{\"ok\":true,\"flagKey\":\"{flagKey}\",\"environment\":\"{environment}\",\"killed\":true}}",
                 "kill_flag");
+            var appOnlyFn = AIFunctionFactory.Create(
+                (string flagKey) => $"{{\"ok\":true,\"flagKey\":\"{flagKey}\",\"internal\":true}}",
+                "internal_refresh_flag");
 
             Tools =
             [
@@ -64,6 +67,16 @@ public sealed class McpAppsPlaygroundTests
                     DestructiveHint: true,
                     IdempotentHint: false,
                     OpenWorldHint: false),
+                new McpDiscoveredTool(
+                    Function: appOnlyFn,
+                    Name: "internal_refresh_flag",
+                    Title: "Internal Refresh",
+                    Description: "App-only refresh helper",
+                    ReadOnlyHint: true,
+                    DestructiveHint: false,
+                    IdempotentHint: true,
+                    OpenWorldHint: false,
+                    UiMetadata: new McpAppToolMetadata("ui://demo/feature-flags.html", ["app"])),
             ];
         }
 
@@ -280,6 +293,7 @@ public sealed class McpAppsPlaygroundTests
             var events = ParseSse(await sseResp.Content.ReadAsStringAsync());
 
             chatClient.SeenToolLists.Last().Should().Contain("list_flags");
+            chatClient.SeenToolLists.Last().Should().NotContain("internal_refresh_flag");
             events.Any(e =>
                 e["type"]?.GetValue<string>() == "CUSTOM" &&
                 e["name"]?.GetValue<string>() == "surfacekraft.routing" &&
@@ -326,11 +340,12 @@ public sealed class McpAppsPlaygroundTests
             autoResp.StatusCode.Should().Be(HttpStatusCode.OK);
             var autoEvents = ParseSse(await autoResp.Content.ReadAsStringAsync());
             chatClient.SeenToolLists.Last().Should().Contain("list_flags");
+            chatClient.SeenToolLists.Last().Should().NotContain("internal_refresh_flag");
             autoEvents.Any(e =>
                 e["type"]?.GetValue<string>() == "ACTIVITY_SNAPSHOT" &&
                 e["activityType"]?.GetValue<string>() == McpAppConstants.ActivityType).Should().BeTrue();
 
-            // 6. Mediated /api/mcp-apps/tools/call auto-allows read-only list_flags and gates write/destructive tools
+            // 6. Mediated /api/mcp-apps/tools/call auto-allows read-only list_flags (and app-only internal_refresh_flag) and gates write/destructive tools with confirmation tokens
             var roResp = await client.PostAsync(
                 "/api/mcp-apps/tools/call",
                 new StringContent(
@@ -340,6 +355,15 @@ public sealed class McpAppsPlaygroundTests
             roResp.StatusCode.Should().Be(HttpStatusCode.OK);
             handle.DirectCalls.Should().Contain("list_flags");
 
+            var appOnlyResp = await client.PostAsync(
+                "/api/mcp-apps/tools/call",
+                new StringContent(
+                    new JsonObject { ["appId"] = appId, ["toolName"] = "internal_refresh_flag" }.ToJsonString(),
+                    Encoding.UTF8,
+                    "application/json"));
+            appOnlyResp.StatusCode.Should().Be(HttpStatusCode.OK);
+            handle.DirectCalls.Should().Contain("internal_refresh_flag");
+
             var writeResp = await client.PostAsync(
                 "/api/mcp-apps/tools/call",
                 new StringContent(
@@ -347,11 +371,18 @@ public sealed class McpAppsPlaygroundTests
                     Encoding.UTF8,
                     "application/json"));
             writeResp.StatusCode.Should().Be(HttpStatusCode.Accepted);
+            var writeToken = JsonNode.Parse(await writeResp.Content.ReadAsStringAsync())!["confirmationToken"]!.GetValue<string>();
 
             var confirmedResp = await client.PostAsync(
                 "/api/mcp-apps/tools/call",
                 new StringContent(
-                    new JsonObject { ["appId"] = appId, ["toolName"] = "update_flag_rollout", ["confirmed"] = true }.ToJsonString(),
+                    new JsonObject
+                    {
+                        ["appId"] = appId,
+                        ["toolName"] = "update_flag_rollout",
+                        ["confirmed"] = true,
+                        ["confirmationToken"] = writeToken,
+                    }.ToJsonString(),
                     Encoding.UTF8,
                     "application/json"));
             confirmedResp.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -364,12 +395,20 @@ public sealed class McpAppsPlaygroundTests
                     Encoding.UTF8,
                     "application/json"));
             killResp.StatusCode.Should().Be(HttpStatusCode.Accepted);
-            (await killResp.Content.ReadAsStringAsync()).Should().Contain("destructive");
+            var killBody = await killResp.Content.ReadAsStringAsync();
+            killBody.Should().Contain("destructive");
+            var killToken = JsonNode.Parse(killBody)!["confirmationToken"]!.GetValue<string>();
 
             var killConfirmedResp = await client.PostAsync(
                 "/api/mcp-apps/tools/call",
                 new StringContent(
-                    new JsonObject { ["appId"] = appId, ["toolName"] = "kill_flag", ["confirmed"] = true }.ToJsonString(),
+                    new JsonObject
+                    {
+                        ["appId"] = appId,
+                        ["toolName"] = "kill_flag",
+                        ["confirmed"] = true,
+                        ["confirmationToken"] = killToken,
+                    }.ToJsonString(),
                     Encoding.UTF8,
                     "application/json"));
             killConfirmedResp.StatusCode.Should().Be(HttpStatusCode.OK);

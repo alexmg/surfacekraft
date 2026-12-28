@@ -13,6 +13,16 @@ public interface IMcpClientHandle : IAsyncDisposable
         CancellationToken cancellationToken = default) =>
         Task.FromResult<McpAppResourceSnapshot?>(null);
 
+    async Task<McpAppResourceReadResult?> ReadRawResourceAsync(
+        string resourceUri,
+        CancellationToken cancellationToken = default)
+    {
+        var snapshot = await ReadResourceAsync(resourceUri, cancellationToken).ConfigureAwait(false);
+        return snapshot is null
+            ? null
+            : new McpAppResourceReadResult(snapshot.ResourceUri, snapshot.MimeType, Text: snapshot.Html);
+    }
+
     Task<McpAppToolExecutionResult> CallToolAsync(
         string toolName,
         JsonObject? arguments,

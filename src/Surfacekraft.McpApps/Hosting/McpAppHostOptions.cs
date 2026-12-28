@@ -21,6 +21,12 @@ public sealed class McpAppHostOptions
     /// <summary>Gets or sets the maximum number of active MCP App invocations retained in <see cref="InMemoryMcpAppHostRegistry"/> (default 512).</summary>
     public int MaxRegistryEntries { get; set; } = 512;
 
+    /// <summary>Gets or sets the sliding TTL for registered MCP App invocations in <see cref="InMemoryMcpAppHostRegistry"/> (default 2 hours).</summary>
+    public TimeSpan RegistryEntryTtl { get; set; } = TimeSpan.FromHours(2);
+
+    /// <summary>Gets or sets the TTL for server-issued single-use confirmation challenge tokens (default 5 minutes).</summary>
+    public TimeSpan ConfirmationTokenTtl { get; set; } = TimeSpan.FromMinutes(5);
+
     /// <summary>When <see langword="true"/>, allows <c>http://localhost</c>/<c>http://127.0.0.1</c> origins in resource CSP declarations.</summary>
     public bool AllowLoopbackHttpCsp { get; set; }
 

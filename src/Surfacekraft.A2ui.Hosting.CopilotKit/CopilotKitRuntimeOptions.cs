@@ -41,6 +41,18 @@ public sealed class CopilotKitRuntimeOptions
     /// </summary>
     public bool IntelligentUiEnabled { get; set; }
 
+    /// <summary>
+    /// Gets or sets a value indicating whether MCP Apps (SEP-1865 / <c>mcp-app</c>) are advertised as enabled
+    /// via <c>mcpAppsEnabled</c> in <c>/info</c>. Defaults to <see langword="false"/>.
+    /// </summary>
+    public bool McpAppsEnabled { get; set; }
+
+    /// <summary>
+    /// Optional base route prefix for the mediated MCP Apps host bridge endpoints (for example <c>"/api/mcp-apps"</c>),
+    /// advertised under <c>mcpApps.bridgeBaseUrl</c> when <see cref="McpAppsEnabled"/> is <see langword="true"/>.
+    /// </summary>
+    public string? McpAppsBridgeRoutePrefix { get; set; }
+
     /// <summary>Gets or sets the maximum accepted request body size in bytes for stop requests (default 16 KiB).</summary>
     public int MaxStopBodyBytes { get; set; } = 16 * 1024;
 }

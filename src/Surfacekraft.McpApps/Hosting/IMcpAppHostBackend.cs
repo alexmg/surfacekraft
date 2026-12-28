@@ -21,9 +21,24 @@ public interface IMcpAppHostBackend
         JsonObject? arguments,
         CancellationToken cancellationToken = default);
 
-    /// <summary>Reads a resource (including <c>ui://</c> HTML bundles) from <paramref name="serverId"/>.</summary>
+    /// <summary>Reads a <c>ui://</c> HTML app resource snapshot from <paramref name="serverId"/>.</summary>
     Task<McpAppResourceSnapshot?> ReadResourceAsync(
         string serverId,
         string resourceUri,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Reads an arbitrary MCP resource (text or binary blob with any MIME type) from <paramref name="serverId"/>
+    /// for guest-initiated <c>resources/read</c> calls. Defaults to adapting <see cref="ReadResourceAsync"/>.
+    /// </summary>
+    async Task<McpAppResourceReadResult?> ReadRawResourceAsync(
+        string serverId,
+        string resourceUri,
+        CancellationToken cancellationToken = default)
+    {
+        var snapshot = await ReadResourceAsync(serverId, resourceUri, cancellationToken).ConfigureAwait(false);
+        return snapshot is null
+            ? null
+            : new McpAppResourceReadResult(snapshot.ResourceUri, snapshot.MimeType, Text: snapshot.Html);
+    }
 }

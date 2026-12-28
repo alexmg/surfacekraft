@@ -628,4 +628,57 @@ public sealed class A2uiHostingUnitTests
         summary.Should().Contain("assistant: [Rendered MCP App \"get_forecast\"]");
         summary.Should().NotContain("SECRET_MCP_HTML");
     }
+
+    [Fact]
+    public void ConversationInspector_PreservesChronologicalOrderOfStashedActivitiesAndReasoning()
+    {
+        var inputJson = new JsonObject
+        {
+            ["threadId"] = "t-chrono",
+            ["runId"] = "r-chrono",
+            ["messages"] = new JsonArray
+            {
+                new JsonObject { ["id"] = "u1", ["role"] = "user", ["content"] = "First ask" },
+                new JsonObject { ["id"] = "rs1", ["role"] = "reasoning", ["content"] = "Thinking..." },
+                new JsonObject
+                {
+                    ["id"] = "a2ui:surf-1",
+                    ["role"] = "activity",
+                    ["activityType"] = A2uiSurfaceEnvelopeOptions.DefaultActivityType,
+                    ["content"] = new JsonObject { ["surfaceId"] = "surf-1" },
+                },
+                new JsonObject { ["id"] = "u2", ["role"] = "user", ["content"] = "Second ask" },
+                new JsonObject
+                {
+                    ["id"] = "call2-activity",
+                    ["role"] = "activity",
+                    ["activityType"] = AguiConversationInspector.IntelligentUiActivityType,
+                    ["content"] = new JsonObject { ["initialHeight"] = 300 },
+                },
+                new JsonObject { ["id"] = "u3", ["role"] = "user", ["content"] = "Third ask" },
+                new JsonObject
+                {
+                    ["id"] = "mcp-app:app-9",
+                    ["role"] = "activity",
+                    ["activityType"] = AguiConversationInspector.McpAppActivityType,
+                    ["content"] = new JsonObject { ["appId"] = "app-9", ["toolName"] = "list_flags" },
+                },
+                new JsonObject { ["id"] = "u4", ["role"] = "user", ["content"] = "Final ask" },
+            },
+        };
+
+        var rewrittenBytes = AguiActivityMessageMiddleware.RewriteIfContainsActivityMessages(
+            Encoding.UTF8.GetBytes(inputJson.ToJsonString()));
+        var runInput = System.Text.Json.JsonSerializer.Deserialize<RunAgentInput>(rewrittenBytes)!;
+
+        var lines = AguiConversationInspector.BuildConversationSummary(runInput, []).Split('\n');
+        lines.Should().Equal(
+            "user: First ask",
+            "assistant: [Rendered surface \"surf-1\"]",
+            "user: Second ask",
+            "assistant: [Rendered interactive widget]",
+            "user: Third ask",
+            "assistant: [Rendered MCP App \"list_flags\"]",
+            "user: Final ask");
+    }
 }

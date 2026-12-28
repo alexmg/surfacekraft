@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Surfacekraft.A2ui.Hosting.AgUi;
+using Surfacekraft.A2ui.Hosting.CopilotKit;
 using Surfacekraft.A2ui.Playground.Agent;
 using Surfacekraft.A2ui.Playground.Catalogs;
 using Surfacekraft.A2ui.Playground.CodeAnalyzer;
@@ -101,132 +102,18 @@ app.MapAGUIServer(
 app.MapMcpAppHostEndpoints();
 
 // AG-UI companion endpoints (/info, /agent/{id}/connect, /agent/{id}/stop/{threadId})
-app.MapGet("/api/agui/info", () => Results.Json(new
+app.MapCopilotKitRuntimeEndpoints(rt =>
 {
-    version = "1.0-agui",
-    agents = new Dictionary<string, object>
-    {
-        ["default"] = new
-        {
-            name = "default",
-            description = "Surfacekraft Playground .NET Agent (A2UI + Open Intelligent UI + MCP Apps)",
-            className = nameof(PlaygroundIntelligentUiAgent),
-        },
-    },
-    audioFileTranscriptionEnabled = false,
-    a2uiEnabled = true,
-    a2ui = new { enabled = true },
-    openGenerativeUIEnabled = true,
-    mcpAppsEnabled = true,
-}));
-
-app.MapPost("/api/agui/agent/{agentId}/connect", async (string agentId, HttpContext ctx) =>
-{
-    if (!string.Equals(agentId, "default", StringComparison.Ordinal))
-    {
-        ctx.Response.StatusCode = StatusCodes.Status404NotFound;
-        await ctx.Response.WriteAsJsonAsync(new { error = $"Agent '{agentId}' not found." }, ctx.RequestAborted);
-        return;
-    }
-
-    ctx.Response.Headers.ContentType = "text/event-stream";
-    ctx.Response.Headers.CacheControl = "no-cache";
-    ctx.Response.Headers.Connection = "keep-alive";
-    await ctx.Response.Body.FlushAsync(ctx.RequestAborted);
-});
-
-app.MapPost("/api/agui/agent/{agentId}/stop/{threadId}", async (
-    string agentId,
-    string threadId,
-    HttpRequest request) =>
-{
-    if (!string.Equals(agentId, "default", StringComparison.Ordinal))
-    {
-        return Results.NotFound(new { error = $"Agent '{agentId}' not found." });
-    }
-
-    const int MaxBodyBytes = 16 * 1024;
-    if (request.ContentLength > MaxBodyBytes)
-    {
-        return Results.Json(
-            new { error = "Stop request body too large." },
-            statusCode: StatusCodes.Status413PayloadTooLarge);
-    }
-
-    string? runId = null;
-    string raw;
-    using (var ms = new MemoryStream())
-    {
-        var buffer = new byte[4096];
-        var totalRead = 0;
-        int read;
-        while ((read = await request.Body.ReadAsync(buffer, request.HttpContext.RequestAborted)) > 0)
-        {
-            totalRead += read;
-            if (totalRead > MaxBodyBytes)
-            {
-                return Results.Json(
-                    new { error = "Stop request body too large." },
-                    statusCode: StatusCodes.Status413PayloadTooLarge);
-            }
-
-            ms.Write(buffer, 0, read);
-        }
-
-        ms.Position = 0;
-        using var reader = new StreamReader(ms);
-        raw = (await reader.ReadToEndAsync(request.HttpContext.RequestAborted)).Trim();
-    }
-
-    if (raw.Length > 0)
-    {
-        try
-        {
-            using var doc = JsonDocument.Parse(raw);
-            if (doc.RootElement.ValueKind != JsonValueKind.Object)
-            {
-                return Results.BadRequest(new { error = "Invalid stop request" });
-            }
-
-            foreach (var prop in doc.RootElement.EnumerateObject())
-            {
-                if (!string.Equals(prop.Name, "runId", StringComparison.Ordinal))
-                {
-                    return Results.BadRequest(new { error = "Invalid stop request" });
-                }
-
-                if (prop.Value.ValueKind != JsonValueKind.String ||
-                    string.IsNullOrWhiteSpace(prop.Value.GetString()))
-                {
-                    return Results.BadRequest(new { error = "Invalid runId" });
-                }
-
-                runId = prop.Value.GetString();
-            }
-        }
-        catch (JsonException)
-        {
-            return Results.BadRequest(new { error = "Invalid stop request" });
-        }
-    }
-
-    var registry = request.HttpContext.RequestServices.GetRequiredService<ActiveRunRegistry>();
-    var stopped = registry.TryStop(threadId, runId);
-    if (!stopped)
-    {
-        return Results.Json(new { stopped = false });
-    }
-
-    return Results.Json(new
-    {
-        stopped = true,
-        interrupt = new
-        {
-            type = "RUN_ERROR",
-            message = "Run stopped by user",
-            code = "STOPPED",
-        },
-    });
+    rt.RoutePrefix = "/api/agui";
+    rt.Version = "1.0-agui";
+    rt.AgentId = "default";
+    rt.AgentDescription = "Surfacekraft Playground .NET Agent (A2UI + Open Intelligent UI + MCP Apps)";
+    rt.AgentClassName = nameof(PlaygroundIntelligentUiAgent);
+    rt.AudioFileTranscriptionEnabled = false;
+    rt.A2uiEnabled = true;
+    rt.IntelligentUiEnabled = true;
+    rt.McpAppsEnabled = true;
+    rt.McpAppsBridgeRoutePrefix = "/api/mcp-apps";
 });
 
 // Model availability picker & runtime model provider management endpoints (/api/models, /api/providers/*).

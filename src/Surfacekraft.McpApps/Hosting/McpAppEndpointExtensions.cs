@@ -15,7 +15,7 @@ public static class McpAppEndpointExtensions
 {
     /// <summary>
     /// Maps the mediated MCP Apps host endpoints backed by <see cref="IMcpAppHostRegistry"/>,
-    /// <see cref="IMcpAppHostBackend"/>, and <see cref="McpAppHostOptions"/>.
+    /// <see cref="IMcpAppHostBackend"/>, <see cref="IMcpAppConfirmationTokenStore"/>, and <see cref="McpAppHostOptions"/>.
     /// </summary>
     public static IEndpointRouteBuilder MapMcpAppHostEndpoints(
         this IEndpointRouteBuilder endpoints,
@@ -25,13 +25,41 @@ public static class McpAppEndpointExtensions
 
         var options = endpoints.ServiceProvider.GetService<McpAppHostOptions>() ?? new McpAppHostOptions();
         var prefix = (string.IsNullOrWhiteSpace(routePrefix) ? options.RoutePrefix : routePrefix).TrimEnd('/');
+        var fallbackTokenStore = new InMemoryMcpAppConfirmationTokenStore(options.ConfirmationTokenTtl);
 
         endpoints.MapGet($"{prefix}/resource", (RequestDelegate)(async ctx =>
         {
             var appId = ctx.Request.Query["appId"].FirstOrDefault();
             var registry = ctx.RequestServices.GetRequiredService<IMcpAppHostRegistry>();
-            if (string.IsNullOrWhiteSpace(appId) || !registry.TryGet(appId, out var record) || record is null)
+            var sessionKey = ctx.RequestServices.GetService<IMcpAppSessionAccessor>()?.GetCurrentSessionKey();
+
+            if (string.IsNullOrWhiteSpace(appId))
             {
+                await WriteJsonAsync(
+                    ctx.Response,
+                    StatusCodes.Status404NotFound,
+                    new JsonObject { ["error"] = "MCP App resource not found." },
+                    ctx.RequestAborted).ConfigureAwait(false);
+                return;
+            }
+
+            if (!registry.TryGetForSession(appId, sessionKey, out var record, out var sessionMismatch) ||
+                record is null)
+            {
+                if (sessionMismatch)
+                {
+                    await WriteJsonAsync(
+                        ctx.Response,
+                        StatusCodes.Status403Forbidden,
+                        new JsonObject
+                        {
+                            ["error"] = "MCP App resource belongs to a different session.",
+                            ["code"] = "session_mismatch",
+                        },
+                        ctx.RequestAborted).ConfigureAwait(false);
+                    return;
+                }
+
                 await WriteJsonAsync(
                     ctx.Response,
                     StatusCodes.Status404NotFound,
@@ -60,6 +88,7 @@ public static class McpAppEndpointExtensions
             var toolName = TryReadString(body, "toolName");
             var requestedServerId = TryReadString(body, "serverId");
             var confirmed = body["confirmed"] is JsonValue cVal && cVal.TryGetValue<bool>(out var b) && b;
+            var confirmationToken = TryReadString(body, "confirmationToken");
             var arguments = body["arguments"] as JsonObject;
 
             if (string.IsNullOrWhiteSpace(appId) || string.IsNullOrWhiteSpace(toolName))
@@ -73,8 +102,25 @@ public static class McpAppEndpointExtensions
             }
 
             var registry = ctx.RequestServices.GetRequiredService<IMcpAppHostRegistry>();
-            if (!registry.TryGet(appId, out var record) || record is null)
+            var sessionKey = ctx.RequestServices.GetService<IMcpAppSessionAccessor>()?.GetCurrentSessionKey();
+            if (!registry.TryGetForSession(appId, sessionKey, out var record, out var sessionMismatch) || record is null)
             {
+                if (sessionMismatch)
+                {
+                    await WriteJsonAsync(
+                        ctx.Response,
+                        StatusCodes.Status403Forbidden,
+                        new JsonObject
+                        {
+                            ["ok"] = false,
+                            ["status"] = "denied",
+                            ["code"] = "session_mismatch",
+                            ["error"] = "MCP App invocation belongs to a different session.",
+                        },
+                        ctx.RequestAborted).ConfigureAwait(false);
+                    return;
+                }
+
                 await WriteJsonAsync(
                     ctx.Response,
                     StatusCodes.Status404NotFound,
@@ -99,16 +145,17 @@ public static class McpAppEndpointExtensions
                 return;
             }
 
-            var decision = options.Policy.EvaluateToolCall(new McpAppToolCallRequestContext(
+            // First evaluate policy without trusting client-supplied confirmation flag.
+            var initialDecision = options.Policy.EvaluateToolCall(new McpAppToolCallRequestContext(
                 OwningServerId: record.ServerId,
                 TargetServerId: targetServerId,
                 ToolName: descriptor.ToolName,
                 ReadOnlyHint: descriptor.ReadOnlyHint,
                 DestructiveHint: descriptor.DestructiveHint,
                 IsVisibleToApp: descriptor.IsVisibleToApp,
-                UserConfirmed: confirmed));
+                UserConfirmed: false));
 
-            if (decision.Kind == McpAppBridgeDecisionKind.Deny)
+            if (initialDecision.Kind == McpAppBridgeDecisionKind.Deny)
             {
                 await WriteJsonAsync(
                     ctx.Response,
@@ -117,29 +164,67 @@ public static class McpAppEndpointExtensions
                     {
                         ["ok"] = false,
                         ["status"] = "denied",
-                        ["error"] = decision.Reason ?? "Tool call denied by host policy.",
+                        ["error"] = initialDecision.Reason ?? "Tool call denied by host policy.",
                     },
                     ctx.RequestAborted).ConfigureAwait(false);
                 return;
             }
 
-            if (decision.Kind == McpAppBridgeDecisionKind.RequireConfirmation)
+            if (initialDecision.Kind == McpAppBridgeDecisionKind.RequireConfirmation)
             {
-                await WriteJsonAsync(
-                    ctx.Response,
-                    StatusCodes.Status202Accepted,
-                    new JsonObject
-                    {
-                        ["ok"] = false,
-                        ["status"] = "confirmation_required",
-                        ["appId"] = record.AppId,
-                        ["serverId"] = targetServerId,
-                        ["serverName"] = descriptor.ServerName,
-                        ["toolName"] = descriptor.ToolName,
-                        ["reason"] = decision.Reason ?? "Tool requires explicit user confirmation.",
-                    },
-                    ctx.RequestAborted).ConfigureAwait(false);
-                return;
+                var tokenStore = ctx.RequestServices.GetService<IMcpAppConfirmationTokenStore>() ?? fallbackTokenStore;
+                var argsHash = McpAppArgumentsCanonicalizer.ComputeHash(arguments);
+
+                if (!confirmed)
+                {
+                    var challengeToken = tokenStore.Issue(
+                        record.AppId,
+                        sessionKey,
+                        targetServerId,
+                        descriptor.ToolName,
+                        argsHash);
+
+                    await WriteJsonAsync(
+                        ctx.Response,
+                        StatusCodes.Status202Accepted,
+                        new JsonObject
+                        {
+                            ["ok"] = false,
+                            ["status"] = "confirmation_required",
+                            ["appId"] = record.AppId,
+                            ["serverId"] = targetServerId,
+                            ["serverName"] = descriptor.ServerName,
+                            ["toolName"] = descriptor.ToolName,
+                            ["confirmationToken"] = challengeToken,
+                            ["reason"] = initialDecision.Reason ?? "Tool requires explicit user confirmation.",
+                        },
+                        ctx.RequestAborted).ConfigureAwait(false);
+                    return;
+                }
+
+                var validation = tokenStore.TryConsume(
+                    confirmationToken,
+                    record.AppId,
+                    sessionKey,
+                    targetServerId,
+                    descriptor.ToolName,
+                    argsHash);
+
+                if (!validation.IsValid)
+                {
+                    await WriteJsonAsync(
+                        ctx.Response,
+                        StatusCodes.Status403Forbidden,
+                        new JsonObject
+                        {
+                            ["ok"] = false,
+                            ["status"] = "confirmation_invalid",
+                            ["code"] = validation.Code,
+                            ["error"] = validation.ErrorMessage ?? "Invalid or expired confirmation token.",
+                        },
+                        ctx.RequestAborted).ConfigureAwait(false);
+                    return;
+                }
             }
 
             var execResult = await backend.CallToolAsync(targetServerId, descriptor.ToolName, arguments, ctx.RequestAborted)
@@ -183,8 +268,25 @@ public static class McpAppEndpointExtensions
             }
 
             var registry = ctx.RequestServices.GetRequiredService<IMcpAppHostRegistry>();
-            if (!registry.TryGet(appId, out var record) || record is null)
+            var sessionKey = ctx.RequestServices.GetService<IMcpAppSessionAccessor>()?.GetCurrentSessionKey();
+            if (!registry.TryGetForSession(appId, sessionKey, out var record, out var sessionMismatch) || record is null)
             {
+                if (sessionMismatch)
+                {
+                    await WriteJsonAsync(
+                        ctx.Response,
+                        StatusCodes.Status403Forbidden,
+                        new JsonObject
+                        {
+                            ["ok"] = false,
+                            ["status"] = "denied",
+                            ["code"] = "session_mismatch",
+                            ["error"] = "MCP App invocation belongs to a different session.",
+                        },
+                        ctx.RequestAborted).ConfigureAwait(false);
+                    return;
+                }
+
                 await WriteJsonAsync(
                     ctx.Response,
                     StatusCodes.Status404NotFound,
@@ -214,7 +316,7 @@ public static class McpAppEndpointExtensions
             }
 
             var backend = ctx.RequestServices.GetRequiredService<IMcpAppHostBackend>();
-            var resource = await backend.ReadResourceAsync(targetServerId, uri.Trim(), ctx.RequestAborted)
+            var resource = await backend.ReadRawResourceAsync(targetServerId, uri.Trim(), ctx.RequestAborted)
                 .ConfigureAwait(false);
 
             if (resource is null)
@@ -227,21 +329,31 @@ public static class McpAppEndpointExtensions
                 return;
             }
 
+            var entryObj = new JsonObject
+            {
+                ["uri"] = resource.Uri,
+            };
+            if (!string.IsNullOrWhiteSpace(resource.MimeType))
+            {
+                entryObj["mimeType"] = resource.MimeType;
+            }
+
+            if (resource.IsBlob)
+            {
+                entryObj["blob"] = resource.BlobBase64;
+            }
+            else
+            {
+                entryObj["text"] = resource.Text ?? string.Empty;
+            }
+
             await WriteJsonAsync(
                 ctx.Response,
                 StatusCodes.Status200OK,
                 new JsonObject
                 {
                     ["ok"] = true,
-                    ["contents"] = new JsonArray
-                    {
-                        (JsonNode)new JsonObject
-                        {
-                            ["uri"] = resource.ResourceUri,
-                            ["mimeType"] = resource.MimeType,
-                            ["text"] = resource.Html,
-                        },
-                    },
+                    ["contents"] = new JsonArray { (JsonNode)entryObj },
                 },
                 ctx.RequestAborted).ConfigureAwait(false);
         }));

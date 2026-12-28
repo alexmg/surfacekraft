@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.AI;
@@ -22,6 +24,7 @@ public sealed class McpAppToolWrapper : DelegatingAIFunction
     private readonly Func<string, CancellationToken, Task<McpAppResourceSnapshot?>> _resourceLoader;
     private readonly IMcpAppHostRegistry _registry;
     private readonly McpAppHostOptions _options;
+    private readonly IMcpAppSessionAccessor? _sessionAccessor;
     private readonly ILogger _logger;
 
     /// <summary>Initializes a new <see cref="McpAppToolWrapper"/> around <paramref name="innerFunction"/>.</summary>
@@ -34,7 +37,8 @@ public sealed class McpAppToolWrapper : DelegatingAIFunction
         Func<string, CancellationToken, Task<McpAppResourceSnapshot?>> resourceLoader,
         IMcpAppHostRegistry registry,
         McpAppHostOptions options,
-        ILogger? logger = null)
+        ILogger? logger = null,
+        IMcpAppSessionAccessor? sessionAccessor = null)
         : base(innerFunction)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(serverId);
@@ -52,6 +56,7 @@ public sealed class McpAppToolWrapper : DelegatingAIFunction
         _resourceLoader = resourceLoader;
         _registry = registry;
         _options = options;
+        _sessionAccessor = sessionAccessor;
         _logger = logger ?? NullLogger.Instance;
     }
 
@@ -78,14 +83,15 @@ public sealed class McpAppToolWrapper : DelegatingAIFunction
                 var payloadIssues = McpAppCspBuilder.ValidateResourcePayload(resource.ResourceUri, resource.Html);
                 if (!payloadIssues.Any(i => i.Severity == McpAppValidationSeverity.Error))
                 {
-                    appId = Guid.NewGuid().ToString("N")[..12];
+                    appId = GenerateOpaqueAppId();
                     var record = new McpAppInvocationRecord(
                         AppId: appId,
                         ServerId: _serverId,
                         ServerName: _serverName,
                         ToolName: _rawToolName,
                         Resource: resource,
-                        CreatedAt: DateTimeOffset.UtcNow);
+                        CreatedAt: DateTimeOffset.UtcNow,
+                        SessionKey: _sessionAccessor?.GetCurrentSessionKey());
                     _registry.Register(record);
 
                     var toolInputJson = SerializeArgumentsToJsonObject(arguments);
@@ -175,21 +181,7 @@ public sealed class McpAppToolWrapper : DelegatingAIFunction
             {
                 foreach (var block in blocks)
                 {
-                    if (block is TextContentBlock textBlock)
-                    {
-                        contentArr.Add((JsonNode)new JsonObject
-                        {
-                            ["type"] = "text",
-                            ["text"] = textBlock.Text,
-                        });
-                    }
-                    else
-                    {
-                        contentArr.Add((JsonNode)new JsonObject
-                        {
-                            ["type"] = block.Type ?? "unknown",
-                        });
-                    }
+                    contentArr.Add((JsonNode)SerializeContentBlock(block));
                 }
             }
 
@@ -250,6 +242,97 @@ public sealed class McpAppToolWrapper : DelegatingAIFunction
             ["isError"] = false,
         }, false);
     }
+
+    private static JsonObject SerializeContentBlock(ContentBlock block) => block switch
+    {
+        TextContentBlock textBlock => new JsonObject
+        {
+            ["type"] = "text",
+            ["text"] = textBlock.Text,
+        },
+        ImageContentBlock imageBlock => new JsonObject
+        {
+            ["type"] = "image",
+            ["data"] = EncodeBase64Data(imageBlock.Data, imageBlock.DecodedData),
+            ["mimeType"] = imageBlock.MimeType,
+        },
+        AudioContentBlock audioBlock => new JsonObject
+        {
+            ["type"] = "audio",
+            ["data"] = EncodeBase64Data(audioBlock.Data, audioBlock.DecodedData),
+            ["mimeType"] = audioBlock.MimeType,
+        },
+        EmbeddedResourceBlock embedded => SerializeEmbeddedResourceBlock(embedded),
+        ResourceLinkBlock link => SerializeResourceLinkBlock(link),
+        _ => new JsonObject
+        {
+            ["type"] = block.Type ?? "unknown",
+        },
+    };
+
+    private static JsonObject SerializeEmbeddedResourceBlock(EmbeddedResourceBlock embedded)
+    {
+        var resourceObj = new JsonObject();
+        if (embedded.Resource is TextResourceContents textRes)
+        {
+            resourceObj["uri"] = textRes.Uri;
+            if (!string.IsNullOrWhiteSpace(textRes.MimeType))
+            {
+                resourceObj["mimeType"] = textRes.MimeType;
+            }
+
+            resourceObj["text"] = textRes.Text;
+        }
+        else if (embedded.Resource is BlobResourceContents blobRes)
+        {
+            resourceObj["uri"] = blobRes.Uri;
+            if (!string.IsNullOrWhiteSpace(blobRes.MimeType))
+            {
+                resourceObj["mimeType"] = blobRes.MimeType;
+            }
+
+            resourceObj["blob"] = EncodeBase64Data(blobRes.Blob, blobRes.DecodedData);
+        }
+
+        return new JsonObject
+        {
+            ["type"] = "resource",
+            ["resource"] = resourceObj,
+        };
+    }
+
+    private static JsonObject SerializeResourceLinkBlock(ResourceLinkBlock link)
+    {
+        var obj = new JsonObject
+        {
+            ["type"] = "resource_link",
+            ["uri"] = link.Uri,
+            ["name"] = link.Name,
+        };
+        if (!string.IsNullOrWhiteSpace(link.Title)) obj["title"] = link.Title;
+        if (!string.IsNullOrWhiteSpace(link.Description)) obj["description"] = link.Description;
+        if (!string.IsNullOrWhiteSpace(link.MimeType)) obj["mimeType"] = link.MimeType;
+        if (link.Size.HasValue) obj["size"] = link.Size.Value;
+        return obj;
+    }
+
+    private static string EncodeBase64Data(ReadOnlyMemory<byte> base64Utf8, ReadOnlyMemory<byte> decodedBytes)
+    {
+        if (!base64Utf8.IsEmpty)
+        {
+            return Encoding.UTF8.GetString(base64Utf8.Span);
+        }
+
+        return !decodedBytes.IsEmpty
+            ? Convert.ToBase64String(decodedBytes.Span)
+            : string.Empty;
+    }
+
+    private static string GenerateOpaqueAppId() =>
+        Convert.ToBase64String(RandomNumberGenerator.GetBytes(16))
+            .Replace('+', '-')
+            .Replace('/', '_')
+            .TrimEnd('=');
 
     private static JsonNode? ConvertValueToJsonNode(object? value) => value switch
     {

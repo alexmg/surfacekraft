@@ -209,51 +209,9 @@ public static partial class AguiConversationInspector
         var lines = new List<string>();
         if (runInput?.Messages is { Count: > 0 } aguiMessages)
         {
-            var slice = aguiMessages.Skip(Math.Max(0, aguiMessages.Count - maxHistoryMessages));
-            foreach (var msg in slice)
-            {
-                switch (msg)
-                {
-                    case AGUIUserMessage u:
-                        var uText = Truncate(ExtractContentText(u.Content), maxPromptChars);
-                        if (!string.IsNullOrWhiteSpace(uText)) lines.Add($"user: {uText}");
-                        break;
-                    case AGUIAssistantMessage a when !string.IsNullOrWhiteSpace(a.Content):
-                        lines.Add($"assistant: {Truncate(a.Content, 1200)}");
-                        break;
-                    case AGUIActivityMessage act when string.Equals(act.ActivityType, activityType, StringComparison.Ordinal):
-                        if (act.Content.ValueKind == JsonValueKind.Object &&
-                            act.Content.TryGetProperty("surfaceId", out var sid))
-                        {
-                            lines.Add($"assistant: [Rendered surface \"{sid.GetString()}\"]");
-                        }
-                        break;
-                    case AGUIActivityMessage act when string.Equals(act.ActivityType, IntelligentUiActivityType, StringComparison.Ordinal):
-                        lines.Add("assistant: [Rendered interactive widget]");
-                        break;
-                    case AGUIActivityMessage act when string.Equals(act.ActivityType, McpAppActivityType, StringComparison.Ordinal):
-                        lines.Add(FormatMcpAppSummary(act.Content));
-                        break;
-                }
-            }
-
-            foreach (var (_, activityEl) in EnumerateStashedActivityMessages(runInput.ForwardedProperties))
-            {
-                if (activityEl.TryGetProperty("activityType", out var actType) &&
-                    actType.ValueKind == JsonValueKind.String)
-                {
-                    var typeName = actType.GetString();
-                    if (string.Equals(typeName, IntelligentUiActivityType, StringComparison.Ordinal))
-                    {
-                        lines.Add("assistant: [Rendered interactive widget]");
-                    }
-                    else if (string.Equals(typeName, McpAppActivityType, StringComparison.Ordinal))
-                    {
-                        var contentEl = activityEl.TryGetProperty("content", out var c) ? c : default;
-                        lines.Add(FormatMcpAppSummary(contentEl));
-                    }
-                }
-            }
+            var mergedEntries = BuildChronologicalSummaryLines(runInput, aguiMessages, activityType, maxPromptChars);
+            var slice = mergedEntries.Skip(Math.Max(0, mergedEntries.Count - maxHistoryMessages));
+            lines.AddRange(slice);
         }
         else
         {
@@ -267,6 +225,189 @@ public static partial class AguiConversationInspector
         }
 
         return string.Join("\n", lines.TakeLast(8));
+    }
+
+    private static List<string> BuildChronologicalSummaryLines(
+        RunAgentInput runInput,
+        IList<AGUIMessage> aguiMessages,
+        string activityType,
+        int maxPromptChars)
+    {
+        var stashedActivitiesByIndex = new Dictionary<int, List<JsonElement>>();
+        var unindexedActivities = new List<JsonElement>();
+
+        foreach (var (idx, activityEl) in EnumerateStashedActivityMessages(runInput.ForwardedProperties))
+        {
+            if (idx >= 0)
+            {
+                if (!stashedActivitiesByIndex.TryGetValue(idx, out var bucket))
+                {
+                    bucket = [];
+                    stashedActivitiesByIndex[idx] = bucket;
+                }
+
+                bucket.Add(activityEl);
+            }
+            else
+            {
+                unindexedActivities.Add(activityEl);
+            }
+        }
+
+        var stashedReasoningIndices = EnumerateStashedReasoningIndices(runInput.ForwardedProperties);
+        var originalCount = GetOriginalMessageCount(runInput.ForwardedProperties);
+        var expectedTotal = Math.Max(
+            originalCount,
+            aguiMessages.Count + stashedActivitiesByIndex.Count + stashedReasoningIndices.Count);
+
+        var lines = new List<string>();
+        var msgCursor = 0;
+
+        for (var i = 0; i < expectedTotal; i++)
+        {
+            if (stashedActivitiesByIndex.Remove(i, out var bucket))
+            {
+                foreach (var activityEl in bucket)
+                {
+                    var summarized = SummarizeStashedActivity(activityEl, activityType);
+                    if (summarized is not null)
+                    {
+                        lines.Add(summarized);
+                    }
+                }
+
+                continue;
+            }
+
+            if (stashedReasoningIndices.Contains(i))
+            {
+                continue;
+            }
+
+            if (msgCursor < aguiMessages.Count)
+            {
+                var summarized = SummarizeAguiMessage(aguiMessages[msgCursor++], activityType, maxPromptChars);
+                if (summarized is not null)
+                {
+                    lines.Add(summarized);
+                }
+            }
+        }
+
+        // Flush any remaining messages or out-of-range stashed activities deterministically.
+        while (msgCursor < aguiMessages.Count)
+        {
+            var summarized = SummarizeAguiMessage(aguiMessages[msgCursor++], activityType, maxPromptChars);
+            if (summarized is not null)
+            {
+                lines.Add(summarized);
+            }
+        }
+
+        foreach (var (_, bucket) in stashedActivitiesByIndex.OrderBy(kv => kv.Key))
+        {
+            foreach (var activityEl in bucket)
+            {
+                var summarized = SummarizeStashedActivity(activityEl, activityType);
+                if (summarized is not null)
+                {
+                    lines.Add(summarized);
+                }
+            }
+        }
+
+        foreach (var activityEl in unindexedActivities)
+        {
+            var summarized = SummarizeStashedActivity(activityEl, activityType);
+            if (summarized is not null)
+            {
+                lines.Add(summarized);
+            }
+        }
+
+        return lines;
+    }
+
+    private static string? SummarizeAguiMessage(AGUIMessage msg, string activityType, int maxPromptChars) =>
+        msg switch
+        {
+            AGUIUserMessage u => ExtractContentText(u.Content) is { Length: > 0 } uText && !string.IsNullOrWhiteSpace(uText)
+                ? $"user: {Truncate(uText, maxPromptChars)}"
+                : null,
+            AGUIAssistantMessage a when !string.IsNullOrWhiteSpace(a.Content) =>
+                $"assistant: {Truncate(a.Content, 1200)}",
+            AGUIActivityMessage act when string.Equals(act.ActivityType, activityType, StringComparison.Ordinal) =>
+                FormatA2uiSurfaceSummary(act.Content),
+            AGUIActivityMessage act when string.Equals(act.ActivityType, IntelligentUiActivityType, StringComparison.Ordinal) =>
+                "assistant: [Rendered interactive widget]",
+            AGUIActivityMessage act when string.Equals(act.ActivityType, McpAppActivityType, StringComparison.Ordinal) =>
+                FormatMcpAppSummary(act.Content),
+            _ => null,
+        };
+
+    private static string? SummarizeStashedActivity(JsonElement activityEl, string activityType)
+    {
+        if (!activityEl.TryGetProperty("activityType", out var actType) ||
+            actType.ValueKind != JsonValueKind.String)
+        {
+            return null;
+        }
+
+        var typeName = actType.GetString();
+        var contentEl = activityEl.TryGetProperty("content", out var c) ? c : default;
+        if (string.Equals(typeName, activityType, StringComparison.Ordinal))
+        {
+            return FormatA2uiSurfaceSummary(contentEl);
+        }
+
+        if (string.Equals(typeName, IntelligentUiActivityType, StringComparison.Ordinal))
+        {
+            return "assistant: [Rendered interactive widget]";
+        }
+
+        if (string.Equals(typeName, McpAppActivityType, StringComparison.Ordinal))
+        {
+            return FormatMcpAppSummary(contentEl);
+        }
+
+        return null;
+    }
+
+    private static string? FormatA2uiSurfaceSummary(JsonElement content)
+    {
+        if (content.ValueKind == JsonValueKind.Object &&
+            content.TryGetProperty("surfaceId", out var sid) &&
+            sid.ValueKind == JsonValueKind.String &&
+            !string.IsNullOrWhiteSpace(sid.GetString()))
+        {
+            return $"assistant: [Rendered surface \"{sid.GetString()}\"]";
+        }
+
+        return null;
+    }
+
+    private static HashSet<int> EnumerateStashedReasoningIndices(JsonElement? forwardedProps)
+    {
+        var indices = new HashSet<int>();
+        if (forwardedProps is not { ValueKind: JsonValueKind.Object } root ||
+            !root.TryGetProperty(AguiActivityMessageMiddleware.StashedReasoningKey, out var arr) ||
+            arr.ValueKind != JsonValueKind.Array)
+        {
+            return indices;
+        }
+
+        foreach (var entry in arr.EnumerateArray())
+        {
+            if (entry.ValueKind == JsonValueKind.Object &&
+                entry.TryGetProperty("messageIndex", out var idxEl) &&
+                idxEl.TryGetInt32(out var idx) &&
+                idx >= 0)
+            {
+                indices.Add(idx);
+            }
+        }
+
+        return indices;
     }
 
     /// <summary>Enumerates <c>activity</c> messages stashed under <c>forwardedProps._activityMessages</c> by <see cref="AguiActivityMessageMiddleware"/>.</summary>

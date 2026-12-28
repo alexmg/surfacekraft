@@ -463,6 +463,8 @@ public sealed class CopilotKitHostingTests
             rt.IntelligentUiEnabled = true;
             rt.A2uiEnabled = true;
             rt.A2uiAgentIds = ["default", "analytics"];
+            rt.McpAppsEnabled = true;
+            rt.McpAppsBridgeRoutePrefix = "/api/mcp-apps";
         });
         await app.StartAsync();
 
@@ -477,5 +479,8 @@ public sealed class CopilotKitHostingTests
         infoJson["a2ui"]!["enabled"]!.GetValue<bool>().Should().BeTrue();
         infoJson["a2ui"]!["agents"]!.AsArray().Select(n => n!.GetValue<string>())
             .Should().Equal("default", "analytics");
+        infoJson["mcpAppsEnabled"]!.GetValue<bool>().Should().BeTrue();
+        infoJson["mcpApps"]!["enabled"]!.GetValue<bool>().Should().BeTrue();
+        infoJson["mcpApps"]!["bridgeBaseUrl"]!.GetValue<string>().Should().Be("/api/mcp-apps");
     }
 }

@@ -1,4 +1,5 @@
 using System.IO.Pipelines;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.DependencyInjection;
@@ -14,10 +15,13 @@ namespace Surfacekraft.A2ui.Playground.Mcp;
 /// Default <see cref="IMcpClientFactory"/> using <see cref="ModelContextProtocol"/>
 /// <see cref="StdioClientTransport"/> and <see cref="HttpClientTransport"/> (Streamable HTTP / SSE).
 /// </summary>
-public sealed class McpClientFactory(ILoggerFactory loggerFactory) : IMcpClientFactory
+public sealed class McpClientFactory(
+    ILoggerFactory loggerFactory,
+    McpAppHostOptions? mcpAppOptions = null) : IMcpClientFactory
 {
     private readonly ILoggerFactory _loggerFactory = loggerFactory;
     private readonly ILogger<McpClientFactory> _logger = loggerFactory.CreateLogger<McpClientFactory>();
+    private readonly bool _allowLoopbackHttpCsp = mcpAppOptions?.AllowLoopbackHttpCsp ?? false;
 
     public async Task<IMcpClientHandle> ConnectAsync(
         McpServerDefinition definition,
@@ -125,7 +129,7 @@ public sealed class McpClientFactory(ILoggerFactory loggerFactory) : IMcpClientF
                     UiMetadata: uiMetadata));
             }
 
-            return new McpClientHandle(client, discovered, warnings, toolTimeout, inProcessServerHost);
+            return new McpClientHandle(client, discovered, warnings, toolTimeout, _allowLoopbackHttpCsp, inProcessServerHost);
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested && timeoutCts.IsCancellationRequested)
         {
@@ -292,6 +296,7 @@ public sealed class McpClientFactory(ILoggerFactory loggerFactory) : IMcpClientF
         IReadOnlyList<McpDiscoveredTool> tools,
         IReadOnlyList<string> warnings,
         TimeSpan toolTimeout,
+        bool allowLoopbackHttpCsp,
         IHost? inProcessServerHost = null) : IMcpClientHandle
     {
         public IReadOnlyList<McpDiscoveredTool> Tools { get; } = tools;
@@ -316,7 +321,7 @@ public sealed class McpClientFactory(ILoggerFactory loggerFactory) : IMcpClientF
                 ? McpAppConstants.HtmlMimeType
                 : textContent.MimeType;
             var meta = McpAppMetadataReader.ReadResourceMetadata(textContent.Meta);
-            var csp = McpAppCspBuilder.Build(meta);
+            var csp = McpAppCspBuilder.Build(meta, allowLoopbackHttp: allowLoopbackHttpCsp);
 
             return new McpAppResourceSnapshot(
                 ResourceUri: textContent.Uri ?? resourceUri,
@@ -324,6 +329,40 @@ public sealed class McpClientFactory(ILoggerFactory loggerFactory) : IMcpClientF
                 MimeType: mimeType,
                 Metadata: meta,
                 Csp: csp);
+        }
+
+        public async Task<McpAppResourceReadResult?> ReadRawResourceAsync(
+            string resourceUri,
+            CancellationToken cancellationToken = default)
+        {
+            using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            timeoutCts.CancelAfter(toolTimeout > TimeSpan.Zero ? toolTimeout : TimeSpan.FromSeconds(30));
+
+            var result = await client.ReadResourceAsync(resourceUri, cancellationToken: timeoutCts.Token)
+                .ConfigureAwait(false);
+            var first = result.Contents?.FirstOrDefault();
+            if (first is TextResourceContents textContent)
+            {
+                return new McpAppResourceReadResult(
+                    Uri: textContent.Uri ?? resourceUri,
+                    MimeType: textContent.MimeType,
+                    Text: textContent.Text);
+            }
+
+            if (first is BlobResourceContents blobContent)
+            {
+                var base64 = !blobContent.Blob.IsEmpty
+                    ? Encoding.UTF8.GetString(blobContent.Blob.Span)
+                    : !blobContent.DecodedData.IsEmpty
+                        ? Convert.ToBase64String(blobContent.DecodedData.Span)
+                        : string.Empty;
+                return new McpAppResourceReadResult(
+                    Uri: blobContent.Uri ?? resourceUri,
+                    MimeType: blobContent.MimeType,
+                    BlobBase64: base64);
+            }
+
+            return null;
         }
 
         public async Task<McpAppToolExecutionResult> CallToolAsync(

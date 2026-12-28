@@ -34,6 +34,7 @@ public sealed class McpServerRegistryService : IMcpServerRegistry, IMcpAppHostBa
     private readonly IMcpClientFactory _clientFactory;
     private readonly ILogger<McpServerRegistryService> _logger;
     private readonly IMcpAppHostRegistry? _mcpAppRegistry;
+    private readonly IMcpAppSessionAccessor? _mcpAppSessionAccessor;
     private readonly McpAppHostOptions _mcpAppOptions;
     private readonly string _configPath;
 
@@ -54,13 +55,15 @@ public sealed class McpServerRegistryService : IMcpServerRegistry, IMcpAppHostBa
         IMcpClientFactory clientFactory,
         ILogger<McpServerRegistryService> logger,
         IMcpAppHostRegistry? mcpAppRegistry = null,
-        McpAppHostOptions? mcpAppOptions = null)
+        McpAppHostOptions? mcpAppOptions = null,
+        IMcpAppSessionAccessor? mcpAppSessionAccessor = null)
     {
         _options = options;
         _analyzerService = analyzerService;
         _clientFactory = clientFactory;
         _logger = logger;
         _mcpAppRegistry = mcpAppRegistry;
+        _mcpAppSessionAccessor = mcpAppSessionAccessor;
         _mcpAppOptions = mcpAppOptions ?? new McpAppHostOptions();
         _configPath = options.Mcp.ResolveConfigPath();
 
@@ -204,6 +207,11 @@ public sealed class McpServerRegistryService : IMcpServerRegistry, IMcpAppHostBa
                         continue;
                     }
 
+                    if (!McpAppToolFilter.IsVisibleToModel(tool.UiMetadata))
+                    {
+                        continue;
+                    }
+
                     if (!includeMcpApps && tool.UiMetadata is not null)
                     {
                         continue;
@@ -266,7 +274,8 @@ public sealed class McpServerRegistryService : IMcpServerRegistry, IMcpAppHostBa
                     resourceLoader: (uri, ct) => ReadResourceAsync(capturedServerId, uri, ct),
                     registry: _mcpAppRegistry,
                     options: _mcpAppOptions,
-                    logger: _logger);
+                    logger: _logger,
+                    sessionAccessor: _mcpAppSessionAccessor);
             }
 
             tools.Add(exposedFn);
@@ -373,6 +382,28 @@ public sealed class McpServerRegistryService : IMcpServerRegistry, IMcpAppHostBa
         }
 
         return await handle.ReadResourceAsync(resourceUri, cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<McpAppResourceReadResult?> ReadRawResourceAsync(
+        string serverId,
+        string resourceUri,
+        CancellationToken cancellationToken = default)
+    {
+        IMcpClientHandle? handle;
+        lock (_stateLock)
+        {
+            handle = _servers.TryGetValue(serverId, out var managed) &&
+                     managed.Status == McpServerConnectionStatus.Ready
+                ? managed.Handle
+                : null;
+        }
+
+        if (handle is null)
+        {
+            return null;
+        }
+
+        return await handle.ReadRawResourceAsync(resourceUri, cancellationToken).ConfigureAwait(false);
     }
 
     public McpToolAttribution? ResolveToolAttribution(string catalogId, string exposedToolName)
