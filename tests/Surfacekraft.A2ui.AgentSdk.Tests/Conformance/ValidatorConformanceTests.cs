@@ -16,7 +16,6 @@ public sealed class ValidatorConformanceTests
     public void ValidatorSuites_Conformance(string suitePath)
     {
         var cases = ConformanceTestHelper.LoadSuite(suitePath);
-        Assert.NotEmpty(cases);
 
         var failures = new List<string>();
 

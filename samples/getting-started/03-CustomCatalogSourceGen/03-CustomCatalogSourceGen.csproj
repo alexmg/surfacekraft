@@ -11,15 +11,10 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\src\Surfacekraft.A2ui.AgentSdk\Surfacekraft.A2ui.AgentSdk.csproj" />
-    <ProjectReference Include="..\..\..\src\Surfacekraft.A2ui.SourceGenerator\Surfacekraft.A2ui.SourceGenerator.csproj" />
+    <ProjectReference Include="..\..\..\src\Surfacekraft.A2ui.SourceGenerator\Surfacekraft.A2ui.SourceGenerator.csproj"
+                      OutputItemType="Analyzer"
+                      ReferenceOutputAssembly="false" />
   </ItemGroup>
-
-  <!-- Repo-internal wiring to run the compiled ProjectReference as a Roslyn analyzer. -->
-  <Target Name="AddSourceGeneratorAsAnalyzer" AfterTargets="ResolveAssemblyReferences">
-    <ItemGroup>
-      <Analyzer Include="@(ReferencePath)" Condition="'%(ReferencePath.Filename)' == 'Surfacekraft.A2ui.SourceGenerator'" />
-    </ItemGroup>
-  </Target>
 
   <ItemGroup>
     <AdditionalFiles Include="Catalogs\status-catalog.json"

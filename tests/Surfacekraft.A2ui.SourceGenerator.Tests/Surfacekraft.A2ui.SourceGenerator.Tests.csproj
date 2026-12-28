@@ -19,15 +19,10 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Surfacekraft.A2ui.AgentSdk\Surfacekraft.A2ui.AgentSdk.csproj" />
-    <ProjectReference Include="..\..\src\Surfacekraft.A2ui.SourceGenerator\Surfacekraft.A2ui.SourceGenerator.csproj" />
+    <ProjectReference Include="..\..\src\Surfacekraft.A2ui.SourceGenerator\Surfacekraft.A2ui.SourceGenerator.csproj"
+                      OutputItemType="Analyzer"
+                      ReferenceOutputAssembly="true" />
   </ItemGroup>
-
-  <!-- Also attach Surfacekraft.A2ui.SourceGenerator as a Roslyn analyzer so compile-time generation runs on AdditionalFiles below -->
-  <Target Name="AddSourceGeneratorAsAnalyzer" AfterTargets="ResolveAssemblyReferences">
-    <ItemGroup>
-      <Analyzer Include="@(ReferencePath)" Condition="'%(ReferencePath.Filename)' == 'Surfacekraft.A2ui.SourceGenerator'" />
-    </ItemGroup>
-  </Target>
 
   <ItemGroup>
     <AdditionalFiles Include="..\..\A2UI\catalogs\basic\v0_9\catalog.json"
