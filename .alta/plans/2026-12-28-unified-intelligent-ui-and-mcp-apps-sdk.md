@@ -213,7 +213,7 @@ Eliminate ad-hoc rail subclasses and make Text, A2UI, Intelligent UI, and MCP Ap
 
 Eliminate host boilerplate for connecting `ModelContextProtocol.Client.McpClient` instances and complete the SEP-1865 bridge contract.
 
-- [ ] **5.1 Built-in `McpClientAppHostBackend` & `ui://` resource caching (`Surfacekraft.McpApps`)**
+- [x] **5.1 Built-in `McpClientAppHostBackend` & `ui://` resource caching (`Surfacekraft.McpApps`)**
   - Ship `IMcpAppResourceCache` (`InMemoryMcpAppResourceCache` with configurable sliding/absolute TTL, max entries, and explicit invalidation on MCP `notifications/resources/list_changed`).
   - Ship `McpClientAppHostBackend` + `AddMcpAppClient(...)` DI registration wrapping one or more `McpClient` connections:
     - Advertises `McpAppMetadataReader.CreateClientCapabilities()` automatically.
@@ -221,13 +221,13 @@ Eliminate host boilerplate for connecting `ModelContextProtocol.Client.McpClient
     - Serves cached `ui://` HTML snapshots and arbitrary text/binary `resources/read` payloads with `McpAppHostOptions.AllowLoopbackHttpCsp` applied consistently.
   - Refactor Playground's `McpServerRegistryService` & `McpClientFactory` to delegate MCP Apps tool/resource mediation to the shared SDK helpers.
 
-- [ ] **5.2 End-to-end `ui/update-model-context` loop**
+- [x] **5.2 End-to-end `ui/update-model-context` loop**
   - Add `IMcpAppModelContextStore` (`InMemoryMcpAppModelContextStore`, keyed by `(threadId, appId)` with `McpAppBridgePolicy.MaxModelContextChars` truncation and sliding TTL) in `Surfacekraft.McpApps`.
   - Add `POST {prefix}/context` to `McpAppEndpointExtensions` in `Surfacekraft.McpApps.Hosting.AgUi` (validating `appId`, session ownership, `McpAppBridgePolicy.AllowModelContextUpdates`, and max char budget).
   - Wire `AguiConversationInspector` (and `A2uiAguiAgent` / `IntelligentUiAguiAgent` / `UseMcpApps`) to include active MCP App model context snapshots in subsequent turn prompts so the LLM sees user interactions performed inside mounted MCP Apps.
   - Wire `onModelContextUpdate` in Playground's `ClientApp/src/components/mcp-apps/mcp-app-renderer.tsx` to `POST /api/mcp-apps/context` and verify multi-turn context propagation end-to-end.
 
-- [ ] **5.3 Complete SEP-1865 host lifecycle & rich `hostContext`**
+- [x] **5.3 Complete SEP-1865 host lifecycle & rich `hostContext`**
   - Add constants and typed DTOs to `McpAppConstants` / `Surfacekraft.McpApps` for:
     - `ui/request-display-mode` (`inline`, `fullscreen`, `pip`)
     - `ui/notifications/tool-cancelled` (emitted when `ActiveRunRegistry` cancels an in-flight tool call)

@@ -47,6 +47,28 @@ public static class McpAppServiceCollectionExtensions
             new InMemoryMcpAppConfirmationTokenStore(
                 options.ConfirmationTokenTtl,
                 timeProvider: sp.GetService<TimeProvider>()));
+        services.TryAddSingleton<IMcpAppResourceCache>(sp =>
+            new InMemoryMcpAppResourceCache(
+                options.MaxCachedResources,
+                options.ResourceCacheTtl,
+                sp.GetService<TimeProvider>()));
+        services.TryAddSingleton<IMcpAppModelContextStore>(sp =>
+            new InMemoryMcpAppModelContextStore(
+                options.Policy.MaxModelContextChars,
+                options.RegistryEntryTtl,
+                sp.GetService<TimeProvider>()));
+        return services;
+    }
+
+    /// <summary>
+    /// Registers the turnkey <see cref="McpClientAppHostBackend"/> as both itself and
+    /// <see cref="IMcpAppHostBackend"/> for hosting <c>ModelContextProtocol.Client.McpClient</c> connections.
+    /// </summary>
+    public static IServiceCollection AddMcpAppClientBackend(this IServiceCollection services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        services.TryAddSingleton<McpClientAppHostBackend>();
+        services.TryAddSingleton<IMcpAppHostBackend>(sp => sp.GetRequiredService<McpClientAppHostBackend>());
         return services;
     }
 }

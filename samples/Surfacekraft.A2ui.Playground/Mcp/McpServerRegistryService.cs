@@ -34,6 +34,7 @@ public sealed class McpServerRegistryService : IMcpServerRegistry, IMcpAppHostBa
     private readonly IMcpClientFactory _clientFactory;
     private readonly ILogger<McpServerRegistryService> _logger;
     private readonly IMcpAppHostRegistry? _mcpAppRegistry;
+    private readonly IMcpAppResourceCache? _mcpAppResourceCache;
     private readonly IMcpAppSessionAccessor? _mcpAppSessionAccessor;
     private readonly McpAppHostOptions _mcpAppOptions;
     private readonly string _configPath;
@@ -56,13 +57,15 @@ public sealed class McpServerRegistryService : IMcpServerRegistry, IMcpAppHostBa
         ILogger<McpServerRegistryService> logger,
         IMcpAppHostRegistry? mcpAppRegistry = null,
         McpAppHostOptions? mcpAppOptions = null,
-        IMcpAppSessionAccessor? mcpAppSessionAccessor = null)
+        IMcpAppSessionAccessor? mcpAppSessionAccessor = null,
+        IMcpAppResourceCache? mcpAppResourceCache = null)
     {
         _options = options;
         _analyzerService = analyzerService;
         _clientFactory = clientFactory;
         _logger = logger;
         _mcpAppRegistry = mcpAppRegistry;
+        _mcpAppResourceCache = mcpAppResourceCache;
         _mcpAppSessionAccessor = mcpAppSessionAccessor;
         _mcpAppOptions = mcpAppOptions ?? new McpAppHostOptions();
         _configPath = options.Mcp.ResolveConfigPath();
@@ -367,6 +370,13 @@ public sealed class McpServerRegistryService : IMcpServerRegistry, IMcpAppHostBa
         string resourceUri,
         CancellationToken cancellationToken = default)
     {
+        if (_mcpAppResourceCache is not null &&
+            _mcpAppResourceCache.TryGet(serverId, resourceUri, out var cached) &&
+            cached is not null)
+        {
+            return cached;
+        }
+
         IMcpClientHandle? handle;
         lock (_stateLock)
         {
@@ -381,7 +391,13 @@ public sealed class McpServerRegistryService : IMcpServerRegistry, IMcpAppHostBa
             return null;
         }
 
-        return await handle.ReadResourceAsync(resourceUri, cancellationToken).ConfigureAwait(false);
+        var snapshot = await handle.ReadResourceAsync(resourceUri, cancellationToken).ConfigureAwait(false);
+        if (snapshot is not null)
+        {
+            _mcpAppResourceCache?.Set(serverId, resourceUri, snapshot);
+        }
+
+        return snapshot;
     }
 
     public async Task<McpAppResourceReadResult?> ReadRawResourceAsync(
@@ -1206,6 +1222,7 @@ public sealed class McpServerRegistryService : IMcpServerRegistry, IMcpAppHostBa
             if (!enabled)
             {
                 await DisposeHandleInternalAsync(managed).ConfigureAwait(false);
+        _mcpAppResourceCache?.InvalidateServer(managed.Definition.Id);
                 lock (_stateLock)
                 {
                     managed.Status = McpServerConnectionStatus.Disabled;
@@ -1221,6 +1238,7 @@ public sealed class McpServerRegistryService : IMcpServerRegistry, IMcpAppHostBa
                 !_options.Mcp.AllowStdio)
             {
                 await DisposeHandleInternalAsync(managed).ConfigureAwait(false);
+        _mcpAppResourceCache?.InvalidateServer(managed.Definition.Id);
                 lock (_stateLock)
                 {
                     managed.Status = McpServerConnectionStatus.Error;
@@ -1232,6 +1250,7 @@ public sealed class McpServerRegistryService : IMcpServerRegistry, IMcpAppHostBa
             }
 
             await DisposeHandleInternalAsync(managed).ConfigureAwait(false);
+        _mcpAppResourceCache?.InvalidateServer(managed.Definition.Id);
 
             lock (_stateLock)
             {
@@ -1289,6 +1308,7 @@ public sealed class McpServerRegistryService : IMcpServerRegistry, IMcpAppHostBa
         try
         {
             await DisposeHandleInternalAsync(managed).ConfigureAwait(false);
+        _mcpAppResourceCache?.InvalidateServer(managed.Definition.Id);
             lock (_stateLock)
             {
                 managed.Tools = [];

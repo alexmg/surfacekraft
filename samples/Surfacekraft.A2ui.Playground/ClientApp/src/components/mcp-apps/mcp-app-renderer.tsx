@@ -1,8 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Check, Code2, Loader2, RefreshCw, ShieldAlert, X } from "lucide-react";
-import type { ActivityMessageRenderer } from "@/lib/agui-client";
+import { Check, Code2, Loader2, Maximize2, Minimize2, RefreshCw, ShieldAlert, X } from "lucide-react";
+import { useAgent, type ActivityMessageRenderer } from "@/lib/agui-client";
 import { useDesignSystem } from "@/design-systems/context";
 import { useSend } from "@/components/app/use-send";
 import { buildDesignSystemSandboxCss } from "@/components/intelligent-ui/theme-css";
@@ -12,6 +12,7 @@ import { useTheme } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 import {
   createMcpAppFrame,
+  type McpAppDisplayMode,
   type McpAppFrameHandle,
   type PendingToolConfirmation,
 } from "./jsonrpc-bridge";
@@ -49,14 +50,18 @@ export function McpAppActivityView({
   const { id: designSystemId } = useDesignSystem();
   const isDark = useTheme() === "dark";
   const { send } = useSend();
+  const { agent } = useAgent({ agentId: "default" });
 
   const containerRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<McpAppFrameHandle | null>(null);
   const denyBtnRef = useRef<HTMLButtonElement>(null);
   const sendRef = useRef(send);
   sendRef.current = send;
+  const threadIdRef = useRef<string | undefined>(agent?.threadId);
+  threadIdRef.current = agent?.threadId;
 
   const [height, setHeight] = useState(260);
+  const [displayMode, setDisplayMode] = useState<McpAppDisplayMode>("inline");
   const [resolvedHtml, setResolvedHtml] = useState<string | null>(content.html ?? null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [retryNonce, setRetryNonce] = useState(0);
@@ -117,6 +122,19 @@ export function McpAppActivityView({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [activeConfirmation, handleDeny]);
 
+  // Escape exits fullscreen display mode when no confirmation banner is open.
+  useEffect(() => {
+    if (displayMode !== "fullscreen" || activeConfirmation) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        setDisplayMode("inline");
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [displayMode, activeConfirmation]);
+
   useEffect(() => {
     if (content.html) {
       setResolvedHtml(content.html);
@@ -172,12 +190,28 @@ export function McpAppActivityView({
       permissions: content.permissions,
       themeCss,
       isDark,
+      displayMode,
       initialToolInput: content.status === "streaming_input" ? undefined : content.toolInput,
       initialPartialToolInput: content.partialToolInput,
       initialToolResult: content.toolResult,
       onHeight: (h) => setHeight(h),
+      onDisplayModeChange: (mode) => setDisplayMode(mode),
       onSendMessage: (text) => {
         void sendRef.current(text);
+      },
+      onModelContextUpdate: (summary) => {
+        const baseUrl = (content.bridgeBaseUrl ?? "/api/mcp-apps").replace(/\/+$/, "");
+        void fetch(`${baseUrl}/context`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            appId: content.appId,
+            threadId: threadIdRef.current,
+            text: summary,
+          }),
+        }).catch(() => {
+          // Non-fatal: bridge telemetry already records the guest context update.
+        });
       },
       onConfirmationRequest: (pending) => {
         setPendingQueue((prev) => [...prev, pending]);
@@ -217,6 +251,18 @@ export function McpAppActivityView({
     }
   }, [content.toolResult]);
 
+  // Push tool cancellation notifications (SEP-1865 ui/notifications/tool-cancelled)
+  useEffect(() => {
+    if (content.status === "cancelled") {
+      frameRef.current?.pushToolCancelled(content.error);
+    }
+  }, [content.status, content.error]);
+
+  // Sync displayMode changes (inline <-> fullscreen) to guest iframe
+  useEffect(() => {
+    frameRef.current?.setDisplayMode(displayMode);
+  }, [displayMode]);
+
   // Live theme CSS & host-context updates without destroying iframe state
   useEffect(() => {
     const css = buildDesignSystemSandboxCss(designSystemId, isDark);
@@ -228,17 +274,38 @@ export function McpAppActivityView({
     ? Object.entries(activeConfirmation.arguments)
     : [];
 
+  const isFullscreen = displayMode === "fullscreen";
+
   return (
     <div
-      className="w-full space-y-2"
+      className={cn(
+        "w-full space-y-2",
+        isFullscreen && "fixed inset-4 z-50 flex flex-col rounded-xl border border-[var(--pg-line)] bg-[var(--pg-surface)] p-4 shadow-2xl",
+      )}
       data-mcp-app-frame
       data-mcp-app-id={content.appId}
+      data-mcp-app-display-mode={displayMode}
     >
       <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] text-[var(--pg-dim)]">
         <span className="font-mono">
           {content.serverName ?? content.serverId} · {content.toolName}
         </span>
-        <span className="truncate font-mono opacity-80">{content.resourceUri}</span>
+        <div className="flex items-center gap-2">
+          <span className="truncate font-mono opacity-80">{content.resourceUri}</span>
+          <button
+            type="button"
+            data-mcp-app-display-toggle
+            onClick={() => setDisplayMode((m) => (m === "fullscreen" ? "inline" : "fullscreen"))}
+            title={isFullscreen ? "Exit fullscreen (Esc)" : "Expand fullscreen"}
+            aria-label={isFullscreen ? "Exit fullscreen" : "Expand fullscreen"}
+            className={cn(
+              "inline-flex size-6 items-center justify-center rounded-[5px] border border-[var(--pg-line)] bg-[var(--pg-panel)] text-[var(--pg-dim)] transition-colors hover:bg-[var(--pg-raised)] hover:text-foreground",
+              focusRing,
+            )}
+          >
+            {isFullscreen ? <Minimize2 className="size-3" aria-hidden /> : <Maximize2 className="size-3" aria-hidden />}
+          </button>
+        </div>
       </div>
 
       {activeConfirmation ? (
@@ -413,11 +480,12 @@ export function McpAppActivityView({
         <div
           className={cn(
             "relative w-full overflow-hidden",
+            isFullscreen && "min-h-0 flex-1",
             content.prefersBorder === false
               ? undefined
               : "rounded-lg border border-[var(--pg-line)]",
           )}
-          style={{ height: `${height}px` }}
+          style={isFullscreen ? undefined : { height: `${height}px` }}
         >
           <div ref={containerRef} className="h-full w-full" />
           {isLoading ? (

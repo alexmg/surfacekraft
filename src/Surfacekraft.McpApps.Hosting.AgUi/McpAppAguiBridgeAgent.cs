@@ -1,6 +1,8 @@
 using System.Collections.Concurrent;
 using System.Runtime.CompilerServices;
 using System.Threading.Channels;
+using AGUI.Abstractions;
+using AGUI.Server;
 using Microsoft.Agents.AI;
 using Microsoft.Extensions.AI;
 
@@ -17,12 +19,20 @@ namespace Surfacekraft.McpApps.Hosting.AgUi;
 public sealed class McpAppAguiBridgeAgent : DelegatingAIAgent
 {
     private readonly McpAppHostOptions _options;
+    private readonly IMcpAppModelContextStore? _modelContextStore;
+    private readonly IMcpAppSessionAccessor? _sessionAccessor;
 
     /// <summary>Initializes a new <see cref="McpAppAguiBridgeAgent"/> wrapping <paramref name="innerAgent"/>.</summary>
-    public McpAppAguiBridgeAgent(AIAgent innerAgent, McpAppHostOptions? options = null)
+    public McpAppAguiBridgeAgent(
+        AIAgent innerAgent,
+        McpAppHostOptions? options = null,
+        IMcpAppModelContextStore? modelContextStore = null,
+        IMcpAppSessionAccessor? sessionAccessor = null)
         : base(innerAgent)
     {
         _options = options ?? new McpAppHostOptions();
+        _modelContextStore = modelContextStore;
+        _sessionAccessor = sessionAccessor;
     }
 
     /// <inheritdoc />
@@ -65,13 +75,15 @@ public sealed class McpAppAguiBridgeAgent : DelegatingAIAgent
             }
         }
 
+        var effectiveMessages = InjectActiveModelContext(messages, options);
+
         var innerTask = Task.Run(async () =>
         {
             using var scope = McpAppEventContext.BeginScope(EmitFromContent);
             try
             {
                 await foreach (var update in InnerAgent
-                    .RunStreamingAsync(messages, session, options, cancellationToken)
+                    .RunStreamingAsync(effectiveMessages, session, options, cancellationToken)
                     .ConfigureAwait(false))
                 {
                     if (update.Contents is { Count: > 0 } contents &&
@@ -176,8 +188,62 @@ public sealed class McpAppAguiBridgeAgent : DelegatingAIAgent
                     result.AppId,
                     result.ToolResult,
                     result.IsError,
-                    result.ErrorMessage);
+                    result.ErrorMessage,
+                    result.IsCancelled);
                 yield break;
         }
+    }
+
+    private IEnumerable<ChatMessage> InjectActiveModelContext(
+        IEnumerable<ChatMessage> messages,
+        AgentRunOptions? options)
+    {
+        if (_modelContextStore is null)
+        {
+            return messages;
+        }
+
+        string? threadId = null;
+        if (options is ChatClientAgentRunOptions { ChatOptions: { } runChatOptions } &&
+            runChatOptions.TryGetRunAgentInput(out var runInput))
+        {
+            threadId = runInput?.ThreadId;
+        }
+
+        var sessionKey = _sessionAccessor?.GetCurrentSessionKey();
+        var primaryKey = ResolveModelContextScopeKey(sessionKey, threadId);
+        var formatted = _modelContextStore.FormatPromptContext(primaryKey);
+        if (string.IsNullOrWhiteSpace(formatted) && !string.IsNullOrWhiteSpace(threadId))
+        {
+            var fallbackKey = ResolveModelContextScopeKey(sessionKey, threadId: null);
+            if (!string.Equals(fallbackKey, primaryKey, StringComparison.Ordinal))
+            {
+                formatted = _modelContextStore.FormatPromptContext(fallbackKey);
+            }
+        }
+
+        if (string.IsNullOrWhiteSpace(formatted))
+        {
+            return messages;
+        }
+
+        var list = messages.ToList();
+        list.Insert(0, new ChatMessage(ChatRole.System, formatted));
+        return list;
+    }
+
+    internal static string ResolveModelContextScopeKey(string? sessionKey, string? threadId)
+    {
+        if (!string.IsNullOrWhiteSpace(sessionKey) && !string.IsNullOrWhiteSpace(threadId))
+        {
+            return $"{sessionKey.Trim()}|thread:{threadId.Trim()}";
+        }
+
+        if (!string.IsNullOrWhiteSpace(threadId))
+        {
+            return $"thread:{threadId.Trim()}";
+        }
+
+        return !string.IsNullOrWhiteSpace(sessionKey) ? sessionKey.Trim() : "default";
     }
 }

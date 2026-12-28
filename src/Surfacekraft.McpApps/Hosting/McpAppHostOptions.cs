@@ -27,6 +27,12 @@ public sealed class McpAppHostOptions
     /// <summary>Gets or sets the TTL for server-issued single-use confirmation challenge tokens (default 5 minutes).</summary>
     public TimeSpan ConfirmationTokenTtl { get; set; } = TimeSpan.FromMinutes(5);
 
+    /// <summary>Gets or sets the TTL for cached <c>ui://</c> HTML resources in <see cref="InMemoryMcpAppResourceCache"/> (default 15 minutes).</summary>
+    public TimeSpan ResourceCacheTtl { get; set; } = TimeSpan.FromMinutes(15);
+
+    /// <summary>Gets or sets the maximum number of <c>ui://</c> resources retained in <see cref="InMemoryMcpAppResourceCache"/> (default 256).</summary>
+    public int MaxCachedResources { get; set; } = 256;
+
     /// <summary>When <see langword="true"/>, allows <c>http://localhost</c>/<c>http://127.0.0.1</c> origins in resource CSP declarations.</summary>
     public bool AllowLoopbackHttpCsp { get; set; }
 

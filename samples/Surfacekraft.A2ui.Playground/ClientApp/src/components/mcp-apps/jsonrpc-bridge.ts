@@ -25,11 +25,15 @@ export interface PendingToolConfirmation {
   deny: () => void;
 }
 
+export type McpAppDisplayMode = "inline" | "fullscreen" | "pip";
+
 export interface McpAppFrameHandle {
   readonly iframe: HTMLIFrameElement;
   pushToolInputPartial(partial: Record<string, unknown>): void;
   pushToolInput(input: Record<string, unknown>): void;
   pushToolResult(result: unknown): void;
+  pushToolCancelled(reason?: string): void;
+  setDisplayMode(mode: McpAppDisplayMode): void;
   updateTheme(css: string, isDark?: boolean): void;
   destroy(): void;
 }
@@ -70,10 +74,13 @@ export function createMcpAppFrame(options: {
   permissions?: readonly string[];
   themeCss: string;
   isDark: boolean;
+  displayMode?: McpAppDisplayMode;
+  availableDisplayModes?: readonly McpAppDisplayMode[];
   initialToolInput?: Record<string, unknown>;
   initialPartialToolInput?: Record<string, unknown>;
   initialToolResult?: unknown;
   onHeight?: (height: number) => void;
+  onDisplayModeChange?: (mode: McpAppDisplayMode) => void;
   onSendMessage?: (text: string) => void;
   onModelContextUpdate?: (summary: string) => void;
   onConfirmationRequest?: (pending: PendingToolConfirmation) => void;
@@ -89,7 +96,9 @@ export function createMcpAppFrame(options: {
     permissions,
     themeCss,
     isDark,
+    availableDisplayModes = ["inline", "fullscreen"],
     onHeight,
+    onDisplayModeChange,
     onSendMessage,
     onModelContextUpdate,
     onConfirmationRequest,
@@ -101,9 +110,31 @@ export function createMcpAppFrame(options: {
   let initialized = false;
   let latestThemeCss = themeCss;
   let latestIsDark = isDark;
+  let latestDisplayMode: McpAppDisplayMode = options.displayMode ?? "inline";
   let latestToolInput: Record<string, unknown> | undefined = options.initialToolInput;
   let latestPartialToolInput: Record<string, unknown> | undefined = options.initialPartialToolInput;
   let latestToolResult: unknown = options.initialToolResult;
+
+  const buildHostContext = () => {
+    const rect = container.getBoundingClientRect();
+    let timeZone: string | undefined;
+    try {
+      timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    } catch {
+      timeZone = undefined;
+    }
+    return {
+      theme: latestIsDark ? "dark" : "light",
+      locale: typeof navigator !== "undefined" ? navigator.language : "en-US",
+      ...(timeZone ? { timeZone } : {}),
+      displayMode: latestDisplayMode,
+      availableDisplayModes: [...availableDisplayModes],
+      containerDimensions: {
+        width: Math.round(rect.width || container.clientWidth || 640),
+        height: Math.round(rect.height || container.clientHeight || 260),
+      },
+    };
+  };
 
   const postToGuest = (payload: unknown) => {
     if (destroyed || !iframe.contentWindow) return;
@@ -314,12 +345,39 @@ export function createMcpAppFrame(options: {
           protocolVersion: "2026-01-26",
           hostInfo: { name: "Surfacekraft Playground", version: "1.0.0" },
           hostCapabilities,
-          hostContext: {
-            theme: latestIsDark ? "dark" : "light",
-          },
+          hostContext: buildHostContext(),
         },
         "ui/initialize",
       );
+      return;
+    }
+
+    if (method === "ui/request-display-mode" && msg.id !== undefined) {
+      const requested = typeof params.mode === "string" ? params.mode : "";
+      if (requested !== "inline" && requested !== "fullscreen" && requested !== "pip") {
+        replyError(msg.id, -32602, "displayMode must be 'inline', 'fullscreen', or 'pip'.", "ui/request-display-mode");
+        return;
+      }
+      const nextMode: McpAppDisplayMode = availableDisplayModes.includes(requested)
+        ? requested
+        : "inline";
+      latestDisplayMode = nextMode;
+      onDisplayModeChange?.(nextMode);
+      replyResult(msg.id, { mode: nextMode }, "ui/request-display-mode");
+      if (initialized && !destroyed) {
+        const ctxParams = { displayMode: nextMode };
+        onBridgeEvent?.({
+          direction: "host->guest",
+          method: "ui/notifications/host-context-changed",
+          status: "notification",
+          payload: ctxParams,
+        });
+        postToGuest({
+          jsonrpc: "2.0",
+          method: "ui/notifications/host-context-changed",
+          params: ctxParams,
+        });
+      }
       return;
     }
 
@@ -475,6 +533,40 @@ export function createMcpAppFrame(options: {
         });
       }
     },
+    pushToolCancelled(reason?: string) {
+      if (initialized && !destroyed) {
+        const params = reason ? { reason } : {};
+        onBridgeEvent?.({
+          direction: "host->guest",
+          method: "ui/notifications/tool-cancelled",
+          status: "notification",
+          payload: params,
+        });
+        postToGuest({
+          jsonrpc: "2.0",
+          method: "ui/notifications/tool-cancelled",
+          params,
+        });
+      }
+    },
+    setDisplayMode(mode: McpAppDisplayMode) {
+      if (mode === latestDisplayMode) return;
+      latestDisplayMode = mode;
+      if (initialized && !destroyed) {
+        const params = { displayMode: mode };
+        onBridgeEvent?.({
+          direction: "host->guest",
+          method: "ui/notifications/host-context-changed",
+          status: "notification",
+          payload: params,
+        });
+        postToGuest({
+          jsonrpc: "2.0",
+          method: "ui/notifications/host-context-changed",
+          params,
+        });
+      }
+    },
     updateTheme(css: string, nextIsDark?: boolean) {
       const darkChanged = nextIsDark !== undefined && nextIsDark !== latestIsDark;
       latestThemeCss = css;
@@ -499,6 +591,18 @@ export function createMcpAppFrame(options: {
     },
     destroy() {
       if (destroyed) return;
+      if (initialized && iframe.contentWindow) {
+        onBridgeEvent?.({
+          direction: "host->guest",
+          method: "ui/notifications/teardown",
+          status: "notification",
+        });
+        postToGuest({
+          jsonrpc: "2.0",
+          method: "ui/notifications/teardown",
+          params: {},
+        });
+      }
       destroyed = true;
       window.removeEventListener("message", onMessage);
       iframe.removeEventListener("load", onLoad);

@@ -388,6 +388,98 @@ public static class McpAppEndpointExtensions
                 ctx.RequestAborted).ConfigureAwait(false);
         }));
 
+        endpoints.MapPost($"{prefix}/context", (RequestDelegate)(async ctx =>
+        {
+            var body = await ReadJsonObjectBodyAsync(ctx, options.MaxRequestBodyBytes).ConfigureAwait(false);
+            if (body is null)
+            {
+                return;
+            }
+
+            var appId = TryReadString(body, "appId");
+            var threadId = TryReadString(body, "threadId");
+            var text = TryReadString(body, "text");
+
+            if (string.IsNullOrWhiteSpace(appId))
+            {
+                await WriteJsonAsync(
+                    ctx.Response,
+                    StatusCodes.Status400BadRequest,
+                    new JsonObject { ["error"] = "'appId' is required." },
+                    ctx.RequestAborted).ConfigureAwait(false);
+                return;
+            }
+
+            var registry = ctx.RequestServices.GetRequiredService<IMcpAppHostRegistry>();
+            var sessionKey = ctx.RequestServices.GetService<IMcpAppSessionAccessor>()?.GetCurrentSessionKey();
+            if (!registry.TryGetForSession(appId, sessionKey, out var record, out var sessionMismatch) || record is null)
+            {
+                if (sessionMismatch)
+                {
+                    await WriteJsonAsync(
+                        ctx.Response,
+                        StatusCodes.Status403Forbidden,
+                        new JsonObject
+                        {
+                            ["ok"] = false,
+                            ["status"] = "denied",
+                            ["code"] = "session_mismatch",
+                            ["error"] = "MCP App invocation belongs to a different session.",
+                        },
+                        ctx.RequestAborted).ConfigureAwait(false);
+                    return;
+                }
+
+                await WriteJsonAsync(
+                    ctx.Response,
+                    StatusCodes.Status404NotFound,
+                    new JsonObject { ["error"] = $"Unknown MCP App invocation '{appId}'." },
+                    ctx.RequestAborted).ConfigureAwait(false);
+                return;
+            }
+
+            var observers = ctx.RequestServices.GetServices<IMcpAppBridgeObserver>().ToList();
+            if (!options.Policy.AllowModelContextUpdates)
+            {
+                McpAppDiagnostics.RecordBridgeRequest(McpAppConstants.MethodUpdateModelContext, "deny", record.ServerId, record.ToolName);
+                foreach (var obs in observers) obs.OnBridgeDecision(record.AppId, McpAppConstants.MethodUpdateModelContext, record.ServerId, record.ToolName, "deny", "Model context updates are disabled by host policy.");
+                await WriteJsonAsync(
+                    ctx.Response,
+                    StatusCodes.Status403Forbidden,
+                    new JsonObject
+                    {
+                        ["ok"] = false,
+                        ["status"] = "denied",
+                        ["error"] = "Guest model context updates are disabled by host policy.",
+                    },
+                    ctx.RequestAborted).ConfigureAwait(false);
+                return;
+            }
+
+            var contextStore = ctx.RequestServices.GetService<IMcpAppModelContextStore>();
+            if (contextStore is not null)
+            {
+                var scopeKey = McpAppAguiBridgeAgent.ResolveModelContextScopeKey(sessionKey, threadId);
+                contextStore.Upsert(
+                    scopeKey,
+                    new McpAppModelContextEntry(
+                        record.AppId,
+                        record.ServerId,
+                        record.ToolName,
+                        text ?? string.Empty,
+                        DateTimeOffset.UtcNow));
+            }
+
+            McpAppDiagnostics.RecordBridgeRequest(McpAppConstants.MethodUpdateModelContext, "allow", record.ServerId, record.ToolName);
+            foreach (var obs in observers) obs.OnBridgeDecision(record.AppId, McpAppConstants.MethodUpdateModelContext, record.ServerId, record.ToolName, "allow");
+
+            await WriteJsonAsync(
+                ctx.Response,
+                StatusCodes.Status200OK,
+                new JsonObject { ["ok"] = true },
+                ctx.RequestAborted).ConfigureAwait(false);
+        }));
+
         return endpoints;
     }
 

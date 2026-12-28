@@ -160,9 +160,14 @@ public static class McpAppSurfaceEmitter
         string appId,
         JsonNode? toolResult,
         bool isError = false,
-        string? errorMessage = null)
+        string? errorMessage = null,
+        bool isCancelled = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(appId);
+
+        var statusValue = isCancelled
+            ? "cancelled"
+            : isError ? "error" : "ready";
 
         var ops = new JsonArray
         {
@@ -170,7 +175,7 @@ public static class McpAppSurfaceEmitter
             {
                 ["op"] = "replace",
                 ["path"] = "/status",
-                ["value"] = isError ? "error" : "ready",
+                ["value"] = statusValue,
             },
             (JsonNode)new JsonObject
             {

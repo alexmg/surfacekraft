@@ -58,7 +58,11 @@ builder.Services.AddSingleton<IChatClient, ModelProviderRoutingChatClient>();
 builder.Services.AddSingleton<A2uiPlaygroundAgent>();
 builder.Services.AddSingleton<PlaygroundIntelligentUiAgent>();
 builder.Services.AddSingleton<McpAppAguiBridgeAgent>(sp =>
-    new McpAppAguiBridgeAgent(sp.GetRequiredService<PlaygroundIntelligentUiAgent>()));
+    new McpAppAguiBridgeAgent(
+        sp.GetRequiredService<PlaygroundIntelligentUiAgent>(),
+        sp.GetService<McpAppHostOptions>(),
+        sp.GetService<IMcpAppModelContextStore>(),
+        sp.GetService<IMcpAppSessionAccessor>()));
 
 if (!useStaticFrontend)
 {

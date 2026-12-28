@@ -16,7 +16,7 @@ export const McpAppContentSchema = z.object({
   partialToolInput: z.record(z.string(), z.unknown()).optional(),
   partialToolInputJson: z.string().optional(),
   toolResult: z.unknown().optional(),
-  status: z.enum(["streaming_input", "loading", "ready", "error"]).optional(),
+  status: z.enum(["streaming_input", "loading", "ready", "error", "cancelled"]).optional(),
   isError: z.boolean().optional(),
   error: z.string().optional(),
   html: z.string().optional(),

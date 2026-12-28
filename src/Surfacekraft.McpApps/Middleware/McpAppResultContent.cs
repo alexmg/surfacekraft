@@ -11,7 +11,8 @@ public sealed class McpAppResultContent(
     string appId,
     JsonNode toolResult,
     bool isError = false,
-    string? errorMessage = null) : AIContent
+    string? errorMessage = null,
+    bool isCancelled = false) : AIContent
 {
     /// <summary>Gets the MCP App invocation identifier.</summary>
     public string AppId { get; } = !string.IsNullOrWhiteSpace(appId)
@@ -26,4 +27,7 @@ public sealed class McpAppResultContent(
 
     /// <summary>Gets an optional error message when <see cref="IsError"/> is <see langword="true"/>.</summary>
     public string? ErrorMessage { get; } = errorMessage;
+
+    /// <summary>Gets a value indicating whether the tool invocation was cancelled by the host or user.</summary>
+    public bool IsCancelled { get; } = isCancelled;
 }

@@ -174,9 +174,23 @@ public sealed class McpAppToolWrapper : DelegatingAIFunction
 
             return result;
         }
+        catch (OperationCanceledException)
+        {
+            if (appId is not null)
+            {
+                McpAppEventContext.TryEmit(new McpAppResultContent(
+                    appId,
+                    new JsonObject { ["cancelled"] = true },
+                    isError: true,
+                    errorMessage: "Tool invocation was cancelled.",
+                    isCancelled: true));
+            }
+
+            throw;
+        }
         catch (Exception ex)
         {
-            if (appId is not null && ex is not OperationCanceledException)
+            if (appId is not null)
             {
                 McpAppEventContext.TryEmit(new McpAppResultContent(
                     appId,
