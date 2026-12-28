@@ -167,7 +167,7 @@ public sealed class McpAppModelContextAndLifecycleTests
                 Encoding.UTF8,
                 "application/json");
             var wrongResp = await client.SendAsync(wrongSessionReq, ct);
-            wrongResp.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+            wrongResp.StatusCode.Should().Be(HttpStatusCode.NotFound);
         }
 
         // Owning session -> 200

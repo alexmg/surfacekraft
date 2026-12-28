@@ -1,4 +1,4 @@
-using System.Collections.Concurrent;
+using Surfacekraft.Abstractions;
 
 namespace Surfacekraft.McpApps;
 
@@ -7,11 +7,9 @@ namespace Surfacekraft.McpApps;
 /// </summary>
 public sealed class InMemoryMcpAppResourceCache : IMcpAppResourceCache
 {
-    private readonly int _maxEntries;
     private readonly TimeSpan _entryTtl;
     private readonly TimeProvider _timeProvider;
-    private readonly ConcurrentDictionary<CacheKey, CacheEntry> _entries = new();
-    private readonly ConcurrentQueue<CacheKey> _order = new();
+    private readonly BoundedExpiringMap<CacheKey, McpAppResourceSnapshot> _entries;
 
     /// <summary>Initializes a new <see cref="InMemoryMcpAppResourceCache"/>.</summary>
     public InMemoryMcpAppResourceCache(
@@ -19,16 +17,15 @@ public sealed class InMemoryMcpAppResourceCache : IMcpAppResourceCache
         TimeSpan? entryTtl = null,
         TimeProvider? timeProvider = null)
     {
-        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(maxEntries, 0);
         var resolvedTtl = entryTtl ?? TimeSpan.FromMinutes(15);
         if (resolvedTtl <= TimeSpan.Zero)
         {
             throw new ArgumentOutOfRangeException(nameof(entryTtl), "Resource cache TTL must be positive.");
         }
 
-        _maxEntries = maxEntries;
         _entryTtl = resolvedTtl;
         _timeProvider = timeProvider ?? TimeProvider.System;
+        _entries = new BoundedExpiringMap<CacheKey, McpAppResourceSnapshot>(maxEntries, _timeProvider);
     }
 
     /// <inheritdoc />
@@ -40,20 +37,13 @@ public sealed class InMemoryMcpAppResourceCache : IMcpAppResourceCache
             return false;
         }
 
-        var key = new CacheKey(serverId.Trim(), resourceUri.Trim());
-        if (!_entries.TryGetValue(key, out var entry))
+        if (_entries.TryGet(new CacheKey(serverId.Trim(), resourceUri.Trim()), out var cached))
         {
-            return false;
+            snapshot = cached;
+            return true;
         }
 
-        if (entry.ExpiresAt <= _timeProvider.GetUtcNow())
-        {
-            _entries.TryRemove(key, out _);
-            return false;
-        }
-
-        snapshot = entry.Snapshot;
-        return true;
+        return false;
     }
 
     /// <inheritdoc />
@@ -63,21 +53,10 @@ public sealed class InMemoryMcpAppResourceCache : IMcpAppResourceCache
         ArgumentException.ThrowIfNullOrWhiteSpace(resourceUri);
         ArgumentNullException.ThrowIfNull(snapshot);
 
-        var key = new CacheKey(serverId.Trim(), resourceUri.Trim());
-        var entry = new CacheEntry(snapshot, _timeProvider.GetUtcNow() + _entryTtl);
-
-        if (_entries.TryAdd(key, entry))
-        {
-            _order.Enqueue(key);
-            while (_entries.Count > _maxEntries && _order.TryDequeue(out var oldest))
-            {
-                _entries.TryRemove(oldest, out _);
-            }
-        }
-        else
-        {
-            _entries[key] = entry;
-        }
+        _entries.Set(
+            new CacheKey(serverId.Trim(), resourceUri.Trim()),
+            snapshot,
+            _timeProvider.GetUtcNow() + _entryTtl);
     }
 
     /// <inheritdoc />
@@ -88,7 +67,7 @@ public sealed class InMemoryMcpAppResourceCache : IMcpAppResourceCache
             return;
         }
 
-        _entries.TryRemove(new CacheKey(serverId.Trim(), resourceUri.Trim()), out _);
+        _entries.TryRemove(new CacheKey(serverId.Trim(), resourceUri.Trim()));
     }
 
     /// <inheritdoc />
@@ -100,16 +79,8 @@ public sealed class InMemoryMcpAppResourceCache : IMcpAppResourceCache
         }
 
         var trimmed = serverId.Trim();
-        foreach (var key in _entries.Keys)
-        {
-            if (string.Equals(key.ServerId, trimmed, StringComparison.Ordinal))
-            {
-                _entries.TryRemove(key, out _);
-            }
-        }
+        _entries.RemoveWhere((key, _) => string.Equals(key.ServerId, trimmed, StringComparison.Ordinal));
     }
 
     private readonly record struct CacheKey(string ServerId, string ResourceUri);
-
-    private sealed record CacheEntry(McpAppResourceSnapshot Snapshot, DateTimeOffset ExpiresAt);
 }

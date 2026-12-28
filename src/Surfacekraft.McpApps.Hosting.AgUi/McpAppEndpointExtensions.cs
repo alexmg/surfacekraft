@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace Surfacekraft.McpApps.Hosting.AgUi;
 
@@ -28,11 +29,29 @@ public static class McpAppEndpointExtensions
         var prefix = (string.IsNullOrWhiteSpace(routePrefix) ? options.RoutePrefix : routePrefix).TrimEnd('/');
         var fallbackTokenStore = new InMemoryMcpAppConfirmationTokenStore(options.ConfirmationTokenTtl);
 
+        if (!options.RequireSessionBinding)
+        {
+            endpoints.ServiceProvider.GetService<ILoggerFactory>()
+                ?.CreateLogger("Surfacekraft.McpApps.Hosting.AgUi.Bridge")
+                .LogWarning(
+                    "MCP Apps host endpoints are mapped with McpAppHostOptions.RequireSessionBinding = false: " +
+                    "requests without an authenticated session share one unbound scope. Enable RequireSessionBinding on any host exposed beyond localhost.");
+        }
+
         endpoints.MapGet($"{prefix}/resource", (RequestDelegate)(async ctx =>
         {
             var appId = ctx.Request.Query["appId"].FirstOrDefault();
             var registry = ctx.RequestServices.GetRequiredService<IMcpAppHostRegistry>();
             var sessionKey = ctx.RequestServices.GetService<IMcpAppSessionAccessor>()?.GetCurrentSessionKey();
+            if (options.RequireSessionBinding && string.IsNullOrWhiteSpace(sessionKey))
+            {
+                await WriteJsonAsync(
+                    ctx.Response,
+                    StatusCodes.Status401Unauthorized,
+                    new JsonObject { ["error"] = "An authenticated session is required for MCP App host requests." },
+                    ctx.RequestAborted).ConfigureAwait(false);
+                return;
+            }
 
             if (string.IsNullOrWhiteSpace(appId))
             {
@@ -44,23 +63,10 @@ public static class McpAppEndpointExtensions
                 return;
             }
 
-            if (!registry.TryGetForSession(appId, sessionKey, out var record, out var sessionMismatch) ||
+            if (!registry.TryGetForSession(appId, sessionKey, out var record, out _) ||
                 record is null)
             {
-                if (sessionMismatch)
-                {
-                    await WriteJsonAsync(
-                        ctx.Response,
-                        StatusCodes.Status403Forbidden,
-                        new JsonObject
-                        {
-                            ["error"] = "MCP App resource belongs to a different session.",
-                            ["code"] = "session_mismatch",
-                        },
-                        ctx.RequestAborted).ConfigureAwait(false);
-                    return;
-                }
-
+                // A session mismatch is deliberately indistinguishable from an unknown appId (no existence oracle).
                 await WriteJsonAsync(
                     ctx.Response,
                     StatusCodes.Status404NotFound,
@@ -104,24 +110,17 @@ public static class McpAppEndpointExtensions
 
             var registry = ctx.RequestServices.GetRequiredService<IMcpAppHostRegistry>();
             var sessionKey = ctx.RequestServices.GetService<IMcpAppSessionAccessor>()?.GetCurrentSessionKey();
-            if (!registry.TryGetForSession(appId, sessionKey, out var record, out var sessionMismatch) || record is null)
+            if (options.RequireSessionBinding && string.IsNullOrWhiteSpace(sessionKey))
             {
-                if (sessionMismatch)
-                {
-                    await WriteJsonAsync(
-                        ctx.Response,
-                        StatusCodes.Status403Forbidden,
-                        new JsonObject
-                        {
-                            ["ok"] = false,
-                            ["status"] = "denied",
-                            ["code"] = "session_mismatch",
-                            ["error"] = "MCP App invocation belongs to a different session.",
-                        },
-                        ctx.RequestAborted).ConfigureAwait(false);
-                    return;
-                }
-
+                await WriteJsonAsync(
+                    ctx.Response,
+                    StatusCodes.Status401Unauthorized,
+                    new JsonObject { ["error"] = "An authenticated session is required for MCP App host requests." },
+                    ctx.RequestAborted).ConfigureAwait(false);
+                return;
+            }
+            if (!registry.TryGetForSession(appId, sessionKey, out var record, out _) || record is null)
+            {
                 await WriteJsonAsync(
                     ctx.Response,
                     StatusCodes.Status404NotFound,
@@ -149,7 +148,9 @@ public static class McpAppEndpointExtensions
             using var bridgeActivity = McpAppDiagnostics.ActivitySource.StartActivity("mcp_apps.bridge.tools_call");
             bridgeActivity?.SetTag("mcp_apps.server", targetServerId);
             bridgeActivity?.SetTag("mcp_apps.tool", descriptor.ToolName);
-            var observers = ctx.RequestServices.GetServices<IMcpAppBridgeObserver>().ToList();
+            var observers = SafeBridgeObserver.WrapAll(
+                ctx.RequestServices.GetServices<IMcpAppBridgeObserver>(),
+                ctx.RequestServices.GetService<ILoggerFactory>());
 
             var initialDecision = options.Policy.EvaluateToolCall(new McpAppToolCallRequestContext(
                 OwningServerId: record.ServerId,
@@ -246,6 +247,8 @@ public static class McpAppEndpointExtensions
                 .ConfigureAwait(false);
             execStopwatch.Stop();
             bridgeActivity?.SetTag("mcp_apps.is_error", execResult.IsError);
+
+            // Intentional early dispose (on top of `using`): the span must end before the response is flushed.
             bridgeActivity?.Dispose();
             foreach (var obs in observers) obs.OnToolCallExecuted(record.AppId, targetServerId, descriptor.ToolName, execResult.IsError, execStopwatch.Elapsed);
 
@@ -257,7 +260,16 @@ public static class McpAppEndpointExtensions
             };
             if (!string.IsNullOrWhiteSpace(execResult.ErrorMessage))
             {
-                responseObj["error"] = execResult.ErrorMessage;
+                ctx.RequestServices.GetService<ILoggerFactory>()
+                    ?.CreateLogger("Surfacekraft.McpApps.Hosting.AgUi.Bridge")
+                    .LogWarning(
+                        "MCP App tools/call '{Tool}' on server '{Server}' failed: {Error}",
+                        descriptor.ToolName,
+                        targetServerId,
+                        execResult.ErrorMessage);
+                responseObj["error"] = options.IncludeToolErrorDetails
+                    ? execResult.ErrorMessage
+                    : "The tool call failed.";
             }
 
             await WriteJsonAsync(ctx.Response, StatusCodes.Status200OK, responseObj, ctx.RequestAborted)
@@ -288,24 +300,17 @@ public static class McpAppEndpointExtensions
 
             var registry = ctx.RequestServices.GetRequiredService<IMcpAppHostRegistry>();
             var sessionKey = ctx.RequestServices.GetService<IMcpAppSessionAccessor>()?.GetCurrentSessionKey();
-            if (!registry.TryGetForSession(appId, sessionKey, out var record, out var sessionMismatch) || record is null)
+            if (options.RequireSessionBinding && string.IsNullOrWhiteSpace(sessionKey))
             {
-                if (sessionMismatch)
-                {
-                    await WriteJsonAsync(
-                        ctx.Response,
-                        StatusCodes.Status403Forbidden,
-                        new JsonObject
-                        {
-                            ["ok"] = false,
-                            ["status"] = "denied",
-                            ["code"] = "session_mismatch",
-                            ["error"] = "MCP App invocation belongs to a different session.",
-                        },
-                        ctx.RequestAborted).ConfigureAwait(false);
-                    return;
-                }
-
+                await WriteJsonAsync(
+                    ctx.Response,
+                    StatusCodes.Status401Unauthorized,
+                    new JsonObject { ["error"] = "An authenticated session is required for MCP App host requests." },
+                    ctx.RequestAborted).ConfigureAwait(false);
+                return;
+            }
+            if (!registry.TryGetForSession(appId, sessionKey, out var record, out _) || record is null)
+            {
                 await WriteJsonAsync(
                     ctx.Response,
                     StatusCodes.Status404NotFound,
@@ -321,7 +326,9 @@ public static class McpAppEndpointExtensions
             using var readActivity = McpAppDiagnostics.ActivitySource.StartActivity("mcp_apps.bridge.resources_read");
             readActivity?.SetTag("mcp_apps.server", targetServerId);
             readActivity?.SetTag("mcp_apps.resource_uri", uri.Trim());
-            var observers = ctx.RequestServices.GetServices<IMcpAppBridgeObserver>().ToList();
+            var observers = SafeBridgeObserver.WrapAll(
+                ctx.RequestServices.GetServices<IMcpAppBridgeObserver>(),
+                ctx.RequestServices.GetService<ILoggerFactory>());
 
             var decision = options.Policy.EvaluateResourceRead(record.ServerId, targetServerId, uri);
             if (decision.Kind != McpAppBridgeDecisionKind.Allow)
@@ -412,24 +419,17 @@ public static class McpAppEndpointExtensions
 
             var registry = ctx.RequestServices.GetRequiredService<IMcpAppHostRegistry>();
             var sessionKey = ctx.RequestServices.GetService<IMcpAppSessionAccessor>()?.GetCurrentSessionKey();
-            if (!registry.TryGetForSession(appId, sessionKey, out var record, out var sessionMismatch) || record is null)
+            if (options.RequireSessionBinding && string.IsNullOrWhiteSpace(sessionKey))
             {
-                if (sessionMismatch)
-                {
-                    await WriteJsonAsync(
-                        ctx.Response,
-                        StatusCodes.Status403Forbidden,
-                        new JsonObject
-                        {
-                            ["ok"] = false,
-                            ["status"] = "denied",
-                            ["code"] = "session_mismatch",
-                            ["error"] = "MCP App invocation belongs to a different session.",
-                        },
-                        ctx.RequestAborted).ConfigureAwait(false);
-                    return;
-                }
-
+                await WriteJsonAsync(
+                    ctx.Response,
+                    StatusCodes.Status401Unauthorized,
+                    new JsonObject { ["error"] = "An authenticated session is required for MCP App host requests." },
+                    ctx.RequestAborted).ConfigureAwait(false);
+                return;
+            }
+            if (!registry.TryGetForSession(appId, sessionKey, out var record, out _) || record is null)
+            {
                 await WriteJsonAsync(
                     ctx.Response,
                     StatusCodes.Status404NotFound,
@@ -438,7 +438,9 @@ public static class McpAppEndpointExtensions
                 return;
             }
 
-            var observers = ctx.RequestServices.GetServices<IMcpAppBridgeObserver>().ToList();
+            var observers = SafeBridgeObserver.WrapAll(
+                ctx.RequestServices.GetServices<IMcpAppBridgeObserver>(),
+                ctx.RequestServices.GetService<ILoggerFactory>());
             if (!options.Policy.AllowModelContextUpdates)
             {
                 McpAppDiagnostics.RecordBridgeRequest(McpAppConstants.MethodUpdateModelContext, "deny", record.ServerId, record.ToolName);

@@ -77,13 +77,18 @@ public sealed class McpAppAguiBridgeAgent : DelegatingAIAgent
 
         var effectiveMessages = InjectActiveModelContext(messages, options);
 
+        // Linked so abandoning enumeration (client disconnect, early break) stops the producer instead of leaving it
+        // running and buffering into the unbounded channel.
+        using var producerCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        var producerToken = producerCts.Token;
+
         var innerTask = Task.Run(async () =>
         {
             using var scope = McpAppEventContext.BeginScope(EmitFromContent);
             try
             {
                 await foreach (var update in InnerAgent
-                    .RunStreamingAsync(effectiveMessages, session, options, cancellationToken)
+                    .RunStreamingAsync(effectiveMessages, session, options, producerToken)
                     .ConfigureAwait(false))
                 {
                     if (update.Contents is { Count: > 0 } contents &&
@@ -96,7 +101,7 @@ public sealed class McpAppAguiBridgeAgent : DelegatingAIAgent
                             {
                                 foreach (var translated in TranslateContent(item, emittedSnapshots, _options))
                                 {
-                                    await channel.Writer.WriteAsync(translated, cancellationToken).ConfigureAwait(false);
+                                    await channel.Writer.WriteAsync(translated, producerToken).ConfigureAwait(false);
                                 }
                             }
                             else
@@ -115,12 +120,12 @@ public sealed class McpAppAguiBridgeAgent : DelegatingAIAgent
                                     ResponseId = update.ResponseId,
                                     CreatedAt = update.CreatedAt,
                                 },
-                                cancellationToken).ConfigureAwait(false);
+                                producerToken).ConfigureAwait(false);
                         }
                     }
                     else
                     {
-                        await channel.Writer.WriteAsync(update, cancellationToken).ConfigureAwait(false);
+                        await channel.Writer.WriteAsync(update, producerToken).ConfigureAwait(false);
                     }
                 }
 
@@ -132,12 +137,25 @@ public sealed class McpAppAguiBridgeAgent : DelegatingAIAgent
             }
         }, CancellationToken.None);
 
-        await foreach (var update in channel.Reader.ReadAllAsync(cancellationToken).ConfigureAwait(false))
+        try
         {
-            yield return update;
+            await foreach (var update in channel.Reader.ReadAllAsync(cancellationToken).ConfigureAwait(false))
+            {
+                yield return update;
+            }
         }
-
-        await innerTask.ConfigureAwait(false);
+        finally
+        {
+            await producerCts.CancelAsync().ConfigureAwait(false);
+            try
+            {
+                await innerTask.ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                // Expected when the consumer stopped early.
+            }
+        }
     }
 
     private static IEnumerable<AgentResponseUpdate> TranslateContent(

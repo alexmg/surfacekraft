@@ -1,4 +1,4 @@
-using System.Collections.Concurrent;
+using Surfacekraft.Abstractions;
 
 namespace Surfacekraft.McpApps;
 
@@ -7,11 +7,9 @@ namespace Surfacekraft.McpApps;
 /// </summary>
 public sealed class InMemoryMcpAppHostRegistry : IMcpAppHostRegistry
 {
-    private readonly int _maxEntries;
     private readonly TimeSpan _entryTtl;
     private readonly TimeProvider _timeProvider;
-    private readonly ConcurrentDictionary<string, StoredEntry> _records = new(StringComparer.Ordinal);
-    private readonly ConcurrentQueue<string> _order = new();
+    private readonly BoundedExpiringMap<string, McpAppInvocationRecord> _records;
 
     /// <summary>
     /// Initializes a new <see cref="InMemoryMcpAppHostRegistry"/> with a maximum retained entry count
@@ -22,38 +20,22 @@ public sealed class InMemoryMcpAppHostRegistry : IMcpAppHostRegistry
         TimeSpan? entryTtl = null,
         TimeProvider? timeProvider = null)
     {
-        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(maxEntries, 0);
         var resolvedTtl = entryTtl ?? TimeSpan.FromHours(2);
         if (resolvedTtl <= TimeSpan.Zero)
         {
             throw new ArgumentOutOfRangeException(nameof(entryTtl), "Registry entry TTL must be positive.");
         }
 
-        _maxEntries = maxEntries;
         _entryTtl = resolvedTtl;
         _timeProvider = timeProvider ?? TimeProvider.System;
+        _records = new BoundedExpiringMap<string, McpAppInvocationRecord>(maxEntries, _timeProvider, StringComparer.Ordinal);
     }
 
     /// <inheritdoc />
     public void Register(McpAppInvocationRecord record)
     {
         ArgumentNullException.ThrowIfNull(record);
-
-        var now = _timeProvider.GetUtcNow();
-        var entry = new StoredEntry(record, now + _entryTtl);
-
-        if (_records.TryAdd(record.AppId, entry))
-        {
-            _order.Enqueue(record.AppId);
-            while (_records.Count > _maxEntries && _order.TryDequeue(out var oldest))
-            {
-                _records.TryRemove(oldest, out _);
-            }
-        }
-        else
-        {
-            _records[record.AppId] = entry;
-        }
+        _records.Set(record.AppId, record, _timeProvider.GetUtcNow() + _entryTtl);
     }
 
     /// <inheritdoc />
@@ -83,42 +65,22 @@ public sealed class InMemoryMcpAppHostRegistry : IMcpAppHostRegistry
         }
 
         var key = appId.Trim();
-        if (!_records.TryGetValue(key, out var entry))
+        if (!_records.TryGet(key, out var found))
         {
-            return false;
-        }
-
-        var now = _timeProvider.GetUtcNow();
-        if (entry.ExpiresAt <= now)
-        {
-            _records.TryRemove(key, out _);
             return false;
         }
 
         if (checkSession &&
-            entry.Record.SessionKey is not null &&
-            !string.Equals(entry.Record.SessionKey, expectedSessionKey, StringComparison.Ordinal))
+            found.SessionKey is not null &&
+            !string.Equals(found.SessionKey, expectedSessionKey, StringComparison.Ordinal))
         {
             sessionMismatch = true;
             return false;
         }
 
         // Refresh sliding TTL only on authorized lookup.
-        entry.ExpiresAt = now + _entryTtl;
-        record = entry.Record;
+        _records.Touch(key, _timeProvider.GetUtcNow() + _entryTtl);
+        record = found;
         return true;
-    }
-
-    private sealed class StoredEntry(McpAppInvocationRecord record, DateTimeOffset expiresAt)
-    {
-        private long _expiresAtUtcTicks = expiresAt.UtcTicks;
-
-        public McpAppInvocationRecord Record { get; } = record;
-
-        public DateTimeOffset ExpiresAt
-        {
-            get => new(Volatile.Read(ref _expiresAtUtcTicks), TimeSpan.Zero);
-            set => Volatile.Write(ref _expiresAtUtcTicks, value.UtcTicks);
-        }
     }
 }

@@ -71,6 +71,11 @@ public sealed class McpAppsChatClient : DelegatingChatClient
 
         var mcpAppWrappers = IndexMcpAppWrappers(options);
 
+        // Linked so abandoning enumeration (early break, disconnect) stops the producer instead of leaving it
+        // running and buffering into the unbounded channel.
+        using var producerCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        var producerToken = producerCts.Token;
+
         var innerTask = Task.Run(async () =>
         {
             using var scope = McpAppEventContext.BeginScope(content =>
@@ -87,7 +92,7 @@ public sealed class McpAppsChatClient : DelegatingChatClient
             try
             {
                 await foreach (var update in InnerClient
-                    .GetStreamingResponseAsync(messages, options, cancellationToken)
+                    .GetStreamingResponseAsync(messages, options, producerToken)
                     .ConfigureAwait(false))
                 {
                     if (extractor is not null)
@@ -99,10 +104,10 @@ public sealed class McpAppsChatClient : DelegatingChatClient
                             knownToolNames,
                             activePartials,
                             channel.Writer,
-                            cancellationToken).ConfigureAwait(false);
+                            producerToken).ConfigureAwait(false);
                     }
 
-                    await channel.Writer.WriteAsync(update, cancellationToken).ConfigureAwait(false);
+                    await channel.Writer.WriteAsync(update, producerToken).ConfigureAwait(false);
                 }
 
                 channel.Writer.TryComplete();
@@ -113,12 +118,25 @@ public sealed class McpAppsChatClient : DelegatingChatClient
             }
         }, CancellationToken.None);
 
-        await foreach (var update in channel.Reader.ReadAllAsync(cancellationToken).ConfigureAwait(false))
+        try
         {
-            yield return update;
+            await foreach (var update in channel.Reader.ReadAllAsync(cancellationToken).ConfigureAwait(false))
+            {
+                yield return update;
+            }
         }
-
-        await innerTask.ConfigureAwait(false);
+        finally
+        {
+            await producerCts.CancelAsync().ConfigureAwait(false);
+            try
+            {
+                await innerTask.ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                // Expected when the consumer stopped early.
+            }
+        }
     }
 
     private async Task ProcessPartialDeltasAsync(

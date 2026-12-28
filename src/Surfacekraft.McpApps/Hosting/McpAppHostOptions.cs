@@ -36,6 +36,20 @@ public sealed class McpAppHostOptions
     /// <summary>When <see langword="true"/>, allows <c>http://localhost</c>/<c>http://127.0.0.1</c> origins in resource CSP declarations.</summary>
     public bool AllowLoopbackHttpCsp { get; set; }
 
+    /// <summary>
+    /// When <see langword="true"/>, every mediated host endpoint rejects requests that have no session key
+    /// (for example, anonymous callers) with <c>401</c> instead of treating them as an unbound shared session.
+    /// Defaults to <see langword="false"/> for local development; enable it on any host exposed beyond localhost.
+    /// </summary>
+    public bool RequireSessionBinding { get; set; }
+
+    /// <summary>
+    /// When <see langword="true"/>, backend tool error messages are returned to the guest app in the
+    /// <c>error</c> field of <c>POST {RoutePrefix}/tools/call</c> responses. Defaults to <see langword="false"/>:
+    /// the message is logged and the guest receives a generic failure so exception text never leaks.
+    /// </summary>
+    public bool IncludeToolErrorDetails { get; set; }
+
     /// <summary>Gets the deny-by-default mediation policy applied to guest-initiated RPC calls.</summary>
     public McpAppBridgePolicy Policy { get; } = new();
 }

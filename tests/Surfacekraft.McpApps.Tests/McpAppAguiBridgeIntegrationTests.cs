@@ -494,7 +494,7 @@ public sealed class McpAppAguiBridgeIntegrationTests
         // Bob is denied access to Alice's appId across /resource and /resources/read
         sessionAccessor.SessionKey = "user:bob";
         var bobResource = await client.GetAsync("/api/mcp-apps/resource?appId=app-session-test");
-        bobResource.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        bobResource.StatusCode.Should().Be(HttpStatusCode.NotFound);
 
         var bobRead = await client.PostAsync(
             "/api/mcp-apps/resources/read",
@@ -502,7 +502,7 @@ public sealed class McpAppAguiBridgeIntegrationTests
                 new JsonObject { ["appId"] = "app-session-test", ["uri"] = "file://data/chart.png" }.ToJsonString(),
                 Encoding.UTF8,
                 "application/json"));
-        bobRead.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        bobRead.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 
     [Fact]

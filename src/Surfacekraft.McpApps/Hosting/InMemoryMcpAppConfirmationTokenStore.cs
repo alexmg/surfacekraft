@@ -1,5 +1,5 @@
-using System.Collections.Concurrent;
 using System.Security.Cryptography;
+using Surfacekraft.Abstractions;
 
 namespace Surfacekraft.McpApps;
 
@@ -9,10 +9,8 @@ namespace Surfacekraft.McpApps;
 public sealed class InMemoryMcpAppConfirmationTokenStore : IMcpAppConfirmationTokenStore
 {
     private readonly TimeSpan _tokenTtl;
-    private readonly int _maxEntries;
     private readonly TimeProvider _timeProvider;
-    private readonly ConcurrentDictionary<string, TokenEntry> _entries = new(StringComparer.Ordinal);
-    private readonly ConcurrentQueue<string> _order = new();
+    private readonly BoundedExpiringMap<string, TokenEntry> _entries;
 
     /// <summary>Initializes a new <see cref="InMemoryMcpAppConfirmationTokenStore"/>.</summary>
     public InMemoryMcpAppConfirmationTokenStore(
@@ -26,11 +24,9 @@ public sealed class InMemoryMcpAppConfirmationTokenStore : IMcpAppConfirmationTo
             throw new ArgumentOutOfRangeException(nameof(tokenTtl), "Confirmation token TTL must be positive.");
         }
 
-        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(maxEntries, 0);
-
         _tokenTtl = resolvedTtl;
-        _maxEntries = maxEntries;
         _timeProvider = timeProvider ?? TimeProvider.System;
+        _entries = new BoundedExpiringMap<string, TokenEntry>(maxEntries, _timeProvider, StringComparer.Ordinal);
     }
 
     /// <inheritdoc />
@@ -52,19 +48,14 @@ public sealed class InMemoryMcpAppConfirmationTokenStore : IMcpAppConfirmationTo
             .Replace('/', '_')
             .TrimEnd('=');
 
-        var now = _timeProvider.GetUtcNow();
         var entry = new TokenEntry(
             appId.Trim(),
             sessionKey,
             serverId.Trim(),
             toolName.Trim(),
-            argumentsHash,
-            now + _tokenTtl);
+            argumentsHash);
 
-        _entries[token] = entry;
-        _order.Enqueue(token);
-        PruneExpiredAndOverflow(now);
-
+        _entries.Set(token, entry, _timeProvider.GetUtcNow() + _tokenTtl);
         return token;
     }
 
@@ -85,17 +76,16 @@ public sealed class InMemoryMcpAppConfirmationTokenStore : IMcpAppConfirmationTo
         }
 
         var trimmedToken = token.Trim();
-        if (!_entries.TryGetValue(trimmedToken, out var entry))
+        if (!_entries.TryPeek(trimmedToken, out var entry, out var expiresAt))
         {
             return new McpAppConfirmationValidationResult(
                 McpAppConfirmationValidationStatus.InvalidToken,
                 "Confirmation token is invalid or has already been used.");
         }
 
-        var now = _timeProvider.GetUtcNow();
-        if (entry.ExpiresAt <= now)
+        if (expiresAt <= _timeProvider.GetUtcNow())
         {
-            _entries.TryRemove(trimmedToken, out _);
+            _entries.TryRemove(trimmedToken);
             return new McpAppConfirmationValidationResult(
                 McpAppConfirmationValidationStatus.TokenExpired,
                 "Confirmation token has expired. Please re-submit the tool call to request a fresh approval.");
@@ -124,8 +114,8 @@ public sealed class InMemoryMcpAppConfirmationTokenStore : IMcpAppConfirmationTo
                 "Tool call arguments were modified after confirmation was requested.");
         }
 
-        // Atomically consume single-use token.
-        if (!_entries.TryRemove(trimmedToken, out _))
+        // Atomically consume the single-use token: only one concurrent caller removes it.
+        if (!_entries.TryRemove(trimmedToken))
         {
             return new McpAppConfirmationValidationResult(
                 McpAppConfirmationValidationStatus.InvalidToken,
@@ -135,30 +125,10 @@ public sealed class InMemoryMcpAppConfirmationTokenStore : IMcpAppConfirmationTo
         return McpAppConfirmationValidationResult.Success;
     }
 
-    private void PruneExpiredAndOverflow(DateTimeOffset now)
-    {
-        while (_entries.Count > _maxEntries && _order.TryDequeue(out var oldest))
-        {
-            _entries.TryRemove(oldest, out _);
-        }
-
-        // Opportunistically drop expired entries from the head of the queue.
-        while (_order.TryPeek(out var head) &&
-               _entries.TryGetValue(head, out var entry) &&
-               entry.ExpiresAt <= now)
-        {
-            if (_order.TryDequeue(out var expired))
-            {
-                _entries.TryRemove(expired, out _);
-            }
-        }
-    }
-
     private sealed record TokenEntry(
         string AppId,
         string? SessionKey,
         string ServerId,
         string ToolName,
-        string ArgumentsHash,
-        DateTimeOffset ExpiresAt);
+        string ArgumentsHash);
 }
