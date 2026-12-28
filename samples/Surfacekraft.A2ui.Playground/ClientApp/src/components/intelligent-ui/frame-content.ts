@@ -215,15 +215,33 @@ function ensureHead(html: string): string {
   return `<head></head>${html}`;
 }
 
+function escapeHtmlAttr(value: string): string {
+  return value.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+}
+
+function buildCspMeta(cspOverride?: string): string {
+  if (!cspOverride || !cspOverride.trim()) return SANDBOX_CSP_META;
+  return `<meta http-equiv="Content-Security-Policy" content="${escapeHtmlAttr(cspOverride.trim())}">`;
+}
+
+function buildImportMapTag(importMapOverride?: { imports: Record<string, string> }): string {
+  if (!importMapOverride?.imports || Object.keys(importMapOverride.imports).length === 0) {
+    return SANDBOX_IMPORTMAP;
+  }
+  const safeJson = JSON.stringify({ imports: importMapOverride.imports }).replaceAll("<", "\\u003c");
+  return `<script type="importmap">${safeJson}</script>`;
+}
+
 export function buildPreviewSrcDoc(
   nonce: string,
   themeCss: string,
   css?: string,
   previewStyles?: string,
   initialBodyHtml?: string,
+  cspOverride?: string,
 ): string {
   const head = [
-    SANDBOX_CSP_META,
+    buildCspMeta(cspOverride),
     `<style id="__sk-theme">${themeCss}</style>`,
     `<style>html, body { overflow: hidden !important; }</style>`,
     `<style id="__sk-preview-css">${css ?? ""}</style>`,
@@ -240,10 +258,12 @@ export function buildFinalSrcDoc(
   html: string,
   css: string | undefined,
   remoteNames: readonly string[],
+  cspOverride?: string,
+  importMapOverride?: { imports: Record<string, string> },
 ): string {
   const headContent = [
-    SANDBOX_CSP_META,
-    SANDBOX_IMPORTMAP,
+    buildCspMeta(cspOverride),
+    buildImportMapTag(importMapOverride),
     `<style id="__sk-theme">${themeCss}</style>`,
     `<style id="__sk-widget-css">${css ?? ""}</style>`,
     buildBootstrapScript(nonce, remoteNames, false),

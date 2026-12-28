@@ -436,6 +436,31 @@ export function AgentTap() {
                 runStore.patchRun(run.id, { path: kind, tool: String(v.tool) });
               break;
             }
+            case "iui:validation": {
+              const issues = Array.isArray(v.issues)
+                ? (v.issues as { code?: string; severity?: string }[])
+                : [];
+              if (issues.length > 0) {
+                runStore.addEvent({
+                  kind: "tool",
+                  label: "Widget guardrails",
+                  detail: issues.map((i) => `${i.code} (${i.severity})`).join(", "),
+                  tone: issues.some((i) => i.severity === "error") ? "error" : "muted",
+                });
+              }
+              break;
+            }
+            case "iui:widget": {
+              const title =
+                typeof v.title === "string" && v.title ? ` · ${v.title}` : "";
+              runStore.addEvent({
+                kind: "paint",
+                label: `Widget ready${title}`,
+                detail: `${v.streamed ? "streamed" : "buffered"} · ${v.ms}ms`,
+                tone: "paint",
+              });
+              break;
+            }
             case "data:start": {
               const toolName =
                 typeof v.tool === "string" && v.tool

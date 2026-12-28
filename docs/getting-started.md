@@ -30,6 +30,13 @@ dotnet add package Surfacekraft.A2ui.Hosting.CopilotKit --prerelease
 
 # Optional: Compile-time C# builder generator for custom catalog JSON files
 dotnet add package Surfacekraft.A2ui.SourceGenerator --prerelease
+
+# Optional: Transport-neutral Open Intelligent UI / MCP Apps middleware & shared delta plugins
+dotnet add package Surfacekraft.Abstractions --prerelease
+dotnet add package Surfacekraft.IntelligentUi --prerelease
+dotnet add package Surfacekraft.IntelligentUi.Hosting.AgUi --prerelease
+dotnet add package Surfacekraft.McpApps --prerelease
+dotnet add package Surfacekraft.McpApps.Hosting.AgUi --prerelease
 ```
 
 > [!TIP]
@@ -296,7 +303,7 @@ app.Run();
 
 ## Getting Started Samples
 
-Prefer to run small, self-contained projects right away? [`samples/getting-started/`](../samples/getting-started/README.md) mirrors this guide in six standalone `.NET 10` apps (no Node.js, `pnpm`, Aspire, or Glider MCP required):
+Prefer to run small, self-contained projects right away? [`samples/getting-started/`](../samples/getting-started/README.md) includes nine standalone `.NET 10` apps (no Node.js, `pnpm`, Aspire, or Glider MCP required):
 
 | Sample | Concept | LLM Required |
 | --- | --- | --- |
@@ -306,6 +313,9 @@ Prefer to run small, self-contained projects right away? [`samples/getting-start
 | [`04-ChatClientMiddleware`](../samples/getting-started/04-ChatClientMiddleware) | `IChatClient` + `.UseA2ui(...)` streaming & fallback | Yes (or Ollama) |
 | [`05-CustomMacrosAndPruning`](../samples/getting-started/05-CustomMacrosAndPruning) | `ComponentPruningTransformer` + `MacroExpander` | Yes (or Ollama) |
 | [`06-AgUiServer`](../samples/getting-started/06-AgUiServer) | Minimal ASP.NET Core AG-UI SSE host + vanilla UI | Optional *(demo offline)* |
+| [`07-IntelligentUiServer`](../samples/getting-started/07-IntelligentUiServer) | Hybrid Open Intelligent UI host (Text + A2UI + widgets), host functions & `/info` | Yes (or Ollama) |
+| [`08-McpAppsServer`](../samples/getting-started/08-McpAppsServer) | Standalone SEP-1865 MCP Apps server (`ui://` resources + read/write/destructive tools) | No |
+| [`09-MultiRailChatClient`](../samples/getting-started/09-MultiRailChatClient) | Pure `IChatClient` console composing `.UseA2ui()`, `.UseIntelligentUi()`, and `.UseMcpApps()` | No |
 
 ---
 

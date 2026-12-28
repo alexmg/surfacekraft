@@ -18,6 +18,7 @@
     <ProjectReference Include="..\..\src\Surfacekraft.A2ui.AgentSdk\Surfacekraft.A2ui.AgentSdk.csproj" />
     <ProjectReference Include="..\..\src\Surfacekraft.A2ui.AgentSdk.A2a\Surfacekraft.A2ui.AgentSdk.A2a.csproj" />
     <ProjectReference Include="..\..\src\Surfacekraft.A2ui.AgentSdk.AgentFramework\Surfacekraft.A2ui.AgentSdk.AgentFramework.csproj" />
+    <ProjectReference Include="..\..\src\Surfacekraft.IntelligentUi\Surfacekraft.IntelligentUi.csproj" />
   </ItemGroup>
 
 </Project>

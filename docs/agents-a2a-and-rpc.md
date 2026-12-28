@@ -25,6 +25,29 @@ string systemPrompt = new A2uiAgentBuilder()
     .BuildSystemPrompt();
 ```
 
+### 1b. Multi-Rail Agent Builder & Subagent Map (`SurfacekraftAgentBuilder`, `SurfacekraftSubagentMap`)
+
+When an Agent Framework host combines A2UI, Open Intelligent UI, and MCP Apps together, use `SurfacekraftAgentBuilder` to compose a single multi-rail system prompt and combined A2A AgentCard extension list, and `SurfacekraftSubagentMap` to route client events and prevent ID collisions across A2UI surfaces, Intelligent UI widgets, and MCP App instances:
+
+```csharp
+using Surfacekraft.A2ui.AgentSdk.AgentFramework;
+using Surfacekraft.A2ui.AgentSdk.BasicCatalog;
+using Surfacekraft.A2ui.AgentSdk.Core;
+
+var builder = new SurfacekraftAgentBuilder()
+    .WithA2ui(a2ui => a2ui
+        .WithA2uiVersion(A2uiVersion.V10)
+        .WithCatalog(BasicCatalog.GetConfig(A2uiVersion.V10))
+        .WithRoleDescription("You are a multi-rail Surfacekraft assistant."))
+    .WithIntelligentUi(hostFunctions: ["getQuote"])
+    .WithMcpApps(toolHints: ["open_feature_flags_console"]);
+
+string prompt = builder.BuildSystemPrompt();
+var a2aExtensions = builder.BuildA2aExtensions(); // A2UI + Intelligent UI + MCP Apps
+```
+
+`WithPresentationRouter(IPresentationRouter)` stores the router that picks Text, A2UI, Intelligent UI, or MCP Apps per turn; read it back from `builder.PresentationRouter` when constructing the hybrid `IntelligentUiAguiAgent`, so prompt and routing configuration live in one builder.
+
 ### 2. Tool-Based UI Emission (`SendA2uiToClientToolset`)
 
 If your agent architecture emits UI via an explicit LLM tool call rather than inline `<a2ui>` text blocks, `SendA2uiToClientToolset` provides the standard `send_a2ui_json_to_client` tool handler with automatic `PayloadFixer` repair and catalog schema validation:
@@ -121,6 +144,13 @@ var (activatedUri, negotiatedVersion) = A2uiA2a.TryActivate(
 // 3. Wrap compiled A2UI JSON messages as A2A DataParts
 A2uiDataPart part = A2uiA2a.CreateA2uiPart(compiledMessage, negotiatedVersion ?? A2uiVersion.V10);
 bool isUi = A2uiA2a.IsA2uiPart(part); // true
+
+// 4. Advertise & exchange Open Intelligent UI and MCP Apps over A2A
+A2uiAgentExtension iuiExt = IntelligentUiA2a.GetAgentExtension(hostFunctionNames: ["getQuote"]);
+IntelligentUiDataPart widgetPart = IntelligentUiA2a.CreatePart(widgetPayloadJson, widgetId: "widget-1");
+
+A2uiAgentExtension mcpExt = McpAppsA2a.GetAgentExtension();
+McpAppDataPart appPart = McpAppsA2a.CreatePart(mcpAppPayloadJson, appId: "app-1");
 ```
 
 ---

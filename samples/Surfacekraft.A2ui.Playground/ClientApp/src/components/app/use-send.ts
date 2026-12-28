@@ -22,7 +22,10 @@ export function useSend() {
     useMode();
 
   const send = useCallback(
-    async (text: string, options: { mode?: Mode } = {}) => {
+    async (
+      text: string,
+      options: { mode?: Mode; forwardedProps?: Record<string, unknown> } = {},
+    ) => {
       // The runtime's agent, not a provisional one from before it connected: messages added to that one vanish.
       const live = client.getAgent("default") ?? agent;
       if (!live || live.isRunning) return;
@@ -47,6 +50,7 @@ export function useSend() {
           validationMode,
           strict: validationMode === "strict",
           catalogId: activeCatalogUri,
+          ...options.forwardedProps,
         },
       });
     },

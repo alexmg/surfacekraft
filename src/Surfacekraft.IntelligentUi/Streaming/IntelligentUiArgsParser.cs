@@ -1,15 +1,14 @@
 using System.Globalization;
 using System.Text;
 using System.Text.Json.Nodes;
-using Microsoft.Agents.AI;
 
 namespace Surfacekraft.IntelligentUi;
 
 /// <summary>
 /// AOT-safe incremental streaming JSON parser for <c>generateSandboxedUi</c> tool-call arguments.
-/// Mirrors CopilotKit's <c>ArgsParser</c> (<c>@copilotkit/shared</c>), emitting AG-UI
-/// <c>ACTIVITY_SNAPSHOT</c> and RFC 6902 <c>ACTIVITY_DELTA</c> events as parameters complete and
-/// flushing <c>html</c> string chunks incrementally as tokens arrive.
+/// Mirrors CopilotKit's <c>ArgsParser</c> (<c>@copilotkit/shared</c>), emitting transport-neutral
+/// <see cref="IntelligentUiDelta"/> mutations as parameters complete and flushing <c>html</c>
+/// string chunks incrementally as tokens arrive.
 /// </summary>
 public sealed class IntelligentUiArgsParser
 {
@@ -36,6 +35,7 @@ public sealed class IntelligentUiArgsParser
     private readonly StringBuilder _primitiveBuffer = new();
     private readonly List<string> _placeholderMessages = [];
     private readonly List<string> _jsExpressions = [];
+    private readonly List<string> _libraries = [];
 
     private ParseState _state = ParseState.ExpectValue;
     private bool _readingKey;
@@ -51,6 +51,9 @@ public sealed class IntelligentUiArgsParser
     private bool _snapshotEmitted;
     private bool _completed;
 
+    private string? _title;
+    private string? _summary;
+    private bool _hasLibraries;
     private double? _initialHeight;
     private bool _hasPlaceholderMessages;
     private string? _css;
@@ -82,6 +85,9 @@ public sealed class IntelligentUiArgsParser
     /// <summary>Gets a snapshot of the parsed <see cref="IntelligentUiPayload"/> accumulated so far.</summary>
     public IntelligentUiPayload BuildPayloadSnapshot() => new()
     {
+        Title = _title,
+        Summary = _summary,
+        Libraries = _hasLibraries ? [.. _libraries] : null,
         InitialHeight = _initialHeight,
         PlaceholderMessages = _hasPlaceholderMessages ? [.. _placeholderMessages] : null,
         Css = _css,
@@ -91,16 +97,16 @@ public sealed class IntelligentUiArgsParser
     };
 
     /// <summary>
-    /// Feeds the next streamed JSON argument fragment and returns any AG-UI activity events ready for emission.
+    /// Feeds the next streamed JSON argument fragment and returns any <see cref="IntelligentUiDelta"/> mutations ready for emission.
     /// </summary>
-    public IReadOnlyList<AgentResponseUpdate> Write(string? chunk)
+    public IReadOnlyList<IntelligentUiDelta> Write(string? chunk)
     {
         if (string.IsNullOrEmpty(chunk) || _completed)
         {
             return [];
         }
 
-        var emitted = new List<AgentResponseUpdate>();
+        var emitted = new List<IntelligentUiDelta>();
         var span = chunk.AsSpan();
 
         for (var i = 0; i < span.Length; i++)
@@ -148,17 +154,17 @@ public sealed class IntelligentUiArgsParser
     }
 
     /// <summary>
-    /// Finalizes parsing (for example, on <c>TOOL_CALL_END</c>) and emits <c>/generating = false</c>
-    /// if an activity snapshot was opened.
+    /// Finalizes parsing (for example, on <c>TOOL_CALL_END</c>) and emits <see cref="IntelligentUiDeltaKind.Complete"/>
+    /// if a snapshot was opened.
     /// </summary>
-    public IReadOnlyList<AgentResponseUpdate> Complete()
+    public IReadOnlyList<IntelligentUiDelta> Complete()
     {
         if (_completed)
         {
             return [];
         }
 
-        var emitted = new List<AgentResponseUpdate>();
+        var emitted = new List<IntelligentUiDelta>();
 
         if (_state == ParseState.InPrimitive && _primitiveBuffer.Length > 0)
         {
@@ -175,13 +181,13 @@ public sealed class IntelligentUiArgsParser
 
         if (_snapshotEmitted)
         {
-            emitted.Add(IntelligentUiSurfaceEmitter.Complete(MessageId));
+            emitted.Add(new IntelligentUiDelta(ToolCallId, MessageId, IntelligentUiDeltaKind.Complete, Generating: false));
         }
 
         return emitted;
     }
 
-    private void ProcessStructuralChar(char c, List<AgentResponseUpdate> emitted)
+    private void ProcessStructuralChar(char c, List<IntelligentUiDelta> emitted)
     {
         switch (_state)
         {
@@ -321,7 +327,7 @@ public sealed class IntelligentUiArgsParser
         }
     }
 
-    private void ProcessStringChar(char c, List<AgentResponseUpdate> emitted)
+    private void ProcessStringChar(char c, List<IntelligentUiDelta> emitted)
     {
         if (_unicodeDigitsRemaining > 0)
         {
@@ -385,7 +391,7 @@ public sealed class IntelligentUiArgsParser
         _stringBuffer.Append(c);
     }
 
-    private void FinishString(List<AgentResponseUpdate> emitted)
+    private void FinishString(List<IntelligentUiDelta> emitted)
     {
         if (_readingKey)
         {
@@ -413,7 +419,7 @@ public sealed class IntelligentUiArgsParser
         _state = _containers.Count == 0 ? ParseState.Done : ParseState.ExpectCommaOrEnd;
     }
 
-    private void FinalizePrimitive(List<AgentResponseUpdate> emitted)
+    private void FinalizePrimitive(List<IntelligentUiDelta> emitted)
     {
         var raw = _primitiveBuffer.ToString();
         _primitiveBuffer.Clear();
@@ -440,11 +446,11 @@ public sealed class IntelligentUiArgsParser
         _state = _containers.Count == 0 ? ParseState.Done : ParseState.ExpectCommaOrEnd;
     }
 
-    private void OnOpenArray(List<AgentResponseUpdate> emitted)
+    private void OnOpenArray(List<IntelligentUiDelta> emitted)
     {
         if (_containers.Count == 1 && _containers.Peek() == ContainerKind.Object && _currentKey is not null)
         {
-            if (_currentKey is "jsExpressions" or "placeholderMessages")
+            if (_currentKey is "jsExpressions" or "placeholderMessages" or "libraries")
             {
                 _currentArrayKey = _currentKey;
                 if (_currentKey == "jsExpressions")
@@ -452,10 +458,15 @@ public sealed class IntelligentUiArgsParser
                     _hasJsExpressions = true;
                     _jsExpressions.Clear();
                 }
-                else
+                else if (_currentKey == "placeholderMessages")
                 {
                     _hasPlaceholderMessages = true;
                     _placeholderMessages.Clear();
+                }
+                else
+                {
+                    _hasLibraries = true;
+                    _libraries.Clear();
                 }
 
                 EmitParamDelta(emitted, _currentKey, new JsonArray());
@@ -463,7 +474,7 @@ public sealed class IntelligentUiArgsParser
         }
     }
 
-    private void CloseCurrentContainer(List<AgentResponseUpdate> emitted)
+    private void CloseCurrentContainer(List<IntelligentUiDelta> emitted)
     {
         var closed = _containers.Pop();
         if (closed == ContainerKind.Array && _containers.Count == 1 && _currentArrayKey is not null)
@@ -483,7 +494,7 @@ public sealed class IntelligentUiArgsParser
         string? stringValue,
         double? numericValue,
         bool isNull,
-        List<AgentResponseUpdate> emitted)
+        List<IntelligentUiDelta> emitted)
     {
         // Top-level array items: placeholderMessages or jsExpressions
         if (_containers.Count == 2 && _containers.Peek() == ContainerKind.Array && _currentArrayKey is not null)
@@ -501,6 +512,10 @@ public sealed class IntelligentUiArgsParser
             {
                 _placeholderMessages.Add(stringValue);
             }
+            else if (_currentArrayKey == "libraries")
+            {
+                _libraries.Add(stringValue);
+            }
 
             EmitArrayItemDelta(emitted, _currentArrayKey, stringValue);
             return;
@@ -514,6 +529,22 @@ public sealed class IntelligentUiArgsParser
 
         switch (_currentKey)
         {
+            case "title":
+                if (!isNull && stringValue is not null)
+                {
+                    _title = stringValue;
+                    EmitParamDelta(emitted, "title", JsonValue.Create(stringValue)!);
+                }
+                break;
+
+            case "summary":
+                if (!isNull && stringValue is not null)
+                {
+                    _summary = stringValue;
+                    EmitParamDelta(emitted, "summary", JsonValue.Create(stringValue)!);
+                }
+                break;
+
             case "initialHeight":
                 if (!isNull && numericValue is { } height && double.IsFinite(height))
                 {
@@ -558,7 +589,7 @@ public sealed class IntelligentUiArgsParser
         }
     }
 
-    private void FlushHtmlChunks(List<AgentResponseUpdate> emitted, bool isFinal)
+    private void FlushHtmlChunks(List<IntelligentUiDelta> emitted, bool isFinal)
     {
         var available = _stringBuffer.Length - _htmlEmittedLength;
         if (available <= 0)
@@ -587,7 +618,7 @@ public sealed class IntelligentUiArgsParser
         _htmlEmittedLength += available;
     }
 
-    private void EmitSnapshot(List<AgentResponseUpdate> emitted)
+    private void EmitSnapshot(List<IntelligentUiDelta> emitted)
     {
         if (_snapshotEmitted)
         {
@@ -595,19 +626,34 @@ public sealed class IntelligentUiArgsParser
         }
 
         _snapshotEmitted = true;
-        emitted.Add(IntelligentUiSurfaceEmitter.Snapshot(MessageId, _initialHeight, generating: true));
+        emitted.Add(new IntelligentUiDelta(
+            ToolCallId,
+            MessageId,
+            IntelligentUiDeltaKind.Snapshot,
+            InitialHeight: _initialHeight,
+            Generating: true));
     }
 
-    private void EmitParamDelta(List<AgentResponseUpdate> emitted, string key, JsonNode value)
+    private void EmitParamDelta(List<IntelligentUiDelta> emitted, string key, JsonNode value)
     {
         EmitSnapshot(emitted);
-        emitted.Add(IntelligentUiSurfaceEmitter.AddProperty(MessageId, key, value));
+        emitted.Add(new IntelligentUiDelta(
+            ToolCallId,
+            MessageId,
+            IntelligentUiDeltaKind.AddProperty,
+            PropertyName: key,
+            Value: value));
     }
 
-    private void EmitArrayItemDelta(List<AgentResponseUpdate> emitted, string arrayKey, string value)
+    private void EmitArrayItemDelta(List<IntelligentUiDelta> emitted, string arrayKey, string value)
     {
         EmitSnapshot(emitted);
-        emitted.Add(IntelligentUiSurfaceEmitter.AppendArrayItem(MessageId, arrayKey, value));
+        emitted.Add(new IntelligentUiDelta(
+            ToolCallId,
+            MessageId,
+            IntelligentUiDeltaKind.AppendArrayItem,
+            PropertyName: arrayKey,
+            ArrayItem: value));
     }
 
     private static bool IsPrimitiveStart(char c) =>

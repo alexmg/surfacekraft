@@ -5,10 +5,12 @@ using OpenAI;
 using Surfacekraft.A2ui.AgentSdk.BasicCatalog;
 using Surfacekraft.A2ui.AgentSdk.Core;
 using Surfacekraft.A2ui.AgentSdk.Processor;
+using Surfacekraft.A2ui.AgentSdk.Schema;
 using Surfacekraft.A2ui.Extensions.AI;
 using Surfacekraft.A2ui.Hosting.AgUi;
 using Surfacekraft.A2ui.Hosting.CopilotKit;
 using Surfacekraft.IntelligentUi;
+using Surfacekraft.IntelligentUi.Hosting.AgUi;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -17,8 +19,16 @@ var model = Environment.GetEnvironmentVariable("OPENAI_MODEL") ?? "gpt-6-luna";
 var apiKey = Environment.GetEnvironmentVariable("OPENAI_API_KEY");
 var hasLlmConfig = !string.IsNullOrWhiteSpace(apiKey) || !string.IsNullOrWhiteSpace(endpoint);
 
-// 1. Register AG-UI + Open Intelligent UI hosting.
-builder.Services.AddIntelligentUiHosting();
+// 1. Register AG-UI + Open Intelligent UI hosting with typed server host functions.
+builder.Services.AddIntelligentUiHostFunctions(registry =>
+{
+    registry.Register(new IntelligentUiHostFunction(
+        name: "getServerTime",
+        description: "Returns the current UTC timestamp from the .NET server.",
+        handler: (_, _) => Task.FromResult<System.Text.Json.Nodes.JsonNode?>(
+            new System.Text.Json.Nodes.JsonObject { ["utcNow"] = DateTimeOffset.UtcNow.ToString("O") }),
+        readOnlyHint: true));
+});
 
 // 2. Register the underlying OpenAI-compatible IChatClient.
 builder.Services.AddSingleton<IChatClient>(_ =>
@@ -64,12 +74,18 @@ builder.Services.AddSingleton(sp =>
         registry,
         loggerFactory);
 
+    var hostFunctions = sp.GetRequiredService<IntelligentUiHostFunctionRegistry>();
+
     var widgetAgent = new IntelligentUiWidgetAguiAgent(
         chatClient,
         new IntelligentUiWidgetAguiAgentOptions
         {
             Name = "default",
             MaxValidationRetries = 1,
+            RetryOnStreamedValidationError = true,
+            CspOptions = new IntelligentUiCspOptions(),
+            HostFunctions = hostFunctions,
+            RecallPriorWidgetSourceOnEdit = true,
         },
         registry,
         loggerFactory);
@@ -88,7 +104,7 @@ builder.Services.AddSingleton(sp =>
         {
             Name = "default",
             Description = "Hybrid Intelligent UI .NET Agent (Text + A2UI + Intelligent UI Widgets)",
-            CatalogSummaryResolver = _ => "A2UI Basic Catalog v1.0 (cards, tables, lists, buttons, forms, text).",
+            CatalogSummaryResolver = _ => A2uiCatalogSummaryBuilder.Build(catalogConfig.Catalog),
         },
         registry,
         loggerFactory);
@@ -108,6 +124,8 @@ app.UseAguiActivityMessageCompatibility("/api/copilotkit/agent/default/run");
 app.MapAGUIServer(
     "/api/copilotkit/agent/default/run",
     (HttpContext ctx) => ctx.RequestServices.GetRequiredService<IntelligentUiAguiAgent>());
+
+app.MapIntelligentUiSandboxEndpoints();
 
 // Advertise both A2UI and Intelligent UI (wire flag openGenerativeUIEnabled) so CopilotKit v2 frontends connect directly with zero Node proxy.
 app.MapCopilotKitRuntimeEndpoints(rt =>

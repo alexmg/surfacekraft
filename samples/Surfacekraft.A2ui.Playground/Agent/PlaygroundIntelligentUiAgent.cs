@@ -1,204 +1,48 @@
-using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.Json;
-using System.Text.Json.Nodes;
 using AGUI.Abstractions;
-using AGUI.Server;
-using Microsoft.Agents.AI;
 using Microsoft.Extensions.AI;
+using Surfacekraft.A2ui.AgentSdk.Schema;
 using Surfacekraft.A2ui.Hosting.AgUi;
 using Surfacekraft.A2ui.Playground.Catalogs;
 using Surfacekraft.A2ui.Playground.Mcp;
 using Surfacekraft.A2ui.Playground.Providers;
+using Surfacekraft.A2ui.Playground.Telemetry;
+using Surfacekraft.Abstractions;
 using Surfacekraft.IntelligentUi;
+using Surfacekraft.IntelligentUi.Hosting.AgUi;
+using Surfacekraft.McpApps;
 
 namespace Surfacekraft.A2ui.Playground.Agent;
 
 /// <summary>
 /// Hybrid Playground AG-UI agent composing <see cref="A2uiPlaygroundAgent"/>, <see cref="IntelligentUiWidgetAguiAgent"/>,
-/// a dedicated isolated <c>mcp-apps</c> rail, and plain-text responses behind <see cref="IntelligentUiAguiAgent"/>.
+/// first-class MCP Apps (<see cref="PresentationMode.McpApp"/>), and plain-text responses directly via
+/// <see cref="IntelligentUiAguiAgent"/>.
 /// Defaults to A2UI when <c>forwardedProps.rail</c> is omitted for full backwards compatibility,
 /// isolates <c>ui://</c> MCP App tools strictly to <c>rail="mcp-apps"</c> and <c>rail="auto"</c>,
-/// switches directly to Intelligent UI widgets when <c>rail="intelligent-ui"</c> (or legacy wire alias <c>rail="open-gen-ui"</c>),
+/// switches directly to Intelligent UI widgets when <c>rail="intelligent-ui"</c> (or legacy alias <c>rail="open-gen-ui"</c>),
 /// and uses <see cref="ChatClientPresentationRouter"/> when <c>rail="auto"</c>.
 /// </summary>
 public sealed class PlaygroundIntelligentUiAgent : IntelligentUiAguiAgent
 {
-    private readonly IChatClient _chatClient;
-    private readonly CatalogService _catalogService;
-    private readonly IMcpServerRegistry _mcpRegistry;
-    private readonly ActiveRunRegistry _runRegistry;
-
     public PlaygroundIntelligentUiAgent(
         A2uiPlaygroundAgent a2uiAgent,
         IChatClient chatClient,
         CatalogService catalogService,
         IMcpServerRegistry mcpRegistry,
         ActiveRunRegistry runRegistry,
-        ILoggerFactory loggerFactory)
+        ILoggerFactory loggerFactory,
+        IntelligentUiHostFunctionRegistry? hostFunctions = null)
         : base(
             a2uiAgent,
-            CreateWidgetAgent(chatClient, catalogService, mcpRegistry, runRegistry, loggerFactory),
+            CreateWidgetAgent(chatClient, catalogService, mcpRegistry, runRegistry, loggerFactory, hostFunctions),
             chatClient,
             CreateRouter(chatClient, loggerFactory),
             CreateOptions(catalogService, mcpRegistry),
             runRegistry,
             loggerFactory)
     {
-        _chatClient = chatClient;
-        _catalogService = catalogService;
-        _mcpRegistry = mcpRegistry;
-        _runRegistry = runRegistry;
-    }
-
-    protected override async IAsyncEnumerable<AgentResponseUpdate> RunCoreStreamingAsync(
-        IEnumerable<ChatMessage> messages,
-        AgentSession? session = null,
-        AgentRunOptions? options = null,
-        [EnumeratorCancellation] CancellationToken cancellationToken = default)
-    {
-        RunAgentInput? runInput = null;
-        if (options is ChatClientAgentRunOptions { ChatOptions: { } runChatOptions })
-        {
-            runChatOptions.TryGetRunAgentInput(out runInput);
-        }
-
-        if (string.Equals(ResolveRawRail(runInput), "mcp-apps", StringComparison.Ordinal))
-        {
-            var historyList = messages.ToList();
-            await foreach (var update in RunMcpAppsStreamingAsync(runInput, historyList, cancellationToken)
-                .ConfigureAwait(false))
-            {
-                yield return update;
-            }
-
-            yield break;
-        }
-
-        await foreach (var update in base.RunCoreStreamingAsync(messages, session, options, cancellationToken)
-            .ConfigureAwait(false))
-        {
-            yield return update;
-        }
-    }
-
-    private async IAsyncEnumerable<AgentResponseUpdate> RunMcpAppsStreamingAsync(
-        RunAgentInput? runInput,
-        IReadOnlyList<ChatMessage> historyMessages,
-        [EnumeratorCancellation] CancellationToken cancellationToken)
-    {
-        var threadId = runInput?.ThreadId ?? Guid.NewGuid().ToString("N");
-        var runId = runInput?.RunId ?? Guid.NewGuid().ToString("N");
-        var latestUserPrompt = AguiConversationInspector.ExtractLatestUserText(runInput, historyMessages, 2000);
-
-        yield return A2uiSurfaceEmitter.CustomEvent(
-            IntelligentUiConstants.RoutingEventName,
-            new JsonObject
-            {
-                ["mode"] = "mcp_apps",
-                ["visualization"] = "mcp_app",
-                ["confidence"] = 1.0,
-                ["source"] = "explicit",
-                ["elapsedMs"] = 0,
-            });
-
-        using var runRegistration = _runRegistry.Register(threadId, runId, cancellationToken);
-        var ct = runRegistration.Token;
-
-        var catalogId = _catalogService.ResolveProfile(ExtractCatalogId(runInput)).Catalog.CatalogId;
-        var toolset = _mcpRegistry.GetActiveToolset(catalogId, includeMcpApps: true);
-        var systemPrompt = BuildMcpAppsSystemPrompt(toolset);
-
-        var conversation = new List<ChatMessage>
-        {
-            new(ChatRole.System, systemPrompt),
-        };
-
-        var summary = AguiConversationInspector.BuildConversationSummary(
-            runInput,
-            historyMessages,
-            A2uiSurfaceEnvelopeOptions.DefaultActivityType,
-            12,
-            2000);
-
-        if (!string.IsNullOrWhiteSpace(summary) &&
-            !string.Equals(summary.Trim(), $"user: {latestUserPrompt.Trim()}", StringComparison.Ordinal))
-        {
-            conversation.Add(new ChatMessage(ChatRole.System, $"Recent conversation:\n{summary}"));
-        }
-
-        conversation.Add(new ChatMessage(
-            ChatRole.User,
-            string.IsNullOrWhiteSpace(latestUserPrompt) ? "Hello." : latestUserPrompt));
-
-        var chatOptions = new ChatOptions();
-        ApplyPlaygroundModelAndMcpTools(runInput, chatOptions, _catalogService, _mcpRegistry, includeMcpApps: true);
-
-        var enumerator = _chatClient
-            .GetStreamingResponseAsync(conversation, chatOptions, ct)
-            .GetAsyncEnumerator(ct);
-
-        string? activeReasoningId = null;
-        string? activeTextMessageId = null;
-
-        try
-        {
-            while (true)
-            {
-                bool hasNext;
-                try
-                {
-                    hasNext = await enumerator.MoveNextAsync().ConfigureAwait(false);
-                }
-                catch (OperationCanceledException) when (ct.IsCancellationRequested)
-                {
-                    yield break;
-                }
-
-                if (!hasNext)
-                {
-                    break;
-                }
-
-                foreach (var content in enumerator.Current.Contents)
-                {
-                    if (content is TextReasoningContent reasoning && !string.IsNullOrEmpty(reasoning.Text))
-                    {
-                        activeTextMessageId = null;
-                        if (activeReasoningId is null)
-                        {
-                            activeReasoningId = $"reason-{Guid.NewGuid().ToString("N")[..12]}";
-                            yield return A2uiSurfaceEmitter.ReasoningStart(activeReasoningId);
-                            yield return A2uiSurfaceEmitter.ReasoningMessageStart(activeReasoningId);
-                        }
-
-                        yield return A2uiSurfaceEmitter.ReasoningMessageContent(activeReasoningId, reasoning.Text);
-                    }
-                    else if (content is TextContent text && !string.IsNullOrEmpty(text.Text))
-                    {
-                        if (activeReasoningId is not null)
-                        {
-                            yield return A2uiSurfaceEmitter.ReasoningMessageEnd(activeReasoningId);
-                            yield return A2uiSurfaceEmitter.ReasoningEnd(activeReasoningId);
-                            activeReasoningId = null;
-                        }
-
-                        activeTextMessageId ??= $"msg-{Guid.NewGuid().ToString("N")[..16]}";
-                        yield return A2uiSurfaceEmitter.Text(text.Text, activeTextMessageId);
-                    }
-                }
-            }
-        }
-        finally
-        {
-            await enumerator.DisposeAsync().ConfigureAwait(false);
-        }
-
-        if (activeReasoningId is not null)
-        {
-            yield return A2uiSurfaceEmitter.ReasoningMessageEnd(activeReasoningId);
-            yield return A2uiSurfaceEmitter.ReasoningEnd(activeReasoningId);
-        }
     }
 
     private static string BuildMcpAppsSystemPrompt(McpActiveToolset toolset)
@@ -242,7 +86,8 @@ public sealed class PlaygroundIntelligentUiAgent : IntelligentUiAguiAgent
         CatalogService catalogService,
         IMcpServerRegistry mcpRegistry,
         ActiveRunRegistry runRegistry,
-        ILoggerFactory loggerFactory)
+        ILoggerFactory loggerFactory,
+        IntelligentUiHostFunctionRegistry? hostFunctions)
     {
         var options = new IntelligentUiWidgetAguiAgentOptions
         {
@@ -251,6 +96,11 @@ public sealed class PlaygroundIntelligentUiAgent : IntelligentUiAguiAgent
             EmitToolCallEvents = false,
             ValidateOutput = true,
             MaxValidationRetries = 1,
+            RetryOnStreamedValidationError = true,
+            CspOptions = new IntelligentUiCspOptions(),
+            HostFunctions = hostFunctions,
+            RecallPriorWidgetSourceOnEdit = true,
+            RunObserverFactory = _ => new PlaygroundIntelligentUiObserver(),
             ConfigureChatOptions = (runInput, chatOptions) =>
                 ApplyPlaygroundModelAndMcpTools(
                     runInput,
@@ -270,7 +120,7 @@ public sealed class PlaygroundIntelligentUiAgent : IntelligentUiAguiAgent
             loggerFactory: loggerFactory,
             configureChatOptions: (context, chatOptions) =>
             {
-                var requestedModel = A2uiPlaygroundAgent.ExtractRequestedModelId(context.RunInput);
+                var requestedModel = A2uiPlaygroundAgent.ExtractRequestedModelId(context.GetRunAgentInput());
                 if (!string.IsNullOrWhiteSpace(requestedModel))
                 {
                     chatOptions.AdditionalProperties ??= [];
@@ -290,7 +140,27 @@ public sealed class PlaygroundIntelligentUiAgent : IntelligentUiAguiAgent
         CatalogSummaryResolver = runInput =>
         {
             var profile = catalogService.ResolveProfile(ExtractCatalogId(runInput));
-            return $"Active A2UI catalog '{profile.Catalog.CatalogId}' ({profile.Catalog.Components.Count} components covering dashboards, tables, forms, cards, standard charts, and maps).";
+            return A2uiCatalogSummaryBuilder.Build(profile.Catalog);
+        },
+        McpAppToolsResolver = runInput =>
+        {
+            if (!ShouldAttachMcpAppTools(runInput))
+            {
+                return [];
+            }
+
+            var catalogId = catalogService.ResolveProfile(ExtractCatalogId(runInput)).Catalog.CatalogId;
+            var toolset = mcpRegistry.GetActiveToolset(catalogId, includeMcpApps: true);
+            return toolset.Tools
+                .OfType<McpAppToolWrapper>()
+                .Select(static w => new McpAppRoutingToolHint(w.Name, w.Description, w.ServerName))
+                .ToList();
+        },
+        McpAppSystemPromptResolver = runInput =>
+        {
+            var catalogId = catalogService.ResolveProfile(ExtractCatalogId(runInput)).Catalog.CatalogId;
+            var toolset = mcpRegistry.GetActiveToolset(catalogId, includeMcpApps: true);
+            return BuildMcpAppsSystemPrompt(toolset);
         },
         ConfigureTextChatOptions = (runInput, chatOptions) =>
             ApplyPlaygroundModelAndMcpTools(
@@ -299,6 +169,14 @@ public sealed class PlaygroundIntelligentUiAgent : IntelligentUiAguiAgent
                 catalogService,
                 mcpRegistry,
                 includeMcpApps: ShouldAttachMcpAppTools(runInput)),
+        ConfigureMcpAppChatOptions = (runInput, chatOptions) =>
+            ApplyPlaygroundModelAndMcpTools(
+                runInput,
+                chatOptions,
+                catalogService,
+                mcpRegistry,
+                includeMcpApps: true),
+        McpAppCollisionPolicy = McpAppCollisionPolicy.PreferMcpApp,
     };
 
     internal static string ResolveRawRail(RunAgentInput? runInput)
@@ -332,7 +210,8 @@ public sealed class PlaygroundIntelligentUiAgent : IntelligentUiAguiAgent
         {
             "auto" => null,
             "intelligent-ui" => PresentationMode.IntelligentUi,
-            "mcp-apps" or "text" => PresentationMode.Text,
+            "mcp-apps" => PresentationMode.McpApp,
+            "text" => PresentationMode.Text,
             _ => PresentationMode.A2ui,
         };
 

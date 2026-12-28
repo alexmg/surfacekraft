@@ -1,3 +1,4 @@
+using Surfacekraft.Abstractions;
 using Surfacekraft.A2ui.AgentSdk.Diagnostics;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
@@ -58,13 +59,15 @@ public static class Extensions
                 metrics.AddAspNetCoreInstrumentation()
                     .AddHttpClientInstrumentation()
                     .AddRuntimeInstrumentation()
-                    .AddMeter(A2uiDiagnostics.MeterName)
                     .AddMeter(ExtensionsAiTelemetryPattern);
+                foreach (var meterName in SurfacekraftDiagnostics.AllMeterNames)
+                {
+                    metrics.AddMeter(meterName);
+                }
             })
             .WithTracing(tracing =>
             {
                 tracing.AddSource(builder.Environment.ApplicationName)
-                    .AddSource(A2uiDiagnostics.ActivitySourceName)
                     .AddSource(ExtensionsAiTelemetryPattern)
                     .AddAspNetCoreInstrumentation(options =>
                         // Exclude health check requests from tracing
@@ -72,6 +75,10 @@ public static class Extensions
                             !context.Request.Path.StartsWithSegments(HealthEndpointPath)
                             && !context.Request.Path.StartsWithSegments(AlivenessEndpointPath))
                     .AddHttpClientInstrumentation();
+                foreach (var sourceName in SurfacekraftDiagnostics.AllActivitySourceNames)
+                {
+                    tracing.AddSource(sourceName);
+                }
             });
 
         builder.AddOpenTelemetryExporters();

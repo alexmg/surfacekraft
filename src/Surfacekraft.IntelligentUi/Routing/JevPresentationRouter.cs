@@ -100,7 +100,7 @@ public sealed class JevPresentationRouter : IPresentationRouter
             }
 
             var responseBody = await response.Content.ReadAsStringAsync(timeoutCts.Token).ConfigureAwait(false);
-            return ParseDecision(responseBody);
+            return ParseDecision(responseBody, _options);
         }
     }
 
@@ -143,7 +143,7 @@ public sealed class JevPresentationRouter : IPresentationRouter
         };
     }
 
-    internal static PresentationDecision ParseDecision(string responseJson)
+    internal static PresentationDecision ParseDecision(string responseJson, JevPresentationRouterOptions? options = null)
     {
         try
         {
@@ -193,12 +193,10 @@ public sealed class JevPresentationRouter : IPresentationRouter
                 }
             }
 
-            var mode = choice switch
-            {
-                "text" => PresentationMode.Text,
-                "table" => PresentationMode.A2ui,
-                _ => PresentationMode.IntelligentUi,
-            };
+            var resolvedOptions = options ?? new JevPresentationRouterOptions();
+            var mode = resolvedOptions.VisualizationModeMap.TryGetValue(choice, out var mapped)
+                ? mapped
+                : resolvedOptions.DefaultVisualizationMode;
 
             return new PresentationDecision(mode, choice, confidence, Source: "jev");
         }

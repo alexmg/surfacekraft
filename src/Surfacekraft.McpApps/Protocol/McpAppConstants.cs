@@ -53,6 +53,18 @@ public static class McpAppConstants
     /// <summary>JSON-RPC request from guest to update model context state for subsequent turns.</summary>
     public const string MethodUpdateModelContext = "ui/update-model-context";
 
+    /// <summary>JSON-RPC request from guest to switch display mode (<c>inline</c>, <c>fullscreen</c>, or <c>pip</c>).</summary>
+    public const string MethodRequestDisplayMode = "ui/request-display-mode";
+
+    /// <summary>JSON-RPC notification from host reporting theme, locale, or display-mode context changes.</summary>
+    public const string MethodHostContextChanged = "ui/notifications/host-context-changed";
+
+    /// <summary>JSON-RPC notification from host informing the guest that the originating tool call was cancelled.</summary>
+    public const string MethodToolCancelled = "ui/notifications/tool-cancelled";
+
+    /// <summary>JSON-RPC notification from host sent before tearing down the guest iframe.</summary>
+    public const string MethodTeardown = "ui/notifications/teardown";
+
     /// <summary>MCP JSON-RPC method for guest-initiated server tool invocation.</summary>
     public const string MethodToolsCall = "tools/call";
 

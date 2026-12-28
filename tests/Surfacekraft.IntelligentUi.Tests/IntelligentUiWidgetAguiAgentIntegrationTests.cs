@@ -15,6 +15,7 @@ using Microsoft.Extensions.Logging;
 using OpenAI.Chat;
 using Surfacekraft.A2ui.Hosting.AgUi;
 using Surfacekraft.A2ui.Hosting.CopilotKit;
+using Surfacekraft.IntelligentUi.Hosting.AgUi;
 using ChatMessage = Microsoft.Extensions.AI.ChatMessage;
 
 namespace Surfacekraft.IntelligentUi.Tests;

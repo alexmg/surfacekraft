@@ -1,9 +1,9 @@
-# Open Intelligent UI (`Surfacekraft.IntelligentUi`)
+# Open Intelligent UI (`Surfacekraft.IntelligentUi` & `Surfacekraft.IntelligentUi.Hosting.AgUi`)
 
-**`Surfacekraft.IntelligentUi`** extends Surfacekraft with native .NET 10 support for **Open Intelligent UI** (wire-compatible with CopilotKit v2's `open-generative-ui` / `generateSandboxedUi` protocol) alongside Surfacekraft's A2UI v1.0 rail.
+Open Intelligent UI is split cleanly into two layered packages matching Surfacekraft's A2UI layout:
 
-- **Use `IntelligentUiWidgetAguiAgent`** when an answer benefits from bespoke interactive visuals outside a fixed component catalog—such as 3D models (`three`), custom physics/algorithm diagrams, calculators, D3/Chart.js visualizations, or interactive maps—rendered inside an isolated iframe sandbox.
-- **Use `IntelligentUiAguiAgent`** to combine direct text, A2UI, and Intelligent UI widgets behind a single AG-UI endpoint with per-turn presentation routing.
+- **`Surfacekraft.IntelligentUi`** (transport-neutral `Microsoft.Extensions.AI`, zero ASP.NET Core) — `.UseIntelligentUi(...)` (`IntelligentUiChatClient`), `IntelligentUiArgsParser`, `IntelligentUiValidator` (`IUI001`–`IUI007`), `IntelligentUiCspOptions` / `IntelligentUiCspBuilder`, `IntelligentUiHostFunctionRegistry`, `IntelligentUiDiagnostics`, and multi-rail `IPresentationRouter` implementations.
+- **`Surfacekraft.IntelligentUi.Hosting.AgUi`** (ASP.NET Core AG-UI) — `IntelligentUiWidgetAguiAgent`, 4-rail `IntelligentUiAguiAgent`, `IntelligentUiSurfaceEmitter`, `MapIntelligentUiSandboxEndpoints`, `JevPresentationRouterOptionsExtensions.WithA2uiCatalog(...)`, and `IIntelligentUiRunObserver`.
 
 > [!NOTE]
 > Looking for a side-by-side comparison of **A2UI**, **Intelligent UI**, and **MCP Apps**? See [Supported Protocols](./supported-protocols.md).
@@ -21,14 +21,100 @@
    - `ACTIVITY_DELTA` RFC 6902 patches for `/placeholderMessages/-`, `/css` + `/cssComplete: true`, chunked `/html/-` + `/htmlComplete: true`, `/jsFunctions` + `/jsFunctionsComplete: true`, `/jsExpressions/-` + `/jsExpressionsComplete: true`, and `/generating: false`.
    - When `EmitToolCallEvents = true` (default), `TOOL_CALL_START` and `TOOL_CALL_ARGS` are held until the first `ACTIVITY_SNAPSHOT` is emitted, then flushed in order before `TOOL_CALL_END`—matching `@copilotkit/shared`'s `OpenGenerativeUIMiddleware`.
 
-### How Native .NET Progressive Streaming Works
+### Multi-Provider Streaming via `IToolArgsDeltaExtractor` Plugins (Zero Extra Packages)
 
-Standard `Microsoft.Extensions.AI` (`IChatClient.GetStreamingResponseAsync`) adapters buffer tool-call arguments and emit `FunctionCallContent` only after a tool call finishes. `Surfacekraft.IntelligentUi` solves this without bypassing `IChatClient`:
+Standard `Microsoft.Extensions.AI` (`IChatClient.GetStreamingResponseAsync`) adapters buffer tool-call arguments and emit `FunctionCallContent` only after a tool call finishes. Surfacekraft solves this via an AOT-safe, zero-reflection plugin architecture in **`Surfacekraft.Abstractions`** (`IToolArgsDeltaExtractor`, `ToolArgsDeltaExtractorBuilder`, `CompositeToolArgsDeltaExtractor`, `JsonElementToolArgsDeltaExtractor`) without shipping vendor-specific preview NuGet packages:
 
-- **`OpenAiToolArgsDeltaExtractor`** inspects `ChatResponseUpdate.RawRepresentation` in real time for both **OpenAI Chat Completions** (`StreamingChatCompletionUpdate.ToolCallUpdates`, covering OpenAI, Azure OpenAI, OpenRouter, Ollama, LM Studio, and vLLM) and the **OpenAI Responses API** (`StreamingResponseOutputItemAddedUpdate` / `StreamingResponseFunctionCallArgumentsDeltaUpdate`).
-- **`IntelligentUiArgsParser`** is an AOT-safe, character-level streaming JSON parser that decodes RFC 8259 escapes, never splits UTF-16 surrogate pairs across chunks, and flushes `/html/-` deltas as tokens arrive.
-- **Automatic buffered fallback:** For providers that only yield materialized `FunctionCallContent`, `IntelligentUiWidgetAguiAgent` validates the payload via `IntelligentUiValidator`, optionally retries (`MaxValidationRetries`), and emits the ordered `open-generative-ui` event sequence via `IntelligentUiSurfaceEmitter.EmitPayload(...)`.
-- **Declaration-only tool injection:** `IntelligentUiToolDeclaration` inherits from `AIFunctionDeclaration` (not `AIFunction`), so `UseFunctionInvocation()` continues executing backend/MCP tools in the same pipeline without intercepting `generateSandboxedUi`.
+- **Built-in OpenAI + JSON support:** `OpenAiToolArgsDeltaExtractor` handles OpenAI Chat Completions and Responses API updates out of the box, while `JsonElementToolArgsDeltaExtractor` handles OpenAI, Anthropic, Gemini, and Bedrock raw `JsonElement` shapes automatically.
+- **Custom provider SDK adapters in ~15 lines:** Register typed adapters for Anthropic, Google Gemini, or AWS Bedrock SDKs with `AddSurfacekraftToolArgsDeltaExtractor(...)`:
+
+```csharp
+using Surfacekraft.Abstractions;
+
+// Example: Anthropic C# SDK streaming adapter (content_block_start / input_json_delta / content_block_stop)
+builder.Services.AddSurfacekraftToolArgsDeltaExtractor(
+    ToolArgsDeltaExtractorBuilder
+        .CreateState<Dictionary<int, (string Id, string Name)>>()
+        .On<ContentBlockStartEvent>((state, s) =>
+        {
+            if (s.ContentBlock is ToolUseBlock tb)
+            {
+                state[s.Index] = (tb.Id, tb.Name);
+                return new ToolArgsDeltaContent(tb.Id, tb.Name, string.Empty);
+            }
+            return null;
+        })
+        .On<ContentBlockDeltaEvent>((state, d) =>
+            d.Delta is InputJsonDelta json && state.TryGetValue(d.Index, out var call)
+                ? new ToolArgsDeltaContent(call.Id, call.Name, json.PartialJson)
+                : null)
+        .On<ContentBlockStopEvent>((state, stop) =>
+            state.TryGetValue(stop.Index, out var call)
+                ? new ToolArgsDeltaContent(call.Id, call.Name, string.Empty, isCompleted: true)
+                : null)
+        .BuildFactory());
+
+// Google Gemini delivers each function call whole in one chunk, so a stateless adapter is enough.
+builder.Services.AddSurfacekraftToolArgsDeltaExtractor<GeminiFunctionCallPart>(part =>
+    new ToolArgsDeltaContent(part.Id, part.Name, part.ArgsJson, isCompleted: true));
+
+// AWS Bedrock ConverseStream: contentBlockStart / contentBlockDelta / contentBlockStop, keyed by block index.
+builder.Services.AddSurfacekraftToolArgsDeltaExtractor(
+    ToolArgsDeltaExtractorBuilder
+        .CreateState<Dictionary<int, (string Id, string Name)>>()
+        .On<ContentBlockStartEvent>((state, s) =>
+        {
+            if (s.Start?.ToolUse is { } use)
+            {
+                state[s.ContentBlockIndex] = (use.ToolUseId, use.Name);
+                return new ToolArgsDeltaContent(use.ToolUseId, use.Name, string.Empty);
+            }
+            return null;
+        })
+        .On<ContentBlockDeltaEvent>((state, d) =>
+            d.Delta?.ToolUse is { } delta && state.TryGetValue(d.ContentBlockIndex, out var call)
+                ? new ToolArgsDeltaContent(call.Id, call.Name, delta.Input)
+                : null)
+        .On<ContentBlockStopEvent>((state, stop) =>
+            state.TryGetValue(stop.ContentBlockIndex, out var call)
+                ? new ToolArgsDeltaContent(call.Id, call.Name, string.Empty, isCompleted: true)
+                : null)
+        .BuildFactory());
+```
+
+The vendor type names (`ContentBlockStartEvent`, `GeminiFunctionCallPart`, …) are placeholders for the types your SDK exposes in `ChatResponseUpdate.RawRepresentation`; the adapter only needs a type test and the call id, tool name, and JSON fragment. The tested shape of each recipe is in `MultiProviderDeltaExtractorTests`. The same registrations feed `.UseMcpApps()`.
+
+- **Automatic buffered fallback:** If no streaming extractor matches a provider's raw update type, `IntelligentUiChatClient` automatically falls back to materialized `FunctionCallContent` with full validation and retries.
+
+---
+
+## Pure `Microsoft.Extensions.AI` Usage (No ASP.NET Core)
+
+```csharp
+using Microsoft.Extensions.AI;
+using Surfacekraft.IntelligentUi;
+
+IChatClient client = innerClient
+    .AsBuilder()
+    .UseIntelligentUi(options =>
+    {
+        options.ValidateOutput = true;
+        options.MaxValidationRetries = 1;
+        options.RetryOnStreamedValidationError = true;
+        options.CspOptions = new IntelligentUiCspOptions();
+    })
+    .Build();
+
+await foreach (var update in client.GetStreamingResponseAsync(messages))
+{
+    foreach (var item in update.Contents)
+    {
+        if (item is IntelligentUiDeltaContent delta) { /* stream to UI */ }
+        if (item is IntelligentUiPayloadContent final) { /* completed payload */ }
+        if (item is IntelligentUiValidationContent val) { /* guardrail findings */ }
+    }
+}
+```
 
 ---
 
@@ -40,10 +126,19 @@ using Microsoft.Extensions.AI;
 using Surfacekraft.A2ui.Hosting.AgUi;
 using Surfacekraft.A2ui.Hosting.CopilotKit;
 using Surfacekraft.IntelligentUi;
+using Surfacekraft.IntelligentUi.Hosting.AgUi;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddIntelligentUiHosting();
+builder.Services.AddIntelligentUiHostFunctions(registry =>
+{
+    registry.Register(new IntelligentUiHostFunction(
+        name: "getServerTime",
+        description: "Returns the current UTC timestamp.",
+        handler: (_, _) => Task.FromResult<System.Text.Json.Nodes.JsonNode?>(
+            new System.Text.Json.Nodes.JsonObject { ["utcNow"] = DateTimeOffset.UtcNow.ToString("O") }),
+        readOnlyHint: true));
+});
 
 builder.Services.AddSingleton(sp => new IntelligentUiWidgetAguiAgent(
     sp.GetRequiredService<IChatClient>(),
@@ -51,6 +146,10 @@ builder.Services.AddSingleton(sp => new IntelligentUiWidgetAguiAgent(
     {
         Name = "default",
         MaxValidationRetries = 1,
+        RetryOnStreamedValidationError = true,
+        CspOptions = new IntelligentUiCspOptions(),
+        HostFunctions = sp.GetRequiredService<IntelligentUiHostFunctionRegistry>(),
+        RecallPriorWidgetSourceOnEdit = true,
     },
     sp.GetRequiredService<ActiveRunRegistry>(),
     sp.GetService<ILoggerFactory>()));
@@ -62,6 +161,8 @@ app.UseAguiActivityMessageCompatibility("/api/copilotkit/agent/default/run");
 app.MapAGUIServer(
     "/api/copilotkit/agent/default/run",
     (HttpContext ctx) => ctx.RequestServices.GetRequiredService<IntelligentUiWidgetAguiAgent>());
+
+app.MapIntelligentUiSandboxEndpoints("/api/intelligent-ui");
 
 app.MapCopilotKitRuntimeEndpoints(rt =>
 {
@@ -121,6 +222,14 @@ Clients can override routing per turn via `forwardedProps.rail`: `"a2ui"`, `"int
 | `IUI004` | Error | Top-level `await` in classic-script `jsFunctions` / `jsExpressions` |
 | `IUI005` | Warning | `initialHeight` outside `[50, 4000]` px |
 | `IUI006` | Warning | `DOMContentLoaded` / `window.onload` listener inside `jsFunctions` / `jsExpressions` |
+| `IUI007` | Warning *(or Error via `CspOptions.TreatUnapprovedOriginsAsError`)* | External `<script src>`, `<link href>`, `import(...)`, or `fetch("https://...")` targeting an origin outside `IntelligentUiCspOptions` |
+
+### Self-Healing, Multi-Turn Continuity & Typed Host Functions
+
+- **Streaming-safe retries:** Set `RetryOnStreamedValidationError = true` (with `MaxValidationRetries > 0`) so critical `IUI001`–`IUI004`/`IUI007` violations automatically re-prompt and emit a replacement `ACTIVITY_SNAPSHOT` (`Replace = true`) on the same activity message ID.
+- **Structured runtime error repair:** Frontends can send `forwardedProps.intelligentUi.runtimeError` (`{ widgetMessageId, errorMessage, sourceSnippet }`) so `IntelligentUiWidgetAguiAgent` crafts a targeted repair prompt.
+- **Widget continuity:** Optional `title`, `summary`, and `libraries` fields enrich `AguiConversationInspector` history (`[Rendered interactive widget: "Title" — Summary]`), and opt-in `RecallPriorWidgetSourceOnEdit = true` supplies bounded prior HTML/CSS/JS on explicit edit turns.
+- **Mediated host functions:** Register typed `IntelligentUiHostFunction` handlers with `AddIntelligentUiHostFunctions(...)` and `MapIntelligentUiSandboxEndpoints("/api/intelligent-ui")`. Functions are automatically advertised to the LLM and protected by deny-by-default `IntelligentUiHostFunctionPolicy` with single-use confirmation challenge tokens for non-read-only or destructive calls. Set `RequireSession = true` to reject calls without a session binding, and `MaxPendingChallenges` (default 512) bounds the outstanding challenges.
 
 > [!WARNING]
 > Because Intelligent UI widgets execute model-authored JavaScript in the browser, clients must always render widgets inside an isolated `<iframe sandbox="allow-scripts">` (never `allow-same-origin`), enforce a strict Content-Security-Policy CDN allowlist, clamp reported resize heights, and validate all `Websandbox.connection.remote.*` host callbacks (`sendPrompt`, HTTPS-only `openLink`).

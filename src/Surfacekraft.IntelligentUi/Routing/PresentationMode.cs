@@ -1,7 +1,7 @@
 namespace Surfacekraft.IntelligentUi;
 
 /// <summary>
-/// Presentation rail selected for an Open Intelligent UI agent turn.
+/// Presentation rail selected for a hybrid Surfacekraft agent turn.
 /// </summary>
 public enum PresentationMode
 {
@@ -13,4 +13,7 @@ public enum PresentationMode
 
     /// <summary>Generate a sandboxed HTML/CSS/SVG/JS widget via <c>open-generative-ui</c>.</summary>
     IntelligentUi = 2,
+
+    /// <summary>Invoke a connected UI-backed MCP App tool (SEP-1865) with a concise text summary.</summary>
+    McpApp = 3,
 }

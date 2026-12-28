@@ -1,6 +1,6 @@
 # Interactive Playground & Model Providers
 
-The repository includes an interactive **Surfacekraft Playground** (`samples/Surfacekraft.A2ui.Playground`) that pairs a `.NET 10` AG-UI backend (`A2uiAguiAgent`) with a Next.js A2UI `v1.0` renderer, live **Express DSL / JSON / C#** inspection panes, OpenTelemetry trace links, and an optional **Code Analyzer** catalog backed by the Glider Roslyn MCP server.
+The repository includes an interactive **Surfacekraft Playground** (`samples/Surfacekraft.A2ui.Playground`) that pairs a `.NET 10` 4-rail AG-UI backend (`McpAppAguiBridgeAgent` wrapping `PlaygroundIntelligentUiAgent` across **Text**, **A2UI**, **Open Intelligent UI**, and **MCP Apps**) with a Next.js frontend. It includes live protocol-rail switching (**A2UI** / **Intelligent UI** / **MCP Apps** / **Auto**), a built-in Feature Flag Console MCP App server (`ui://demo/feature-flags.html`) with live `tool-input-partial` streaming (`UseMcpApps`), `styles.variables` and fullscreen/PiP host context, destructive confirmation prompts, `iui:validation` / `iui:widget` Run-tab telemetry, Express DSL / JSON / C# / Bridge inspection tabs, OpenTelemetry trace links, and an optional **Code Analyzer** catalog backed by the Glider Roslyn MCP server.
 
 You can configure one model or multiple concurrent LLM providers using three composable layers—**environment variables / Aspire user secrets**, **`appsettings.json` seeded profiles**, and the **runtime Model Providers drawer** in the Playground UI.
 

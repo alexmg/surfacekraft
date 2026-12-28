@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Download, Sparkles } from "lucide-react";
+import { Download, ShieldAlert, Sparkles } from "lucide-react";
 import { z } from "zod";
 import { focusRing } from "@/components/playground/composer";
 import { cn } from "@/lib/utils";
@@ -120,10 +120,24 @@ function IntelligentUiActivityView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [widgetKey, contentSig]);
 
-  return <IntelligentUiSandboxView content={throttled} />;
+  return <IntelligentUiSandboxView widgetKey={widgetKey} content={throttled} />;
 }
 
-function IntelligentUiSandboxView({ content }: { content: IntelligentUiContent }) {
+interface PendingHostFunctionConfirmation {
+  functionName: string;
+  reason: string;
+  args: Record<string, unknown>;
+  approve: () => void;
+  deny: () => void;
+}
+
+function IntelligentUiSandboxView({
+  widgetKey,
+  content,
+}: {
+  widgetKey: string;
+  content: IntelligentUiContent;
+}) {
   const { id: designSystemId } = useDesignSystem();
   const isDark = useTheme() === "dark";
   const themeCss = useMemo(
@@ -137,8 +151,14 @@ function IntelligentUiSandboxView({ content }: { content: IntelligentUiContent }
   const sendRef = useRef(send);
   sendRef.current = send;
 
-  const remoteApi = useMemo<SandboxRemoteApi>(
-    () => ({
+  const [pendingConfirmation, setPendingConfirmation] =
+    useState<PendingHostFunctionConfirmation | null>(null);
+
+  const endpointPrefix = (content.sandboxEndpointPrefix ?? "/api/intelligent-ui").replace(/\/+$/, "");
+  const serverFunctionNamesKey = (content.hostFunctions ?? []).map((f) => f.name).join(",");
+
+  const remoteApi = useMemo<SandboxRemoteApi>(() => {
+    const api: SandboxRemoteApi = {
       sendPrompt: async (args) => {
         const parsed = sendPromptArgsSchema.safeParse(args);
         if (!parsed.success) {
@@ -159,9 +179,71 @@ function IntelligentUiSandboxView({ content }: { content: IntelligentUiContent }
         window.open(parsedUrl.toString(), "_blank", "noopener,noreferrer");
         return { ok: true };
       },
-    }),
-    [],
-  );
+    };
+
+    const invokeServerFunction = async (
+      functionName: string,
+      argsObj: Record<string, unknown>,
+      confirmed: boolean,
+      confirmationToken?: string,
+    ): Promise<unknown> => {
+      const resp = await fetch(`${endpointPrefix}/invoke`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          functionName,
+          arguments: argsObj,
+          confirmed,
+          ...(confirmationToken ? { confirmationToken } : {}),
+        }),
+      });
+      const body = (await resp.json().catch(() => ({}))) as {
+        ok?: boolean;
+        status?: string;
+        result?: unknown;
+        reason?: string;
+        confirmationToken?: string;
+        error?: string;
+      };
+
+      if (resp.status === 202 && body.status === "confirmation_required") {
+        return await new Promise<unknown>((resolve, reject) => {
+          setPendingConfirmation({
+            functionName,
+            reason: body.reason ?? `Allow sandbox to invoke '${functionName}'?`,
+            args: argsObj,
+            approve: () => {
+              setPendingConfirmation(null);
+              void invokeServerFunction(functionName, argsObj, true, body.confirmationToken)
+                .then(resolve, reject);
+            },
+            deny: () => {
+              setPendingConfirmation(null);
+              reject(new Error(`User declined host function '${functionName}'.`));
+            },
+          });
+        });
+      }
+
+      if (!resp.ok) {
+        throw new Error(body.error ?? `Host function '${functionName}' failed (HTTP ${resp.status}).`);
+      }
+
+      return body.result ?? { ok: true };
+    };
+
+    for (const fnName of serverFunctionNamesKey.split(",").filter(Boolean)) {
+      if (fnName === "sendPrompt" || fnName === "openLink") continue;
+      api[fnName] = (rawArgs) => {
+        const argsObj = rawArgs && typeof rawArgs === "object"
+          ? (rawArgs as Record<string, unknown>)
+          : {};
+        return invokeServerFunction(fnName, argsObj, false);
+      };
+    }
+
+    return api;
+  }, [endpointPrefix, serverFunctionNamesKey]);
 
   const initialHeight = content.initialHeight ?? 320;
   const [autoHeight, setAutoHeight] = useState<number | null>(null);
@@ -221,6 +303,7 @@ function IntelligentUiSandboxView({ content }: { content: IntelligentUiContent }
         css,
         previewStyles,
         previewBody,
+        content.csp,
       ),
       nonce,
       remoteApi: {},
@@ -258,6 +341,8 @@ function IntelligentUiSandboxView({ content }: { content: IntelligentUiContent }
         fullHtml,
         cssRef.current,
         Object.keys(remoteApi),
+        content.csp,
+        content.importMap,
       ),
       nonce,
       remoteApi,
@@ -416,6 +501,45 @@ function IntelligentUiSandboxView({ content }: { content: IntelligentUiContent }
         </button>
       ) : null}
 
+      {pendingConfirmation ? (
+        <div
+          role="alert"
+          data-intelligent-ui-confirm
+          className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-[12px] text-foreground"
+        >
+          <span className="flex min-w-0 flex-1 items-center gap-2">
+            <ShieldAlert className="size-3.5 flex-none text-amber-500" aria-hidden />
+            <span className="min-w-0 truncate">
+              <strong className="font-mono">{pendingConfirmation.functionName}</strong>: {pendingConfirmation.reason}
+            </span>
+          </span>
+          <div className="flex flex-none items-center gap-2">
+            <button
+              type="button"
+              data-intelligent-ui-deny
+              onClick={pendingConfirmation.deny}
+              className={cn(
+                "rounded-md border border-[var(--pg-line)] bg-[var(--pg-surface)] px-2 py-1 text-[11.5px] font-medium hover:bg-[var(--pg-raised)]",
+                focusRing,
+              )}
+            >
+              Deny
+            </button>
+            <button
+              type="button"
+              data-intelligent-ui-allow
+              onClick={pendingConfirmation.approve}
+              className={cn(
+                "rounded-md bg-amber-600 px-2 py-1 text-[11.5px] font-medium text-white hover:bg-amber-700",
+                focusRing,
+              )}
+            >
+              Allow once
+            </button>
+          </div>
+        </div>
+      ) : null}
+
       {scriptError ? (
         <div
           role="alert"
@@ -429,8 +553,23 @@ function IntelligentUiSandboxView({ content }: { content: IntelligentUiContent }
             type="button"
             data-intelligent-ui-ask-fix
             onClick={() => {
+              const snippet = [content.jsFunctions, ...(content.jsExpressions ?? [])]
+                .filter(Boolean)
+                .join("\n")
+                .slice(0, 1500);
               void sendRef.current(
                 `Fix the sandbox JavaScript error in the widget above: "${scriptError}". Regenerate the widget cleanly.`,
+                {
+                  forwardedProps: {
+                    intelligentUi: {
+                      runtimeError: {
+                        widgetMessageId: widgetKey,
+                        errorMessage: scriptError,
+                        ...(snippet ? { sourceSnippet: snippet } : {}),
+                      },
+                    },
+                  },
+                },
               );
             }}
             className={cn(

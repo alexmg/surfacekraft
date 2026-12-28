@@ -2,6 +2,10 @@ using System.Net;
 using System.Text;
 using AwesomeAssertions;
 using Microsoft.Extensions.AI;
+using Surfacekraft.A2ui.AgentSdk.BasicCatalog;
+using Surfacekraft.A2ui.AgentSdk.Core;
+using Surfacekraft.A2ui.AgentSdk.Schema;
+using Surfacekraft.IntelligentUi.Hosting.AgUi;
 
 namespace Surfacekraft.IntelligentUi.Tests;
 
@@ -161,5 +165,54 @@ public sealed class PresentationRouterTests
             """);
         chartDecision.Mode.Should().Be(PresentationMode.IntelligentUi);
         chartDecision.VisualizationKind.Should().Be("calculator");
+    }
+
+    [Fact]
+    public async Task ChatClientPresentationRouter_RoutesToMcpAppWhenConnectedToolsMatch()
+    {
+        var mcpClient = new StaticResponseChatClient(
+            """{"mode":"mcp_apps","visualization":"mcp_app","confidence":0.95,"guidance":"Call list_flags."}""");
+        var router = new ChatClientPresentationRouter(mcpClient);
+        var decision = await router.RouteAsync(new PresentationRoutingContext
+        {
+            LatestUserPrompt = "Toggle my prod feature flags",
+            AvailableMcpAppTools =
+            [
+                new McpAppRoutingToolHint("list_flags", "Inspect and toggle feature flags", "Feature Flags Demo"),
+            ],
+        });
+
+        decision.Mode.Should().Be(PresentationMode.McpApp);
+        decision.ModeWireName.Should().Be("mcp_apps");
+        decision.VisualizationKind.Should().Be("mcp_app");
+        mcpClient.LastMessages!.Last().Text.Should().Contain("list_flags (Feature Flags Demo)");
+    }
+
+    [Fact]
+    public void CatalogSummaryBuilderAndJevCatalogMapping_DeriveCapabilitiesAutomatically()
+    {
+        var catalog = new BundledCatalogProvider(A2uiVersion.V10).Load();
+        var summary = A2uiCatalogSummaryBuilder.Build(catalog, macroNames: ["MetricStrip", "HeroBanner"], maxChars: 600);
+
+        summary.Length.Should().BeLessThanOrEqualTo(600);
+        summary.Should().Contain(catalog.CatalogId);
+        summary.Should().Contain("Macros: HeroBanner, MetricStrip");
+        summary.Should().Contain("Components:");
+
+        var jevOptions = new JevPresentationRouterOptions().WithA2uiCatalog(catalog);
+        jevOptions.VisualizationModeMap["bar_chart"] = PresentationMode.A2ui;
+
+        var barDecision = JevPresentationRouter.ParseDecision("""
+            {
+              "answers": {
+                "visualization": {
+                  "type": "choice",
+                  "choice": "bar_chart",
+                  "confidence": 0.9
+                }
+              }
+            }
+            """, jevOptions);
+        barDecision.Mode.Should().Be(PresentationMode.A2ui);
     }
 }

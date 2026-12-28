@@ -79,10 +79,10 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <FontPreloads />
-    <title>Surfacekraft — The Idiomatic .NET SDK for the A2UI Generative UI Protocol</title>
+    <title>Surfacekraft — .NET SDK for A2UI, Open Intelligent UI & MCP Apps</title>
     <meta
       name="description"
-      content="Surfacekraft: The idiomatic .NET SDK for the A2UI generative UI protocol — incremental Express compilation, Roslyn builders, automatic validation retries, and Microsoft.Extensions.AI middleware for .NET 10."
+      content="Surfacekraft: Modular .NET 10 SDK, Microsoft.Extensions.AI middleware, ASP.NET Core AG-UI & CopilotKit hosting, and Roslyn source generator for A2UI, Open Intelligent UI, and MCP Apps (SEP-1865)."
     />
     <link rel="icon" type="image/svg+xml" href={faviconHref} />
   </head>
@@ -96,7 +96,7 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
             <BrandMarks kind="surfacekraft" size={20} />
           </span>
           <span class="sw-brand-title">Surfacekraft</span>
-          <span class="sw-brand-badge">.NET 10 · A2UI V0.8–V1.0</span>
+          <span class="sw-brand-badge">.NET 10 · A2UI · IUI · MCP APPS</span>
         </a>
 
         <nav class="sw-nav" aria-label="Primary">
@@ -137,9 +137,10 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
               Surfacekraft
             </h1>
             <p class="sw-hero-lead">
-              The idiomatic .NET SDK for the A2UI generative UI protocol. Incremental A2UI Express
-              compilation with Roslyn builders, automatic validation retries, and
-              <code>Microsoft.Extensions.AI</code> middleware.
+              The idiomatic .NET SDK for <strong>A2UI</strong> (<code>v0.8</code>–<code>v1.0</code>),{' '}
+              <strong>Open Intelligent UI</strong>, and <strong>MCP Apps (SEP-1865)</strong>.
+              Incremental Express compilation, sandboxed widgets, mediated <code>ui://</code> apps,
+              and <code>Microsoft.Extensions.AI</code> middleware.
             </p>
             <p class="sw-hero-note">
               Independent, community-maintained .NET SDK for the official
@@ -405,13 +406,16 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
 
             <div class="sw-branch-bar" role="group" aria-label="Filter packages by category">
               <button type="button" class="sw-branch-chip" data-branch-filter="all" aria-pressed="true">
-                All 7 Packages
+                All 12 Packages
               </button>
               <button type="button" class="sw-branch-chip" data-branch-filter="core" aria-pressed="false">
                 Core SDK & Codegen
               </button>
               <button type="button" class="sw-branch-chip" data-branch-filter="ai-web" aria-pressed="false">
                 Extensions.AI & Hosting
+              </button>
+              <button type="button" class="sw-branch-chip" data-branch-filter="protocols" aria-pressed="false">
+                Intelligent UI & MCP Apps
               </button>
               <button type="button" class="sw-branch-chip" data-branch-filter="agents" aria-pressed="false">
                 Agents & A2A

@@ -2,6 +2,7 @@ using System.Text;
 using Microsoft.Extensions.AI;
 using OpenAI.Chat;
 using OpenAI.Responses;
+using Surfacekraft.Abstractions;
 
 namespace Surfacekraft.IntelligentUi;
 
@@ -11,13 +12,22 @@ namespace Surfacekraft.IntelligentUi;
 /// (<see cref="StreamingChatCompletionUpdate"/>) and the Responses API
 /// (<see cref="StreamingResponseOutputItemAddedUpdate"/> / <see cref="StreamingResponseFunctionCallArgumentsDeltaUpdate"/>).
 /// </summary>
-public sealed class OpenAiToolArgsDeltaExtractor : IIntelligentUiToolArgsDeltaExtractor
+public sealed class OpenAiToolArgsDeltaExtractor : IToolArgsDeltaExtractor
 {
     private readonly Dictionary<int, CallMetadata> _chatCompletionsByIndex = [];
     private readonly Dictionary<string, CallMetadata> _responsesByItemId = new(StringComparer.Ordinal);
 
     /// <inheritdoc />
-    public IEnumerable<IntelligentUiToolArgsDeltaContent> Extract(ChatResponseUpdate update)
+    public bool CanExtract(ChatResponseUpdate update)
+    {
+        ArgumentNullException.ThrowIfNull(update);
+#pragma warning disable OPENAI001
+        return update.RawRepresentation is StreamingChatCompletionUpdate or StreamingResponseUpdate;
+#pragma warning restore OPENAI001
+    }
+
+    /// <inheritdoc />
+    public IEnumerable<ToolArgsDeltaContent> Extract(ChatResponseUpdate update)
     {
         ArgumentNullException.ThrowIfNull(update);
 
@@ -36,7 +46,7 @@ public sealed class OpenAiToolArgsDeltaExtractor : IIntelligentUiToolArgsDeltaEx
         return [];
     }
 
-    private IEnumerable<IntelligentUiToolArgsDeltaContent> ExtractChatCompletionDeltas(
+    private IEnumerable<ToolArgsDeltaContent> ExtractChatCompletionDeltas(
         StreamingChatCompletionUpdate chatUpdate)
     {
         if (chatUpdate.ToolCallUpdates is not { Count: > 0 } toolCallUpdates)
@@ -76,7 +86,7 @@ public sealed class OpenAiToolArgsDeltaExtractor : IIntelligentUiToolArgsDeltaEx
             if (delta is not null || !meta.StartEmitted)
             {
                 meta.StartEmitted = true;
-                yield return new IntelligentUiToolArgsDeltaContent(
+                yield return new ToolArgsDeltaContent(
                     meta.CallId,
                     meta.ToolName,
                     delta,
@@ -86,7 +96,7 @@ public sealed class OpenAiToolArgsDeltaExtractor : IIntelligentUiToolArgsDeltaEx
     }
 
 #pragma warning disable OPENAI001
-    private IEnumerable<IntelligentUiToolArgsDeltaContent> ExtractResponsesApiDeltas(
+    private IEnumerable<ToolArgsDeltaContent> ExtractResponsesApiDeltas(
         StreamingResponseUpdate responseUpdate)
     {
         switch (responseUpdate)
@@ -107,7 +117,7 @@ public sealed class OpenAiToolArgsDeltaExtractor : IIntelligentUiToolArgsDeltaEx
                 };
                 _responsesByItemId[fcri.Id] = meta;
 
-                yield return new IntelligentUiToolArgsDeltaContent(
+                yield return new ToolArgsDeltaContent(
                     callId,
                     fcri.FunctionName,
                     argumentsDelta: null,
@@ -127,7 +137,7 @@ public sealed class OpenAiToolArgsDeltaExtractor : IIntelligentUiToolArgsDeltaEx
                 var deltaText = DecodeBinaryOrString(deltaUpdate.Delta);
                 if (!string.IsNullOrEmpty(deltaText))
                 {
-                    yield return new IntelligentUiToolArgsDeltaContent(
+                    yield return new ToolArgsDeltaContent(
                         meta.CallId,
                         meta.ToolName,
                         deltaText,
@@ -146,7 +156,7 @@ public sealed class OpenAiToolArgsDeltaExtractor : IIntelligentUiToolArgsDeltaEx
                     yield break;
                 }
 
-                yield return new IntelligentUiToolArgsDeltaContent(
+                yield return new ToolArgsDeltaContent(
                     meta.CallId,
                     meta.ToolName,
                     argumentsDelta: null,

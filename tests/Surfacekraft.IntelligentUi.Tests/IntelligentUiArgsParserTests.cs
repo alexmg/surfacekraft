@@ -4,13 +4,15 @@ using AGUI.Abstractions;
 using AwesomeAssertions;
 using Microsoft.Agents.AI;
 using Microsoft.Extensions.AI;
+using Surfacekraft.IntelligentUi.Hosting.AgUi;
 
 namespace Surfacekraft.IntelligentUi.Tests;
 
 public sealed class IntelligentUiArgsParserTests
 {
-    private static List<BaseEvent> Unwrap(IEnumerable<AgentResponseUpdate> updates) =>
-        updates
+    private static List<BaseEvent> Unwrap(IEnumerable<IntelligentUiDelta> deltas) =>
+        deltas
+            .Select(IntelligentUiSurfaceEmitter.FromDelta)
             .Select(u => u.RawRepresentation is ChatResponseUpdate cru ? cru.RawRepresentation : u.RawRepresentation)
             .OfType<BaseEvent>()
             .ToList();

@@ -156,3 +156,17 @@ var response = await chatClient.GetResponseAsync(messages, chatOptions);
 - **`RetryPromptBuilder`:** Customize the corrective user message appended after a failed attempt (`A2uiRetryPromptContext`).
 - **`AttemptMessagesTransformer`:** Adapt conversation history when switching formats during an Express → DirectJson fallback (`ctx.IsFallback == true`).
 - **`ProcessorFactory`:** Dynamically construct `A2uiRequestProcessor` per request/attempt (for example, when switching catalogs per tenant or route).
+
+---
+
+## Companion `Microsoft.Extensions.AI` Middleware for Intelligent UI & MCP Apps
+
+All three UI protocols share the exact same transport-neutral `DelegatingChatClient` pattern with zero ASP.NET Core dependencies:
+
+| Middleware | Package | Typed Streaming `AIContent` Items |
+| --- | --- | --- |
+| `.UseA2ui(...)` | `Surfacekraft.A2ui.Extensions.AI` | `A2uiMessagesContent`, `A2uiLifecycleContent`, `A2uiRawDeltaContent`, `A2uiResultContent` |
+| `.UseIntelligentUi(...)` | `Surfacekraft.IntelligentUi` | `IntelligentUiDeltaContent`, `IntelligentUiPayloadContent`, `IntelligentUiValidationContent` |
+| `.UseMcpApps(...)` | `Surfacekraft.McpApps` | `McpAppToolInputPartialContent`, `McpAppLaunchContent`, `McpAppResultContent` |
+
+Register custom streaming tool-argument delta adapters for any LLM SDK (Anthropic, Google Gemini, AWS Bedrock, or custom providers) once via `Surfacekraft.Abstractions` (`ToolArgsDeltaExtractorBuilder` / `AddSurfacekraftToolArgsDeltaExtractor(...)`) to power live streaming in both `.UseIntelligentUi()` and `.UseMcpApps()`. See [`samples/getting-started/09-MultiRailChatClient`](../samples/getting-started/09-MultiRailChatClient) for a complete console example.

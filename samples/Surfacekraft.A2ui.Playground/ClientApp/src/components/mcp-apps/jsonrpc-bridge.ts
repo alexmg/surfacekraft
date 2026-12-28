@@ -7,6 +7,19 @@ import {
 
 const THEME_SYNC_TYPE = "__sk_mcp_app_theme";
 
+/** Extracts `--custom-property: value;` declarations from theme CSS for SEP-1865 `hostContext.styles.variables`. */
+export function extractCssVariables(css: string, limit = 256): Record<string, string> {
+  const variables: Record<string, string> = {};
+  const pattern = /(--[a-zA-Z0-9_-]+)\s*:\s*([^;{}]+);/g;
+  let match: RegExpExecArray | null;
+  let count = 0;
+  while ((match = pattern.exec(css)) !== null && count < limit) {
+    variables[match[1]] = match[2].trim();
+    count++;
+  }
+  return variables;
+}
+
 export interface McpBridgeEvent {
   readonly direction: "guest->host" | "host->guest";
   readonly method: string;
@@ -25,10 +38,15 @@ export interface PendingToolConfirmation {
   deny: () => void;
 }
 
+export type McpAppDisplayMode = "inline" | "fullscreen" | "pip";
+
 export interface McpAppFrameHandle {
   readonly iframe: HTMLIFrameElement;
+  pushToolInputPartial(partial: Record<string, unknown>): void;
   pushToolInput(input: Record<string, unknown>): void;
   pushToolResult(result: unknown): void;
+  pushToolCancelled(reason?: string): void;
+  setDisplayMode(mode: McpAppDisplayMode): void;
   updateTheme(css: string, isDark?: boolean): void;
   destroy(): void;
 }
@@ -69,9 +87,13 @@ export function createMcpAppFrame(options: {
   permissions?: readonly string[];
   themeCss: string;
   isDark: boolean;
+  displayMode?: McpAppDisplayMode;
+  availableDisplayModes?: readonly McpAppDisplayMode[];
   initialToolInput?: Record<string, unknown>;
+  initialPartialToolInput?: Record<string, unknown>;
   initialToolResult?: unknown;
   onHeight?: (height: number) => void;
+  onDisplayModeChange?: (mode: McpAppDisplayMode) => void;
   onSendMessage?: (text: string) => void;
   onModelContextUpdate?: (summary: string) => void;
   onConfirmationRequest?: (pending: PendingToolConfirmation) => void;
@@ -87,7 +109,9 @@ export function createMcpAppFrame(options: {
     permissions,
     themeCss,
     isDark,
+    availableDisplayModes = ["inline", "fullscreen", "pip"],
     onHeight,
+    onDisplayModeChange,
     onSendMessage,
     onModelContextUpdate,
     onConfirmationRequest,
@@ -99,8 +123,32 @@ export function createMcpAppFrame(options: {
   let initialized = false;
   let latestThemeCss = themeCss;
   let latestIsDark = isDark;
+  let latestDisplayMode: McpAppDisplayMode = options.displayMode ?? "inline";
   let latestToolInput: Record<string, unknown> | undefined = options.initialToolInput;
+  let latestPartialToolInput: Record<string, unknown> | undefined = options.initialPartialToolInput;
   let latestToolResult: unknown = options.initialToolResult;
+
+  const buildHostContext = () => {
+    const rect = container.getBoundingClientRect();
+    let timeZone: string | undefined;
+    try {
+      timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    } catch {
+      timeZone = undefined;
+    }
+    return {
+      theme: latestIsDark ? "dark" : "light",
+      locale: typeof navigator !== "undefined" ? navigator.language : "en-US",
+      ...(timeZone ? { timeZone } : {}),
+      displayMode: latestDisplayMode,
+      availableDisplayModes: [...availableDisplayModes],
+      styles: { variables: extractCssVariables(latestThemeCss) },
+      containerDimensions: {
+        width: Math.round(rect.width || container.clientWidth || 640),
+        height: Math.round(rect.height || container.clientHeight || 260),
+      },
+    };
+  };
 
   const postToGuest = (payload: unknown) => {
     if (destroyed || !iframe.contentWindow) return;
@@ -133,6 +181,19 @@ export function createMcpAppFrame(options: {
     if (!initialized || destroyed) return;
     // Re-sync the latest theme CSS after guest script boot so any toggle during load is never dropped.
     postToGuest({ type: THEME_SYNC_TYPE, css: latestThemeCss });
+    if (latestPartialToolInput !== undefined && latestToolInput === undefined) {
+      onBridgeEvent?.({
+        direction: "host->guest",
+        method: "ui/notifications/tool-input-partial",
+        status: "notification",
+        payload: latestPartialToolInput,
+      });
+      postToGuest({
+        jsonrpc: "2.0",
+        method: "ui/notifications/tool-input-partial",
+        params: { arguments: latestPartialToolInput },
+      });
+    }
     if (latestToolInput !== undefined) {
       onBridgeEvent?.({
         direction: "host->guest",
@@ -166,6 +227,7 @@ export function createMcpAppFrame(options: {
     toolName: string,
     args: Record<string, unknown> | undefined,
     confirmed: boolean,
+    confirmationToken?: string,
   ): Promise<{ ok: boolean; error?: string }> => {
     try {
       const resp = await fetch(`${bridgeBaseUrl.replace(/\/+$/, "")}/tools/call`, {
@@ -176,6 +238,7 @@ export function createMcpAppFrame(options: {
           toolName,
           arguments: args ?? {},
           confirmed,
+          ...(confirmationToken ? { confirmationToken } : {}),
         }),
       });
 
@@ -185,6 +248,7 @@ export function createMcpAppFrame(options: {
         result?: unknown;
         reason?: string;
         serverName?: string;
+        confirmationToken?: string;
         error?: string;
       };
 
@@ -212,7 +276,7 @@ export function createMcpAppFrame(options: {
           serverName: body.serverName ?? serverName,
           reason: body.reason ?? `Allow '${toolName}' to run on ${serverName}?`,
           arguments: args,
-          approve: () => executeHostToolCall(id, toolName, args, true),
+          approve: () => executeHostToolCall(id, toolName, args, true, body.confirmationToken),
           deny: () => {
             replyError(id, -32001, `User declined tool call '${toolName}'.`, `tools/call (${toolName})`);
           },
@@ -295,12 +359,39 @@ export function createMcpAppFrame(options: {
           protocolVersion: "2026-01-26",
           hostInfo: { name: "Surfacekraft Playground", version: "1.0.0" },
           hostCapabilities,
-          hostContext: {
-            theme: latestIsDark ? "dark" : "light",
-          },
+          hostContext: buildHostContext(),
         },
         "ui/initialize",
       );
+      return;
+    }
+
+    if (method === "ui/request-display-mode" && msg.id !== undefined) {
+      const requested = typeof params.mode === "string" ? params.mode : "";
+      if (requested !== "inline" && requested !== "fullscreen" && requested !== "pip") {
+        replyError(msg.id, -32602, "displayMode must be 'inline', 'fullscreen', or 'pip'.", "ui/request-display-mode");
+        return;
+      }
+      const nextMode: McpAppDisplayMode = availableDisplayModes.includes(requested)
+        ? requested
+        : "inline";
+      latestDisplayMode = nextMode;
+      onDisplayModeChange?.(nextMode);
+      replyResult(msg.id, { mode: nextMode }, "ui/request-display-mode");
+      if (initialized && !destroyed) {
+        const ctxParams = { displayMode: nextMode };
+        onBridgeEvent?.({
+          direction: "host->guest",
+          method: "ui/notifications/host-context-changed",
+          status: "notification",
+          payload: ctxParams,
+        });
+        postToGuest({
+          jsonrpc: "2.0",
+          method: "ui/notifications/host-context-changed",
+          params: ctxParams,
+        });
+      }
       return;
     }
 
@@ -408,6 +499,22 @@ export function createMcpAppFrame(options: {
 
   return {
     iframe,
+    pushToolInputPartial(partial: Record<string, unknown>) {
+      latestPartialToolInput = partial;
+      if (initialized && !destroyed) {
+        onBridgeEvent?.({
+          direction: "host->guest",
+          method: "ui/notifications/tool-input-partial",
+          status: "notification",
+          payload: partial,
+        });
+        postToGuest({
+          jsonrpc: "2.0",
+          method: "ui/notifications/tool-input-partial",
+          params: { arguments: partial },
+        });
+      }
+    },
     pushToolInput(input: Record<string, unknown>) {
       latestToolInput = input;
       if (initialized && !destroyed) {
@@ -440,6 +547,40 @@ export function createMcpAppFrame(options: {
         });
       }
     },
+    pushToolCancelled(reason?: string) {
+      if (initialized && !destroyed) {
+        const params = reason ? { reason } : {};
+        onBridgeEvent?.({
+          direction: "host->guest",
+          method: "ui/notifications/tool-cancelled",
+          status: "notification",
+          payload: params,
+        });
+        postToGuest({
+          jsonrpc: "2.0",
+          method: "ui/notifications/tool-cancelled",
+          params,
+        });
+      }
+    },
+    setDisplayMode(mode: McpAppDisplayMode) {
+      if (mode === latestDisplayMode) return;
+      latestDisplayMode = mode;
+      if (initialized && !destroyed) {
+        const params = { displayMode: mode };
+        onBridgeEvent?.({
+          direction: "host->guest",
+          method: "ui/notifications/host-context-changed",
+          status: "notification",
+          payload: params,
+        });
+        postToGuest({
+          jsonrpc: "2.0",
+          method: "ui/notifications/host-context-changed",
+          params,
+        });
+      }
+    },
     updateTheme(css: string, nextIsDark?: boolean) {
       const darkChanged = nextIsDark !== undefined && nextIsDark !== latestIsDark;
       latestThemeCss = css;
@@ -448,7 +589,10 @@ export function createMcpAppFrame(options: {
       }
       postToGuest({ type: THEME_SYNC_TYPE, css });
       if (initialized && darkChanged && !destroyed) {
-        const params = { theme: latestIsDark ? "dark" : "light" };
+        const params = {
+          theme: latestIsDark ? "dark" : "light",
+          styles: { variables: extractCssVariables(latestThemeCss) },
+        };
         onBridgeEvent?.({
           direction: "host->guest",
           method: "ui/notifications/host-context-changed",
@@ -464,6 +608,18 @@ export function createMcpAppFrame(options: {
     },
     destroy() {
       if (destroyed) return;
+      if (initialized && iframe.contentWindow) {
+        onBridgeEvent?.({
+          direction: "host->guest",
+          method: "ui/notifications/teardown",
+          status: "notification",
+        });
+        postToGuest({
+          jsonrpc: "2.0",
+          method: "ui/notifications/teardown",
+          params: {},
+        });
+      }
       destroyed = true;
       window.removeEventListener("message", onMessage);
       iframe.removeEventListener("load", onLoad);

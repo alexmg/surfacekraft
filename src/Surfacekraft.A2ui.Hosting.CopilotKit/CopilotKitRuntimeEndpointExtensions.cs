@@ -50,6 +50,7 @@ public static class CopilotKitRuntimeEndpointExtensions
                 ["audioFileTranscriptionEnabled"] = options.AudioFileTranscriptionEnabled,
                 ["a2uiEnabled"] = options.A2uiEnabled,
                 ["openGenerativeUIEnabled"] = options.IntelligentUiEnabled,
+                ["mcpAppsEnabled"] = options.McpAppsEnabled,
             };
 
             if (options.A2uiEnabled)
@@ -77,6 +78,21 @@ public static class CopilotKitRuntimeEndpointExtensions
                 }
 
                 payload["a2ui"] = a2uiObj;
+            }
+
+            if (options.McpAppsEnabled)
+            {
+                var mcpAppsObj = new JsonObject
+                {
+                    ["enabled"] = true,
+                };
+
+                if (!string.IsNullOrWhiteSpace(options.McpAppsBridgeRoutePrefix))
+                {
+                    mcpAppsObj["bridgeBaseUrl"] = options.McpAppsBridgeRoutePrefix.Trim().TrimEnd('/');
+                }
+
+                payload["mcpApps"] = mcpAppsObj;
             }
 
             return WriteJsonAsync(ctx.Response, StatusCodes.Status200OK, payload, ctx.RequestAborted);

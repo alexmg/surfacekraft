@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <PackageId>Surfacekraft.Abstractions</PackageId>
+    <RootNamespace>Surfacekraft.Abstractions</RootNamespace>
+    <AssemblyName>Surfacekraft.Abstractions</AssemblyName>
+    <Description>Surfacekraft shared cross-protocol abstractions: AOT-safe streaming tool-call argument delta extraction plugins, composite/JSON extractors, DI registration helpers, and unified OpenTelemetry diagnostic source/meter constants.</Description>
+    <PackageTags>$(PackageTags);abstractions;streaming;tool-call;telemetry</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.AI.Abstractions" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Surfacekraft.IntelligentUi.Tests" />
+    <InternalsVisibleTo Include="Surfacekraft.McpApps.Tests" />
+  </ItemGroup>
+</Project>

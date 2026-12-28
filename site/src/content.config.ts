@@ -17,7 +17,7 @@ const GUIDE_META: Record<
     order: 0,
     station: '00',
     description:
-      'Overview of Surfacekraft: the idiomatic .NET 10 SDK, Microsoft.Extensions.AI middleware, ASP.NET Core hosting, and Roslyn source generator for the A2UI protocol.',
+      'Overview of Surfacekraft: the modular .NET 10 SDK, Microsoft.Extensions.AI middleware, ASP.NET Core hosting, and Roslyn source generator for A2UI, Open Intelligent UI, and MCP Apps.',
   },
   'supported-protocols.md': {
     id: 'docs/supported-protocols',
@@ -73,7 +73,7 @@ const GUIDE_META: Record<
     order: 8,
     station: '08',
     description:
-      'Orchestrate multi-agent surface ownership, negotiate A2UI over A2A, generate portable SKILL.md bundles, and handle v1.0 bidirectional RPC.',
+      'Orchestrate multi-rail prompts and routers (SurfacekraftAgentBuilder, WithPresentationRouter), isolate sub-agent IDs, negotiate A2A across all three UI protocols, generate SKILL.md bundles, and handle v1.0 bidirectional RPC.',
   },
   'observability.md': {
     id: 'docs/observability',
@@ -87,21 +87,21 @@ const GUIDE_META: Record<
     order: 10,
     station: '10',
     description:
-      'Launch the interactive Playground and configure OpenAI, Azure AI Foundry, OpenRouter, or local providers via env vars, appsettings.json, or the runtime UI drawer.',
+      'Launch the 4-rail interactive Playground (A2UI, Intelligent UI, MCP Apps, Auto) and configure OpenAI, Azure AI Foundry, OpenRouter, or local providers via env vars, appsettings.json, or the runtime UI drawer.',
   },
   'intelligent-ui.md': {
     id: 'docs/intelligent-ui',
     order: 11,
     station: '11',
     description:
-      'Stream sandboxed Intelligent UI HTML/CSS/JS widgets natively from .NET and route across Text, A2UI, and Intelligent UI with IntelligentUiAguiAgent.',
+      'Stream sandboxed Intelligent UI HTML/CSS/SVG/JS widgets via UseIntelligentUi() or ASP.NET Core with IUI001–IUI007 validation, typed host functions, multi-provider delta plugins, and 4-rail routing with IntelligentUiAguiAgent.',
   },
   'mcp-apps.md': {
     id: 'docs/mcp-apps',
     order: 12,
     station: '12',
     description:
-      'Author SEP-1865 MCP Apps servers with ModelContextProtocol.Extensions.Apps, bridge ui:// resources into AG-UI, and enforce deny-by-default tools/call mediation.',
+      'Author and host SEP-1865 MCP Apps with UseMcpApps(), McpClientAppHostBackend, AddMcpAppClient, McpAppClientSession, live tool-input-partial streaming, cross-rail model context, confirmation tokens, and collision policies.',
   },
 };
 

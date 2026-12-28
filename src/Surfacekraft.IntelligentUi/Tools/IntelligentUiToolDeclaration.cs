@@ -51,6 +51,19 @@ public sealed class IntelligentUiToolDeclaration : AIFunctionDeclaration
             {
               "type": "object",
               "properties": {
+                "title": {
+                  "type": "string",
+                  "description": "Optional short human-readable title for the widget (used for multi-turn conversation summaries)."
+                },
+                "summary": {
+                  "type": "string",
+                  "description": "Optional one-sentence summary of what the widget displays or computes."
+                },
+                "libraries": {
+                  "type": "array",
+                  "items": { "type": "string" },
+                  "description": "Optional list of external CDN libraries loaded by the widget (e.g., chart.js, d3, three)."
+                },
                 "initialHeight": {
                   "type": "number",
                   "description": "Estimated initial height of the UI container in pixels (typically 200-600) before sandbox autosizing."

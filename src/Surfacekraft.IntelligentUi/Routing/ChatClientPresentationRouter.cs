@@ -22,12 +22,13 @@ public sealed class ChatClientPresentationRouter : IPresentationRouter
         - "text": Direct facts, prose, writing, code snippets, simple Q&A, or clarifications where a visual adds no value.
         - "a2ui": Structured application UIs, tables, exact-value comparisons, dashboards, KPI cards, forms, lists, standard charts, or anything cleanly covered by the active A2UI catalog.
         - "open_generative_ui": Bespoke interactive visualizations that require custom HTML/CSS/SVG/Canvas/JS—such as 3D models (Three.js), physics/algorithm simulations, custom interactive diagrams with live math/sliders, custom calculators/micro-tools, bespoke flowcharts, or animated geographic itineraries.
+        - "mcp_apps": ONLY when an available UI-backed MCP App tool directly satisfies the user's request (prefer this over generating a duplicate A2UI or open_generative_ui view for the same domain).
 
         Allowed visualization values:
-        text, table, dashboard, form, bar_chart, line_chart, scatter_plot, distribution, part_to_whole, flowchart, static_diagram, interactive_diagram, map, animated_route, calculator.
+        text, table, dashboard, form, bar_chart, line_chart, scatter_plot, distribution, part_to_whole, flowchart, static_diagram, interactive_diagram, map, animated_route, calculator, mcp_app.
 
         Respond ONLY with a single JSON object (no markdown fences, no commentary):
-        {"mode":"text"|"a2ui"|"open_generative_ui","visualization":"<kind>","confidence":0.0,"guidance":"<one short sentence or empty string>"}
+        {"mode":"text"|"a2ui"|"open_generative_ui"|"mcp_apps","visualization":"<kind>","confidence":0.0,"guidance":"<one short sentence or empty string>"}
         """;
 
     private static readonly HashSet<string> KnownVisualizations = new(StringComparer.OrdinalIgnoreCase)
@@ -47,6 +48,7 @@ public sealed class ChatClientPresentationRouter : IPresentationRouter
         "map",
         "animated_route",
         "calculator",
+        "mcp_app",
     };
 
     private readonly IChatClient _chatClient;
@@ -232,6 +234,14 @@ public sealed class ChatClientPresentationRouter : IPresentationRouter
                 mode = PresentationMode.IntelligentUi;
                 return true;
 
+            case "mcp_apps":
+            case "mcp-apps":
+            case "mcpapps":
+            case "mcp_app":
+            case "mcp-app":
+                mode = PresentationMode.McpApp;
+                return true;
+
             default:
                 return false;
         }
@@ -248,6 +258,7 @@ public sealed class ChatClientPresentationRouter : IPresentationRouter
         PresentationMode.Text => "text",
         PresentationMode.A2ui => "dashboard",
         PresentationMode.IntelligentUi => "interactive_diagram",
+        PresentationMode.McpApp => "mcp_app",
         _ => "text",
     };
 
@@ -258,6 +269,29 @@ public sealed class ChatClientPresentationRouter : IPresentationRouter
         {
             sb.AppendLine("Active A2UI catalog capabilities:");
             sb.AppendLine(context.CatalogSummary.Trim());
+            sb.AppendLine();
+        }
+
+        if (context.AvailableMcpAppTools is { Count: > 0 } mcpTools)
+        {
+            sb.AppendLine("Available UI-backed MCP App tools (choose \"mcp_apps\" when one of these directly answers the request):");
+            foreach (var tool in mcpTools.Take(16))
+            {
+                sb.Append("- ");
+                sb.Append(tool.ToolName);
+                if (!string.IsNullOrWhiteSpace(tool.ServerName))
+                {
+                    sb.Append($" ({tool.ServerName})");
+                }
+
+                if (!string.IsNullOrWhiteSpace(tool.Description))
+                {
+                    sb.Append(": ").Append(tool.Description.Trim());
+                }
+
+                sb.AppendLine();
+            }
+
             sb.AppendLine();
         }
 

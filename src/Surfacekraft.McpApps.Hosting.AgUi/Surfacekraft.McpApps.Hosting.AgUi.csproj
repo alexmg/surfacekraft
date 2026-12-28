@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <PackageId>Surfacekraft.McpApps.Hosting.AgUi</PackageId>
+    <RootNamespace>Surfacekraft.McpApps.Hosting.AgUi</RootNamespace>
+    <AssemblyName>Surfacekraft.McpApps.Hosting.AgUi</AssemblyName>
+    <Description>Surfacekraft: ASP.NET Core AG-UI hosting for MCP Apps (SEP-1865 / io.modelcontextprotocol/ui) — McpAppAguiBridgeAgent, McpAppSurfaceEmitter, HttpContextMcpAppSessionAccessor, and deny-by-default mediated host RPC endpoints.</Description>
+    <PackageTags>$(PackageTags);mcp;mcp-apps;AG-UI;AGUI;AspNetCore;Hosting</PackageTags>
+    <NoWarn>$(NoWarn);MCPEXP003</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Surfacekraft.McpApps\Surfacekraft.McpApps.csproj" />
+    <ProjectReference Include="..\Surfacekraft.A2ui.Hosting.AgUi\Surfacekraft.A2ui.Hosting.AgUi.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Surfacekraft.McpApps.Tests" />
+  </ItemGroup>
+</Project>

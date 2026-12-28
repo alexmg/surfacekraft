@@ -22,6 +22,7 @@ if (-not (Test-Path $resolvedPackagesDir)) {
 }
 
 $expectedPackages = [ordered]@{
+    "Surfacekraft.Abstractions"                 = @{ Kind = "Runtime" }
     "Surfacekraft.A2ui.AgentSdk"                = @{ Kind = "Runtime" }
     "Surfacekraft.A2ui.AgentSdk.A2a"            = @{ Kind = "Runtime" }
     "Surfacekraft.A2ui.AgentSdk.AgentFramework" = @{ Kind = "Runtime" }
@@ -30,7 +31,9 @@ $expectedPackages = [ordered]@{
     "Surfacekraft.A2ui.Hosting.CopilotKit"      = @{ Kind = "Runtime" }
     "Surfacekraft.A2ui.SourceGenerator"         = @{ Kind = "Analyzer" }
     "Surfacekraft.IntelligentUi"                = @{ Kind = "Runtime" }
+    "Surfacekraft.IntelligentUi.Hosting.AgUi"   = @{ Kind = "Runtime" }
     "Surfacekraft.McpApps"                      = @{ Kind = "Runtime" }
+    "Surfacekraft.McpApps.Hosting.AgUi"         = @{ Kind = "Runtime" }
 }
 
 $expectedTfms = @("net10.0")
@@ -303,6 +306,7 @@ if (-not $SkipSmokeTest) {
     <IsPackable>false</IsPackable>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="Surfacekraft.Abstractions" Version="$pkgVersion" />
     <PackageReference Include="Surfacekraft.A2ui.AgentSdk" Version="$pkgVersion" />
     <PackageReference Include="Surfacekraft.A2ui.AgentSdk.A2a" Version="$pkgVersion" />
     <PackageReference Include="Surfacekraft.A2ui.AgentSdk.AgentFramework" Version="$pkgVersion" />
@@ -311,7 +315,9 @@ if (-not $SkipSmokeTest) {
     <PackageReference Include="Surfacekraft.A2ui.Hosting.CopilotKit" Version="$pkgVersion" />
     <PackageReference Include="Surfacekraft.A2ui.SourceGenerator" Version="$pkgVersion" PrivateAssets="all" />
     <PackageReference Include="Surfacekraft.IntelligentUi" Version="$pkgVersion" />
+    <PackageReference Include="Surfacekraft.IntelligentUi.Hosting.AgUi" Version="$pkgVersion" />
     <PackageReference Include="Surfacekraft.McpApps" Version="$pkgVersion" />
+    <PackageReference Include="Surfacekraft.McpApps.Hosting.AgUi" Version="$pkgVersion" />
   </ItemGroup>
   <ItemGroup>
     <AdditionalFiles Include="smoke-catalog.json"
@@ -326,6 +332,7 @@ if (-not $SkipSmokeTest) {
 
         $smokeProgram = @'
 using System.Text.Json.Nodes;
+using Surfacekraft.Abstractions;
 using Surfacekraft.A2ui.AgentSdk.A2a;
 using Surfacekraft.A2ui.AgentSdk.AgentFramework;
 using Surfacekraft.A2ui.AgentSdk.BasicCatalog;
@@ -336,7 +343,9 @@ using Surfacekraft.A2ui.Extensions.AI;
 using Surfacekraft.A2ui.Hosting.AgUi;
 using Surfacekraft.A2ui.Hosting.CopilotKit;
 using Surfacekraft.IntelligentUi;
+using Surfacekraft.IntelligentUi.Hosting.AgUi;
 using Surfacekraft.McpApps;
+using Surfacekraft.McpApps.Hosting.AgUi;
 using SmokeConsumer;
 
 var catalogConfig = BasicCatalog.GetConfig(A2uiVersion.V10);
