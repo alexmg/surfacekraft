@@ -10,6 +10,8 @@ using Surfacekraft.A2ui.Playground.Mcp;
 using Surfacekraft.A2ui.Playground.Providers;
 using Surfacekraft.A2ui.Playground.Telemetry;
 using Surfacekraft.A2ui.ServiceDefaults;
+using Surfacekraft.IntelligentUi;
+using Surfacekraft.IntelligentUi.Hosting.AgUi;
 using Surfacekraft.McpApps;
 using Surfacekraft.McpApps.Hosting.AgUi;
 using Microsoft.Agents.AI.Hosting.AGUI.AspNetCore;
@@ -44,6 +46,18 @@ builder.Services.AddSingleton<ModelProviderClientFactory>();
 builder.Services.AddSingleton<ModelProviderRegistryService>();
 builder.Services.AddSingleton<IModelProviderRegistry>(sp => sp.GetRequiredService<ModelProviderRegistryService>());
 builder.Services.AddA2uiAguiHosting();
+builder.Services.AddIntelligentUiHostFunctions(registry =>
+{
+    registry.Register(new IntelligentUiHostFunction(
+        name: "getPlaygroundInfo",
+        description: "Returns basic read-only metadata about the running Surfacekraft Playground host.",
+        handler: (_, _) => Task.FromResult<System.Text.Json.Nodes.JsonNode?>(new System.Text.Json.Nodes.JsonObject
+        {
+            ["host"] = "Surfacekraft Playground",
+            ["utcNow"] = DateTimeOffset.UtcNow.ToString("O"),
+        }),
+        readOnlyHint: true));
+});
 builder.Services.AddMcpAppsHosting();
 builder.Services.AddSingleton<IMcpAppHostBackend>(sp => sp.GetRequiredService<McpServerRegistryService>());
 
@@ -103,8 +117,11 @@ app.MapAGUIServer(
     "/api/agui/agent/default/run",
     (HttpContext ctx) => ctx.RequestServices.GetRequiredService<McpAppAguiBridgeAgent>());
 
-// Mediated MCP Apps host endpoints (/api/mcp-apps/resource, /api/mcp-apps/tools/call, /api/mcp-apps/resources/read).
+// Mediated MCP Apps host endpoints (/api/mcp-apps/resource, /api/mcp-apps/tools/call, /api/mcp-apps/resources/read, /api/mcp-apps/context).
 app.MapMcpAppHostEndpoints();
+
+// Mediated Open Intelligent UI sandbox host function endpoints (/api/intelligent-ui/functions, /api/intelligent-ui/invoke).
+app.MapIntelligentUiSandboxEndpoints();
 
 // AG-UI companion endpoints (/info, /agent/{id}/connect, /agent/{id}/stop/{threadId})
 app.MapCopilotKitRuntimeEndpoints(rt =>

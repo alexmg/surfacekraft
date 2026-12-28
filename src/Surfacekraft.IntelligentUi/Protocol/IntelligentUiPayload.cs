@@ -9,6 +9,15 @@ namespace Surfacekraft.IntelligentUi;
 /// </summary>
 public sealed class IntelligentUiPayload
 {
+    /// <summary>Gets or sets the optional concise widget title for multi-turn continuity summaries.</summary>
+    public string? Title { get; init; }
+
+    /// <summary>Gets or sets an optional one-sentence summary of what the widget displays or computes.</summary>
+    public string? Summary { get; init; }
+
+    /// <summary>Gets or sets optional external library names used by the widget (for example, <c>chart.js</c>, <c>d3</c>).</summary>
+    public IReadOnlyList<string>? Libraries { get; init; }
+
     /// <summary>Gets or sets the initial placeholder height in pixels before sandbox auto-sizing.</summary>
     public double? InitialHeight { get; init; }
 
@@ -40,6 +49,9 @@ public sealed class IntelligentUiPayload
 
         return new IntelligentUiPayload
         {
+            Title = TryGetString(arguments, "title"),
+            Summary = TryGetString(arguments, "summary"),
+            Libraries = TryGetStringList(arguments, "libraries"),
             InitialHeight = TryGetDouble(arguments, "initialHeight"),
             PlaceholderMessages = TryGetStringList(arguments, "placeholderMessages"),
             Css = TryGetString(arguments, "css"),

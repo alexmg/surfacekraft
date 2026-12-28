@@ -46,10 +46,46 @@ public sealed class IntelligentUiWidgetAguiAgentOptions
     public bool ValidateOutput { get; set; } = true;
 
     /// <summary>
-    /// Maximum number of retry attempts when a buffered <c>generateSandboxedUi</c> call fails static validation
+    /// Maximum number of retry attempts when a <c>generateSandboxedUi</c> call fails static validation
     /// with one or more <see cref="IntelligentUiValidationSeverity.Error"/> findings. Defaults to <c>0</c>.
     /// </summary>
     public int MaxValidationRetries { get; set; }
+
+    /// <summary>
+    /// When <see langword="true"/> and <see cref="MaxValidationRetries"/> &gt; 0, automatically retries streamed
+    /// <c>generateSandboxedUi</c> calls that finish with critical validation errors (<c>IUI001</c>–<c>IUI004</c>
+    /// or <c>IUI007</c>) and emits a replacement <c>ACTIVITY_SNAPSHOT</c> (<c>Replace = true</c>) on the same
+    /// activity message ID. Defaults to <see langword="false"/>.
+    /// </summary>
+    public bool RetryOnStreamedValidationError { get; set; }
+
+    /// <summary>
+    /// Optional server-side CSP and ES importmap policy used for <c>IUI007</c> validation and emitted as
+    /// metadata on <c>open-generative-ui</c> snapshots.
+    /// </summary>
+    public IntelligentUiCspOptions? CspOptions { get; set; }
+
+    /// <summary>
+    /// Optional registry of typed server-mediated host functions advertised in system instructions and
+    /// snapshot metadata for <c>Websandbox.connection.remote.*</c>.
+    /// </summary>
+    public IntelligentUiHostFunctionRegistry? HostFunctions { get; set; }
+
+    /// <summary>
+    /// Route prefix where <see cref="IntelligentUiSandboxEndpointExtensions.MapIntelligentUiSandboxEndpoints"/>
+    /// is mounted. Defaults to <see cref="IntelligentUiSandboxEndpointExtensions.DefaultRoutePrefix"/>.
+    /// </summary>
+    public string SandboxEndpointPrefix { get; set; } = IntelligentUiSandboxEndpointExtensions.DefaultRoutePrefix;
+
+    /// <summary>
+    /// When <see langword="true"/>, follow-up widget edit prompts include a bounded snapshot of the prior
+    /// <c>open-generative-ui</c> widget's HTML/CSS/JS source so the model can iterate cleanly.
+    /// Defaults to <see langword="false"/>.
+    /// </summary>
+    public bool RecallPriorWidgetSourceOnEdit { get; set; }
+
+    /// <summary>Maximum character budget for recalled prior widget source when <see cref="RecallPriorWidgetSourceOnEdit"/> is enabled. Defaults to 8192.</summary>
+    public int MaxPriorWidgetSourceChars { get; set; } = 8_192;
 
     /// <summary>
     /// Optional factory creating a per-run <see cref="IToolArgsDeltaExtractor"/> to stream live
@@ -80,5 +116,6 @@ public sealed class IntelligentUiWidgetAguiAgentOptions
         ArgumentOutOfRangeException.ThrowIfNegative(MaxValidationRetries);
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(MaxHistoryMessages, 0);
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(MaxPromptChars, 0);
+        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(MaxPriorWidgetSourceChars, 0);
     }
 }

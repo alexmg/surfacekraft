@@ -35,6 +35,7 @@ public sealed class IntelligentUiArgsParser
     private readonly StringBuilder _primitiveBuffer = new();
     private readonly List<string> _placeholderMessages = [];
     private readonly List<string> _jsExpressions = [];
+    private readonly List<string> _libraries = [];
 
     private ParseState _state = ParseState.ExpectValue;
     private bool _readingKey;
@@ -50,6 +51,9 @@ public sealed class IntelligentUiArgsParser
     private bool _snapshotEmitted;
     private bool _completed;
 
+    private string? _title;
+    private string? _summary;
+    private bool _hasLibraries;
     private double? _initialHeight;
     private bool _hasPlaceholderMessages;
     private string? _css;
@@ -81,6 +85,9 @@ public sealed class IntelligentUiArgsParser
     /// <summary>Gets a snapshot of the parsed <see cref="IntelligentUiPayload"/> accumulated so far.</summary>
     public IntelligentUiPayload BuildPayloadSnapshot() => new()
     {
+        Title = _title,
+        Summary = _summary,
+        Libraries = _hasLibraries ? [.. _libraries] : null,
         InitialHeight = _initialHeight,
         PlaceholderMessages = _hasPlaceholderMessages ? [.. _placeholderMessages] : null,
         Css = _css,
@@ -443,7 +450,7 @@ public sealed class IntelligentUiArgsParser
     {
         if (_containers.Count == 1 && _containers.Peek() == ContainerKind.Object && _currentKey is not null)
         {
-            if (_currentKey is "jsExpressions" or "placeholderMessages")
+            if (_currentKey is "jsExpressions" or "placeholderMessages" or "libraries")
             {
                 _currentArrayKey = _currentKey;
                 if (_currentKey == "jsExpressions")
@@ -451,10 +458,15 @@ public sealed class IntelligentUiArgsParser
                     _hasJsExpressions = true;
                     _jsExpressions.Clear();
                 }
-                else
+                else if (_currentKey == "placeholderMessages")
                 {
                     _hasPlaceholderMessages = true;
                     _placeholderMessages.Clear();
+                }
+                else
+                {
+                    _hasLibraries = true;
+                    _libraries.Clear();
                 }
 
                 EmitParamDelta(emitted, _currentKey, new JsonArray());
@@ -500,6 +512,10 @@ public sealed class IntelligentUiArgsParser
             {
                 _placeholderMessages.Add(stringValue);
             }
+            else if (_currentArrayKey == "libraries")
+            {
+                _libraries.Add(stringValue);
+            }
 
             EmitArrayItemDelta(emitted, _currentArrayKey, stringValue);
             return;
@@ -513,6 +529,22 @@ public sealed class IntelligentUiArgsParser
 
         switch (_currentKey)
         {
+            case "title":
+                if (!isNull && stringValue is not null)
+                {
+                    _title = stringValue;
+                    EmitParamDelta(emitted, "title", JsonValue.Create(stringValue)!);
+                }
+                break;
+
+            case "summary":
+                if (!isNull && stringValue is not null)
+                {
+                    _summary = stringValue;
+                    EmitParamDelta(emitted, "summary", JsonValue.Create(stringValue)!);
+                }
+                break;
+
             case "initialHeight":
                 if (!isNull && numericValue is { } height && double.IsFinite(height))
                 {

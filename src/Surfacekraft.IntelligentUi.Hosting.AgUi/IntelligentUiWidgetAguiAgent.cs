@@ -221,7 +221,11 @@ public class IntelligentUiWidgetAguiAgent : DelegatingAIAgent
                     yield return ev;
                 }
 
-                yield return IntelligentUiSurfaceEmitter.FromDelta(deltaContent.Delta);
+                yield return IntelligentUiSurfaceEmitter.FromDelta(
+                    deltaContent.Delta,
+                    _options.CspOptions,
+                    _options.HostFunctions,
+                    _options.SandboxEndpointPrefix);
 
                 if (state.EmitToolCallEvents)
                 {
@@ -385,7 +389,8 @@ public class IntelligentUiWidgetAguiAgent : DelegatingAIAgent
         var instructions = IntelligentUiPrompts.BuildSystemInstructions(
             basePrompt,
             _options.DefaultDesignSkill,
-            clientContext);
+            clientContext,
+            _options.HostFunctions);
 
         var conversation = new List<ChatMessage>
         {
@@ -411,11 +416,77 @@ public class IntelligentUiWidgetAguiAgent : DelegatingAIAgent
                 $"Recent conversation context (earlier widgets are immutable snapshots; follow-ups generate a fresh widget when needed):\n{summary}"));
         }
 
+        var runtimeError = ExtractRuntimeError(runInput);
+        if (runtimeError is not null)
+        {
+            var repairPrompt = new System.Text.StringBuilder();
+            repairPrompt.AppendLine("CLIENT SANDBOX RUNTIME ERROR REPAIR REQUEST:");
+            if (!string.IsNullOrWhiteSpace(runtimeError.WidgetMessageId))
+            {
+                repairPrompt.Append("Failing widget messageId: ").AppendLine(runtimeError.WidgetMessageId);
+            }
+
+            repairPrompt.Append("Runtime error: ").AppendLine(runtimeError.ErrorMessage);
+            if (!string.IsNullOrWhiteSpace(runtimeError.SourceSnippet))
+            {
+                repairPrompt.AppendLine("Failing widget snippet:");
+                repairPrompt.AppendLine(runtimeError.SourceSnippet);
+            }
+
+            repairPrompt.Append("Regenerate the widget cleanly via generateSandboxedUi fixing this exact runtime error without breaking existing functionality.");
+            conversation.Add(new ChatMessage(ChatRole.System, repairPrompt.ToString()));
+        }
+
+        if (_options.RecallPriorWidgetSourceOnEdit &&
+            (runtimeError is not null || AguiConversationInspector.LooksLikeSurfaceEditRequest(latestUser)))
+        {
+            var priorSource = AguiConversationInspector.ExtractLatestIntelligentUiWidgetSource(
+                runInput,
+                _options.MaxPriorWidgetSourceChars);
+            if (!string.IsNullOrWhiteSpace(priorSource))
+            {
+                conversation.Add(new ChatMessage(
+                    ChatRole.System,
+                    $"Prior interactive widget source (for reference during follow-up edits):\n{priorSource}"));
+            }
+        }
+
         conversation.Add(new ChatMessage(
             ChatRole.User,
             string.IsNullOrWhiteSpace(latestUser) ? "Create an interactive visualization." : latestUser));
 
         return conversation;
+    }
+
+    internal static IntelligentUiRuntimeError? ExtractRuntimeError(RunAgentInput? runInput)
+    {
+        if (runInput?.ForwardedProperties is not { ValueKind: JsonValueKind.Object } props ||
+            !props.TryGetProperty("intelligentUi", out var iuiProp) ||
+            iuiProp.ValueKind != JsonValueKind.Object ||
+            !iuiProp.TryGetProperty("runtimeError", out var errProp) ||
+            errProp.ValueKind != JsonValueKind.Object)
+        {
+            return null;
+        }
+
+        if (!errProp.TryGetProperty("errorMessage", out var msgProp) ||
+            msgProp.ValueKind != JsonValueKind.String ||
+            string.IsNullOrWhiteSpace(msgProp.GetString()))
+        {
+            return null;
+        }
+
+        var widgetId = errProp.TryGetProperty("widgetMessageId", out var widProp) && widProp.ValueKind == JsonValueKind.String
+            ? widProp.GetString()
+            : null;
+        var snippet = errProp.TryGetProperty("sourceSnippet", out var snipProp) && snipProp.ValueKind == JsonValueKind.String
+            ? snipProp.GetString()
+            : null;
+
+        return new IntelligentUiRuntimeError(
+            ErrorMessage: msgProp.GetString()!.Trim(),
+            WidgetMessageId: string.IsNullOrWhiteSpace(widgetId) ? null : widgetId.Trim(),
+            SourceSnippet: string.IsNullOrWhiteSpace(snippet) ? null : snippet.Trim());
     }
 
     private ChatOptions BuildChatOptions(RunAgentInput? runInput)
@@ -551,6 +622,8 @@ public class IntelligentUiWidgetAguiAgent : DelegatingAIAgent
             InjectToolDeclaration = true,
             ValidateOutput = options.ValidateOutput,
             MaxValidationRetries = options.MaxValidationRetries,
+            RetryOnStreamedValidationError = options.RetryOnStreamedValidationError,
+            CspOptions = options.CspOptions,
             LoggerFactory = loggerFactory,
         };
         middlewareOptions.ExtractorFactories.Clear();

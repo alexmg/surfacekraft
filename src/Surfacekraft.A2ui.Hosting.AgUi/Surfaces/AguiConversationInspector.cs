@@ -339,7 +339,7 @@ public static partial class AguiConversationInspector
             AGUIActivityMessage act when string.Equals(act.ActivityType, activityType, StringComparison.Ordinal) =>
                 FormatA2uiSurfaceSummary(act.Content),
             AGUIActivityMessage act when string.Equals(act.ActivityType, IntelligentUiActivityType, StringComparison.Ordinal) =>
-                "assistant: [Rendered interactive widget]",
+                FormatIntelligentUiSummary(act.Content),
             AGUIActivityMessage act when string.Equals(act.ActivityType, McpAppActivityType, StringComparison.Ordinal) =>
                 FormatMcpAppSummary(act.Content),
             _ => null,
@@ -362,7 +362,7 @@ public static partial class AguiConversationInspector
 
         if (string.Equals(typeName, IntelligentUiActivityType, StringComparison.Ordinal))
         {
-            return "assistant: [Rendered interactive widget]";
+            return FormatIntelligentUiSummary(contentEl);
         }
 
         if (string.Equals(typeName, McpAppActivityType, StringComparison.Ordinal))
@@ -535,6 +535,139 @@ public static partial class AguiConversationInspector
         return content.IsText
             ? content.Value.ToString() ?? string.Empty
             : content.ToString() ?? string.Empty;
+    }
+
+    /// <summary>
+    /// Extracts a bounded source snapshot (<c>title</c>, <c>css</c>, <c>html</c>, <c>jsFunctions</c>, <c>jsExpressions</c>)
+    /// of the most recent <c>open-generative-ui</c> widget in <paramref name="runInput"/> (including stashed activities),
+    /// or <see langword="null"/> when no prior widget exists.
+    /// </summary>
+    public static string? ExtractLatestIntelligentUiWidgetSource(
+        RunAgentInput? runInput,
+        int maxChars = 8_192)
+    {
+        if (runInput is null || maxChars <= 0)
+        {
+            return null;
+        }
+
+        JsonElement? latestContent = null;
+        var latestOrder = -1;
+
+        if (runInput.Messages is { Count: > 0 } messages)
+        {
+            for (var i = 0; i < messages.Count; i++)
+            {
+                if (messages[i] is AGUIActivityMessage act &&
+                    string.Equals(act.ActivityType, IntelligentUiActivityType, StringComparison.Ordinal) &&
+                    act.Content.ValueKind == JsonValueKind.Object)
+                {
+                    latestContent = act.Content;
+                    latestOrder = i;
+                }
+            }
+        }
+
+        foreach (var (idx, activityEl) in EnumerateStashedActivityMessages(runInput.ForwardedProperties))
+        {
+            if (activityEl.TryGetProperty("activityType", out var actType) &&
+                actType.ValueKind == JsonValueKind.String &&
+                string.Equals(actType.GetString(), IntelligentUiActivityType, StringComparison.Ordinal) &&
+                activityEl.TryGetProperty("content", out var contentEl) &&
+                contentEl.ValueKind == JsonValueKind.Object &&
+                (idx >= latestOrder || latestContent is null))
+            {
+                latestContent = contentEl;
+                latestOrder = idx;
+            }
+        }
+
+        if (latestContent is not { ValueKind: JsonValueKind.Object } obj)
+        {
+            return null;
+        }
+
+        var sb = new System.Text.StringBuilder();
+        if (obj.TryGetProperty("title", out var titleEl) && titleEl.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(titleEl.GetString()))
+        {
+            sb.Append("Title: ").AppendLine(titleEl.GetString());
+        }
+
+        if (obj.TryGetProperty("css", out var cssEl) && cssEl.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(cssEl.GetString()))
+        {
+            sb.AppendLine("CSS:");
+            sb.AppendLine(cssEl.GetString());
+        }
+
+        if (obj.TryGetProperty("html", out var htmlEl))
+        {
+            string? html = htmlEl.ValueKind switch
+            {
+                JsonValueKind.String => htmlEl.GetString(),
+                JsonValueKind.Array => string.Concat(htmlEl.EnumerateArray().Where(static e => e.ValueKind == JsonValueKind.String).Select(static e => e.GetString())),
+                _ => null,
+            };
+            if (!string.IsNullOrWhiteSpace(html))
+            {
+                sb.AppendLine("HTML:");
+                sb.AppendLine(html);
+            }
+        }
+
+        if (obj.TryGetProperty("jsFunctions", out var fnEl) && fnEl.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(fnEl.GetString()))
+        {
+            sb.AppendLine("JS Functions:");
+            sb.AppendLine(fnEl.GetString());
+        }
+
+        if (obj.TryGetProperty("jsExpressions", out var exprEl) && exprEl.ValueKind == JsonValueKind.Array)
+        {
+            var exprs = exprEl.EnumerateArray()
+                .Where(static e => e.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(e.GetString()))
+                .Select(static e => e.GetString()!)
+                .ToList();
+            if (exprs.Count > 0)
+            {
+                sb.AppendLine("JS Expressions:");
+                foreach (var expr in exprs)
+                {
+                    sb.AppendLine(expr);
+                }
+            }
+        }
+
+        var text = sb.ToString().Trim();
+        return text.Length == 0 ? null : Truncate(text, maxChars);
+    }
+
+    private static string FormatIntelligentUiSummary(JsonElement content)
+    {
+        if (content.ValueKind == JsonValueKind.Object)
+        {
+            var title = content.TryGetProperty("title", out var titleProp) && titleProp.ValueKind == JsonValueKind.String
+                ? titleProp.GetString()?.Trim()
+                : null;
+            var summary = content.TryGetProperty("summary", out var summaryProp) && summaryProp.ValueKind == JsonValueKind.String
+                ? summaryProp.GetString()?.Trim()
+                : null;
+
+            if (!string.IsNullOrWhiteSpace(title) && !string.IsNullOrWhiteSpace(summary))
+            {
+                return $"assistant: [Rendered interactive widget: \"{Truncate(title, 120)}\" — {Truncate(summary, 240)}]";
+            }
+
+            if (!string.IsNullOrWhiteSpace(title))
+            {
+                return $"assistant: [Rendered interactive widget: \"{Truncate(title, 120)}\"]";
+            }
+
+            if (!string.IsNullOrWhiteSpace(summary))
+            {
+                return $"assistant: [Rendered interactive widget: {Truncate(summary, 240)}]";
+            }
+        }
+
+        return "assistant: [Rendered interactive widget]";
     }
 
     private static string FormatMcpAppSummary(JsonElement content)

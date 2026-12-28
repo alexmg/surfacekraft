@@ -241,22 +241,22 @@ Eliminate host boilerplate for connecting `ModelContextProtocol.Client.McpClient
 
 Bring Intelligent UI's security, host interactivity, and error-recovery capabilities up to production strength.
 
-- [ ] **6.1 Server-side `IntelligentUiCspOptions` & CDN allowlist validation (`IUI007`)**
+- [x] **6.1 Server-side `IntelligentUiCspOptions` & CDN allowlist validation (`IUI007`)**
   - Add `IntelligentUiCspOptions` & `IntelligentUiCspBuilder` in `Surfacekraft.IntelligentUi` defining approved script/style/img/font/connect CDN origins and importmap pins (defaulting to the current curated set: `esm.sh`, `cdn.jsdelivr.net`, `cdnjs.cloudflare.com`, `unpkg.com`).
   - Include compiled CSP & importmap policy metadata on `open-generative-ui` `ACTIVITY_SNAPSHOT` payloads (optional/backwards-compatible) so clients do not have to hardcode diverging policies in TypeScript.
   - Extend `IntelligentUiValidator` with **`IUI007`** (Warning or configurable Error): detects `<script src="...">`, `<link href="...">`, `import(...)`, or `fetch("https://...")` targeting origins outside `IntelligentUiCspOptions`.
   - Add unit tests for `IUI007` and `IntelligentUiCspBuilder`.
 
-- [ ] **6.2 Typed host `sandboxFunctions` registry & mediated endpoint**
+- [x] **6.2 Typed host `sandboxFunctions` registry & mediated endpoint**
   - Add `IntelligentUiHostFunction` (name, description, JSON schema, `ReadOnlyHint`, `DestructiveHint`, handler delegate) and `IntelligentUiHostFunctionRegistry` + `IntelligentUiHostFunctionPolicy` (reusing the same deny-by-default + server-issued confirmation token pattern as `McpAppBridgePolicy`) in `Surfacekraft.IntelligentUi`.
   - Automatically advertise registered host functions in `IntelligentUiPrompts.BuildSystemInstructions(...)` (and `open-generative-ui` snapshot metadata) so the LLM knows exact `Websandbox.connection.remote.<fn>(args)` signatures.
   - Add `MapIntelligentUiSandboxEndpoints(routePrefix = "/api/intelligent-ui")` (`POST {prefix}/invoke`) in `Surfacekraft.IntelligentUi.Hosting.AgUi`, and wire Playground's `intelligent-ui-renderer.tsx` to bridge registered server functions alongside client-side `sendPrompt` / `openLink` with inline confirmation UI for non-read-only functions.
 
-- [ ] **6.3 Streaming-safe validation retry & structured runtime error repair**
+- [x] **6.3 Streaming-safe validation retry & structured runtime error repair**
   - Add `IntelligentUiWidgetAguiAgentOptions.RetryOnStreamedValidationError` (default `false`; opt-in `true`): when a streamed call finishes with critical `IUI001`–`IUI004` / `IUI007` errors and `MaxValidationRetries > 0`, automatically re-prompt the model with the exact validation findings and emit a replacement `ACTIVITY_SNAPSHOT` (`Replace = true`) on the same activity `messageId`.
   - Formalize a structured `forwardedProps.intelligentUi.runtimeError` contract (`widgetMessageId`, `errorMessage`, `sourceSnippet`) consumed by `IntelligentUiWidgetAguiAgent` to craft targeted repair prompts, and update Playground's `"Ask agent to fix"` button in `intelligent-ui-renderer.tsx` to use it.
 
-- [ ] **6.4 Multi-turn widget continuity**
+- [x] **6.4 Multi-turn widget continuity**
   - Add optional lightweight metadata (`title`, `summary`, `libraries`) to `IntelligentUiPayload` / `generateSandboxedUi` schema (non-breaking, optional fields) so `AguiConversationInspector.BuildConversationSummary` produces descriptive summaries (`[Rendered interactive widget: "Compound Interest Calculator"]`) instead of opaque placeholders.
   - Add opt-in `IntelligentUiWidgetAguiAgentOptions.RecallPriorWidgetSourceOnEdit` (with configurable `MaxPriorWidgetSourceChars`, default disabled or capped at 8 KiB) so explicit follow-up widget edits can reference the prior widget's HTML/CSS/JS cleanly.
 

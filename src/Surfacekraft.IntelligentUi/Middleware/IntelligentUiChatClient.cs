@@ -72,6 +72,8 @@ public sealed class IntelligentUiChatClient : DelegatingChatClient
         using var activity = IntelligentUiDiagnostics.ActivitySource.StartActivity("intelligent_ui.widget");
         activity?.SetTag("intelligent_ui.max_retries", _options.MaxValidationRetries);
 
+        string? replacementCallId = null;
+
         for (var attempt = 1; attempt <= maxAttempts; attempt++)
         {
             var extractor = CompositeToolArgsDeltaExtractor.FromFactories(
@@ -80,6 +82,7 @@ public sealed class IntelligentUiChatClient : DelegatingChatClient
             var knownToolNames = new Dictionary<string, string>(StringComparer.Ordinal);
             var activeCalls = new Dictionary<string, ActiveCall>(StringComparer.Ordinal);
             string? retryFeedback = null;
+            string? failedStreamCallId = null;
 
             await foreach (var update in InnerClient
                 .GetStreamingResponseAsync(conversation, effectiveOptions, cancellationToken)
@@ -101,14 +104,15 @@ public sealed class IntelligentUiChatClient : DelegatingChatClient
                         continue;
                     }
 
+                    var effectiveCallId = replacementCallId ?? delta.CallId;
                     if (!activeCalls.TryGetValue(delta.CallId, out var activeCall))
                     {
-                        activeCall = new ActiveCall(delta.CallId);
+                        activeCall = new ActiveCall(effectiveCallId);
                         activeCalls[delta.CallId] = activeCall;
                     }
 
                     // Preserve the raw delta content so downstream AG-UI hosts can emit held TOOL_CALL_ARGS if desired.
-                    emittedContents.Add(new ToolArgsDeltaContent(delta.CallId, toolName, delta.ArgumentsDelta, delta.IsCompleted));
+                    emittedContents.Add(new ToolArgsDeltaContent(activeCall.CallId, toolName, delta.ArgumentsDelta, delta.IsCompleted));
 
                     if (!string.IsNullOrEmpty(delta.ArgumentsDelta))
                     {
@@ -146,27 +150,31 @@ public sealed class IntelligentUiChatClient : DelegatingChatClient
                                 CompleteStreamCall(activeCall, emittedContents);
                             }
 
-                            FinalizeStreamedPayload(activeCall, emittedContents);
+                            var streamFeedback = FinalizeStreamedPayload(activeCall, emittedContents, attempt < maxAttempts);
+                            if (streamFeedback is not null)
+                            {
+                                retryFeedback = streamFeedback;
+                                failedStreamCallId = activeCall.CallId;
+                            }
                             continue;
                         }
+
+                        var effectiveCallId = replacementCallId ?? callId;
 
                         // Buffered fallback path.
                         var bufferedPayload = IntelligentUiPayload.FromArguments(toolCall.Arguments);
                         IReadOnlyList<IntelligentUiValidationIssue> issues = [];
                         if (_options.ValidateOutput)
                         {
-                            issues = IntelligentUiValidator.Validate(bufferedPayload);
+                            issues = IntelligentUiValidator.Validate(bufferedPayload, _options.CspOptions);
                             IntelligentUiDiagnostics.RecordValidationIssues(issues);
-                            LogValidationIssues(callId, issues);
+                            LogValidationIssues(effectiveCallId, issues);
                             if (attempt < maxAttempts)
                             {
                                 var errors = issues.Where(static i => i.Severity == IntelligentUiValidationSeverity.Error).ToList();
                                 if (errors.Count > 0)
                                 {
-                                    retryFeedback =
-                                        "Your previous generateSandboxedUi call violated sandbox constraints:\n- " +
-                                        string.Join("\n- ", errors.Select(static e => $"{e.Code}: {e.Message}")) +
-                                        "\nPlease call generateSandboxedUi again fixing these issues.";
+                                    retryFeedback = BuildValidationRetryFeedback(errors);
                                     continue;
                                 }
                             }
@@ -174,10 +182,10 @@ public sealed class IntelligentUiChatClient : DelegatingChatClient
 
                         if (issues.Count > 0)
                         {
-                            emittedContents.Add(new IntelligentUiValidationContent(callId, issues));
+                            emittedContents.Add(new IntelligentUiValidationContent(effectiveCallId, issues));
                         }
 
-                        foreach (var d in ExpandBufferedPayload(callId, bufferedPayload))
+                        foreach (var d in ExpandBufferedPayload(effectiveCallId, bufferedPayload))
                         {
                             emittedContents.Add(new IntelligentUiDeltaContent(d));
                         }
@@ -187,7 +195,7 @@ public sealed class IntelligentUiChatClient : DelegatingChatClient
                             succeeded: !issues.Any(static i => i.Severity == IntelligentUiValidationSeverity.Error),
                             widgetStopwatch.Elapsed.TotalMilliseconds);
                         emittedContents.Add(new IntelligentUiPayloadContent(
-                            callId,
+                            effectiveCallId,
                             bufferedPayload,
                             wasStreamed: false,
                             rawArgumentsJson: SerializeArgumentsJson(bufferedPayload)));
@@ -221,7 +229,12 @@ public sealed class IntelligentUiChatClient : DelegatingChatClient
                     CompleteStreamCall(activeCall, trailingContents);
                 }
 
-                FinalizeStreamedPayload(activeCall, trailingContents);
+                var streamFeedback = FinalizeStreamedPayload(activeCall, trailingContents, attempt < maxAttempts);
+                if (streamFeedback is not null)
+                {
+                    retryFeedback = streamFeedback;
+                    failedStreamCallId = activeCall.CallId;
+                }
             }
 
             if (trailingContents.Count > 0)
@@ -231,6 +244,11 @@ public sealed class IntelligentUiChatClient : DelegatingChatClient
 
             if (retryFeedback is not null && attempt < maxAttempts)
             {
+                if (failedStreamCallId is not null)
+                {
+                    replacementCallId = failedStreamCallId;
+                }
+
                 IntelligentUiDiagnostics.WidgetRetries.Add(1);
                 IntelligentUiDiagnostics.ValidationRetrying(_logger, attempt, retryFeedback);
                 conversation.Add(new ChatMessage(ChatRole.User, retryFeedback));
@@ -247,6 +265,15 @@ public sealed class IntelligentUiChatClient : DelegatingChatClient
         ArgumentNullException.ThrowIfNull(payload);
 
         var obj = new JsonObject();
+        if (!string.IsNullOrWhiteSpace(payload.Title)) obj["title"] = payload.Title;
+        if (!string.IsNullOrWhiteSpace(payload.Summary)) obj["summary"] = payload.Summary;
+        if (payload.Libraries is { Count: > 0 } libraries)
+        {
+            var arr = new JsonArray();
+            foreach (var lib in libraries) arr.Add((JsonNode?)JsonValue.Create(lib));
+            obj["libraries"] = arr;
+        }
+
         if (payload.InitialHeight is { } height && double.IsFinite(height))
         {
             obj["initialHeight"] = height;
@@ -300,34 +327,42 @@ public sealed class IntelligentUiChatClient : DelegatingChatClient
         }
     }
 
-    private void FinalizeStreamedPayload(ActiveCall activeCall, List<AIContent> emittedContents)
+    private string? FinalizeStreamedPayload(ActiveCall activeCall, List<AIContent> emittedContents, bool canRetry)
     {
         if (activeCall.PayloadEmitted)
         {
-            return;
+            return null;
         }
 
         activeCall.PayloadEmitted = true;
         var payload = activeCall.Parser.BuildPayloadSnapshot();
-        var hasErrors = EmitValidationIfEnabled(activeCall.CallId, payload, emittedContents);
+        var issues = EmitValidationIfEnabled(activeCall.CallId, payload, emittedContents);
+        var errors = issues.Where(static i => i.Severity == IntelligentUiValidationSeverity.Error).ToList();
         IntelligentUiDiagnostics.RecordWidgetGeneration(
             wasStreamed: true,
-            succeeded: !hasErrors,
+            succeeded: errors.Count == 0,
             activeCall.Stopwatch.Elapsed.TotalMilliseconds);
         emittedContents.Add(new IntelligentUiPayloadContent(activeCall.CallId, payload, wasStreamed: true));
+
+        if (canRetry && _options.RetryOnStreamedValidationError && errors.Count > 0)
+        {
+            return BuildValidationRetryFeedback(errors);
+        }
+
+        return null;
     }
 
-    private bool EmitValidationIfEnabled(
+    private IReadOnlyList<IntelligentUiValidationIssue> EmitValidationIfEnabled(
         string callId,
         IntelligentUiPayload payload,
         List<AIContent> emittedContents)
     {
         if (!_options.ValidateOutput)
         {
-            return false;
+            return [];
         }
 
-        var issues = IntelligentUiValidator.Validate(payload);
+        var issues = IntelligentUiValidator.Validate(payload, _options.CspOptions);
         IntelligentUiDiagnostics.RecordValidationIssues(issues);
         LogValidationIssues(callId, issues);
         if (issues.Count > 0)
@@ -335,8 +370,13 @@ public sealed class IntelligentUiChatClient : DelegatingChatClient
             emittedContents.Add(new IntelligentUiValidationContent(callId, issues));
         }
 
-        return issues.Any(static i => i.Severity == IntelligentUiValidationSeverity.Error);
+        return issues;
     }
+
+    private static string BuildValidationRetryFeedback(IReadOnlyList<IntelligentUiValidationIssue> errors) =>
+        "Your previous generateSandboxedUi call violated sandbox constraints:\n- " +
+        string.Join("\n- ", errors.Select(static e => $"{e.Code}: {e.Message}")) +
+        "\nPlease call generateSandboxedUi again fixing these issues.";
 
     private void LogValidationIssues(string callId, IReadOnlyList<IntelligentUiValidationIssue> issues)
     {
@@ -359,6 +399,25 @@ public sealed class IntelligentUiChatClient : DelegatingChatClient
     {
         var messageId = IntelligentUiConstants.FormatActivityMessageId(toolCallId);
         yield return new IntelligentUiDelta(toolCallId, messageId, IntelligentUiDeltaKind.Snapshot, InitialHeight: payload.InitialHeight, Generating: true);
+
+        if (!string.IsNullOrWhiteSpace(payload.Title))
+        {
+            yield return new IntelligentUiDelta(toolCallId, messageId, IntelligentUiDeltaKind.AddProperty, "title", JsonValue.Create(payload.Title)!);
+        }
+
+        if (!string.IsNullOrWhiteSpace(payload.Summary))
+        {
+            yield return new IntelligentUiDelta(toolCallId, messageId, IntelligentUiDeltaKind.AddProperty, "summary", JsonValue.Create(payload.Summary)!);
+        }
+
+        if (payload.Libraries is { Count: > 0 } libraries)
+        {
+            yield return new IntelligentUiDelta(toolCallId, messageId, IntelligentUiDeltaKind.AddProperty, "libraries", new JsonArray());
+            foreach (var lib in libraries)
+            {
+                yield return new IntelligentUiDelta(toolCallId, messageId, IntelligentUiDeltaKind.AppendArrayItem, "libraries", ArrayItem: lib);
+            }
+        }
 
         if (payload.PlaceholderMessages is { Count: > 0 } placeholders)
         {

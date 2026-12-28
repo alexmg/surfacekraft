@@ -15,10 +15,24 @@ public sealed class IntelligentUiChatClientOptions
     public bool ValidateOutput { get; set; } = true;
 
     /// <summary>
-    /// Maximum number of retry attempts when a buffered <c>generateSandboxedUi</c> call fails static validation
+    /// Maximum number of retry attempts when a <c>generateSandboxedUi</c> call fails static validation
     /// with one or more <see cref="IntelligentUiValidationSeverity.Error"/> findings. Defaults to <c>0</c>.
     /// </summary>
     public int MaxValidationRetries { get; set; }
+
+    /// <summary>
+    /// When <see langword="true"/> and <see cref="MaxValidationRetries"/> &gt; 0, a streamed
+    /// <c>generateSandboxedUi</c> call that finishes with critical validation errors (<c>IUI001</c>–<c>IUI004</c>
+    /// or <c>IUI007</c>) automatically re-prompts the model and emits a replacement snapshot on the same
+    /// activity message ID. Defaults to <see langword="false"/>.
+    /// </summary>
+    public bool RetryOnStreamedValidationError { get; set; }
+
+    /// <summary>
+    /// Optional server-side CSP and importmap policy used by <see cref="IntelligentUiValidator"/> (<c>IUI007</c>).
+    /// When unset, default curated CDN origins are applied.
+    /// </summary>
+    public IntelligentUiCspOptions? CspOptions { get; set; }
 
     /// <summary>
     /// Optional extractor factories used to stream live <c>generateSandboxedUi</c> tool-call argument deltas
@@ -48,6 +62,8 @@ public sealed class IntelligentUiChatClientOptions
             InjectToolDeclaration = InjectToolDeclaration,
             ValidateOutput = ValidateOutput,
             MaxValidationRetries = MaxValidationRetries,
+            RetryOnStreamedValidationError = RetryOnStreamedValidationError,
+            CspOptions = CspOptions?.Clone(),
             IncludeJsonElementExtractor = IncludeJsonElementExtractor,
             LoggerFactory = LoggerFactory,
         };

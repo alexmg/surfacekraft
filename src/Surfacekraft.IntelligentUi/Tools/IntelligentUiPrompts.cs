@@ -64,7 +64,18 @@ public static class IntelligentUiPrompts
     public static string BuildSystemInstructions(
         string? baseInstructions,
         string? defaultDesignSkill,
-        IReadOnlyList<IntelligentUiContextEntry> clientContext)
+        IReadOnlyList<IntelligentUiContextEntry> clientContext) =>
+        BuildSystemInstructions(baseInstructions, defaultDesignSkill, clientContext, hostFunctions: null);
+
+    /// <summary>
+    /// Composes effective system instructions including optional server-registered
+    /// <see cref="IntelligentUiHostFunctionRegistry"/> signatures.
+    /// </summary>
+    public static string BuildSystemInstructions(
+        string? baseInstructions,
+        string? defaultDesignSkill,
+        IReadOnlyList<IntelligentUiContextEntry> clientContext,
+        IntelligentUiHostFunctionRegistry? hostFunctions)
     {
         var sb = new StringBuilder();
         sb.AppendLine(string.IsNullOrWhiteSpace(baseInstructions) ? DefaultSystemPrompt : baseInstructions.Trim());
@@ -78,6 +89,13 @@ public static class IntelligentUiPrompts
             sb.AppendLine();
             sb.AppendLine("## Design Guidelines");
             sb.AppendLine(defaultDesignSkill.Trim());
+        }
+
+        if (hostFunctions?.FormatPromptSection() is { Length: > 0 } hostFnSection)
+        {
+            sb.AppendLine();
+            sb.AppendLine("## Host Sandbox Functions");
+            sb.AppendLine(hostFnSection);
         }
 
         if (clientContext.Count > 0)

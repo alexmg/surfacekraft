@@ -30,10 +30,11 @@ public sealed class PlaygroundIntelligentUiAgent : IntelligentUiAguiAgent
         CatalogService catalogService,
         IMcpServerRegistry mcpRegistry,
         ActiveRunRegistry runRegistry,
-        ILoggerFactory loggerFactory)
+        ILoggerFactory loggerFactory,
+        IntelligentUiHostFunctionRegistry? hostFunctions = null)
         : base(
             a2uiAgent,
-            CreateWidgetAgent(chatClient, catalogService, mcpRegistry, runRegistry, loggerFactory),
+            CreateWidgetAgent(chatClient, catalogService, mcpRegistry, runRegistry, loggerFactory, hostFunctions),
             chatClient,
             CreateRouter(chatClient, loggerFactory),
             CreateOptions(catalogService, mcpRegistry),
@@ -83,7 +84,8 @@ public sealed class PlaygroundIntelligentUiAgent : IntelligentUiAguiAgent
         CatalogService catalogService,
         IMcpServerRegistry mcpRegistry,
         ActiveRunRegistry runRegistry,
-        ILoggerFactory loggerFactory)
+        ILoggerFactory loggerFactory,
+        IntelligentUiHostFunctionRegistry? hostFunctions)
     {
         var options = new IntelligentUiWidgetAguiAgentOptions
         {
@@ -92,6 +94,10 @@ public sealed class PlaygroundIntelligentUiAgent : IntelligentUiAguiAgent
             EmitToolCallEvents = false,
             ValidateOutput = true,
             MaxValidationRetries = 1,
+            RetryOnStreamedValidationError = true,
+            CspOptions = new IntelligentUiCspOptions(),
+            HostFunctions = hostFunctions,
+            RecallPriorWidgetSourceOnEdit = true,
             ConfigureChatOptions = (runInput, chatOptions) =>
                 ApplyPlaygroundModelAndMcpTools(
                     runInput,

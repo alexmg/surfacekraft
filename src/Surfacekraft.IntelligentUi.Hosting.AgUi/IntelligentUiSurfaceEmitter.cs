@@ -14,13 +14,30 @@ namespace Surfacekraft.IntelligentUi.Hosting.AgUi;
 public static class IntelligentUiSurfaceEmitter
 {
     /// <summary>Converts a transport-neutral <see cref="IntelligentUiDelta"/> into an AG-UI <see cref="AgentResponseUpdate"/>.</summary>
-    public static AgentResponseUpdate FromDelta(IntelligentUiDelta delta)
+    public static AgentResponseUpdate FromDelta(IntelligentUiDelta delta) =>
+        FromDelta(delta, cspOptions: null, hostFunctions: null, sandboxEndpointPrefix: null);
+
+    /// <summary>
+    /// Converts a transport-neutral <see cref="IntelligentUiDelta"/> into an AG-UI <see cref="AgentResponseUpdate"/>
+    /// with optional server-compiled CSP, importmap, and host-function metadata on snapshots.
+    /// </summary>
+    public static AgentResponseUpdate FromDelta(
+        IntelligentUiDelta delta,
+        IntelligentUiCspOptions? cspOptions,
+        IntelligentUiHostFunctionRegistry? hostFunctions = null,
+        string? sandboxEndpointPrefix = null)
     {
         ArgumentNullException.ThrowIfNull(delta);
 
         return delta.Kind switch
         {
-            IntelligentUiDeltaKind.Snapshot => Snapshot(delta.MessageId, delta.InitialHeight, delta.Generating),
+            IntelligentUiDeltaKind.Snapshot => Snapshot(
+                delta.MessageId,
+                delta.InitialHeight,
+                delta.Generating,
+                cspOptions,
+                hostFunctions,
+                sandboxEndpointPrefix),
             IntelligentUiDeltaKind.AddProperty => AddProperty(delta.MessageId, delta.PropertyName!, delta.Value!),
             IntelligentUiDeltaKind.AppendArrayItem => AppendArrayItem(delta.MessageId, delta.PropertyName!, delta.ArrayItem!),
             IntelligentUiDeltaKind.Complete => Complete(delta.MessageId),
@@ -29,12 +46,16 @@ public static class IntelligentUiSurfaceEmitter
     }
 
     /// <summary>
-    /// Emits an AG-UI <see cref="ActivitySnapshotEvent"/> initializing an <c>open-generative-ui</c> activity.
+    /// Emits an AG-UI <see cref="ActivitySnapshotEvent"/> initializing an <c>open-generative-ui</c> activity
+    /// with optional server-compiled CSP, ES importmap, and mediated host-function metadata.
     /// </summary>
     public static AgentResponseUpdate Snapshot(
         string messageId,
         double? initialHeight = null,
-        bool generating = true)
+        bool generating = true,
+        IntelligentUiCspOptions? cspOptions = null,
+        IntelligentUiHostFunctionRegistry? hostFunctions = null,
+        string? sandboxEndpointPrefix = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(messageId);
 
@@ -45,6 +66,20 @@ public static class IntelligentUiSurfaceEmitter
         }
 
         content["generating"] = generating;
+
+        if (cspOptions is { EmitPolicyMetadataOnSnapshot: true })
+        {
+            content["csp"] = IntelligentUiCspBuilder.BuildPolicy(cspOptions);
+            content["importMap"] = IntelligentUiCspBuilder.BuildImportMapJson(cspOptions);
+        }
+
+        if (hostFunctions is { HasFunctions: true })
+        {
+            content["hostFunctions"] = hostFunctions.BuildClientMetadata();
+            content["sandboxEndpointPrefix"] = string.IsNullOrWhiteSpace(sandboxEndpointPrefix)
+                ? IntelligentUiSandboxEndpointExtensions.DefaultRoutePrefix
+                : sandboxEndpointPrefix.TrimEnd('/');
+        }
 
         var snapshot = new ActivitySnapshotEvent
         {
@@ -171,6 +206,25 @@ public static class IntelligentUiSurfaceEmitter
             if (!string.IsNullOrEmpty(rawToolArgumentsJson))
             {
                 yield return ToolCallArgs(toolCallId, rawToolArgumentsJson);
+            }
+        }
+
+        if (!string.IsNullOrWhiteSpace(payload.Title))
+        {
+            yield return AddProperty(messageId, "title", JsonValue.Create(payload.Title)!);
+        }
+
+        if (!string.IsNullOrWhiteSpace(payload.Summary))
+        {
+            yield return AddProperty(messageId, "summary", JsonValue.Create(payload.Summary)!);
+        }
+
+        if (payload.Libraries is { Count: > 0 } libraries)
+        {
+            yield return AddProperty(messageId, "libraries", new JsonArray());
+            foreach (var lib in libraries)
+            {
+                yield return AppendArrayItem(messageId, "libraries", lib);
             }
         }
 
