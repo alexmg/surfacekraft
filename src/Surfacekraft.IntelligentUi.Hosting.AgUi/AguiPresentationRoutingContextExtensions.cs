@@ -23,7 +23,8 @@ public static class AguiPresentationRoutingContextExtensions
         string? catalogSummary = null,
         bool hasPriorA2uiSurface = false,
         int maxRecentMessages = PresentationRoutingContext.DefaultMaxRecentMessages,
-        int maxMessageChars = PresentationRoutingContext.DefaultMaxMessageChars)
+        int maxMessageChars = PresentationRoutingContext.DefaultMaxMessageChars,
+        IReadOnlyList<McpAppRoutingToolHint>? availableMcpAppTools = null)
     {
         ArgumentNullException.ThrowIfNull(fallbackMessages);
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(maxRecentMessages, 0);
@@ -84,6 +85,7 @@ public static class AguiPresentationRoutingContextExtensions
             RecentMessages = recent,
             CatalogSummary = catalogSummary,
             HasPriorA2uiSurface = hasPriorA2uiSurface,
+            AvailableMcpAppTools = availableMcpAppTools ?? [],
             Properties = props,
         };
     }

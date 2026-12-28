@@ -95,6 +95,7 @@ public class IntelligentUiAguiAgent : DelegatingAIAgent
                     PresentationMode.Text => PresentationDecision.Text(source: "explicit"),
                     PresentationMode.A2ui => PresentationDecision.A2ui(source: "explicit"),
                     PresentationMode.IntelligentUi => PresentationDecision.IntelligentUi(source: "explicit"),
+                    PresentationMode.McpApp => PresentationDecision.McpApp(source: "explicit"),
                     _ => PresentationDecision.A2ui(source: "explicit"),
                 };
             }
@@ -108,11 +109,13 @@ public class IntelligentUiAguiAgent : DelegatingAIAgent
             {
                 var hasPriorA2ui = HasAnyPriorA2uiSurface(runInput);
                 var catalogSummary = _options.CatalogSummaryResolver?.Invoke(runInput);
+                var mcpAppTools = _options.McpAppToolsResolver?.Invoke(runInput);
                 var routingContext = AguiPresentationRoutingContextExtensions.CreateFromAgui(
                     runInput,
                     historyList,
                     catalogSummary,
-                    hasPriorA2ui);
+                    hasPriorA2ui,
+                    availableMcpAppTools: mcpAppTools);
 
                 using var routingRegistration = _runRegistry.Register(threadId, runId, cancellationToken);
                 try
@@ -175,9 +178,9 @@ public class IntelligentUiAguiAgent : DelegatingAIAgent
         switch (decision.Mode)
         {
             case PresentationMode.A2ui:
-                await foreach (var update in _a2uiAgent
-                    .RunStreamingAsync(historyList, session, options, cancellationToken)
-                    .ConfigureAwait(false))
+                await foreach (var update in ApplyCollisionPolicyAsync(
+                    _a2uiAgent.RunStreamingAsync(historyList, session, options, cancellationToken),
+                    cancellationToken).ConfigureAwait(false))
                 {
                     yield return update;
                 }
@@ -185,9 +188,26 @@ public class IntelligentUiAguiAgent : DelegatingAIAgent
 
             case PresentationMode.IntelligentUi:
                 var widgetOptions = AttachRoutingDecision(options, decision);
-                await foreach (var update in _widgetAgent
-                    .RunStreamingAsync(historyList, session, widgetOptions, cancellationToken)
-                    .ConfigureAwait(false))
+                await foreach (var update in ApplyCollisionPolicyAsync(
+                    _widgetAgent.RunStreamingAsync(historyList, session, widgetOptions, cancellationToken),
+                    cancellationToken).ConfigureAwait(false))
+                {
+                    yield return update;
+                }
+                yield break;
+
+            case PresentationMode.McpApp:
+                var mcpPrompt = _options.McpAppSystemPromptResolver?.Invoke(runInput) ?? _options.McpAppSystemPrompt;
+                var mcpConfigure = _options.ConfigureMcpAppChatOptions ?? _options.ConfigureTextChatOptions;
+                await foreach (var update in RunDirectChatStreamingAsync(
+                    runInput,
+                    historyList,
+                    latestUserPrompt,
+                    threadId,
+                    runId,
+                    mcpPrompt,
+                    mcpConfigure,
+                    cancellationToken).ConfigureAwait(false))
                 {
                     yield return update;
                 }
@@ -195,12 +215,14 @@ public class IntelligentUiAguiAgent : DelegatingAIAgent
 
             case PresentationMode.Text:
             default:
-                await foreach (var update in RunTextStreamingAsync(
+                await foreach (var update in RunDirectChatStreamingAsync(
                     runInput,
                     historyList,
                     latestUserPrompt,
                     threadId,
                     runId,
+                    _options.TextSystemPrompt,
+                    _options.ConfigureTextChatOptions,
                     cancellationToken).ConfigureAwait(false))
                 {
                     yield return update;
@@ -209,12 +231,60 @@ public class IntelligentUiAguiAgent : DelegatingAIAgent
         }
     }
 
-    private async IAsyncEnumerable<AgentResponseUpdate> RunTextStreamingAsync(
+    private async IAsyncEnumerable<AgentResponseUpdate> ApplyCollisionPolicyAsync(
+        IAsyncEnumerable<AgentResponseUpdate> stream,
+        [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        if (_options.McpAppCollisionPolicy == McpAppCollisionPolicy.AllowBoth)
+        {
+            await foreach (var update in stream.WithCancellation(cancellationToken).ConfigureAwait(false))
+            {
+                yield return update;
+            }
+
+            yield break;
+        }
+
+        var mcpAppSeen = false;
+        await foreach (var update in stream.WithCancellation(cancellationToken).ConfigureAwait(false))
+        {
+            var rawEvent = update.RawRepresentation is ChatResponseUpdate cru
+                ? cru.RawRepresentation
+                : update.RawRepresentation;
+
+            var activityType = rawEvent switch
+            {
+                ActivitySnapshotEvent snap => snap.ActivityType,
+                ActivityDeltaEvent delta => delta.ActivityType,
+                _ => null,
+            };
+
+            if (string.Equals(activityType, AguiConversationInspector.McpAppActivityType, StringComparison.Ordinal))
+            {
+                mcpAppSeen = true;
+                yield return update;
+                continue;
+            }
+
+            if (mcpAppSeen &&
+                activityType is not null &&
+                !string.Equals(activityType, AguiConversationInspector.McpAppActivityType, StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            yield return update;
+        }
+    }
+
+    private async IAsyncEnumerable<AgentResponseUpdate> RunDirectChatStreamingAsync(
         RunAgentInput? runInput,
         IReadOnlyList<ChatMessage> historyMessages,
         string latestUserPrompt,
         string threadId,
         string runId,
+        string systemPrompt,
+        Action<RunAgentInput?, ChatOptions>? configureChatOptions,
         [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         using var runRegistration = _runRegistry.Register(threadId, runId, cancellationToken);
@@ -222,7 +292,7 @@ public class IntelligentUiAguiAgent : DelegatingAIAgent
 
         var conversation = new List<ChatMessage>
         {
-            new(ChatRole.System, _options.TextSystemPrompt),
+            new(ChatRole.System, systemPrompt),
         };
 
         var summary = AguiConversationInspector.BuildConversationSummary(
@@ -243,13 +313,14 @@ public class IntelligentUiAguiAgent : DelegatingAIAgent
             string.IsNullOrWhiteSpace(latestUserPrompt) ? "Hello." : latestUserPrompt));
 
         var chatOptions = new ChatOptions();
-        _options.ConfigureTextChatOptions?.Invoke(runInput, chatOptions);
+        configureChatOptions?.Invoke(runInput, chatOptions);
 
         var enumerator = _textChatClient
             .GetStreamingResponseAsync(conversation, chatOptions, ct)
             .GetAsyncEnumerator(ct);
 
         string? activeReasoningId = null;
+        string? activeTextMessageId = null;
 
         try
         {
@@ -274,6 +345,7 @@ public class IntelligentUiAguiAgent : DelegatingAIAgent
                 {
                     if (content is TextReasoningContent reasoning && !string.IsNullOrEmpty(reasoning.Text))
                     {
+                        activeTextMessageId = null;
                         if (activeReasoningId is null)
                         {
                             activeReasoningId = $"reason-{Guid.NewGuid().ToString("N")[..12]}";
@@ -292,7 +364,8 @@ public class IntelligentUiAguiAgent : DelegatingAIAgent
                             activeReasoningId = null;
                         }
 
-                        yield return A2uiSurfaceEmitter.Text(text.Text);
+                        activeTextMessageId ??= $"msg-{Guid.NewGuid().ToString("N")[..16]}";
+                        yield return A2uiSurfaceEmitter.Text(text.Text, activeTextMessageId);
                     }
                 }
             }

@@ -23,6 +23,38 @@ public sealed class IntelligentUiAguiAgentOptions
         "You are a helpful, concise assistant. Respond directly in clear text or Markdown without fabricating live data.";
 
     /// <summary>
+    /// Gets or sets the default system prompt used when a turn routes to <see cref="PresentationMode.McpApp"/>
+    /// (unless overridden by <see cref="McpAppSystemPromptResolver"/>).
+    /// </summary>
+    public string McpAppSystemPrompt { get; set; } =
+        "Prefer calling the attached UI-backed MCP App tools when they cover the user's request. " +
+        "When an MCP App tool executes, the host renders its interactive ui:// app automatically alongside your reply. " +
+        "Do NOT emit <a2ui>, <a2ui-json>, or raw HTML blocks; reply with a concise 1-2 sentence plain-text summary grounded in the tool output.";
+
+    /// <summary>
+    /// Optional per-request system prompt resolver for <see cref="PresentationMode.McpApp"/> turns.
+    /// </summary>
+    public Func<RunAgentInput?, string>? McpAppSystemPromptResolver { get; set; }
+
+    /// <summary>
+    /// Optional resolver supplying available UI-backed MCP App tool hints to <see cref="IPresentationRouter"/>
+    /// so <c>auto</c> routing can select <see cref="PresentationMode.McpApp"/> directly.
+    /// </summary>
+    public Func<RunAgentInput?, IReadOnlyList<McpAppRoutingToolHint>>? McpAppToolsResolver { get; set; }
+
+    /// <summary>
+    /// Optional delegate configuring <see cref="ChatOptions"/> for <see cref="PresentationMode.McpApp"/> turns
+    /// (defaults to <see cref="ConfigureTextChatOptions"/> when unset).
+    /// </summary>
+    public Action<RunAgentInput?, ChatOptions>? ConfigureMcpAppChatOptions { get; set; }
+
+    /// <summary>
+    /// Controls whether secondary A2UI or Intelligent UI activity frames are suppressed if an <c>mcp-app</c>
+    /// activity fires during the same turn. Defaults to <see cref="McpAppCollisionPolicy.AllowBoth"/>.
+    /// </summary>
+    public McpAppCollisionPolicy McpAppCollisionPolicy { get; set; } = McpAppCollisionPolicy.AllowBoth;
+
+    /// <summary>
     /// When <see langword="true"/>, emits an AG-UI <see cref="CustomEvent"/> (<see cref="IntelligentUiConstants.RoutingEventName"/>)
     /// reporting the selected mode, visualization kind, confidence, source, and routing latency. Defaults to <see langword="true"/>.
     /// </summary>
@@ -93,6 +125,7 @@ public sealed class IntelligentUiAguiAgentOptions
         {
             "a2ui" => PresentationMode.A2ui,
             "intelligent-ui" or "intelligent_ui" or "open-gen-ui" or "open_generative_ui" or "open-generative-ui" or "opengenui" => PresentationMode.IntelligentUi,
+            "mcp-apps" or "mcp_apps" or "mcpapps" or "mcp-app" or "mcp_app" => PresentationMode.McpApp,
             "text" => PresentationMode.Text,
             "auto" or "" or null => null,
             _ => null,

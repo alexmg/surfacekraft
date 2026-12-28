@@ -189,21 +189,21 @@ Match the observability depth of `A2uiDiagnostics`, `A2uiChatDiagnostics`, and `
 
 Eliminate ad-hoc rail subclasses and make Text, A2UI, Intelligent UI, and MCP Apps compose cleanly behind one router and agent.
 
-- [ ] **4.1 Automatic `A2uiCatalogSummaryBuilder`**
+- [x] **4.1 Automatic `A2uiCatalogSummaryBuilder`**
   - Add `A2uiCatalogSummaryBuilder.Build(A2uiCatalog, int maxChars = 1500)` in `Surfacekraft.A2ui.AgentSdk` (or `Surfacekraft.IntelligentUi.Hosting.AgUi`) producing a deterministic, token-budgeted capability summary from any `A2uiCatalog` (catalog ID, component names grouped by capability/category, available macros) so `IntelligentUiAguiAgent` automatically informs `IPresentationRouter` about custom and SourceGenerator catalogs without hand-written strings.
   - Add unit tests covering `BasicCatalog`, custom catalogs, and token-budget truncation.
 
-- [ ] **4.2 Configurable & catalog-driven `JevPresentationRouter` mapping**
+- [x] **4.2 Configurable & catalog-driven `JevPresentationRouter` mapping**
   - Replace the hardcoded `"table" => PresentationMode.A2ui` switch in `JevPresentationRouter` with `JevPresentationRouterOptions.VisualizationModeMap` (preserving current behavior as default, plus a catalog-aware helper routing `bar_chart`/`line_chart`/`map`/`dashboard` to A2UI when the active catalog supports those components).
   - Add unit tests for custom and catalog-derived mappings.
 
-- [ ] **4.3 First-class MCP Apps awareness in `PresentationRoutingContext` & `IntelligentUiAguiAgent`**
+- [x] **4.3 First-class MCP Apps awareness in `PresentationRoutingContext` & `IntelligentUiAguiAgent`**
   - Extend `PresentationRoutingContext` with `IReadOnlyList<McpAppRoutingToolHint> AvailableMcpAppTools` (name, description, serverName) and add `PresentationMode.McpApp` (with wire name `"mcp_apps"` and explicit rail values `"mcp-apps"` / `"mcp_apps"`).
   - Update `ChatClientPresentationRouter` prompt and parser to select `"mcp_apps"` when a connected MCP App tool directly satisfies the user's request.
   - Add `McpAppCollisionPolicy` (`SuppressSecondaryUi`, `AllowBoth`, `PreferMcpApp`) and optional tool-first MCP App rail configuration to `IntelligentUiAguiAgentOptions` so a turn that triggers an MCP App during A2UI or Intelligent UI execution does not double-render duplicate UIs unless configured to `AllowBoth`.
   - Add unit and ASP.NET Core `TestServer` integration tests covering all 4 rails (`text`, `a2ui`, `intelligent-ui`, `mcp-apps`) and collision policies.
 
-- [ ] **4.4 Simplify `PlaygroundIntelligentUiAgent`**
+- [x] **4.4 Simplify `PlaygroundIntelligentUiAgent`**
   - Delete the duplicated `RunMcpAppsStreamingAsync` loop in `samples/Surfacekraft.A2ui.Playground/Agent/PlaygroundIntelligentUiAgent.cs` and configure the unified `IntelligentUiAguiAgent` directly with `A2uiCatalogSummaryBuilder` and active MCP App tool hints.
   - Update `IntelligentUiPlaygroundTests` and `McpAppsPlaygroundTests` to verify auto-routing into `mcp-apps` and collision suppression.
 

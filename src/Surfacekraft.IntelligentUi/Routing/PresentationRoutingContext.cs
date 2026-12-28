@@ -26,6 +26,9 @@ public sealed class PresentationRoutingContext
     /// <summary>Gets or sets a value indicating whether the conversation already contains a prior A2UI surface.</summary>
     public bool HasPriorA2uiSurface { get; init; }
 
+    /// <summary>Gets or sets available UI-backed MCP App tools connected in the current session.</summary>
+    public IReadOnlyList<McpAppRoutingToolHint> AvailableMcpAppTools { get; init; } = [];
+
     /// <summary>Optional transport-specific properties bag (for example, AG-UI <c>RunAgentInput</c>).</summary>
     public IDictionary<string, object?> Properties { get; init; } = new Dictionary<string, object?>(StringComparer.Ordinal);
 
