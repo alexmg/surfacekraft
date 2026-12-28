@@ -237,6 +237,7 @@ public class IntelligentUiAguiAgent : DelegatingAIAgent
             .GetAsyncEnumerator(ct);
 
         string? activeReasoningId = null;
+        string? activeTextMessageId = null;
 
         try
         {
@@ -261,6 +262,7 @@ public class IntelligentUiAguiAgent : DelegatingAIAgent
                 {
                     if (content is TextReasoningContent reasoning && !string.IsNullOrEmpty(reasoning.Text))
                     {
+                        activeTextMessageId = null;
                         if (activeReasoningId is null)
                         {
                             activeReasoningId = $"reason-{Guid.NewGuid().ToString("N")[..12]}";
@@ -279,7 +281,8 @@ public class IntelligentUiAguiAgent : DelegatingAIAgent
                             activeReasoningId = null;
                         }
 
-                        yield return A2uiSurfaceEmitter.Text(text.Text);
+                        activeTextMessageId ??= $"msg-{Guid.NewGuid().ToString("N")[..16]}";
+                        yield return A2uiSurfaceEmitter.Text(text.Text, activeTextMessageId);
                     }
                 }
             }

@@ -286,6 +286,7 @@ public class A2uiAguiAgent : DelegatingAIAgent
         switch (content)
         {
             case TextReasoningContent reasoning:
+                state.ActiveTextMessageId = null;
                 return ProcessReasoningContent(reasoning, state);
 
             case A2uiLifecycleContent lifecycle:
@@ -295,7 +296,8 @@ public class A2uiAguiAgent : DelegatingAIAgent
                 return CloseAndThen(state, state.Observer?.OnRawTextDelta(state.RunContext, rawDelta));
 
             case TextContent textContent when !string.IsNullOrWhiteSpace(textContent.Text):
-                return CloseAndThen(state, [A2uiSurfaceEmitter.Text(textContent.Text)]);
+                state.ActiveTextMessageId ??= $"msg-{Guid.NewGuid().ToString("N")[..16]}";
+                return CloseAndThen(state, [A2uiSurfaceEmitter.Text(textContent.Text, state.ActiveTextMessageId)]);
 
             case A2uiMessagesContent messagesContent when messagesContent.Messages.Count > 0:
                 return ProcessMessagesContent(messagesContent, state);
@@ -579,6 +581,7 @@ public class A2uiAguiAgent : DelegatingAIAgent
         public ChatOptions ChatOptions { get; }
         public bool EmitReasoningUpdates { get; }
         public string? ActiveReasoningMessageId { get; set; }
+        public string? ActiveTextMessageId { get; set; }
         public List<JsonObject> ParsedMessages { get; } = [];
         public bool LivePaint { get; set; }
         public A2uiInferenceFormat CurrentFormat { get; set; }

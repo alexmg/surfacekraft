@@ -24,32 +24,44 @@ public sealed class McpAppsPlaygroundTests
         public FakeMcpAppClientHandle(McpAppResourceSnapshot snapshot)
         {
             _snapshot = snapshot;
-            var weatherFn = AIFunctionFactory.Create(
-                (string city) => $"{{\"city\":\"{city}\",\"temperature\":22,\"unit\":\"C\"}}",
-                "get_weather");
-            var alertFn = AIFunctionFactory.Create(
-                (string city) => $"{{\"ok\":true,\"city\":\"{city}\"}}",
-                "set_weather_alert");
+            var listFlagsFn = AIFunctionFactory.Create(
+                (string environment) => $"{{\"environment\":\"{environment}\",\"flags\":[]}}",
+                "list_flags");
+            var updateRolloutFn = AIFunctionFactory.Create(
+                (string flagKey, string environment, int rolloutPercent) => $"{{\"ok\":true,\"flagKey\":\"{flagKey}\",\"environment\":\"{environment}\",\"rolloutPercent\":{rolloutPercent}}}",
+                "update_flag_rollout");
+            var killFlagFn = AIFunctionFactory.Create(
+                (string flagKey, string environment) => $"{{\"ok\":true,\"flagKey\":\"{flagKey}\",\"environment\":\"{environment}\",\"killed\":true}}",
+                "kill_flag");
 
             Tools =
             [
                 new McpDiscoveredTool(
-                    Function: weatherFn,
-                    Name: "get_weather",
-                    Title: "Weather Forecast",
-                    Description: "Get weather",
+                    Function: listFlagsFn,
+                    Name: "list_flags",
+                    Title: "Feature Flag Console",
+                    Description: "List feature flags",
                     ReadOnlyHint: true,
                     DestructiveHint: false,
                     IdempotentHint: true,
                     OpenWorldHint: false,
-                    UiMetadata: new McpAppToolMetadata("ui://demo/weather-card.html", [])),
+                    UiMetadata: new McpAppToolMetadata("ui://demo/feature-flags.html", [])),
                 new McpDiscoveredTool(
-                    Function: alertFn,
-                    Name: "set_weather_alert",
-                    Title: "Set Weather Alert",
-                    Description: "Arm weather alert",
+                    Function: updateRolloutFn,
+                    Name: "update_flag_rollout",
+                    Title: "Update Flag Rollout",
+                    Description: "Update flag rollout percent",
                     ReadOnlyHint: false,
                     DestructiveHint: false,
+                    IdempotentHint: false,
+                    OpenWorldHint: false),
+                new McpDiscoveredTool(
+                    Function: killFlagFn,
+                    Name: "kill_flag",
+                    Title: "Kill Feature Flag",
+                    Description: "Disable flag immediately",
+                    ReadOnlyHint: false,
+                    DestructiveHint: true,
                     IdempotentHint: false,
                     OpenWorldHint: false),
             ];
@@ -113,17 +125,19 @@ public sealed class McpAppsPlaygroundTests
             var toolNames = options?.Tools?.OfType<AIFunction>().Select(t => t.Name).ToList() ?? [];
             SeenToolLists.Add(toolNames);
 
-            var weatherTool = options?.Tools?.OfType<AIFunction>().FirstOrDefault(t => t.Name == "get_weather");
-            if (weatherTool is not null)
+            var flagsTool = options?.Tools?.OfType<AIFunction>().FirstOrDefault(t => t.Name == "list_flags");
+            if (flagsTool is not null)
             {
-                await weatherTool.InvokeAsync(
-                    new AIFunctionArguments(new Dictionary<string, object?> { ["city"] = "Melbourne" }),
+                await flagsTool.InvokeAsync(
+                    new AIFunctionArguments(new Dictionary<string, object?> { ["environment"] = "prod" }),
                     cancellationToken);
-                yield return new ChatResponseUpdate(ChatRole.Assistant, "Showing live Melbourne weather in the MCP App.");
+                yield return new ChatResponseUpdate(ChatRole.Assistant, "Prod");
+                yield return new ChatResponseUpdate(ChatRole.Assistant, " has ");
+                yield return new ChatResponseUpdate(ChatRole.Assistant, "5 flags.");
                 yield break;
             }
 
-            yield return new ChatResponseUpdate(ChatRole.Assistant, "<a2ui>\nroot = Text(\"Weather loaded\")\n</a2ui>");
+            yield return new ChatResponseUpdate(ChatRole.Assistant, "<a2ui>\nroot = Text(\"Flags loaded\")\n</a2ui>");
         }
 
         public object? GetService(Type serviceType, object? serviceKey = null) => null;
@@ -157,8 +171,8 @@ public sealed class McpAppsPlaygroundTests
                         [
                             new SeededMcpServerOptions
                             {
-                                Id = "weather-demo",
-                                Name = "Weather Demo",
+                                Id = "flags-demo",
+                                Name = "Feature Flags Demo",
                                 Transport = "http",
                                 Url = "http://localhost:5058/mcp",
                                 Enabled = true,
@@ -178,8 +192,8 @@ public sealed class McpAppsPlaygroundTests
         try
         {
             var snapshot = new McpAppResourceSnapshot(
-                "ui://demo/weather-card.html",
-                "<!doctype html><html><body>Weather MCP App</body></html>",
+                "ui://demo/feature-flags.html",
+                "<!doctype html><html><body>Feature Flag Console</body></html>",
                 McpAppConstants.HtmlMimeType,
                 McpAppResourceMetadata.Empty,
                 McpAppCspBuilder.Build(McpAppResourceMetadata.Empty));
@@ -200,7 +214,7 @@ public sealed class McpAppsPlaygroundTests
                 serversJson = JsonNode.Parse(await client.GetStringAsync("/api/mcp/servers"))!.AsObject();
                 var demo = serversJson["servers"]!.AsArray()
                     .OfType<JsonObject>()
-                    .FirstOrDefault(s => s["id"]?.GetValue<string>() == "weather-demo");
+                    .FirstOrDefault(s => s["id"]?.GetValue<string>() == "flags-demo");
                 if (demo?["status"]?.GetValue<string>() == "ready")
                 {
                     break;
@@ -209,7 +223,7 @@ public sealed class McpAppsPlaygroundTests
                 await Task.Delay(50);
             }
 
-            serversJson!.ToJsonString().Should().Contain("ui://demo/weather-card.html");
+            serversJson!.ToJsonString().Should().Contain("ui://demo/feature-flags.html");
 
             static List<JsonObject> ParseSse(string rawSse)
             {
@@ -243,8 +257,8 @@ public sealed class McpAppsPlaygroundTests
             a2uiResp.StatusCode.Should().Be(HttpStatusCode.OK);
             var a2uiEvents = ParseSse(await a2uiResp.Content.ReadAsStringAsync());
 
-            chatClient.SeenToolLists.Last().Should().NotContain("get_weather");
-            chatClient.SeenToolLists.Last().Should().Contain("set_weather_alert");
+            chatClient.SeenToolLists.Last().Should().NotContain("list_flags");
+            chatClient.SeenToolLists.Last().Should().Contain("update_flag_rollout");
             a2uiEvents.Any(e =>
                 e["activityType"]?.GetValue<string>() == McpAppConstants.ActivityType).Should().BeFalse();
 
@@ -255,7 +269,7 @@ public sealed class McpAppsPlaygroundTests
                 ["runId"] = "pg-mcp-r1",
                 ["messages"] = new JsonArray
                 {
-                    new JsonObject { ["id"] = "u1", ["role"] = "user", ["content"] = "Check Melbourne weather" },
+                    new JsonObject { ["id"] = "u1", ["role"] = "user", ["content"] = "Show prod feature flags" },
                 },
                 ["forwardedProps"] = new JsonObject { ["rail"] = "mcp-apps" },
             };
@@ -265,7 +279,7 @@ public sealed class McpAppsPlaygroundTests
             sseResp.StatusCode.Should().Be(HttpStatusCode.OK);
             var events = ParseSse(await sseResp.Content.ReadAsStringAsync());
 
-            chatClient.SeenToolLists.Last().Should().Contain("get_weather");
+            chatClient.SeenToolLists.Last().Should().Contain("list_flags");
             events.Any(e =>
                 e["type"]?.GetValue<string>() == "CUSTOM" &&
                 e["name"]?.GetValue<string>() == "surfacekraft.routing" &&
@@ -278,11 +292,22 @@ public sealed class McpAppsPlaygroundTests
                 e["activityType"]?.GetValue<string>() == McpAppConstants.ActivityType);
             mcpSnapshot.Should().NotBeNull();
             var appId = mcpSnapshot!["content"]!["appId"]!.GetValue<string>();
-            mcpSnapshot["content"]!["resourceUri"]!.GetValue<string>().Should().Be("ui://demo/weather-card.html");
+            mcpSnapshot["content"]!["resourceUri"]!.GetValue<string>().Should().Be("ui://demo/feature-flags.html");
 
             events.Any(e =>
                 e["type"]?.GetValue<string>() == "ACTIVITY_DELTA" &&
                 e["activityType"]?.GetValue<string>() == McpAppConstants.ActivityType).Should().BeTrue();
+
+            var textContentEvents = events
+                .Where(e => e["type"]?.GetValue<string>() == "TEXT_MESSAGE_CONTENT")
+                .ToList();
+            textContentEvents.Should().NotBeEmpty();
+            var distinctTextMessageIds = textContentEvents
+                .Select(e => e["messageId"]?.GetValue<string>())
+                .Distinct(StringComparer.Ordinal)
+                .ToList();
+            distinctTextMessageIds.Should().ContainSingle(
+                $"streamed assistant text deltas should share one messageId, got: {string.Join(", ", events.Where(e => e["type"]?.GetValue<string>()?.StartsWith("TEXT_MESSAGE", StringComparison.Ordinal) == true).Select(e => e.ToJsonString()))}");
 
             // 5. rail="auto" also attaches ui:// MCP App tools alongside router-selected rails
             var autoBody = new JsonObject
@@ -291,7 +316,7 @@ public sealed class McpAppsPlaygroundTests
                 ["runId"] = "pg-auto-mcp-r1",
                 ["messages"] = new JsonArray
                 {
-                    new JsonObject { ["id"] = "u2", ["role"] = "user", ["content"] = "Check Melbourne weather" },
+                    new JsonObject { ["id"] = "u2", ["role"] = "user", ["content"] = "Show prod feature flags" },
                 },
                 ["forwardedProps"] = new JsonObject { ["rail"] = "auto" },
             };
@@ -300,25 +325,25 @@ public sealed class McpAppsPlaygroundTests
                 new StringContent(autoBody.ToJsonString(), Encoding.UTF8, "application/json"));
             autoResp.StatusCode.Should().Be(HttpStatusCode.OK);
             var autoEvents = ParseSse(await autoResp.Content.ReadAsStringAsync());
-            chatClient.SeenToolLists.Last().Should().Contain("get_weather");
+            chatClient.SeenToolLists.Last().Should().Contain("list_flags");
             autoEvents.Any(e =>
                 e["type"]?.GetValue<string>() == "ACTIVITY_SNAPSHOT" &&
                 e["activityType"]?.GetValue<string>() == McpAppConstants.ActivityType).Should().BeTrue();
 
-            // 6. Mediated /api/mcp-apps/tools/call auto-allows read-only get_weather and gates set_weather_alert
+            // 6. Mediated /api/mcp-apps/tools/call auto-allows read-only list_flags and gates write/destructive tools
             var roResp = await client.PostAsync(
                 "/api/mcp-apps/tools/call",
                 new StringContent(
-                    new JsonObject { ["appId"] = appId, ["toolName"] = "get_weather" }.ToJsonString(),
+                    new JsonObject { ["appId"] = appId, ["toolName"] = "list_flags" }.ToJsonString(),
                     Encoding.UTF8,
                     "application/json"));
             roResp.StatusCode.Should().Be(HttpStatusCode.OK);
-            handle.DirectCalls.Should().Contain("get_weather");
+            handle.DirectCalls.Should().Contain("list_flags");
 
             var writeResp = await client.PostAsync(
                 "/api/mcp-apps/tools/call",
                 new StringContent(
-                    new JsonObject { ["appId"] = appId, ["toolName"] = "set_weather_alert" }.ToJsonString(),
+                    new JsonObject { ["appId"] = appId, ["toolName"] = "update_flag_rollout" }.ToJsonString(),
                     Encoding.UTF8,
                     "application/json"));
             writeResp.StatusCode.Should().Be(HttpStatusCode.Accepted);
@@ -326,11 +351,29 @@ public sealed class McpAppsPlaygroundTests
             var confirmedResp = await client.PostAsync(
                 "/api/mcp-apps/tools/call",
                 new StringContent(
-                    new JsonObject { ["appId"] = appId, ["toolName"] = "set_weather_alert", ["confirmed"] = true }.ToJsonString(),
+                    new JsonObject { ["appId"] = appId, ["toolName"] = "update_flag_rollout", ["confirmed"] = true }.ToJsonString(),
                     Encoding.UTF8,
                     "application/json"));
             confirmedResp.StatusCode.Should().Be(HttpStatusCode.OK);
-            handle.DirectCalls.Should().Contain("set_weather_alert");
+            handle.DirectCalls.Should().Contain("update_flag_rollout");
+
+            var killResp = await client.PostAsync(
+                "/api/mcp-apps/tools/call",
+                new StringContent(
+                    new JsonObject { ["appId"] = appId, ["toolName"] = "kill_flag" }.ToJsonString(),
+                    Encoding.UTF8,
+                    "application/json"));
+            killResp.StatusCode.Should().Be(HttpStatusCode.Accepted);
+            (await killResp.Content.ReadAsStringAsync()).Should().Contain("destructive");
+
+            var killConfirmedResp = await client.PostAsync(
+                "/api/mcp-apps/tools/call",
+                new StringContent(
+                    new JsonObject { ["appId"] = appId, ["toolName"] = "kill_flag", ["confirmed"] = true }.ToJsonString(),
+                    Encoding.UTF8,
+                    "application/json"));
+            killConfirmedResp.StatusCode.Should().Be(HttpStatusCode.OK);
+            handle.DirectCalls.Should().Contain("kill_flag");
         }
         finally
         {
@@ -342,7 +385,7 @@ public sealed class McpAppsPlaygroundTests
     }
 
     [Fact]
-    public async Task BuiltInMcpAppsDemoServer_AutoStartsInProcess_ExposesWeatherAppAndIsNonDeletable()
+    public async Task BuiltInMcpAppsDemoServer_AutoStartsInProcess_ExposesFeatureFlagAppAndIsNonDeletable()
     {
         var tempDir = Path.Combine(Path.GetTempPath(), $"mcp-apps-demo-auto-{Guid.NewGuid():N}");
         var tempConfig = Path.Combine(tempDir, "playground-mcp.json");
@@ -389,29 +432,63 @@ public sealed class McpAppsPlaygroundTests
 
             var tools = demo["tools"]!.AsArray().OfType<JsonObject>().ToList();
             tools.Any(t =>
-                t["name"]?.GetValue<string>() == "get_weather" &&
-                t["uiResourceUri"]?.GetValue<string>() == "ui://demo/weather-card.html").Should().BeTrue();
-            tools.Any(t => t["name"]?.GetValue<string>() == "set_weather_alert").Should().BeTrue();
+                t["name"]?.GetValue<string>() == "list_flags" &&
+                t["uiResourceUri"]?.GetValue<string>() == "ui://demo/feature-flags.html").Should().BeTrue();
+            tools.Any(t => t["name"]?.GetValue<string>() == "update_flag_rollout").Should().BeTrue();
+            tools.Any(t =>
+                t["name"]?.GetValue<string>() == "kill_flag" &&
+                t["destructiveHint"]?.GetValue<bool>() == true).Should().BeTrue();
 
             // Built-in demo server cannot be deleted
             (await client.DeleteAsync($"/api/mcp/servers/{McpServerRegistryService.BuiltInMcpAppsDemoId}"))
                 .StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
-            // Real stdio resource read & tool call through IMcpAppHostBackend
+            // Real in-process resource reads & stateful tool calls through IMcpAppHostBackend
             var backend = factory.Services.GetRequiredService<IMcpAppHostBackend>();
             var resource = await backend.ReadResourceAsync(
                 McpServerRegistryService.BuiltInMcpAppsDemoId,
-                "ui://demo/weather-card.html");
+                "ui://demo/feature-flags.html");
             resource.Should().NotBeNull();
-            resource!.Html.Should().Contain("Weather MCP App");
+            resource!.Html.Should().Contain("Feature Flag Console");
 
             var toolResult = await backend.CallToolAsync(
                 McpServerRegistryService.BuiltInMcpAppsDemoId,
-                "get_weather",
-                new JsonObject { ["city"] = "Melbourne", ["unit"] = "C" });
+                "list_flags",
+                new JsonObject { ["environment"] = "prod" });
             toolResult.IsError.Should().BeFalse();
             toolResult.Content.Should().NotBeNull();
-            toolResult.Content!.ToJsonString().Should().Contain("Melbourne");
+            toolResult.Content!.ToJsonString().Should().Contain("checkout_v2");
+
+            var updateResult = await backend.CallToolAsync(
+                McpServerRegistryService.BuiltInMcpAppsDemoId,
+                "update_flag_rollout",
+                new JsonObject
+                {
+                    ["flagKey"] = "checkout_v2",
+                    ["environment"] = "prod",
+                    ["rolloutPercent"] = 50,
+                    ["enabled"] = true,
+                });
+            updateResult.IsError.Should().BeFalse();
+            updateResult.Content!.ToJsonString().Should().Contain("50%");
+
+            var auditResource = await backend.ReadResourceAsync(
+                McpServerRegistryService.BuiltInMcpAppsDemoId,
+                "ui://demo/flags/checkout_v2/audit.json");
+            auditResource.Should().NotBeNull();
+            auditResource!.Html.Should().Contain("25%");
+            auditResource.Html.Should().Contain("50%");
+
+            var killResult = await backend.CallToolAsync(
+                McpServerRegistryService.BuiltInMcpAppsDemoId,
+                "kill_flag",
+                new JsonObject
+                {
+                    ["flagKey"] = "billing_webhooks",
+                    ["environment"] = "prod",
+                });
+            killResult.IsError.Should().BeFalse();
+            killResult.Content!.ToJsonString().Should().Contain("killed");
         }
         finally
         {

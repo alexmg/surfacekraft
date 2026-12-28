@@ -32,35 +32,35 @@ using ModelContextProtocol.Server;
 using Surfacekraft.McpApps;
 
 [McpServerToolType]
-public sealed class WeatherAppTools
+public sealed class FeatureFlagAppTools
 {
-    [McpServerTool(Name = "get_weather", ReadOnly = true)]
-    [McpAppUi(ResourceUri = "ui://demo/weather-card.html")]
-    public static string GetWeather(string city = "Melbourne") => /* JSON */;
+    [McpServerTool(Name = "list_flags", ReadOnly = true)]
+    [McpAppUi(ResourceUri = "ui://demo/feature-flags.html")]
+    public static string ListFlags(string environment = "prod") => /* JSON */;
 }
 
 [McpServerResourceType]
-public sealed class WeatherAppResources
+public sealed class FeatureFlagAppResources
 {
     [McpServerResource(
-        UriTemplate = "ui://demo/weather-card.html",
-        Name = "weather-card",
+        UriTemplate = "ui://demo/feature-flags.html",
+        Name = "feature-flags",
         MimeType = McpAppConstants.HtmlMimeType)]
-    public static TextResourceContents GetWeatherCard()
+    public static TextResourceContents GetConsole()
     {
         var meta = McpAppResourceBuilder.CreateResourceMeta(
             csp: new McpUiResourceCsp(),
             permissions: [],
             prefersBorder: true);
         return McpAppResourceBuilder.CreateHtmlResource(
-            "ui://demo/weather-card.html",
+            "ui://demo/feature-flags.html",
             "<!doctype html>...",
             meta);
     }
 }
 ```
 
-Register `.AddMcpServer().WithHttpTransport().WithTools<WeatherAppTools>().WithResources<WeatherAppResources>().WithMcpApps()` and map `app.MapMcp("/mcp")`. See [`samples/getting-started/08-McpAppsServer`](../samples/getting-started/08-McpAppsServer) for a complete runnable server.
+Register `.AddMcpServer().WithHttpTransport().WithTools<FeatureFlagAppTools>().WithResources<FeatureFlagAppResources>().WithMcpApps()` and map `app.MapMcp("/mcp")`. See [`samples/getting-started/08-McpAppsServer`](../samples/getting-started/08-McpAppsServer) for a complete runnable server.
 
 ---
 
@@ -128,4 +128,4 @@ Because guest MCP Apps can invoke `tools/call` and `resources/read` back through
    dotnet run --project samples/getting-started/08-McpAppsServer --urls http://localhost:5058
    ```
 2. Launch the Surfacekraft Playground (`aspire run` or standalone), open **MCP servers**, and add an HTTP server at `http://localhost:5058/mcp`.
-3. Ask *"Check the weather in Melbourne"* — the Playground renders the interactive Weather MCP App inline, auto-allows read-only refreshes (`get_weather`), and prompts for inline confirmation when clicking **Arm 35°C Alert** (`set_weather_alert`).
+3. Ask *"Show the feature flags in prod"* — the Playground renders the interactive Feature Flag Console inline, auto-allows read-only refreshes (`list_flags`) and audit log reads (`resources/read`), prompts for confirmation when applying a rollout change (`update_flag_rollout`), and escalates to a destructive confirmation prompt when engaging the kill switch (`kill_flag`).
