@@ -186,9 +186,16 @@ Because guest MCP Apps can invoke `tools/call` and `resources/read` back through
 
 ## Trying MCP Apps in the Playground
 
-1. Start the sample MCP Apps server:
-   ```powershell
-   dotnet run --project samples/getting-started/08-McpAppsServer --urls http://localhost:5058
-   ```
-2. Launch the Surfacekraft Playground (`aspire run` or standalone), open **MCP servers**, and add an HTTP server at `http://localhost:5058/mcp`.
+The Playground starts the built-in **MCP Apps Demo (Feature Flags)** server (`in-process://mcp-apps-demo`) automatically — no separate server process is required:
+
+1. Launch the Surfacekraft Playground (`aspire run` or standalone).
+2. Switch to the **MCP Apps** tab (or **Auto**).
 3. Ask *"Show the feature flags in prod"* — the Playground renders the interactive Feature Flag Console inline, auto-allows read-only refreshes (`list_flags`) and audit log reads (`resources/read`), prompts for confirmation when applying a rollout change (`update_flag_rollout`), and escalates to a destructive confirmation prompt when engaging the kill switch (`kill_flag`).
+
+To disable the built-in demo server, set `MCP_APPS_DEMO_ENABLED=false`.
+
+> [!NOTE]
+> To test against an external HTTP MCP Apps server instead (or connect from another host), run the standalone sample and add `http://localhost:5058/mcp` under **MCP servers**:
+> ```powershell
+> dotnet run --project samples/getting-started/08-McpAppsServer --urls http://localhost:5058
+> ```
