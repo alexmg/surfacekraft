@@ -3,33 +3,7 @@ name: CI
 on:
   push:
     branches: [main]
-    paths-ignore:
-      - 'docs/**'
-      - 'site/**'
-      - '.impeccable/**'
-      - '.alta/**'
-      - '.github/skills/**'
-      - 'AGENTS.md'
-      - 'CHANGELOG.md'
-      - 'CONTRIBUTING.md'
-      - 'DESIGN.md'
-      - 'PRODUCT.md'
-      - 'README.md'
-      - 'SECURITY.md'
   pull_request:
-    paths-ignore:
-      - 'docs/**'
-      - 'site/**'
-      - '.impeccable/**'
-      - '.alta/**'
-      - '.github/skills/**'
-      - 'AGENTS.md'
-      - 'CHANGELOG.md'
-      - 'CONTRIBUTING.md'
-      - 'DESIGN.md'
-      - 'PRODUCT.md'
-      - 'README.md'
-      - 'SECURITY.md'
   workflow_dispatch:
 
 permissions:
@@ -45,9 +19,85 @@ env:
   DOTNET_CLI_TELEMETRY_OPTOUT: true
 
 jobs:
+  # Keep CI Status Gate reachable on docs/site-only PRs by filtering paths inside
+  # a job instead of workflow-level paths-ignore (which deadlocks required checks).
+  changes:
+    name: Detect Changed Paths
+    if: "(github.event_name != 'push' || !startsWith(github.event.head_commit.message, 'chore(main): release ')) && (github.event_name != 'pull_request' || !startsWith(github.head_ref, 'release-please--'))"
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.filter.outputs.code }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check for non-docs changes
+        id: filter
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BEFORE_SHA: ${{ github.event.before }}
+          COMMIT_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+
+          if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
+            echo "code=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          changed=""
+          if [[ "$EVENT_NAME" == "pull_request" ]]; then
+            if ! changed="$(git -c core.quotepath=false diff --no-renames --name-only "${BASE_SHA}...${HEAD_SHA}")"; then
+              echo "git diff failed; defaulting code=true"
+              echo "code=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          else
+            if [[ "$BEFORE_SHA" == "0000000000000000000000000000000000000000" ]] || ! git cat-file -e "${BEFORE_SHA}^{commit}" 2>/dev/null; then
+              echo "before SHA unavailable; defaulting code=true"
+              echo "code=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            if ! changed="$(git -c core.quotepath=false diff --no-renames --name-only "${BEFORE_SHA}..${COMMIT_SHA}")"; then
+              echo "git diff failed; defaulting code=true"
+              echo "code=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          fi
+
+          if [[ -z "$changed" ]]; then
+            echo "No changed files detected."
+            echo "code=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          code=false
+          while IFS= read -r path; do
+            [[ -z "$path" ]] && continue
+            case "$path" in
+              docs/*|site/*|.impeccable/*|.alta/*|.github/skills/*|\
+              AGENTS.md|CHANGELOG.md|CONTRIBUTING.md|DESIGN.md|PRODUCT.md|README.md|SECURITY.md)
+                ;;
+              *)
+                code=true
+                echo "Triggering CI due to: $path"
+                break
+                ;;
+            esac
+          done <<< "$changed"
+
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+
   build-and-test:
     name: Build, Conformance & Package Verification (${{ matrix.os }})
-    if: "(github.event_name != 'push' || !startsWith(github.event.head_commit.message, 'chore(main): release ')) && (github.event_name != 'pull_request' || !startsWith(github.head_ref, 'release-please--'))"
+    needs: [changes]
+    if: needs.changes.outputs.code == 'true'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     strategy:
@@ -101,16 +151,21 @@ jobs:
 
   ci-pass:
     name: CI Status Gate
-    needs: [build-and-test]
+    needs: [changes, build-and-test]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Verify build-and-test result
+      - name: Verify CI results
         env:
+          CHANGES_RESULT: ${{ needs.changes.result }}
           BUILD_RESULT: ${{ needs.build-and-test.result }}
         run: |
+          echo "changes result: $CHANGES_RESULT"
           echo "build-and-test result: $BUILD_RESULT"
+          if [[ "$CHANGES_RESULT" != "success" && "$CHANGES_RESULT" != "skipped" ]]; then
+            exit 1
+          fi
           if [[ "$BUILD_RESULT" != "success" && "$BUILD_RESULT" != "skipped" ]]; then
             exit 1
           fi
