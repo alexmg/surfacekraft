@@ -189,8 +189,8 @@ export const MCP_WIRE_LINES: Record<string, WireLine[]> = {
     { stage: 'expose', spans: [{ text: '  "_meta": { "ui": {' }] },
     { stage: 'expose', spans: [{ text: '    "resourceUri": ' }, { text: '"ui://demo/feature-flags.html"', kind: 'str' }, { text: ',' }] },
     { stage: 'bind', spans: [{ text: '    "mimeType": ' }, { text: '"text/html;profile=mcp-app"', kind: 'str' }, { text: ',' }] },
-    { stage: 'bind', spans: [{ text: '    "visibility": [' }, { text: '"model"', kind: 'str' }, { text: ', ' }, { text: '"app"', kind: 'str' }, { text: ']' }] },
-    { stage: 'hydrate', spans: [{ text: '  } } }' }] },
+    { stage: 'hydrate', spans: [{ text: '    "visibility": [' }, { text: '"model"', kind: 'str' }, { text: ', ' }, { text: '"app"', kind: 'str' }, { text: ']' }] },
+    { stage: 'all', spans: [{ text: '  } } }' }] },
   ],
   bridge: [
     { stage: 'expose', spans: [{ text: 'ACTIVITY_SNAPSHOT ', kind: 'fn' }, { text: 'activityType=' }, { text: '"mcp-app"', kind: 'str' }] },
@@ -719,7 +719,7 @@ export const PACKAGE_STATIONS: PackageStation[] = [
     branch: 'shared',
     protocolTag: 'SHARED',
     target: 'net10.0 · AOT',
-    role: 'Shared Cross-Protocol Delta Plugins & Telemetry',
+    role: 'Cross-Protocol Delta Plugins',
     whenToUse:
       'Register AOT-safe IToolArgsDeltaExtractor adapters for OpenAI, Anthropic, Gemini, or Bedrock (zero vendor packages), share McpAppCollisionPolicy, and emit unified diagnostics.',
     install: 'dotnet add package Surfacekraft.Abstractions --prerelease',
@@ -773,7 +773,7 @@ export const PACKAGE_STATIONS: PackageStation[] = [
     target: 'net10.0 · ASP.NET Core',
     role: 'Progressive AG-UI SSE Surface Host',
     whenToUse:
-      'Stream ACTIVITY_SNAPSHOT and RFC 6902 ACTIVITY_DELTA JSON Patch updates from ASP.NET Core with multi-turn surface reconstruction and run cancellation.',
+      'Stream ACTIVITY_SNAPSHOT and RFC 6902 ACTIVITY_DELTA JSON Patch updates from ASP.NET Core with multi-turn reconstruction and cancellation.',
     install: 'dotnet add package Surfacekraft.A2ui.Hosting.AgUi --prerelease',
     guideHref: '/docs/hosting-agui-and-copilotkit/',
     guideLabel: 'AG-UI & CopilotKit',
@@ -797,7 +797,7 @@ export const PACKAGE_STATIONS: PackageStation[] = [
     branch: 'protocols',
     protocolTag: 'INTELLIGENT UI',
     target: 'net10.0 · AOT',
-    role: 'Open Intelligent UI Core & IChatClient Middleware',
+    role: 'Intelligent UI Core & IChatClient',
     whenToUse:
       'Stream bespoke sandboxed widgets via .UseIntelligentUi(), validate IUI001–IUI007 with CSP options, register typed host functions, and route across 4 rails.',
     install: 'dotnet add package Surfacekraft.IntelligentUi --prerelease',
@@ -823,7 +823,7 @@ export const PACKAGE_STATIONS: PackageStation[] = [
     branch: 'protocols',
     protocolTag: 'MCP APPS',
     target: 'net10.0 · AOT',
-    role: 'MCP Apps (SEP-1865) Core & IChatClient Middleware',
+    role: 'MCP Apps Core & IChatClient',
     whenToUse:
       'Use .UseMcpApps() with live tool-input-partial, McpClientAppHostBackend, AddMcpAppClient, McpAppClientSession, caching, CSP validation, and confirmation tokens.',
     install: 'dotnet add package Surfacekraft.McpApps --prerelease',
@@ -836,9 +836,9 @@ export const PACKAGE_STATIONS: PackageStation[] = [
     branch: 'protocols',
     protocolTag: 'MCP APPS',
     target: 'net10.0 · ASP.NET Core',
-    role: 'MCP Apps AG-UI Bridge & Mediated Host Endpoints',
+    role: 'MCP Apps AG-UI Bridge & Mediation',
     whenToUse:
-      'Wrap any AIAgent in McpAppAguiBridgeAgent with collision policies, cross-rail model context, and /resource, /tools/call, /resources/read, and /context endpoints.',
+      'Wrap any AIAgent with McpAppAguiBridgeAgent for collision policies, cross-rail model context, and mediated MCP endpoints.',
     install: 'dotnet add package Surfacekraft.McpApps.Hosting.AgUi --prerelease',
     guideHref: '/docs/mcp-apps/#agui-bridge',
     guideLabel: 'Bridge & Mediation',
@@ -862,7 +862,7 @@ export const PACKAGE_STATIONS: PackageStation[] = [
     branch: 'shared',
     protocolTag: 'AGENTS',
     target: 'net10.0 · AOT',
-    role: 'Multi-Rail AgentBuilder, Routers & Subagent Maps',
+    role: 'Multi-Rail AgentBuilder & Routers',
     whenToUse:
       'Compose A2UI, Intelligent UI, and MCP Apps prompts and presentation routers (SurfacekraftAgentBuilder.WithPresentationRouter) and isolate sub-agent IDs.',
     install: 'dotnet add package Surfacekraft.A2ui.AgentSdk.AgentFramework --prerelease',
@@ -1012,5 +1012,8 @@ export const QUICKSTART_TABS: QuickstartTab[] = [
     [{ text: '    .' }, { text: 'UseMcpApps', kind: 'fn' }, { text: '()' }],
     [{ text: '    .' }, { text: 'UseFunctionInvocation', kind: 'fn' }, { text: '()' }],
     [{ text: '    .' }, { text: 'Build', kind: 'fn' }, { text: '();' }],
+    [{ text: '' }],
+    [{ text: 'await foreach ', kind: 'kw' }, { text: '(' }, { text: 'var ', kind: 'kw' }, { text: 'u ' }, { text: 'in ', kind: 'kw' }, { text: 'client.' }, { text: 'GetStreamingResponseAsync', kind: 'fn' }, { text: '(messages,' }],
+    [{ text: '    ' }, { text: 'new ', kind: 'kw' }, { text: 'ChatOptions', kind: 'comp' }, { text: ' { Tools = [.. tools] })) { /* … */ }' }],
   ], '/docs/mcp-apps/', 'Read MCP Apps Guide'),
 ];

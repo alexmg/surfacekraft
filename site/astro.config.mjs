@@ -1,6 +1,7 @@
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 import { remarkSignalMermaid } from './src/lib/mermaid-plugin.mjs';
+import { rehypeWbrIdentifiers } from './src/lib/wbr-identifiers.mjs';
 
 const rawBase = process.env.PUBLIC_BASE_PATH?.trim();
 const normalizedBase =
@@ -12,6 +13,7 @@ export default defineConfig({
   prefetch: true,
   markdown: {
     remarkPlugins: [remarkSignalMermaid],
+    rehypePlugins: [rehypeWbrIdentifiers],
   },
   integrations: [
     starlight({

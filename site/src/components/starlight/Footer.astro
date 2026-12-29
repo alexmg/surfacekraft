@@ -157,6 +157,31 @@ import Default from '@astrojs/starlight/components/Footer.astro';
     }
   }
 
+  function insertTitleWbr() {
+    document.querySelectorAll('h1#_top').forEach((heading) => {
+      const walker = document.createTreeWalker(heading, NodeFilter.SHOW_TEXT);
+      const targets = [];
+      let node;
+      while ((node = walker.nextNode())) {
+        if (node.nodeValue && /[A-Za-z0-9_]+\.[A-Za-z0-9_.]+/.test(node.nodeValue)) {
+          targets.push(node);
+        }
+      }
+      for (const textNode of targets) {
+        const parts = (textNode.nodeValue || '').split('.');
+        const frag = document.createDocumentFragment();
+        parts.forEach((part, idx) => {
+          frag.appendChild(document.createTextNode(idx === parts.length - 1 ? part : `${part}.`));
+          if (idx < parts.length - 1) {
+            frag.appendChild(document.createElement('wbr'));
+          }
+        });
+        textNode.replaceWith(frag);
+      }
+    });
+  }
+
+  insertTitleWbr();
   renderSignalDiagrams();
 
   const observer = new MutationObserver((mutations) => {

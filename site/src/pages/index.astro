@@ -110,7 +110,7 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
             <BrandMarks kind="surfacekraft" size={20} />
           </span>
           <span class="sw-brand-title">Surfacekraft</span>
-          <span class="sw-brand-badge">.NET 10 · A2UI · IUI · MCP APPS</span>
+          <span class="sw-brand-badge" title="A2UI, Open Intelligent UI, and MCP Apps">.NET 10 · A2UI · INTELLIGENT UI · MCP APPS</span>
         </a>
 
         <nav class="sw-nav" aria-label="Primary">
@@ -192,13 +192,16 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
             </div>
           </div>
 
-          <div class="sw-rail-switcher" role="group" aria-label="Protocol rail preview">
+          <div class="sw-rail-switcher" role="tablist" aria-label="Protocol rail preview">
             {RAIL_TABS.map((rail, i) => (
               <button
                 type="button"
+                role="tab"
                 class="sw-rail-tab"
                 id={`rail-tab-${rail.id}`}
-                aria-pressed={i === 0 ? 'true' : 'false'}
+                aria-controls="compilation-workbench"
+                aria-selected={i === 0 ? 'true' : 'false'}
+                tabindex={i === 0 ? 0 : -1}
                 data-rail-pick={rail.id}
               >
                 <span class="sw-rail-tab-label">{rail.label}</span>
@@ -206,6 +209,7 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
               </button>
             ))}
           </div>
+          <a href="#sw-preview-col" class="sw-mobile-preview-cue">Preview below ↓</a>
 
           <div
             id="compilation-workbench"
@@ -391,7 +395,7 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
             </div>
 
             <!-- Right Pane: Architectural-Grid Live Renderer Stage -->
-            <div class="sw-preview-col">
+            <div class="sw-preview-col" id="sw-preview-col">
               <div class="sw-preview-top">
                 <div class="sw-skin-bar" id="sw-skin-bar" role="group" aria-label="Switch frontend design system (A2UI only)">
                   <button type="button" class="sw-skin-btn" data-ds-pick="a2ui" aria-pressed="true">
@@ -428,9 +432,14 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
                     <div class="sw-flag-row"><span>streaming_input</span><strong>ON</strong></div>
                     <div class="sw-flag-row"><span>confirm_destructive</span><strong>REQUIRED</strong></div>
                   </div>
-                  <button type="button" class="sw-card-cta" id="sw-card-action-btn">
-                    {initialStage.cardCta}
-                  </button>
+                  <div class="sw-card-cta-row">
+                    <button type="button" class="sw-card-cta" id="sw-card-action-btn">
+                      {initialStage.cardCta}
+                    </button>
+                    <button type="button" class="sw-card-cancel-btn" id="sw-card-cancel-btn" hidden>
+                      Cancel
+                    </button>
+                  </div>
                 </div>
               </div>
 
@@ -686,6 +695,8 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
           document.addEventListener('keydown', function (event) {
             if (event.key === 'Escape' && navMenu.hasAttribute('open')) {
               navMenu.removeAttribute('open');
+              var summary = navMenu.querySelector('summary');
+              if (summary) summary.focus();
             }
           });
           document.addEventListener('pointerdown', function (event) {
@@ -747,6 +758,7 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
         var cardFlagsEl = document.getElementById('sw-card-flags');
         var cardBadgeEl = document.getElementById('sw-card-badge');
         var previewCta = document.getElementById('sw-card-action-btn');
+        var previewCancelBtn = document.getElementById('sw-card-cancel-btn');
         var skinBarEl = document.getElementById('sw-skin-bar');
         var stageRailNoteEl = document.getElementById('sw-stage-rail-note');
         var dsBtns = Array.from(document.querySelectorAll('[data-ds-pick]'));
@@ -789,9 +801,9 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
             pipelineHeading: 'STREAM · 3 PHASES',
             bytesMetric: 'ALLOW-SCRIPTS ONLY',
             wireTabs: [
-              { id: 'delta', label: 'Tool Delta' },
-              { id: 'patch', label: 'AG-UI Patch' },
-              { id: 'agent', label: 'C# Middleware' },
+              { id: 'delta', label: 'Delta' },
+              { id: 'patch', label: 'AG-UI' },
+              { id: 'agent', label: 'C#' },
               { id: 'fault', label: 'Guardrails' },
             ],
             wireLines: IUI_WIRE_LINES,
@@ -833,10 +845,18 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
         var activeStage = 'hydrate';
         var activeWire = 'express';
         var activeSkin = 'a2ui';
+        var previousStageBeforeFault = null;
         var replayTimer = null;
         var bytesFlashTimer = null;
         var ctaResetTimer = null;
         var mcpConfirmPending = false;
+        var reducedMotionQuery = window.matchMedia
+          ? window.matchMedia('(prefers-reduced-motion: reduce)')
+          : null;
+
+        function isReducedMotion() {
+          return Boolean(reducedMotionQuery && reducedMotionQuery.matches);
+        }
 
         var dsLabels = {
           a2ui: 'A2UI STANDARD',
@@ -859,10 +879,56 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
 
         function syncReplayAria(isRunning) {
           if (!replayBtn) return;
-          replayBtn.setAttribute(
-            'aria-label',
-            isRunning ? 'Stop replay' : 'Replay ' + getRail().name + ' from step 01 to 03'
-          );
+          if (isRunning) {
+            replayBtn.setAttribute('aria-label', 'Stop replay');
+            if (replayLabel) replayLabel.textContent = 'Stop';
+            return;
+          }
+          if (isReducedMotion()) {
+            replayBtn.setAttribute('aria-label', 'Advance to next stage');
+            if (replayLabel) replayLabel.textContent = 'Step';
+          } else {
+            replayBtn.setAttribute(
+              'aria-label',
+              'Replay ' + getRail().name + ' from step 01 to 03'
+            );
+            if (replayLabel) replayLabel.textContent = 'Replay';
+          }
+        }
+
+        if (reducedMotionQuery && reducedMotionQuery.addEventListener) {
+          reducedMotionQuery.addEventListener('change', function () {
+            if (!replayTimer) syncReplayAria(false);
+          });
+        }
+
+        function updateSkinBarState() {
+          var rail = getRail();
+          var faultLocked = rail.showSkins && activeWire === 'fault' && activeStage !== 'hydrate';
+          if (skinBarEl) {
+            skinBarEl.hidden = !rail.showSkins;
+            skinBarEl.classList.toggle('is-fault-locked', faultLocked);
+          }
+          dsBtns.forEach(function (b) {
+            b.disabled = !rail.showSkins || faultLocked;
+          });
+        }
+
+        function cancelMcpConfirmation(logMsg) {
+          if (!mcpConfirmPending) return;
+          mcpConfirmPending = false;
+          var stage = getStageObj(activeStage);
+          if (previewCta) {
+            previewCta.textContent = stage.cardCta;
+            previewCta.classList.remove('is-challenge');
+          }
+          if (previewCancelBtn) {
+            previewCancelBtn.hidden = true;
+          }
+          if (previewLogEl && logMsg) {
+            previewLogEl.textContent = logMsg;
+            announce(logMsg);
+          }
         }
 
         function stopReplay(reasonMsg) {
@@ -874,7 +940,7 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
             replayBtn.setAttribute('aria-pressed', 'false');
           }
           if (replayLabel) {
-            replayLabel.textContent = 'Replay';
+            replayLabel.textContent = isReducedMotion() ? 'Step' : 'Replay';
           }
           syncReplayAria(false);
           if (reasonMsg) {
@@ -955,6 +1021,7 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
             if (el) el.setAttribute('aria-hidden', isSkeleton ? 'true' : 'false');
           });
           mcpConfirmPending = false;
+          if (previewCancelBtn) previewCancelBtn.hidden = true;
           if (cardBadgeEl) {
             cardBadgeEl.textContent = stage.cardBadge;
           }
@@ -982,21 +1049,34 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
         }
 
         function setWireView(view) {
+          var prevWire = activeWire;
           activeWire = view;
           wireBtns.forEach(function (b) {
             var isSelected = b.getAttribute('data-wire-view') === view;
             b.classList.toggle('is-active', isSelected);
             b.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
           });
-          if (view === 'fault' && activeStage === 'hydrate') {
+          if (view === 'fault' && prevWire !== 'fault' && activeStage === 'hydrate') {
+            previousStageBeforeFault = activeStage;
             var firstBtn = document.querySelector('[data-stage="expose"]');
             if (firstBtn) {
               selectStage(firstBtn, true, 'Showing step 01 fault before retry and recovery.');
               return;
             }
+          } else if (view !== 'fault' && prevWire === 'fault' && previousStageBeforeFault) {
+            var restoreId = previousStageBeforeFault;
+            previousStageBeforeFault = null;
+            var restoreBtn = document.querySelector('[data-stage="' + restoreId + '"]');
+            if (restoreBtn) {
+              selectStage(restoreBtn, true);
+              return;
+            }
+          } else if (view !== 'fault') {
+            previousStageBeforeFault = null;
           }
           updateBadgeAndCaption();
           renderOpsLines();
+          updateSkinBarState();
         }
 
         function selectStage(btn, fromUser, customLog) {
@@ -1037,17 +1117,20 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
           updateBadgeAndCaption();
           renderOpsLines();
           updatePreviewStage(customLog);
+          updateSkinBarState();
         }
 
         function selectRail(railId) {
           stopReplay();
+          previousStageBeforeFault = null;
           activeRail = RAILS[railId] ? railId : 'a2ui';
           var rail = getRail();
           if (workbench) workbench.setAttribute('data-active-rail', activeRail);
 
           railBtns.forEach(function (b) {
             var selected = b.getAttribute('data-rail-pick') === activeRail;
-            b.setAttribute('aria-pressed', selected ? 'true' : 'false');
+            b.setAttribute('aria-selected', selected ? 'true' : 'false');
+            b.setAttribute('tabindex', selected ? '0' : -1);
           });
 
           if (pipelineHeadingEl) pipelineHeadingEl.textContent = rail.pipelineHeading;
@@ -1074,10 +1157,7 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
           if (cardBarsEl) cardBarsEl.hidden = !rail.showBars;
           if (cardFlagsEl) cardFlagsEl.hidden = !rail.showFlags;
 
-          if (skinBarEl) skinBarEl.hidden = !rail.showSkins;
-          dsBtns.forEach(function (b) {
-            b.disabled = !rail.showSkins;
-          });
+          updateSkinBarState();
           if (stageRailNoteEl) {
             stageRailNoteEl.hidden = rail.showSkins;
             stageRailNoteEl.textContent = rail.stageNote;
@@ -1097,6 +1177,9 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
           btn.addEventListener('click', function () {
             selectRail(btn.getAttribute('data-rail-pick') || 'a2ui');
           });
+        });
+        wireRovingTabs(railBtns, function (btn) {
+          selectRail(btn.getAttribute('data-rail-pick') || 'a2ui');
         });
 
         stageBtns.forEach(function (btn) {
@@ -1123,9 +1206,7 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
               return;
             }
 
-            var prefersReduced =
-              window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-            if (prefersReduced) {
+            if (isReducedMotion()) {
               var currentIdx = stageOrder.indexOf(activeStage);
               var nextIdx = (currentIdx + 1) % stageBtns.length;
               selectStage(
@@ -1171,10 +1252,6 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
               previewCard.setAttribute('data-ds', skin);
             }
 
-            if (activeWire === 'fault') {
-              setWireView('express');
-            }
-
             var skinLog =
               'Rendered via ' +
               (dsLabels[skin] || skin.toUpperCase()) +
@@ -1201,6 +1278,18 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
 
         // Interactive action event emission (two-step confirmation on MCP Apps)
         var clickCount = 0;
+        if (previewCancelBtn) {
+          previewCancelBtn.addEventListener('click', function () {
+            cancelMcpConfirmation('Action cancelled — confirmation token discarded.');
+            if (previewCta) previewCta.focus();
+          });
+        }
+        document.addEventListener('keydown', function (event) {
+          if (event.key === 'Escape' && mcpConfirmPending) {
+            cancelMcpConfirmation('Action cancelled — confirmation token discarded.');
+            if (previewCta) previewCta.focus();
+          }
+        });
         if (previewCta && previewLogEl) {
           previewCta.addEventListener('click', function () {
             var rail = getRail();
@@ -1208,16 +1297,18 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
 
             if (activeRail === 'mcp' && !mcpConfirmPending) {
               mcpConfirmPending = true;
-              previewCta.textContent = 'Confirm 202 token?';
+              previewCta.textContent = 'Confirm action (2/2)';
               previewCta.classList.add('is-challenge');
+              if (previewCancelBtn) previewCancelBtn.hidden = false;
               var challengeMsg =
-                '202 confirmation_required · click again to submit single-use token.';
+                '202 confirmation_required · confirm again or cancel to discard token.';
               previewLogEl.textContent = challengeMsg;
               announce(challengeMsg);
               return;
             }
 
             mcpConfirmPending = false;
+            if (previewCancelBtn) previewCancelBtn.hidden = true;
             previewCta.classList.remove('is-challenge');
             clickCount += 1;
             var msg =
@@ -1248,7 +1339,6 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
         function applyFilter(branch) {
           var visible = [];
           pkgCards.forEach(function (card) {
-            card.classList.remove('is-solo-last');
             var matches = branch === 'all' || card.getAttribute('data-branch') === branch;
             if (matches) {
               card.removeAttribute('hidden');
@@ -1257,9 +1347,6 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
               card.setAttribute('hidden', '');
             }
           });
-          if (visible.length > 0 && visible.length % 2 === 1) {
-            visible[visible.length - 1].classList.add('is-solo-last');
-          }
           if (filterStatusEl) {
             filterStatusEl.textContent =
               'Showing ' + visible.length + ' of ' + pkgCards.length + ' packages';
@@ -1296,12 +1383,14 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
         function copyText(text, labelEl, restoreText) {
           if (!labelEl) return;
           function show(state, announced) {
+            if (labelEl._copyTimer) clearTimeout(labelEl._copyTimer);
             labelEl.textContent = state;
             labelEl.setAttribute('data-copy-state', state.toLowerCase());
             announce(announced);
-            setTimeout(function () {
+            labelEl._copyTimer = setTimeout(function () {
               labelEl.textContent = restoreText;
               labelEl.removeAttribute('data-copy-state');
+              labelEl._copyTimer = null;
             }, 1600);
           }
           if (!text) {

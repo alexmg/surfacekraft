@@ -345,6 +345,19 @@ starlight-toc a[aria-current='true'] {
   overflow-wrap: break-word;
 }
 
+.sl-markdown-content li {
+  text-wrap: pretty;
+}
+
+.sl-markdown-content a:has(code) {
+  text-decoration-color: rgba(147, 197, 253, 0.45);
+  text-underline-offset: 3px;
+}
+
+.sl-markdown-content a code {
+  border-color: transparent;
+}
+
 .main-pane h1#_top {
   font-family: var(--sw-font-display);
   font-weight: 700;
@@ -459,7 +472,7 @@ starlight-toc a[aria-current='true'] {
     overflow-wrap: anywhere;
   }
 
-  .sl-markdown-content table::after {
+  .sl-markdown-content table::before {
     content: 'Scroll horizontally to see all columns →';
     display: block;
     position: sticky;
@@ -469,7 +482,7 @@ starlight-toc a[aria-current='true'] {
     font-size: 0.75rem;
     color: var(--sw-doc-muted);
     background: var(--sw-doc-elevated);
-    border-top: 1px solid var(--sl-color-hairline-light);
+    border-bottom: 1px solid var(--sl-color-hairline-light);
   }
 }
 
