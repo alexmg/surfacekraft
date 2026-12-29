@@ -49,6 +49,7 @@ jobs:
     name: Build, Conformance & Package Verification (${{ matrix.os }})
     if: "(github.event_name != 'push' || !startsWith(github.event.head_commit.message, 'chore(main): release ')) && (github.event_name != 'pull_request' || !startsWith(github.head_ref, 'release-please--'))"
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -103,6 +104,7 @@ jobs:
     needs: [build-and-test]
     if: always()
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Verify build-and-test result
         env:
