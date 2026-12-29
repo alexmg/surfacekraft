@@ -1,9 +1,11 @@
 # ASP.NET Core Hosting: AG-UI & CopilotKit
 
-**Surfacekraft** includes two ASP.NET Core hosting libraries built on `Microsoft.Agents.AI.Hosting.AGUI.AspNetCore`:
+**Surfacekraft** includes four ASP.NET Core hosting libraries built on `Microsoft.Agents.AI.Hosting.AGUI.AspNetCore`:
 
 - **`Surfacekraft.A2ui.Hosting.AgUi`:** Streams A2UI 1.0 surfaces progressively over the [AG-UI protocol](https://docs.ag-ui.com/) using `ACTIVITY_SNAPSHOT` and RFC 6902 `ACTIVITY_DELTA` JSON Patch events, manages multi-turn surface updates, supports per-thread run cancellation, and exposes `/api/express` JSON-to-Express decompilation.
 - **`Surfacekraft.A2ui.Hosting.CopilotKit`:** Layers **CopilotKit Runtime v2** companion endpoints (`/info`, `/agent/{agentId}/connect`, `/agent/{agentId}/stop/{threadId}`) and `generative-ui-surface` envelope conventions on top of `Surfacekraft.A2ui.Hosting.AgUi`.
+- **`Surfacekraft.IntelligentUi.Hosting.AgUi`:** Hosts sandboxed Open Intelligent UI widgets and 4-rail presentation routing (`Text`, `A2UI`, `Intelligent UI`, `MCP Apps`) over AG-UI. See [Open Intelligent UI](./intelligent-ui.md).
+- **`Surfacekraft.McpApps.Hosting.AgUi`:** Bridges SEP-1865 `ui://` MCP Apps into AG-UI with mediated `/resource`, `/tools/call`, `/resources/read`, and `/context` host endpoints. See [MCP Apps](./mcp-apps.md).
 
 ---
 

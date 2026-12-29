@@ -27,6 +27,176 @@ export interface WireLine {
 export const FAULT_SUMMARY =
   'Schema errors trigger an automatic corrective retry via IChatClient, with DirectJson fallback armed if Express fails.';
 
+export type RailId = 'a2ui' | 'iui' | 'mcp';
+
+export interface RailConfig {
+  id: RailId;
+  tabLabel: string;
+  pipelineHeading: string;
+  bytesMetric: string;
+  wireTabs: { id: string; label: string }[];
+  wireLines: Record<string, WireLine[]>;
+  stages: CompilationStage[];
+  faultSummary: string;
+  cardTitle: string;
+  cardSub: string;
+  cardBody: string;
+}
+
+export const RAIL_TABS: { id: RailId; label: string; tag: string }[] = [
+  { id: 'a2ui', label: 'A2UI Express', tag: 'v0.8–v1.0' },
+  { id: 'iui', label: 'Intelligent UI', tag: 'Sandbox' },
+  { id: 'mcp', label: 'MCP Apps', tag: 'SEP-1865' },
+];
+
+export const IUI_STAGES: CompilationStage[] = [
+  {
+    id: 'expose',
+    step: '01',
+    op: 'initialHeight',
+    label: 'Reserve · initialHeight',
+    summary:
+      'ACTIVITY_SNAPSHOT opens an isolated iframe container with an initial clamped height and generating: true.',
+    badgeLabel: 'SNAPSHOT · OPEN',
+    cardBadge: 'SANDBOX',
+    cardCta: 'Streaming CSS & HTML…',
+    previewLog: 'Stage 01: open-generative-ui snapshot reserved at 220px.',
+  },
+  {
+    id: 'bind',
+    step: '02',
+    op: 'css + html',
+    label: 'Stream · css & html',
+    summary:
+      'Ordered tool-call deltas stream CSS tokens and chunked /html/- patches while static rules IUI001–IUI007 inspect the payload.',
+    badgeLabel: 'IUI001–007 CHECK',
+    cardBadge: 'CHECKED',
+    cardCta: 'Awaiting jsFunctions…',
+    previewLog: 'Stage 02: streamed CSS + HTML chunks; 0 guardrail errors.',
+  },
+  {
+    id: 'hydrate',
+    step: '03',
+    op: 'jsFunctions',
+    label: 'Activate · jsFunctions',
+    summary:
+      'jsFunctions and jsExpressions mount inside <iframe sandbox="allow-scripts"> with strict CSP and no allow-same-origin.',
+    badgeLabel: 'CSP ENFORCED',
+    cardBadge: 'ISOLATED',
+    cardCta: 'Send prompt to host',
+    previewLog: 'Isolated iframe active: try sending a host prompt.',
+  },
+];
+
+export const IUI_WIRE_LINES: Record<string, WireLine[]> = {
+  delta: [
+    { stage: 'expose', spans: [{ text: 'generateSandboxedUi', kind: 'fn' }, { text: '({' }] },
+    { stage: 'expose', spans: [{ text: '  "initialHeight": ' }, { text: '220', kind: 'path' }, { text: ',' }] },
+    { stage: 'expose', spans: [{ text: '  "placeholderMessages": [' }, { text: '"Building latency view…"', kind: 'str' }, { text: '],' }] },
+    { stage: 'bind', spans: [{ text: '  "css": ' }, { text: '":root{--accent:var(--sw-cyan)}"', kind: 'str' }, { text: ',' }] },
+    { stage: 'bind', spans: [{ text: '  "html": ' }, { text: '"<div class=\\"chart\\">…</div>"', kind: 'str' }, { text: ',' }] },
+    { stage: 'hydrate', spans: [{ text: '  "jsFunctions": ' }, { text: '"function ping(){...}"', kind: 'comp' }, { text: ',' }] },
+    { stage: 'hydrate', spans: [{ text: '  "jsExpressions": [' }, { text: '"ping()"', kind: 'str' }, { text: ']' }] },
+    { stage: 'all', spans: [{ text: '})' }] },
+  ],
+  patch: [
+    { stage: 'expose', spans: [{ text: 'ACTIVITY_SNAPSHOT ', kind: 'fn' }, { text: 'activityType=' }, { text: '"open-generative-ui"', kind: 'str' }] },
+    { stage: 'expose', spans: [{ text: '  { "initialHeight": ' }, { text: '220', kind: 'path' }, { text: ', "generating": ' }, { text: 'true', kind: 'kw' }, { text: ' }' }] },
+    { stage: 'all', spans: [{ text: '' }] },
+    { stage: 'bind', spans: [{ text: 'ACTIVITY_DELTA ', kind: 'path' }, { text: 'op=replace path=' }, { text: '"/css"', kind: 'str' }] },
+    { stage: 'bind', spans: [{ text: 'ACTIVITY_DELTA ', kind: 'path' }, { text: 'op=add path=' }, { text: '"/html/-"', kind: 'str' }] },
+    { stage: 'all', spans: [{ text: '' }] },
+    { stage: 'hydrate', spans: [{ text: 'ACTIVITY_DELTA ', kind: 'comp' }, { text: 'op=replace path=' }, { text: '"/jsFunctionsComplete"', kind: 'str' }] },
+    { stage: 'hydrate', spans: [{ text: 'ACTIVITY_DELTA ', kind: 'str' }, { text: 'op=replace path=' }, { text: '"/generating"', kind: 'str' }, { text: ' value=' }, { text: 'false', kind: 'kw' }] },
+  ],
+  agent: [
+    { stage: 'expose', spans: [{ text: 'IChatClient ', kind: 'comp' }, { text: 'client = innerClient.' }, { text: 'AsBuilder', kind: 'fn' }, { text: '()' }] },
+    { stage: 'expose', spans: [{ text: '  .' }, { text: 'UseIntelligentUi', kind: 'fn' }, { text: '(opts => {' }] },
+    { stage: 'bind', spans: [{ text: '    opts.ValidateOutput = ' }, { text: 'true', kind: 'kw' }, { text: ';' }] },
+    { stage: 'bind', spans: [{ text: '    opts.MaxValidationRetries = ' }, { text: '1', kind: 'path' }, { text: ';' }] },
+    { stage: 'bind', spans: [{ text: '    opts.RetryOnStreamedValidationError = ' }, { text: 'true', kind: 'kw' }, { text: ';' }] },
+    { stage: 'hydrate', spans: [{ text: '    opts.CspOptions = ' }, { text: 'new ', kind: 'kw' }, { text: 'IntelligentUiCspOptions', kind: 'comp' }, { text: '();' }] },
+    { stage: 'hydrate', spans: [{ text: '  }).' }, { text: 'Build', kind: 'fn' }, { text: '();' }] },
+  ],
+  fault: [
+    { stage: 'all', spans: [{ text: '// Static validator checks before emitting final widget', kind: 'dim' }] },
+    { stage: 'expose', spans: [{ text: '[IUI002] ', kind: 'fn' }, { text: 'Blocked localStorage access in sandbox script.' }] },
+    { stage: 'bind', spans: [{ text: '[Retry 1] ', kind: 'path' }, { text: 'Streamed replacement snapshot requested.' }] },
+    { stage: 'hydrate', spans: [{ text: '[Clean] ', kind: 'str' }, { text: '0 errors across IUI001–IUI007.' }] },
+    { stage: 'hydrate', spans: [{ text: '  allow-scripts only; no allow-same-origin.', kind: 'dim' }] },
+  ],
+};
+
+export const MCP_STAGES: CompilationStage[] = [
+  {
+    id: 'expose',
+    step: '01',
+    op: 'resourceUri',
+    label: 'Match · ui:// tool',
+    summary:
+      'Invoked MCP tool carries _meta.ui.resourceUri ("ui://demo/feature-flags.html"), activating deterministically with zero UI token cost.',
+    badgeLabel: 'UI:// MATCHED',
+    cardBadge: 'PREFETCH',
+    cardCta: 'Loading ui:// bundle…',
+    previewLog: 'Stage 01: matched _meta.ui.resourceUri = ui://demo/feature-flags.html.',
+  },
+  {
+    id: 'bind',
+    step: '02',
+    op: 'tool-input-partial',
+    label: 'Stream · partial input',
+    summary:
+      'McpAppAguiBridgeAgent streams ui/notifications/tool-input-partial while pre-fetching and caching the HTML bundle.',
+    badgeLabel: 'STREAMING INPUT',
+    cardBadge: 'PARTIAL',
+    cardCta: 'Awaiting tool-result…',
+    previewLog: 'Stage 02: streamed tool-input-partial + validated CSP metadata.',
+  },
+  {
+    id: 'hydrate',
+    step: '03',
+    op: 'tool-result',
+    label: 'Bridge · tool-result',
+    summary:
+      'Host delivers tool-result into the sandboxed app and mediates /tools/call, /resources/read, and /context with confirmation tokens.',
+    badgeLabel: 'POLICY ACTIVE',
+    cardBadge: 'LIVE APP',
+    cardCta: 'Update rollout (confirm)',
+    previewLog: 'MCP App active: mediated tools/call requires confirmation token.',
+  },
+];
+
+export const MCP_WIRE_LINES: Record<string, WireLine[]> = {
+  meta: [
+    { stage: 'expose', spans: [{ text: '{ "tool": ' }, { text: '"list_flags"', kind: 'str' }, { text: ',' }] },
+    { stage: 'expose', spans: [{ text: '  "_meta": { "ui": {' }] },
+    { stage: 'expose', spans: [{ text: '    "resourceUri": ' }, { text: '"ui://demo/feature-flags.html"', kind: 'str' }, { text: ',' }] },
+    { stage: 'bind', spans: [{ text: '    "mimeType": ' }, { text: '"text/html;profile=mcp-app"', kind: 'str' }, { text: ',' }] },
+    { stage: 'bind', spans: [{ text: '    "visibility": [' }, { text: '"model"', kind: 'str' }, { text: ', ' }, { text: '"app"', kind: 'str' }, { text: ']' }] },
+    { stage: 'hydrate', spans: [{ text: '  } } }' }] },
+  ],
+  bridge: [
+    { stage: 'expose', spans: [{ text: 'ACTIVITY_SNAPSHOT ', kind: 'fn' }, { text: 'activityType=' }, { text: '"mcp-app"', kind: 'str' }] },
+    { stage: 'bind', spans: [{ text: '  ui/notifications/' }, { text: 'tool-input-partial', kind: 'path' }] },
+    { stage: 'bind', spans: [{ text: '  GET /api/mcp-apps/' }, { text: 'resource?appId=...', kind: 'str' }] },
+    { stage: 'hydrate', spans: [{ text: 'ACTIVITY_DELTA ', kind: 'comp' }, { text: 'toolResult delivered' }] },
+    { stage: 'hydrate', spans: [{ text: '  POST /api/mcp-apps/' }, { text: 'tools/call', kind: 'str' }, { text: ' (202 confirm)' }] },
+    { stage: 'hydrate', spans: [{ text: '  POST /api/mcp-apps/' }, { text: 'context', kind: 'str' }, { text: ' (next turn)' }] },
+  ],
+  agent: [
+    { stage: 'expose', spans: [{ text: 'var ', kind: 'kw' }, { text: 'backend = ' }, { text: 'new ', kind: 'kw' }, { text: 'McpClientAppHostBackend', kind: 'comp' }, { text: '(reg, opts);' }] },
+    { stage: 'bind', spans: [{ text: 'var ', kind: 'kw' }, { text: 'tools = ' }, { text: 'await ', kind: 'kw' }, { text: 'backend.' }, { text: 'RegisterClientAsync', kind: 'fn' }, { text: '(' }] },
+    { stage: 'bind', spans: [{ text: '  ' }, { text: '"flags"', kind: 'str' }, { text: ', ' }, { text: '"Feature Flags"', kind: 'str' }, { text: ', mcpClient);' }] },
+    { stage: 'hydrate', spans: [{ text: 'IChatClient ', kind: 'comp' }, { text: 'client = inner.' }, { text: 'AsBuilder', kind: 'fn' }, { text: '().' }, { text: 'UseMcpApps', kind: 'fn' }, { text: '().' }, { text: 'Build', kind: 'fn' }, { text: '();' }] },
+  ],
+  fault: [
+    { stage: 'all', spans: [{ text: '// Server-side SEP-1865 policy checks', kind: 'dim' }] },
+    { stage: 'expose', spans: [{ text: '[MCPAPP001] ', kind: 'fn' }, { text: 'Only ui:// resource URIs accepted.' }] },
+    { stage: 'bind', spans: [{ text: '[MCPAPP003] ', kind: 'path' }, { text: 'Non-HTTPS CSP origins stripped.' }] },
+    { stage: 'hydrate', spans: [{ text: '[Policy] ', kind: 'str' }, { text: 'Write/destructive calls need single-use token.' }] },
+  ],
+};
+
 export const COMPILATION_STAGES: CompilationStage[] = [
   {
     id: 'expose',
@@ -515,7 +685,8 @@ export const FAULT_LINES: WireLine[] = [
 export interface PackageStation {
   code: string;
   name: string;
-  branch: 'core' | 'ai-web' | 'protocols' | 'agents';
+  branch: 'a2ui' | 'protocols' | 'shared';
+  protocolTag: string;
   target: string;
   role: string;
   whenToUse: string;
@@ -528,7 +699,8 @@ export const PACKAGE_STATIONS: PackageStation[] = [
   {
     code: '01',
     name: 'Surfacekraft.Abstractions',
-    branch: 'core',
+    branch: 'shared',
+    protocolTag: 'SHARED',
     target: 'net10.0 · AOT',
     role: 'Shared Cross-Protocol Delta Plugins & Telemetry',
     whenToUse:
@@ -540,7 +712,8 @@ export const PACKAGE_STATIONS: PackageStation[] = [
   {
     code: '02',
     name: 'Surfacekraft.A2ui.AgentSdk',
-    branch: 'core',
+    branch: 'a2ui',
+    protocolTag: 'A2UI',
     target: 'net10.0 · AOT',
     role: 'Core Protocol, Parser, Validation & Builders',
     whenToUse:
@@ -552,7 +725,8 @@ export const PACKAGE_STATIONS: PackageStation[] = [
   {
     code: '03',
     name: 'Surfacekraft.A2ui.Extensions.AI',
-    branch: 'ai-web',
+    branch: 'a2ui',
+    protocolTag: 'A2UI',
     target: 'net10.0 · AOT',
     role: 'Microsoft.Extensions.AI Delegating Middleware',
     whenToUse:
@@ -564,7 +738,8 @@ export const PACKAGE_STATIONS: PackageStation[] = [
   {
     code: '04',
     name: 'Surfacekraft.A2ui.SourceGenerator',
-    branch: 'core',
+    branch: 'a2ui',
+    protocolTag: 'A2UI',
     target: 'netstandard2.0 · Roslyn',
     role: 'Compile-Time C# Catalog Codegen',
     whenToUse:
@@ -576,7 +751,8 @@ export const PACKAGE_STATIONS: PackageStation[] = [
   {
     code: '05',
     name: 'Surfacekraft.A2ui.Hosting.AgUi',
-    branch: 'ai-web',
+    branch: 'a2ui',
+    protocolTag: 'A2UI',
     target: 'net10.0 · ASP.NET Core',
     role: 'Progressive AG-UI SSE Surface Host',
     whenToUse:
@@ -588,19 +764,21 @@ export const PACKAGE_STATIONS: PackageStation[] = [
   {
     code: '06',
     name: 'Surfacekraft.A2ui.Hosting.CopilotKit',
-    branch: 'ai-web',
+    branch: 'a2ui',
+    protocolTag: 'A2UI',
     target: 'net10.0 · ASP.NET Core',
     role: 'CopilotKit Runtime v2 Endpoints & Envelope',
     whenToUse:
       'Connect ASP.NET Core backends to <CopilotKit> v2 React frontends with A2UI, Intelligent UI, and MCP Apps capability flags on /info.',
     install: 'dotnet add package Surfacekraft.A2ui.Hosting.CopilotKit --prerelease',
-    guideHref: '/docs/hosting-agui-and-copilotkit/#copilotkit-integration-surfacekrafta2uihostingcopilotkit',
+    guideHref: '/docs/hosting-agui-and-copilotkit/',
     guideLabel: 'CopilotKit Setup',
   },
   {
     code: '07',
     name: 'Surfacekraft.IntelligentUi',
     branch: 'protocols',
+    protocolTag: 'INTELLIGENT UI',
     target: 'net10.0 · AOT',
     role: 'Open Intelligent UI Core & IChatClient Middleware',
     whenToUse:
@@ -613,18 +791,20 @@ export const PACKAGE_STATIONS: PackageStation[] = [
     code: '08',
     name: 'Surfacekraft.IntelligentUi.Hosting.AgUi',
     branch: 'protocols',
+    protocolTag: 'INTELLIGENT UI',
     target: 'net10.0 · ASP.NET Core',
     role: 'Intelligent UI AG-UI Host & 4-Rail Router',
     whenToUse:
       'Host IntelligentUiWidgetAguiAgent, 4-rail IntelligentUiAguiAgent, MapIntelligentUiSandboxEndpoints, streaming retries, and run observers.',
     install: 'dotnet add package Surfacekraft.IntelligentUi.Hosting.AgUi --prerelease',
-    guideHref: '/docs/intelligent-ui/#hybrid-intelligent-ui-routing-intelligentuiaguiagent',
+    guideHref: '/docs/intelligent-ui/',
     guideLabel: 'Hybrid Routing',
   },
   {
     code: '09',
     name: 'Surfacekraft.McpApps',
     branch: 'protocols',
+    protocolTag: 'MCP APPS',
     target: 'net10.0 · AOT',
     role: 'MCP Apps (SEP-1865) Core & IChatClient Middleware',
     whenToUse:
@@ -637,18 +817,20 @@ export const PACKAGE_STATIONS: PackageStation[] = [
     code: '10',
     name: 'Surfacekraft.McpApps.Hosting.AgUi',
     branch: 'protocols',
+    protocolTag: 'MCP APPS',
     target: 'net10.0 · ASP.NET Core',
     role: 'MCP Apps AG-UI Bridge & Mediated Host Endpoints',
     whenToUse:
       'Wrap any AIAgent in McpAppAguiBridgeAgent with collision policies, cross-rail model context, and /resource, /tools/call, /resources/read, and /context endpoints.',
     install: 'dotnet add package Surfacekraft.McpApps.Hosting.AgUi --prerelease',
-    guideHref: '/docs/mcp-apps/#hosting--mediating-mcp-apps-over-ag-ui',
+    guideHref: '/docs/mcp-apps/',
     guideLabel: 'Bridge & Mediation',
   },
   {
     code: '11',
     name: 'Surfacekraft.A2ui.AgentSdk.A2a',
-    branch: 'agents',
+    branch: 'shared',
+    protocolTag: 'AGENTS',
     target: 'net10.0 · AOT',
     role: 'Agent-to-Agent Negotiation & DataParts',
     whenToUse:
@@ -660,7 +842,8 @@ export const PACKAGE_STATIONS: PackageStation[] = [
   {
     code: '12',
     name: 'Surfacekraft.A2ui.AgentSdk.AgentFramework',
-    branch: 'agents',
+    branch: 'shared',
+    protocolTag: 'AGENTS',
     target: 'net10.0 · AOT',
     role: 'Multi-Rail AgentBuilder, Routers & Subagent Maps',
     whenToUse:
@@ -735,19 +918,18 @@ function makeQuickstartTab(id: string, label: string, lines: CodeSpan[][]): Quic
 }
 
 export const QUICKSTART_TABS: QuickstartTab[] = [
-  makeQuickstartTab('install', '01 · Install SDK', [
-    [{ text: '# Add core A2UI protocol SDK + Microsoft.Extensions.AI middleware', kind: 'dim' }],
+  makeQuickstartTab('install', '01 · Install', [
+    [{ text: '# Core A2UI SDK + Microsoft.Extensions.AI middleware', kind: 'dim' }],
     formatInstallSpans('dotnet add package Surfacekraft.A2ui.AgentSdk --prerelease'),
     formatInstallSpans('dotnet add package Surfacekraft.A2ui.Extensions.AI --prerelease'),
-    [{ text: '' }],
-    [{ text: '# Optional: ASP.NET Core AG-UI progressive SSE host', kind: 'dim' }],
-    formatInstallSpans('dotnet add package Surfacekraft.A2ui.Hosting.AgUi --prerelease'),
     [{ text: '' }],
     [{ text: '# Optional: Open Intelligent UI & MCP Apps (SEP-1865)', kind: 'dim' }],
     formatInstallSpans('dotnet add package Surfacekraft.IntelligentUi --prerelease'),
     formatInstallSpans('dotnet add package Surfacekraft.McpApps --prerelease'),
+    [{ text: '' }],
+    [{ text: '# Add *.Hosting.AgUi packages for ASP.NET Core SSE hosts', kind: 'dim' }],
   ]),
-  makeQuickstartTab('meai', '02 · Wire UseA2ui', [
+  makeQuickstartTab('a2ui', '02 · A2UI', [
     [
       { text: 'var ', kind: 'kw' },
       { text: 'generator = ' },
@@ -764,10 +946,9 @@ export const QUICKSTART_TABS: QuickstartTab[] = [
     [{ text: '' }],
     [
       { text: 'IChatClient ', kind: 'comp' },
-      { text: 'client = ' },
-      { text: 'new ', kind: 'kw' },
-      { text: 'ChatClientBuilder', kind: 'comp' },
-      { text: '(innerChatClient)' },
+      { text: 'client = innerClient.' },
+      { text: 'AsBuilder', kind: 'fn' },
+      { text: '()' },
     ],
     [
       { text: '    .' },
@@ -778,66 +959,31 @@ export const QUICKSTART_TABS: QuickstartTab[] = [
     ],
     [{ text: '    {' }],
     [{ text: '        Generator = generator,' }],
-    [
-      { text: '        DefaultFormat = ' },
-      { text: 'A2uiInferenceFormat', kind: 'comp' },
-      { text: '.Express,' },
-    ],
-    [
-      { text: '        MaxCompileRetries = ' },
-      { text: '1', kind: 'path' },
-      { text: ',' },
-    ],
-    [
-      { text: '        EnableExpressToDirectJsonFallback = ' },
-      { text: 'true', kind: 'kw' },
-      { text: ',' },
-    ],
+    [{ text: '        DefaultFormat = ' }, { text: 'A2uiInferenceFormat', kind: 'comp' }, { text: '.Express,' }],
+    [{ text: '        MaxCompileRetries = ' }, { text: '1', kind: 'path' }, { text: ',' }],
+    [{ text: '        EnableExpressToDirectJsonFallback = ' }, { text: 'true', kind: 'kw' }, { text: ',' }],
     [{ text: '    })' }],
-    [
-      { text: '    .' },
-      { text: 'Build', kind: 'fn' },
-      { text: '();' },
-    ],
+    [{ text: '    .' }, { text: 'Build', kind: 'fn' }, { text: '();' }],
   ]),
-  makeQuickstartTab('agui', '03 · Host AG-UI SSE', [
-    [
-      { text: 'builder.Services.' },
-      { text: 'AddA2uiAguiHosting', kind: 'fn' },
-      { text: '();' },
-    ],
+  makeQuickstartTab('iui', '03 · Intelligent UI', [
+    [{ text: 'IChatClient ', kind: 'comp' }, { text: 'client = innerClient.' }, { text: 'AsBuilder', kind: 'fn' }, { text: '()' }],
+    [{ text: '    .' }, { text: 'UseIntelligentUi', kind: 'fn' }, { text: '(options =>' }],
+    [{ text: '    {' }],
+    [{ text: '        options.ValidateOutput = ' }, { text: 'true', kind: 'kw' }, { text: ';' }],
+    [{ text: '        options.MaxValidationRetries = ' }, { text: '1', kind: 'path' }, { text: ';' }],
+    [{ text: '        options.RetryOnStreamedValidationError = ' }, { text: 'true', kind: 'kw' }, { text: ';' }],
+    [{ text: '        options.CspOptions = ' }, { text: 'new ', kind: 'kw' }, { text: 'IntelligentUiCspOptions', kind: 'comp' }, { text: '();' }],
+    [{ text: '    })' }],
+    [{ text: '    .' }, { text: 'Build', kind: 'fn' }, { text: '();' }],
+  ]),
+  makeQuickstartTab('mcp', '04 · MCP Apps', [
+    [{ text: 'var ', kind: 'kw' }, { text: 'registry = ' }, { text: 'new ', kind: 'kw' }, { text: 'InMemoryMcpAppHostRegistry', kind: 'comp' }, { text: '();' }],
+    [{ text: 'var ', kind: 'kw' }, { text: 'backend = ' }, { text: 'new ', kind: 'kw' }, { text: 'McpClientAppHostBackend', kind: 'comp' }, { text: '(registry, ' }, { text: 'new', kind: 'kw' }, { text: '());' }],
+    [{ text: 'var ', kind: 'kw' }, { text: 'tools = ' }, { text: 'await ', kind: 'kw' }, { text: 'backend.' }, { text: 'RegisterClientAsync', kind: 'fn' }, { text: '(' }, { text: '"flags"', kind: 'str' }, { text: ', ' }, { text: '"Flags"', kind: 'str' }, { text: ', mcpClient);' }],
     [{ text: '' }],
-    [
-      { text: 'var ', kind: 'kw' },
-      { text: 'app = builder.' },
-      { text: 'Build', kind: 'fn' },
-      { text: '();' },
-    ],
-    [
-      { text: 'app.' },
-      { text: 'UseAguiActivityMessageCompatibility', kind: 'fn' },
-      { text: '(' },
-      { text: '"/api/agui/agent/default/run"', kind: 'str' },
-      { text: ');' },
-    ],
-    [
-      { text: 'app.' },
-      { text: 'MapAGUIServer', kind: 'fn' },
-      { text: '(' },
-    ],
-    [
-      { text: '    ' },
-      { text: '"/api/agui/agent/default/run"', kind: 'str' },
-      { text: ',' },
-    ],
-    [
-      { text: '    (' },
-      { text: 'HttpContext', kind: 'comp' },
-      { text: ' ctx) => ctx.RequestServices.' },
-      { text: 'GetRequiredService', kind: 'fn' },
-      { text: '<' },
-      { text: 'A2uiAguiAgent', kind: 'comp' },
-      { text: '>());' },
-    ],
+    [{ text: 'IChatClient ', kind: 'comp' }, { text: 'client = innerClient.' }, { text: 'AsBuilder', kind: 'fn' }, { text: '()' }],
+    [{ text: '    .' }, { text: 'UseMcpApps', kind: 'fn' }, { text: '()' }],
+    [{ text: '    .' }, { text: 'UseFunctionInvocation', kind: 'fn' }, { text: '()' }],
+    [{ text: '    .' }, { text: 'Build', kind: 'fn' }, { text: '();' }],
   ]),
 ];

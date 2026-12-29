@@ -7,13 +7,13 @@
     "dev": "astro dev --port 4321",
     "build": "astro build && pagefind --site dist",
     "preview": "astro preview --port 4321",
-    "check": "astro sync"
+    "check": "astro sync",
+    "check:links": "node scripts/check-links.mjs"
   },
   "dependencies": {
     "@astrojs/starlight": "^0.34.3",
     "@fontsource-variable/chivo-mono": "^5.2.6",
     "@fontsource-variable/source-sans-3": "^5.2.6",
-    "@fontsource/barlow-semi-condensed": "^5.2.6",
     "astro": "^5.7.13",
     "mermaid": "^11.6.0",
     "pagefind": "^1.3.0",

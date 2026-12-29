@@ -43,7 +43,7 @@ End-to-end, AOT-friendly .NET 10 support for A2UI that pairs incremental `A2UI E
 - **Dual Hosting Modes for Web UI:** Next.js 16 (App Router) + React 19 + Tailwind CSS 4 frontend runs either via a development-only HMR proxy (`:3100` behind the ASP.NET Core host at `:5100` or Aspire) or as a pre-built static export (`pnpm build:static`) served directly by the .NET backend with zero Node runtime dependency. Non-development environments always use the static export. Web UI changes must preserve static-export compatibility where applicable.
 - **Multi-Design-System Rendering:** Surfaces render across four selectable systems—`a2ui`, `shadcn`, `material`, and `byoc`—in both light and dark themes.
 - **Read-Only Code Analyzer Boundary:** Glider Roslyn MCP tools exposed to `code-analyzer/v1` are strictly read-only (`applyChanges: false` diff previews only; mutating refactorings, package writes, and workspace-mutating tools are excluded).
-- **Public OSS & NuGet.org Direction:** Positioned as an Apache-2.0 open-source project for public NuGet.org adoption. Packages currently publish to a private GitHub Packages feed (`https://nuget.pkg.github.com/alexmg/index.json`) as a temporary staging setup; product copy, onboarding, and architecture should target public OSS `.NET` adoption rather than treating private-feed credentials as permanent product identity. *(Open decision: timing of cutover from the staging GitHub Packages feed to public NuGet.org.)*
+- **Public OSS & NuGet.org Distribution:** Apache-2.0 open-source project published to [NuGet.org](https://www.nuget.org/packages/Surfacekraft.A2ui.AgentSdk) as `--prerelease` packages with no custom NuGet feed configuration required.
 
 ## Brand Commitments
 

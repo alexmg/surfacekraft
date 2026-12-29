@@ -1,4 +1,6 @@
-# Open Intelligent UI (`Surfacekraft.IntelligentUi` & `Surfacekraft.IntelligentUi.Hosting.AgUi`)
+# Open Intelligent UI
+
+**Packages:** `Surfacekraft.IntelligentUi` · `Surfacekraft.IntelligentUi.Hosting.AgUi`
 
 Open Intelligent UI is split cleanly into two layered packages matching Surfacekraft's A2UI layout:
 

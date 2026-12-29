@@ -4,7 +4,7 @@
 [![NuGet](https://img.shields.io/nuget/vpre/Surfacekraft.A2ui.AgentSdk.svg?label=NuGet)](https://www.nuget.org/packages/Surfacekraft.A2ui.AgentSdk)
 [![License](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
 
-Surfacekraft is an independent .NET SDK for the [A2UI](https://a2ui.org/) generative UI protocol (`v0.8`, `v0.9`, `v0.9.1`, and `v1.0`), **Open Intelligent UI**, and **MCP Apps (SEP-1865)**. It includes `Microsoft.Extensions.AI` middleware, ASP.NET Core AG-UI and CopilotKit hosting packages, hybrid presentation routing, MCP Apps bridging, and a Roslyn source generator.
+Surfacekraft is an independent .NET SDK for the [A2UI](https://a2ui.org/) generative UI protocol (`v0.8`, `v0.9`, `v0.9.1`, and `v1.0`), [**Open Intelligent UI**](https://github.com/copilotkit/openintelligentui), and [**MCP Apps (SEP-1865)**](https://modelcontextprotocol.io/extensions/apps/overview). It includes `Microsoft.Extensions.AI` middleware, ASP.NET Core AG-UI and CopilotKit hosting packages, hybrid presentation routing, MCP Apps bridging, and a Roslyn source generator.
 
 Core A2UI packages live under `Surfacekraft.A2ui.*`, with companion packages in `Surfacekraft.IntelligentUi` and `Surfacekraft.McpApps`. Docs are at [surfacekraft.dev](https://surfacekraft.dev).
 
@@ -124,3 +124,6 @@ var options = new A2uiAguiAgentOptions
 - [surfacekraft.dev](https://surfacekraft.dev)
 - [Official A2UI Specification & Website](https://a2ui.org/)
 - [A2UI Git Repository](https://github.com/a2ui-project/a2ui)
+- [Open Intelligent UI Git Repository](https://github.com/copilotkit/openintelligentui)
+- [Official MCP Apps Documentation](https://modelcontextprotocol.io/extensions/apps/overview)
+- [MCP Apps Git Repository (`ext-apps`)](https://github.com/modelcontextprotocol/ext-apps)

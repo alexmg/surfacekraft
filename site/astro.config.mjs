@@ -17,7 +17,7 @@ export default defineConfig({
     starlight({
       title: 'Surfacekraft',
       description:
-        'Surfacekraft: The idiomatic .NET 10 SDK, Microsoft.Extensions.AI middleware, ASP.NET Core AG-UI & CopilotKit hosting, and Roslyn source generator for the A2UI generative UI protocol.',
+        'Surfacekraft: Modular .NET 10 SDK, Microsoft.Extensions.AI middleware, ASP.NET Core AG-UI & CopilotKit hosting, and Roslyn source generator for A2UI, Open Intelligent UI, and MCP Apps (SEP-1865).',
       favicon: '/favicon.svg',
       // Starlight's built-in hook spawns `npx pagefind` inside `.pnpm/@astrojs+starlight...`, which
       // fails path resolution under pnpm v11 on Windows; `pnpm --dir site build` runs `pagefind --site dist`
@@ -58,22 +58,27 @@ export default defineConfig({
           ],
         },
         {
-          label: 'SDK & Authoring',
+          label: 'A2UI SDK & Authoring',
           items: [
             { label: '04 · Catalogs, Validation & Macros', slug: 'docs/catalogs-and-validation' },
             { label: '05 · C# Builders & Source Generator', slug: 'docs/builders-and-source-generator' },
+            { label: '06 · Microsoft.Extensions.AI', slug: 'docs/extensions-ai' },
           ],
         },
         {
-          label: 'AI, Hosting & Operations',
+          label: 'Protocols & Hosting',
           items: [
-            { label: '06 · Microsoft.Extensions.AI', slug: 'docs/extensions-ai' },
             { label: '07 · Hosting: AG-UI & CopilotKit', slug: 'docs/hosting-agui-and-copilotkit' },
-            { label: '08 · Agents, A2A, Skills & RPC', slug: 'docs/agents-a2a-and-rpc' },
-            { label: '09 · Observability & Errors', slug: 'docs/observability' },
-            { label: '10 · Playground & Providers', slug: 'docs/playground-and-providers' },
-            { label: '11 · Open Intelligent UI', slug: 'docs/intelligent-ui' },
-            { label: '12 · MCP Apps', slug: 'docs/mcp-apps' },
+            { label: '08 · Open Intelligent UI', slug: 'docs/intelligent-ui' },
+            { label: '09 · MCP Apps', slug: 'docs/mcp-apps' },
+          ],
+        },
+        {
+          label: 'Agents & Operations',
+          items: [
+            { label: '10 · Agents, A2A, Skills & RPC', slug: 'docs/agents-a2a-and-rpc' },
+            { label: '11 · Observability & Errors', slug: 'docs/observability' },
+            { label: '12 · Playground & Providers', slug: 'docs/playground-and-providers' },
           ],
         },
       ],

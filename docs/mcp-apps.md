@@ -1,4 +1,6 @@
-# MCP Apps (`Surfacekraft.McpApps` & `Surfacekraft.McpApps.Hosting.AgUi`)
+# MCP Apps
+
+**Packages:** `Surfacekraft.McpApps` · `Surfacekraft.McpApps.Hosting.AgUi`
 
 MCP Apps (SEP-1865 / `io.modelcontextprotocol/ui`) support is organized into two layered packages matching Surfacekraft's A2UI layout:
 

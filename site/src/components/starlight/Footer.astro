@@ -6,18 +6,23 @@ import Default from '@astrojs/starlight/components/Footer.astro';
 
 <div class="sw-sl-colophon">
   <span>SURFACEKRAFT // APACHE-2.0 LICENSE</span>
-  <span>INDEPENDENT COMMUNITY .NET SDK FOR <a href="https://a2ui.org" target="_blank" rel="noopener noreferrer">A2UI.ORG</a> (V0.8–V1.0)</span>
-  <span>.NET 10 · NATIVE AOT COMPATIBLE</span>
+  <span>.NET 10 SDK FOR <a href="https://a2ui.org" target="_blank" rel="noopener noreferrer">A2UI.ORG</a>, <a href="https://github.com/copilotkit/openintelligentui" target="_blank" rel="noopener noreferrer">OPEN INTELLIGENT UI</a> &amp; <a href="https://modelcontextprotocol.io/extensions/apps/overview" target="_blank" rel="noopener noreferrer">MCP APPS (SEP-1865)</a></span>
+  <span>NATIVE AOT COMPATIBLE</span>
 </div>
 
 <script>
+  let renderGeneration = 0;
+
   async function renderSignalDiagrams() {
     const stages = Array.from(
       document.querySelectorAll<HTMLElement>('.sw-mermaid-stage[data-mermaid-source]')
     );
     if (stages.length === 0) return;
 
+    const myGeneration = ++renderGeneration;
     const { default: mermaid } = await import('mermaid');
+    if (myGeneration !== renderGeneration) return;
+
     const isDark = document.documentElement.dataset.theme !== 'light';
 
     mermaid.initialize({
@@ -34,6 +39,10 @@ import Default from '@astrojs/starlight/components/Footer.astro';
             lineColor: '#38bdf8',
             secondaryColor: '#0b0e14',
             tertiaryColor: '#171e2c',
+            clusterBkg: '#0e131d',
+            clusterBorder: '#334155',
+            titleColor: '#e2e8f0',
+            edgeLabelBackground: '#171e2c',
             actorBkg: '#171e2c',
             actorBorder: '#38bdf8',
             actorTextColor: '#f8fafc',
@@ -51,6 +60,10 @@ import Default from '@astrojs/starlight/components/Footer.astro';
             lineColor: '#0284c7',
             secondaryColor: '#f1f5f9',
             tertiaryColor: '#ffffff',
+            clusterBkg: '#f8fafc',
+            clusterBorder: '#cbd5e1',
+            titleColor: '#0f172a',
+            edgeLabelBackground: '#f1f5f9',
             actorBkg: '#f8fafc',
             actorBorder: '#0284c7',
             actorTextColor: '#0f172a',
@@ -63,15 +76,42 @@ import Default from '@astrojs/starlight/components/Footer.astro';
     });
 
     for (let index = 0; index < stages.length; index += 1) {
+      if (myGeneration !== renderGeneration) return;
       const stage = stages[index];
       const source = stage.getAttribute('data-mermaid-source');
+      const frame = stage.closest('.sw-mermaid-frame');
+      const statusEl = frame?.querySelector<HTMLElement>('.sw-mermaid-status');
       if (!source) continue;
       try {
-        const renderId = `sw-mermaid-${index}-${Date.now()}`;
+        const renderId = `sw-mermaid-${myGeneration}-${index}`;
         const { svg } = await mermaid.render(renderId, source);
+        if (myGeneration !== renderGeneration) return;
         stage.innerHTML = svg;
-      } catch {
-        // Keep the semantic <pre> fallback intact if parsing ever fails
+        const svgEl = stage.querySelector('svg');
+        if (svgEl) {
+          const kind = frame?.querySelector('.sw-mermaid-code')?.textContent?.trim() || 'Diagram';
+          svgEl.setAttribute('role', 'img');
+          svgEl.setAttribute('aria-label', `${kind} — Surfacekraft architecture diagram`);
+          // Preserve intrinsic readable width instead of squashing wide flowcharts to micro-text.
+          const viewBox = svgEl.getAttribute('viewBox');
+          if (viewBox) {
+            const parts = viewBox.trim().split(/\s+/).map(Number);
+            if (parts.length === 4 && Number.isFinite(parts[2]) && parts[2] > 0) {
+              svgEl.style.minWidth = `${Math.min(Math.round(parts[2]), 980)}px`;
+            }
+          }
+        }
+        if (statusEl) {
+          statusEl.textContent = statusEl.getAttribute('data-default-status') || 'SURFACEKRAFT FLOW';
+          statusEl.classList.remove('is-error');
+        }
+      } catch (err) {
+        if (myGeneration !== renderGeneration) return;
+        console.error('[surfacekraft-mermaid] failed to render diagram:', err);
+        if (statusEl) {
+          statusEl.textContent = 'RENDER FAILED — SOURCE SHOWN';
+          statusEl.classList.add('is-error');
+        }
       }
     }
   }

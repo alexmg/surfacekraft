@@ -70,36 +70,36 @@ const GUIDE_META: Record<
   },
   'agents-a2a-and-rpc.md': {
     id: 'docs/agents-a2a-and-rpc',
-    order: 8,
-    station: '08',
+    order: 10,
+    station: '10',
     description:
       'Orchestrate multi-rail prompts and routers (SurfacekraftAgentBuilder, WithPresentationRouter), isolate sub-agent IDs, negotiate A2A across all three UI protocols, generate SKILL.md bundles, and handle v1.0 bidirectional RPC.',
   },
   'observability.md': {
     id: 'docs/observability',
-    order: 9,
-    station: '09',
+    order: 11,
+    station: '11',
     description:
       'Instrument Surfacekraft pipelines with OpenTelemetry ActivitySource traces, Meter histograms/counters, structured logging, and typed A2uiError exceptions.',
   },
   'playground-and-providers.md': {
     id: 'docs/playground-and-providers',
-    order: 10,
-    station: '10',
+    order: 12,
+    station: '12',
     description:
       'Launch the 4-rail interactive Playground (A2UI, Intelligent UI, MCP Apps, Auto) and configure OpenAI, Azure AI Foundry, OpenRouter, or local providers via env vars, appsettings.json, or the runtime UI drawer.',
   },
   'intelligent-ui.md': {
     id: 'docs/intelligent-ui',
-    order: 11,
-    station: '11',
+    order: 8,
+    station: '08',
     description:
       'Stream sandboxed Intelligent UI HTML/CSS/SVG/JS widgets via UseIntelligentUi() or ASP.NET Core with IUI001–IUI007 validation, typed host functions, multi-provider delta plugins, and 4-rail routing with IntelligentUiAguiAgent.',
   },
   'mcp-apps.md': {
     id: 'docs/mcp-apps',
-    order: 12,
-    station: '12',
+    order: 9,
+    station: '09',
     description:
       'Author and host SEP-1865 MCP Apps with UseMcpApps(), McpClientAppHostBackend, AddMcpAppClient, McpAppClientSession, live tool-input-partial streaming, cross-rail model context, confirmation tokens, and collision policies.',
   },
