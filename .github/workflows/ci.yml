@@ -3,7 +3,33 @@ name: CI
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - 'docs/**'
+      - 'site/**'
+      - '.impeccable/**'
+      - '.alta/**'
+      - '.github/skills/**'
+      - 'AGENTS.md'
+      - 'CHANGELOG.md'
+      - 'CONTRIBUTING.md'
+      - 'DESIGN.md'
+      - 'PRODUCT.md'
+      - 'README.md'
+      - 'SECURITY.md'
   pull_request:
+    paths-ignore:
+      - 'docs/**'
+      - 'site/**'
+      - '.impeccable/**'
+      - '.alta/**'
+      - '.github/skills/**'
+      - 'AGENTS.md'
+      - 'CHANGELOG.md'
+      - 'CONTRIBUTING.md'
+      - 'DESIGN.md'
+      - 'PRODUCT.md'
+      - 'README.md'
+      - 'SECURITY.md'
   workflow_dispatch:
 
 permissions:
