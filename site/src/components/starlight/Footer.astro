@@ -6,25 +6,39 @@ import Default from '@astrojs/starlight/components/Footer.astro';
 
 <div class="sw-sl-colophon">
   <span>SURFACEKRAFT // APACHE-2.0 LICENSE</span>
-  <span>INDEPENDENT COMMUNITY .NET SDK FOR <a href="https://a2ui.org" target="_blank" rel="noopener noreferrer">A2UI.ORG</a> (V0.8–V1.0)</span>
-  <span>.NET 10 · NATIVE AOT COMPATIBLE</span>
+  <span>.NET 10 SDK FOR <a href="https://a2ui.org" target="_blank" rel="noopener noreferrer">A2UI.ORG</a>, <a href="https://github.com/copilotkit/openintelligentui" target="_blank" rel="noopener noreferrer">OPEN INTELLIGENT UI</a> &amp; <a href="https://modelcontextprotocol.io/extensions/apps/overview" target="_blank" rel="noopener noreferrer">MCP APPS (SEP-1865)</a></span>
+  <span>NATIVE AOT COMPATIBLE</span>
 </div>
 
 <script>
+  let renderGeneration = 0;
+
   async function renderSignalDiagrams() {
     const stages = Array.from(
       document.querySelectorAll<HTMLElement>('.sw-mermaid-stage[data-mermaid-source]')
     );
     if (stages.length === 0) return;
 
+    const myGeneration = ++renderGeneration;
     const { default: mermaid } = await import('mermaid');
+    if (myGeneration !== renderGeneration) return;
+    if (document.fonts?.ready) {
+      await document.fonts.ready;
+      if (myGeneration !== renderGeneration) return;
+    }
+
     const isDark = document.documentElement.dataset.theme !== 'light';
 
     mermaid.initialize({
       startOnLoad: false,
       securityLevel: 'strict',
       theme: 'base',
+      htmlLabels: false,
       fontFamily: "'Chivo Mono Variable', 'Chivo Mono', ui-monospace, monospace",
+      flowchart: {
+        htmlLabels: false,
+        padding: 16,
+      },
       themeVariables: isDark
         ? {
             background: '#121722',
@@ -34,6 +48,10 @@ import Default from '@astrojs/starlight/components/Footer.astro';
             lineColor: '#38bdf8',
             secondaryColor: '#0b0e14',
             tertiaryColor: '#171e2c',
+            clusterBkg: '#0e131d',
+            clusterBorder: '#334155',
+            titleColor: '#e2e8f0',
+            edgeLabelBackground: '#171e2c',
             actorBkg: '#171e2c',
             actorBorder: '#38bdf8',
             actorTextColor: '#f8fafc',
@@ -51,6 +69,10 @@ import Default from '@astrojs/starlight/components/Footer.astro';
             lineColor: '#0284c7',
             secondaryColor: '#f1f5f9',
             tertiaryColor: '#ffffff',
+            clusterBkg: '#f8fafc',
+            clusterBorder: '#cbd5e1',
+            titleColor: '#0f172a',
+            edgeLabelBackground: '#f1f5f9',
             actorBkg: '#f8fafc',
             actorBorder: '#0284c7',
             actorTextColor: '#0f172a',
@@ -63,19 +85,103 @@ import Default from '@astrojs/starlight/components/Footer.astro';
     });
 
     for (let index = 0; index < stages.length; index += 1) {
+      if (myGeneration !== renderGeneration) return;
       const stage = stages[index];
       const source = stage.getAttribute('data-mermaid-source');
+      const frame = stage.closest('.sw-mermaid-frame');
+      const statusEl = frame?.querySelector<HTMLElement>('.sw-mermaid-status');
       if (!source) continue;
       try {
-        const renderId = `sw-mermaid-${index}-${Date.now()}`;
+        const renderId = `sw-mermaid-${myGeneration}-${index}`;
         const { svg } = await mermaid.render(renderId, source);
+        if (myGeneration !== renderGeneration) return;
         stage.innerHTML = svg;
-      } catch {
-        // Keep the semantic <pre> fallback intact if parsing ever fails
+        const svgEl = stage.querySelector('svg');
+        if (svgEl) {
+          const kind = frame?.querySelector('.sw-mermaid-code')?.textContent?.trim() || 'Diagram';
+          let headingLabel = '';
+          let cursor: Element | null = frame;
+          while (cursor && !headingLabel) {
+            cursor = cursor.previousElementSibling;
+            if (cursor && /^H[1-6]$/.test(cursor.tagName)) {
+              headingLabel = cursor.textContent?.trim() || '';
+            }
+          }
+          svgEl.setAttribute('role', 'img');
+          svgEl.setAttribute(
+            'aria-label',
+            headingLabel ? `${headingLabel} (${kind})` : `${kind} — Surfacekraft`
+          );
+          // Mermaid v11 can compute an off-screen viewBox offset under custom
+          // webfonts (shifting flowcharts right and clipping edge labels).
+          // Re-derive the viewBox from the live SVG bbox once in the DOM.
+          try {
+            const bb = svgEl.getBBox();
+            if (bb.width > 0 && bb.height > 0) {
+              const pad = 16;
+              const vx = Math.floor(bb.x - pad);
+              const vy = Math.floor(bb.y - pad);
+              const vw = Math.ceil(bb.width + pad * 2);
+              const vh = Math.ceil(bb.height + pad * 2);
+              svgEl.setAttribute('viewBox', `${vx} ${vy} ${vw} ${vh}`);
+              svgEl.removeAttribute('height');
+              svgEl.style.width = `${vw}px`;
+            }
+          } catch {
+            // Keep Mermaid's default viewBox if getBBox fails (e.g. display: none)
+          }
+          svgEl.style.maxWidth = '100%';
+          svgEl.style.height = 'auto';
+        }
+        if (statusEl) {
+          const overflows = stage.scrollWidth > stage.clientWidth + 2;
+          statusEl.textContent = overflows
+            ? 'SCROLL TO INSPECT'
+            : statusEl.getAttribute('data-default-status') || 'SURFACEKRAFT';
+          statusEl.classList.remove('is-error');
+        }
+      } catch (err) {
+        if (myGeneration !== renderGeneration) return;
+        console.error('[surfacekraft-mermaid] failed to render diagram:', err);
+        const pre = document.createElement('pre');
+        pre.className = 'sw-mermaid-fallback';
+        const code = document.createElement('code');
+        code.textContent = source;
+        pre.appendChild(code);
+        stage.replaceChildren(pre);
+        if (statusEl) {
+          statusEl.textContent = 'RENDER FAILED — SOURCE SHOWN';
+          statusEl.classList.add('is-error');
+        }
       }
     }
   }
 
+  function insertTitleWbr() {
+    document.querySelectorAll('h1#_top').forEach((heading) => {
+      const walker = document.createTreeWalker(heading, NodeFilter.SHOW_TEXT);
+      const targets = [];
+      let node;
+      while ((node = walker.nextNode())) {
+        if (node.nodeValue && /[A-Za-z0-9_]+\.[A-Za-z0-9_.]+/.test(node.nodeValue)) {
+          targets.push(node);
+        }
+      }
+      for (const textNode of targets) {
+        const parts = (textNode.nodeValue || '').split('.');
+        const frag = document.createDocumentFragment();
+        parts.forEach((part, idx) => {
+          frag.appendChild(document.createTextNode(idx === parts.length - 1 ? part : `${part}.`));
+          if (idx < parts.length - 1) {
+            frag.appendChild(document.createElement('wbr'));
+          }
+        });
+        textNode.replaceWith(frag);
+      }
+    });
+  }
+
+  insertTitleWbr();
   renderSignalDiagrams();
 
   const observer = new MutationObserver((mutations) => {

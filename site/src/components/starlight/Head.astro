@@ -3,5 +3,13 @@ import Default from '@astrojs/starlight/components/Head.astro';
 import FontPreloads from '../FontPreloads.astro';
 ---
 
+<script is:inline>
+  // Default first-time docs visitors to dark mode to match the landing page while keeping Light and Auto selectable.
+  try {
+    if (localStorage.getItem('starlight-theme') === null) {
+      localStorage.setItem('starlight-theme', 'dark');
+    }
+  } catch {}
+</script>
 <FontPreloads />
 <Default><slot /></Default>

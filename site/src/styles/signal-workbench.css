@@ -47,7 +47,7 @@
   --sl-font: var(--sw-font-body);
   --sl-font-mono: var(--sw-font-mono);
   --sl-nav-height: 4rem;
-  --sl-content-width: 46rem;
+  --sl-content-width: 52rem;
   --sl-line-height-headings: 1.24;
   --sl-text-h1: clamp(2.05rem, 3.1vw, 2.55rem);
   --sl-text-h2: clamp(1.48rem, 2.2vw, 1.78rem);
@@ -186,7 +186,7 @@ header.header {
 
 .sw-sl-section-badge {
   font-family: var(--sw-font-mono);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   letter-spacing: 0.03em;
   padding: 0.24rem 0.56rem;
   border: 1px solid var(--sw-doc-border);
@@ -313,8 +313,9 @@ mobile-starlight-toc .dropdown {
 /* Right Table of Contents */
 starlight-toc a,
 mobile-starlight-toc a {
-  font-size: 0.875rem;
+  font-size: 0.85rem;
   line-height: 1.38;
+  overflow-wrap: anywhere;
 }
 
 starlight-toc a[aria-current='true'] {
@@ -330,6 +331,31 @@ starlight-toc a[aria-current='true'] {
 .sl-markdown-content {
   font-size: 1.03rem;
   line-height: 1.68;
+}
+
+/* Keep prose measure comfortable while tables, code blocks, and diagrams use the full content column */
+.sl-markdown-content > p,
+.sl-markdown-content > ul,
+.sl-markdown-content > ol {
+  max-width: 68ch;
+}
+
+.sl-markdown-content > p > code,
+.sl-markdown-content li > code {
+  overflow-wrap: break-word;
+}
+
+.sl-markdown-content li {
+  text-wrap: pretty;
+}
+
+.sl-markdown-content a:has(code) {
+  text-decoration-color: rgba(147, 197, 253, 0.45);
+  text-underline-offset: 3px;
+}
+
+.sl-markdown-content a code {
+  border-color: transparent;
 }
 
 .main-pane h1#_top {
@@ -365,9 +391,22 @@ starlight-toc a[aria-current='true'] {
 
 .sl-markdown-content code:not(pre code) {
   font-size: 0.86em;
-  padding: 0.14em 0.38em;
+  padding: 0.12em 0.34em;
   border-radius: var(--sw-radius-xs);
-  border: 1px solid var(--sl-color-hairline-light);
+  border: 1px solid rgba(148, 163, 184, 0.1);
+}
+
+:root[data-theme='light'] .sl-markdown-content code:not(pre code) {
+  border-color: rgba(15, 23, 42, 0.1);
+}
+
+/* Avoid oversized boxed code pills inside headings */
+.sl-markdown-content :is(h1, h2, h3, h4) code {
+  font-size: 0.9em;
+  font-weight: 600;
+  padding: 0;
+  border: 0;
+  background: transparent;
 }
 
 /* Specification Tables */
@@ -376,26 +415,75 @@ starlight-toc a[aria-current='true'] {
   width: 100%;
   overflow-x: auto;
   border-collapse: collapse;
-  font-size: 0.94rem;
+  font-size: 0.88rem;
+  line-height: 1.48;
+  background-image:
+    linear-gradient(to right, var(--sw-doc-surface), var(--sw-doc-surface)),
+    linear-gradient(to left, var(--sw-doc-surface), var(--sw-doc-surface)),
+    linear-gradient(to right, rgba(8, 11, 16, 0.42), transparent),
+    linear-gradient(to left, rgba(8, 11, 16, 0.42), transparent);
+  background-position: left center, right center, left center, right center;
+  background-repeat: no-repeat;
+  background-size: 28px 100%, 28px 100%, 14px 100%, 14px 100%;
+  background-attachment: local, local, scroll, scroll;
+}
+
+:root[data-theme='light'] .sl-markdown-content table {
+  background-image:
+    linear-gradient(to right, var(--sw-doc-surface), var(--sw-doc-surface)),
+    linear-gradient(to left, var(--sw-doc-surface), var(--sw-doc-surface)),
+    linear-gradient(to right, rgba(15, 23, 42, 0.16), transparent),
+    linear-gradient(to left, rgba(15, 23, 42, 0.16), transparent);
 }
 
 .sl-markdown-content th {
   font-family: var(--sw-font-mono);
-  font-size: 0.76rem;
+  font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.03em;
   background: var(--sw-doc-elevated);
   color: var(--sw-doc-ink);
-  border: 1px solid var(--sw-doc-border);
-  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--sl-color-hairline);
+  padding: 0.58rem 0.7rem;
   text-align: left;
+  white-space: normal;
 }
 
 .sl-markdown-content td {
-  padding: 0.7rem 0.9rem;
+  padding: 0.58rem 0.7rem;
   border: 1px solid var(--sl-color-hairline-light);
   background: var(--sw-doc-surface);
   vertical-align: top;
+}
+
+.sl-markdown-content td code {
+  white-space: nowrap;
+}
+
+/* Allow long code identifiers to wrap inside 4+ column comparison tables */
+.sl-markdown-content table:has(th:nth-child(4)) td code {
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+
+@media (max-width: 47.99rem) {
+  .sl-markdown-content td code {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .sl-markdown-content table::before {
+    content: 'Scroll horizontally to see all columns →';
+    display: block;
+    position: sticky;
+    left: 0;
+    padding: 0.35rem 0.65rem;
+    font-family: var(--sw-font-mono);
+    font-size: 0.75rem;
+    color: var(--sw-doc-muted);
+    background: var(--sw-doc-elevated);
+    border-bottom: 1px solid var(--sl-color-hairline-light);
+  }
 }
 
 /* Uniform Full-Bordered Callout Boxes (no one-sided stripe) */
@@ -409,6 +497,10 @@ starlight-toc a[aria-current='true'] {
 
 .starlight-aside__title {
   line-height: 1.35;
+}
+
+.starlight-aside__content > p {
+  max-width: 68ch;
 }
 
 /* Mermaid Sequence Schematic Frames */
@@ -428,7 +520,7 @@ starlight-toc a[aria-current='true'] {
   border-bottom: 1px solid var(--sw-doc-border);
   background: var(--sw-doc-elevated);
   font-family: var(--sw-font-mono);
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   letter-spacing: 0.03em;
   color: var(--sw-doc-muted);
 }
@@ -438,16 +530,36 @@ starlight-toc a[aria-current='true'] {
   font-weight: 600;
 }
 
+.sw-mermaid-status.is-error {
+  color: #f87171;
+  font-weight: 600;
+}
+
+:root[data-theme='light'] .sw-mermaid-status.is-error {
+  color: #b91c1c;
+}
+
 .sw-mermaid-stage {
   padding: 1.25rem;
   overflow-x: auto;
-  display: flex;
-  justify-content: center;
+  display: block;
 }
 
 .sw-mermaid-stage svg {
+  display: block;
+  margin-inline: auto;
   max-width: 100%;
   height: auto;
+}
+
+.sw-mermaid-stage .edgeLabel rect {
+  rx: 4px;
+  ry: 4px;
+}
+
+.sw-mermaid-stage .cluster rect {
+  rx: 6px;
+  ry: 6px;
 }
 
 .sw-mermaid-fallback {
@@ -455,6 +567,22 @@ starlight-toc a[aria-current='true'] {
   font-family: var(--sw-font-mono);
   font-size: 0.82rem;
   white-space: pre-wrap;
+}
+
+/* Coarse-pointer tap targets for docs navigation & controls */
+@media (pointer: coarse) {
+  .sw-sl-section-badge,
+  .sw-sl-top-links a,
+  .sw-sl-github,
+  .sidebar-content ul ul a {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .sidebar-content ul ul a {
+    display: flex;
+  }
 }
 
 /* Colophon Strip */

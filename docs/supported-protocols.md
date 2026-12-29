@@ -10,7 +10,7 @@ Surfacekraft supports three complementary generative and agentic UI protocols—
 
 ## Side-by-Side Comparison
 
-| Dimension | A2UI (`Surfacekraft.A2ui.*`) | Intelligent UI (`Surfacekraft.IntelligentUi`) | MCP Apps (`Surfacekraft.McpApps`) |
+| Dimension | A2UI | Intelligent UI | MCP Apps |
 | --- | --- | --- | --- |
 | **Who authors the UI** | Model (declarative, catalog-bound Express or DirectJson) | Model (freeform HTML, CSS, SVG/Canvas, JS via `generateSandboxedUi`) | MCP server developer (pre-built, versioned `ui://` HTML bundle) |
 | **How it activates** | Agent or presentation router | Agent or presentation router | Deterministic — invoked MCP tool declares `_meta.ui.resourceUri` |
@@ -30,7 +30,7 @@ Surfacekraft supports three complementary generative and agentic UI protocols—
 - **Choose A2UI** when the UI belongs inside your product's component library or needs structured two-way state, tight host integration, or in-place edits across turns (`StickyA2uiSurfaceUpdates = true` keeps explicit A2UI updates on A2UI).
 - **Choose Intelligent UI** for bespoke visualizations or one-off micro-tools that would never justify adding a permanent catalog component.
 - **Choose MCP Apps** when an MCP server owns a deterministic, reusable mini-app that needs direct `tools/call` / `resources/read` interaction with that server.
-- **Choose plain Text** for direct facts, prose, code snippets, or clarifying questions.
+- **Choose plain Text** for direct facts, prose, code snippets, or brief follow-ups.
 
 ---
 

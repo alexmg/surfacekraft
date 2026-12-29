@@ -1,6 +1,6 @@
 ---
 name: Surfacekraft Public Site
-description: Obsidian Signal Compiler Workbench — a dark-ground compiler workbench where .NET 10 Express and C# operations compile through Expose, Bind, and Hydrate onto an architectural-grid renderer stage.
+description: Obsidian Signal Compiler Workbench — a dark-ground 3-rail compiler workbench for A2UI (v0.8–v1.0), Open Intelligent UI, and MCP Apps (SEP-1865) across 12 .NET 10 packages and 13 documentation guides.
 colors:
   obsidian-ground: "#0b0e14"
   obsidian-well: "#080b10"

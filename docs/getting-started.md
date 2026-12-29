@@ -344,6 +344,9 @@ Once running, open **Design → Model providers** (or **Manage providers…** in
 
 ## Next Steps
 
+- Compare **A2UI**, **Open Intelligent UI**, and **MCP Apps** side by side in **[Supported Protocols](./supported-protocols.md)**.
+- Stream bespoke sandboxed HTML/CSS/SVG/JS widgets with **[Open Intelligent UI](./intelligent-ui.md)**.
+- Author or bridge deterministic `ui://` mini-apps with **[MCP Apps](./mcp-apps.md)**.
 - Configure single or multiple LLM providers and launch modes in **[Interactive Playground & Model Providers](./playground-and-providers.md)**.
 - Learn how Surfaces, flat component graphs, data bindings, and the **Express DSL** work in **[Core Concepts & Inference Formats](./concepts-and-formats.md)**.
 - Customize schemas, validate state across turns, or create server-side composite components in **[Catalogs, Validation & Macros](./catalogs-and-validation.md)**.

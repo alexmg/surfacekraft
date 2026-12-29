@@ -8,11 +8,16 @@ import FontPreloads from '../components/FontPreloads.astro';
 import { withBase } from '../lib/paths';
 import {
   COMPILATION_STAGES,
-  FAULT_SUMMARY,
+  FAULT_SUMMARIES,
   AGENT_LINES,
   EXPRESS_LINES,
   JSON_LINES,
   FAULT_LINES,
+  RAIL_TABS,
+  IUI_STAGES,
+  IUI_WIRE_LINES,
+  MCP_STAGES,
+  MCP_WIRE_LINES,
   PACKAGE_STATIONS,
   PROTOCOL_VERSIONS,
   QUICKSTART_TABS,
@@ -22,6 +27,7 @@ import {
 } from '../data/compilation-sequence';
 
 const docsOverviewHref = withBase('/docs/');
+const protocolsHref = withBase('/docs/supported-protocols/');
 const getStartedHref = withBase('/docs/getting-started/');
 const playgroundGuideHref = withBase('/docs/playground-and-providers/');
 const faviconHref = withBase('/favicon.svg');
@@ -85,6 +91,14 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
       content="Surfacekraft: Modular .NET 10 SDK, Microsoft.Extensions.AI middleware, ASP.NET Core AG-UI & CopilotKit hosting, and Roslyn source generator for A2UI, Open Intelligent UI, and MCP Apps (SEP-1865)."
     />
     <link rel="icon" type="image/svg+xml" href={faviconHref} />
+    <link rel="canonical" href={new URL(withBase('/'), Astro.site || 'https://surfacekraft.dev').href} />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Surfacekraft — .NET SDK for A2UI, Open Intelligent UI & MCP Apps" />
+    <meta
+      property="og:description"
+      content="Modular .NET 10 SDK, Microsoft.Extensions.AI middleware, ASP.NET Core AG-UI & CopilotKit hosting, and Roslyn source generator for A2UI, Open Intelligent UI, and MCP Apps (SEP-1865)."
+    />
+    <meta property="og:url" content={new URL(withBase('/'), Astro.site || 'https://surfacekraft.dev').href} />
   </head>
   <body class="sw-landing-body">
     <a href="#main-content" class="sw-skip-link">Skip to content</a>
@@ -96,14 +110,13 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
             <BrandMarks kind="surfacekraft" size={20} />
           </span>
           <span class="sw-brand-title">Surfacekraft</span>
-          <span class="sw-brand-badge">.NET 10 · A2UI · IUI · MCP APPS</span>
+          <span class="sw-brand-badge" title="A2UI, Open Intelligent UI, and MCP Apps">.NET 10 · A2UI · INTELLIGENT UI · MCP APPS</span>
         </a>
 
         <nav class="sw-nav" aria-label="Primary">
-          <a href={docsOverviewHref} class="sw-nav-link">Docs</a>
+          <a href={docsOverviewHref} class="sw-nav-link sw-nav-hide-sm">Docs</a>
           <a href="#packages" class="sw-nav-link sw-nav-hide-sm">Packages</a>
           <a href="#quickstart" class="sw-nav-link sw-nav-hide-sm">Quickstart</a>
-          <a href={playgroundGuideHref} class="sw-nav-link sw-nav-hide-sm">Playground</a>
           <a
             href="https://github.com/alexmg/surfacekraft"
             class="sw-nav-link sw-nav-hide-sm"
@@ -112,17 +125,30 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
           >
             GitHub
           </a>
+          <details class="sw-nav-menu" id="sw-nav-menu">
+            <summary class="sw-nav-menu-toggle" aria-label="Navigation menu">
+              Menu
+              <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </summary>
+            <div class="sw-nav-menu-panel">
+              <a href={docsOverviewHref} class="sw-nav-menu-link">Docs</a>
+              <a href="#packages" class="sw-nav-menu-link">Packages</a>
+              <a href="#quickstart" class="sw-nav-menu-link">Quickstart</a>
+              <a href={playgroundGuideHref} class="sw-nav-menu-link">Playground Guide</a>
+              <a
+                href="https://github.com/alexmg/surfacekraft"
+                class="sw-nav-menu-link"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                GitHub
+              </a>
+            </div>
+          </details>
           <a href={getStartedHref} class="sw-nav-cta">
             Get started
-            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-              <path
-                d="M3 8h10M9 4l4 4-4 4"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              />
-            </svg>
           </a>
         </nav>
       </div>
@@ -134,17 +160,18 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
         <div class="sw-container">
           <div class="sw-hero-intro">
             <h1 id="hero-heading" class="sw-hero-h1">
-              Surfacekraft
+              Stream typed UI, widgets &amp; MCP apps.
             </h1>
             <p class="sw-hero-lead">
-              The idiomatic .NET SDK for <strong>A2UI</strong> (<code>v0.8</code>–<code>v1.0</code>),{' '}
-              <strong>Open Intelligent UI</strong>, and <strong>MCP Apps (SEP-1865)</strong>.
-              Incremental Express compilation, sandboxed widgets, mediated <code>ui://</code> apps,
-              and <code>Microsoft.Extensions.AI</code> middleware.
+              Modular .NET 10 SDK for <strong>A2UI</strong> (v0.8–v1.0),{' '}
+              <strong>Open Intelligent UI</strong>, and <strong>MCP Apps (SEP-1865)</strong>, built
+              on Microsoft.Extensions.AI and ASP.NET Core AG-UI.
             </p>
             <p class="sw-hero-note">
-              Independent, community-maintained .NET SDK for the official
-              <a href="https://a2ui.org" target="_blank" rel="noopener noreferrer">A2UI protocol (a2ui.org)</a>.
+              Independent Apache-2.0 SDK supporting{' '}
+              <a href="https://a2ui.org" target="_blank" rel="noopener noreferrer">A2UI (a2ui.org)</a>,{' '}
+              <a href="https://github.com/copilotkit/openintelligentui" target="_blank" rel="noopener noreferrer">Open Intelligent UI</a>, and{' '}
+              <a href="https://modelcontextprotocol.io/extensions/apps/overview" target="_blank" rel="noopener noreferrer">MCP Apps (SEP-1865)</a>.
             </p>
             <div class="sw-cta-cluster">
               <a id="hero-get-started" href={getStartedHref} class="sw-btn-primary">
@@ -160,17 +187,37 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
                 </svg>
               </a>
               <a id="hero-open-playground" href={playgroundGuideHref} class="sw-btn-secondary">
-                Open Playground
+                Playground Guide
               </a>
             </div>
           </div>
 
+          <div class="sw-rail-switcher" role="tablist" aria-label="Protocol rail preview">
+            {RAIL_TABS.map((rail, i) => (
+              <button
+                type="button"
+                role="tab"
+                class="sw-rail-tab"
+                id={`rail-tab-${rail.id}`}
+                aria-controls="compilation-workbench"
+                aria-selected={i === 0 ? 'true' : 'false'}
+                tabindex={i === 0 ? 0 : -1}
+                data-rail-pick={rail.id}
+              >
+                <span class="sw-rail-tab-label">{rail.label}</span>
+                <span class="sw-rail-tab-tag">{rail.tag}</span>
+              </button>
+            ))}
+          </div>
+          <a href="#sw-preview-col" class="sw-mobile-preview-cue">Preview below ↓</a>
+
           <div
             id="compilation-workbench"
             class="sw-workbench"
+            data-active-rail="a2ui"
             data-active-stage={initialStage.id}
             role="region"
-            aria-label="Interactive A2UI signal compilation workbench"
+            aria-label="Interactive Surfacekraft protocol workbench"
           >
             <!-- Left Pane: Wire / Code Stream -->
             <div
@@ -348,9 +395,9 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
             </div>
 
             <!-- Right Pane: Architectural-Grid Live Renderer Stage -->
-            <div class="sw-preview-col">
+            <div class="sw-preview-col" id="sw-preview-col">
               <div class="sw-preview-top">
-                <div class="sw-skin-bar" role="group" aria-label="Switch frontend design system">
+                <div class="sw-skin-bar" id="sw-skin-bar" role="group" aria-label="Switch frontend design system (A2UI only)">
                   <button type="button" class="sw-skin-btn" data-ds-pick="a2ui" aria-pressed="true">
                     <BrandMarks kind="a2ui" size={13} /> A2UI
                   </button>
@@ -364,20 +411,35 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
                     <BrandMarks kind="byoc" size={12} /> BYOC
                   </button>
                 </div>
+                <span class="sw-stage-rail-note" id="sw-stage-rail-note" hidden></span>
               </div>
 
               <div class="sw-preview-stage">
                 <div class="sw-preview-card" id="sw-preview-card" data-ds="a2ui">
                   <div class="sw-card-head">
-                    <p class="sw-card-title">Surfacekraft.A2ui.Extensions.AI</p>
+                    <p class="sw-card-title" id="sw-card-title">Surfacekraft.A2ui.Extensions.AI</p>
                     <span class="sw-card-badge" id="sw-card-badge">{initialStage.cardBadge}</span>
                   </div>
-                  <p class="sw-card-sub">net10.0 · Native AOT</p>
+                  <p class="sw-card-sub" id="sw-card-sub">net10.0 · Native AOT</p>
                   <hr class="sw-card-divider" />
-                  <p class="sw-card-body">Validated (v0.8 – v1.0)</p>
-                  <button type="button" class="sw-card-cta" id="sw-card-action-btn">
-                    {initialStage.cardCta}
-                  </button>
+                  <p class="sw-card-body" id="sw-card-body">Validated (v0.8 – v1.0)</p>
+                  <div class="sw-card-bars" id="sw-card-bars" hidden>
+                    <div class="sw-bar-row"><span>p50</span><div class="sw-bar-track"><span style="width: 34%"></span></div><em>42ms</em></div>
+                    <div class="sw-bar-row"><span>p95</span><div class="sw-bar-track"><span style="width: 72%"></span></div><em>118ms</em></div>
+                    <div class="sw-bar-row"><span>p99</span><div class="sw-bar-track"><span style="width: 92%"></span></div><em>164ms</em></div>
+                  </div>
+                  <div class="sw-card-flags" id="sw-card-flags" hidden>
+                    <div class="sw-flag-row"><span>streaming_input</span><strong>ON</strong></div>
+                    <div class="sw-flag-row"><span>confirm_destructive</span><strong>REQUIRED</strong></div>
+                  </div>
+                  <div class="sw-card-cta-row">
+                    <button type="button" class="sw-card-cta" id="sw-card-action-btn">
+                      {initialStage.cardCta}
+                    </button>
+                    <button type="button" class="sw-card-cancel-btn" id="sw-card-cancel-btn" hidden>
+                      Cancel
+                    </button>
+                  </div>
                 </div>
               </div>
 
@@ -389,9 +451,28 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
         </div>
       </section>
 
-      <!-- BAND 2: Modular Packages for .NET 10 -->
+      <!-- BAND 2: Protocol Orientation & Modular Packages for .NET 10 -->
       <section id="packages" class="sw-packages-band" aria-labelledby="packages-heading">
         <div class="sw-container">
+          <div class="sw-protocol-strip sw-protocol-strip-top">
+            <a href={withBase('/docs/concepts-and-formats/')} class="sw-proto-item">
+              <span class="sw-proto-name">A2UI (v0.8–v1.0)</span>
+              <span class="sw-proto-desc">Model-authored declarative surfaces in your design system</span>
+            </a>
+            <a href={withBase('/docs/intelligent-ui/')} class="sw-proto-item">
+              <span class="sw-proto-name">Open Intelligent UI</span>
+              <span class="sw-proto-desc">Streamed HTML/CSS/JS widgets inside isolated sandboxes</span>
+            </a>
+            <a href={withBase('/docs/mcp-apps/')} class="sw-proto-item">
+              <span class="sw-proto-name">MCP Apps (SEP-1865)</span>
+              <span class="sw-proto-desc">Deterministic <code>ui://</code> mini-apps bridged from MCP tools</span>
+            </a>
+            <a href={protocolsHref} class="sw-proto-item sw-proto-compare">
+              <span class="sw-proto-name">Compare all three →</span>
+              <span class="sw-proto-desc">Security models, streaming &amp; routing trade-offs</span>
+            </a>
+          </div>
+
           <div class="sw-section-header">
             <div class="sw-section-title-col">
               <h2 id="packages-heading" class="sw-section-h2">
@@ -404,22 +485,24 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
               </p>
             </div>
 
-            <div class="sw-branch-bar" role="group" aria-label="Filter packages by category">
-              <button type="button" class="sw-branch-chip" data-branch-filter="all" aria-pressed="true">
-                All 12 Packages
-              </button>
-              <button type="button" class="sw-branch-chip" data-branch-filter="core" aria-pressed="false">
-                Core SDK & Codegen
-              </button>
-              <button type="button" class="sw-branch-chip" data-branch-filter="ai-web" aria-pressed="false">
-                Extensions.AI & Hosting
-              </button>
-              <button type="button" class="sw-branch-chip" data-branch-filter="protocols" aria-pressed="false">
-                Intelligent UI & MCP Apps
-              </button>
-              <button type="button" class="sw-branch-chip" data-branch-filter="agents" aria-pressed="false">
-                Agents & A2A
-              </button>
+            <div class="sw-filter-col">
+              <div class="sw-branch-bar" role="group" aria-label="Filter packages by category">
+                <button type="button" class="sw-branch-chip" data-branch-filter="all" aria-pressed="true">
+                  All (12)
+                </button>
+                <button type="button" class="sw-branch-chip" data-branch-filter="a2ui" aria-pressed="false">
+                  A2UI (5)
+                </button>
+                <button type="button" class="sw-branch-chip" data-branch-filter="protocols" aria-pressed="false">
+                  IUI &amp; MCP (4)
+                </button>
+                <button type="button" class="sw-branch-chip" data-branch-filter="shared" aria-pressed="false">
+                  Shared &amp; Agents (3)
+                </button>
+              </div>
+              <p class="sw-filter-status" id="sw-filter-status" role="status" aria-live="polite">
+                Showing 12 of 12 packages
+              </p>
             </div>
           </div>
 
@@ -431,7 +514,12 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
                     <h3 class="sw-pkg-name">{pkg.name}</h3>
                     <span class="sw-pkg-code">PKG {pkg.code}</span>
                   </div>
-                  <span class="sw-pkg-target">{pkg.target}</span>
+                  <div class="sw-pkg-badges">
+                    <span class="sw-pkg-protocol" data-protocol={pkg.protocolTag.toLowerCase().replace(/\s+/g, '-')}>
+                      {pkg.protocolTag}
+                    </span>
+                    <span class="sw-pkg-target">{pkg.target}</span>
+                  </div>
                 </div>
 
                 <p class="sw-pkg-role">{pkg.role}</p>
@@ -444,7 +532,7 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
                     data-copy-text={pkg.install}
                     aria-label={`Copy ${pkg.install}`}
                   >
-                    <code set:html={renderSpansHtml(formatInstallSpans(pkg.install))} />
+                    <span class="sw-copy-text"><code set:html={renderSpansHtml(formatInstallSpans(pkg.install))} /></span>
                     <span class="sw-copy-tag">COPY</span>
                   </button>
                   <a href={withBase(pkg.guideHref)} class="sw-pkg-guide-link">
@@ -457,17 +545,17 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
         </div>
       </section>
 
-      <!-- BAND 3: Protocol Versions & 5-Minute Quickstart -->
+      <!-- BAND 3: Protocol Versions & Quickstart -->
       <section id="quickstart" class="sw-closing-band" aria-labelledby="quickstart-heading">
         <div class="sw-container">
           <div class="sw-section-header">
             <div class="sw-section-title-col">
               <h2 id="quickstart-heading" class="sw-section-h2">
-                One SDK across every A2UI wire version.
+                Three UI protocols. One modular .NET SDK.
               </h2>
               <p class="sw-section-desc">
-                Negotiate capabilities per client request, stream progressive patches over SSE, or
-                run the Next.js + .NET Aspire Playground locally.
+                Negotiate A2UI wire versions per client, or drop straight into middleware for
+                A2UI, Open Intelligent UI, and MCP Apps.
               </p>
             </div>
           </div>
@@ -531,11 +619,12 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
 
               <div class="sw-qs-footer">
                 <span>
-                  Apache-2.0 open source. Staging NuGet feed &amp; local pack setup are documented in
-                  Getting Started.
+                  Apache-2.0 open source on{' '}
+                  <a href="https://www.nuget.org/packages/Surfacekraft.A2ui.AgentSdk" target="_blank" rel="noopener noreferrer">NuGet.org</a>
+                  {' '}as <code>--prerelease</code> packages.
                 </span>
-                <a href={getStartedHref} class="sw-btn-primary sw-btn-sm">
-                  Get started
+                <a href={getStartedHref} class="sw-btn-primary sw-btn-sm" id="sw-qs-guide-link">
+                  <span id="sw-qs-guide-label">{QUICKSTART_TABS[0].guideLabel}</span>
                   <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
                     <path
                       d="M3 8h10M9 4l4 4-4 4"
@@ -552,8 +641,11 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
 
           <footer class="sw-footer">
             <span>
-              SURFACEKRAFT // INDEPENDENT COMMUNITY-MAINTAINED .NET 10 SDK FOR THE{' '}
-              <a href="https://a2ui.org" target="_blank" rel="noopener noreferrer">A2UI PROTOCOL</a>
+              SURFACEKRAFT // APACHE-2.0 .NET 10 SDK FOR{' '}
+              <a href="https://a2ui.org" target="_blank" rel="noopener noreferrer">A2UI</a>,{' '}
+              <a href="https://github.com/copilotkit/openintelligentui" target="_blank" rel="noopener noreferrer">OPEN INTELLIGENT UI</a>{' '}
+              &amp;{' '}
+              <a href="https://modelcontextprotocol.io/extensions/apps/overview" target="_blank" rel="noopener noreferrer">MCP APPS (SEP-1865)</a>
             </span>
             <div class="sw-footer-links">
               <a href={docsOverviewHref}>Documentation</a>
@@ -572,19 +664,57 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
       </section>
     </main>
 
+    <span class="sr-only" id="sw-live-announcer" role="status" aria-live="polite"></span>
+
     <script
       is:inline
       define:vars={{
         COMPILATION_STAGES,
-        FAULT_SUMMARY,
+        FAULT_SUMMARIES,
         AGENT_LINES,
         EXPRESS_LINES,
         JSON_LINES,
         FAULT_LINES,
+        IUI_STAGES,
+        IUI_WIRE_LINES,
+        MCP_STAGES,
+        MCP_WIRE_LINES,
         QUICKSTART_TABS,
+        basePath: withBase('/'),
       }}
     >
       (function () {
+        // Close mobile disclosure menu on link click, Escape, or outside tap.
+        var navMenu = document.getElementById('sw-nav-menu');
+        if (navMenu) {
+          navMenu.querySelectorAll('a').forEach(function (link) {
+            link.addEventListener('click', function () {
+              navMenu.removeAttribute('open');
+            });
+          });
+          document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape' && navMenu.hasAttribute('open')) {
+              navMenu.removeAttribute('open');
+              var summary = navMenu.querySelector('summary');
+              if (summary) summary.focus();
+            }
+          });
+          document.addEventListener('pointerdown', function (event) {
+            if (navMenu.hasAttribute('open') && !navMenu.contains(event.target)) {
+              navMenu.removeAttribute('open');
+            }
+          });
+        }
+
+        var announcerEl = document.getElementById('sw-live-announcer');
+        function announce(msg) {
+          if (!announcerEl) return;
+          announcerEl.textContent = '';
+          setTimeout(function () {
+            announcerEl.textContent = msg;
+          }, 16);
+        }
+
         function wireRovingTabs(buttons, activate) {
           buttons.forEach(function (btn, index) {
             btn.addEventListener('keydown', function (event) {
@@ -608,33 +738,125 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
         }
 
         var workbench = document.getElementById('compilation-workbench');
+        var railBtns = Array.from(document.querySelectorAll('[data-rail-pick]'));
         var stageBtns = Array.from(document.querySelectorAll('[data-stage]'));
         var connectors = Array.from(document.querySelectorAll('[data-connector-index]'));
         var wireBtns = Array.from(document.querySelectorAll('[data-wire-view]'));
         var opsCodeEl = document.getElementById('sw-ops-code');
         var opsPanel = document.getElementById('sw-ops-panel');
         var schemaBadgeEl = document.getElementById('sw-schema-badge');
+        var pipelineHeadingEl = document.querySelector('.sw-pipeline-heading');
         var progressEl = document.getElementById('sw-pipeline-progress');
         var bytesMetricEl = document.getElementById('sw-bytes-metric');
         var summaryEl = document.getElementById('sw-stage-summary');
         var previewLogEl = document.getElementById('sw-preview-log');
         var previewCard = document.getElementById('sw-preview-card');
+        var cardTitleEl = document.getElementById('sw-card-title');
+        var cardSubEl = document.getElementById('sw-card-sub');
+        var cardBodyEl = document.getElementById('sw-card-body');
+        var cardBarsEl = document.getElementById('sw-card-bars');
+        var cardFlagsEl = document.getElementById('sw-card-flags');
         var cardBadgeEl = document.getElementById('sw-card-badge');
         var previewCta = document.getElementById('sw-card-action-btn');
+        var previewCancelBtn = document.getElementById('sw-card-cancel-btn');
+        var skinBarEl = document.getElementById('sw-skin-bar');
+        var stageRailNoteEl = document.getElementById('sw-stage-rail-note');
+        var dsBtns = Array.from(document.querySelectorAll('[data-ds-pick]'));
         var replayBtn = document.getElementById('sw-replay-btn');
         var replayLabel = document.getElementById('sw-replay-label');
 
         var stageOrder = ['expose', 'bind', 'hydrate'];
-        var stageMap = {};
-        COMPILATION_STAGES.forEach(function (s) {
-          stageMap[s.id] = s;
-        });
 
+        var RAILS = {
+          a2ui: {
+            name: 'A2UI Express compilation',
+            stages: COMPILATION_STAGES,
+            pipelineHeading: 'PIPELINE · 3 OPS',
+            bytesMetric: '0 BYTES CHANGED',
+            wireTabs: [
+              { id: 'express', label: 'Express' },
+              { id: 'json', label: 'v1.0 JSON' },
+              { id: 'agent', label: 'C# Agent' },
+              { id: 'fault', label: 'Retry' },
+            ],
+            wireLines: {
+              express: EXPRESS_LINES,
+              json: JSON_LINES,
+              agent: AGENT_LINES,
+              fault: FAULT_LINES,
+            },
+            defaultWire: 'express',
+            cardTitle: 'Surfacekraft.A2ui.Extensions.AI',
+            cardSub: 'net10.0 · Native AOT',
+            cardBody: 'Validated (v0.8 – v1.0)',
+            showSkins: true,
+            stageNote: '',
+            showBars: false,
+            showFlags: false,
+            actionName: 'approve_rollout',
+          },
+          iui: {
+            name: 'Intelligent UI stream',
+            stages: IUI_STAGES,
+            pipelineHeading: 'STREAM · 3 PHASES',
+            bytesMetric: 'ALLOW-SCRIPTS ONLY',
+            wireTabs: [
+              { id: 'delta', label: 'Delta' },
+              { id: 'patch', label: 'AG-UI' },
+              { id: 'agent', label: 'C#' },
+              { id: 'fault', label: 'Guardrails' },
+            ],
+            wireLines: IUI_WIRE_LINES,
+            defaultWire: 'delta',
+            cardTitle: 'Release Latency Widget',
+            cardSub: 'sandbox="allow-scripts" · CSP',
+            cardBody: 'p95 frame time (simulated preview)',
+            showSkins: false,
+            stageNote: 'Isolated iframe · sandbox="allow-scripts"',
+            showBars: true,
+            showFlags: false,
+            actionName: 'send_prompt',
+          },
+          mcp: {
+            name: 'MCP Apps bridge',
+            stages: MCP_STAGES,
+            pipelineHeading: 'BRIDGE · 3 STEPS',
+            bytesMetric: 'UI:// DETERMINISTIC',
+            wireTabs: [
+              { id: 'meta', label: 'Tool Meta' },
+              { id: 'bridge', label: 'AG-UI Bridge' },
+              { id: 'agent', label: 'C# Host' },
+              { id: 'fault', label: 'Policy' },
+            ],
+            wireLines: MCP_WIRE_LINES,
+            defaultWire: 'meta',
+            cardTitle: 'Feature Flag Console',
+            cardSub: 'ui://demo/feature-flags.html',
+            cardBody: 'SEP-1865 mini-app via McpAppAguiBridgeAgent',
+            showSkins: false,
+            stageNote: 'Host-themed ui:// app · mediated RPC',
+            showBars: false,
+            showFlags: true,
+            actionName: 'update_flag_rollout',
+          },
+        };
+
+        var activeRail = 'a2ui';
         var activeStage = 'hydrate';
         var activeWire = 'express';
         var activeSkin = 'a2ui';
+        var previousStageBeforeFault = null;
         var replayTimer = null;
         var bytesFlashTimer = null;
+        var ctaResetTimer = null;
+        var mcpConfirmPending = false;
+        var reducedMotionQuery = window.matchMedia
+          ? window.matchMedia('(prefers-reduced-motion: reduce)')
+          : null;
+
+        function isReducedMotion() {
+          return Boolean(reducedMotionQuery && reducedMotionQuery.matches);
+        }
 
         var dsLabels = {
           a2ui: 'A2UI STANDARD',
@@ -643,14 +865,73 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
           byoc: 'CUSTOM BYOC',
         };
 
-        var wireLinesMap = {
-          express: EXPRESS_LINES,
-          json: JSON_LINES,
-          agent: AGENT_LINES,
-          fault: FAULT_LINES,
-        };
+        function getRail() {
+          return RAILS[activeRail] || RAILS.a2ui;
+        }
 
-        function stopReplay() {
+        function getStageObj(id) {
+          var stages = getRail().stages;
+          for (var i = 0; i < stages.length; i += 1) {
+            if (stages[i].id === id) return stages[i];
+          }
+          return stages[2];
+        }
+
+        function syncReplayAria(isRunning) {
+          if (!replayBtn) return;
+          if (isRunning) {
+            replayBtn.setAttribute('aria-label', 'Stop replay');
+            if (replayLabel) replayLabel.textContent = 'Stop';
+            return;
+          }
+          if (isReducedMotion()) {
+            replayBtn.setAttribute('aria-label', 'Advance to next stage');
+            if (replayLabel) replayLabel.textContent = 'Step';
+          } else {
+            replayBtn.setAttribute(
+              'aria-label',
+              'Replay ' + getRail().name + ' from step 01 to 03'
+            );
+            if (replayLabel) replayLabel.textContent = 'Replay';
+          }
+        }
+
+        if (reducedMotionQuery && reducedMotionQuery.addEventListener) {
+          reducedMotionQuery.addEventListener('change', function () {
+            if (!replayTimer) syncReplayAria(false);
+          });
+        }
+
+        function updateSkinBarState() {
+          var rail = getRail();
+          var faultLocked = rail.showSkins && activeWire === 'fault' && activeStage !== 'hydrate';
+          if (skinBarEl) {
+            skinBarEl.hidden = !rail.showSkins;
+            skinBarEl.classList.toggle('is-fault-locked', faultLocked);
+          }
+          dsBtns.forEach(function (b) {
+            b.disabled = !rail.showSkins || faultLocked;
+          });
+        }
+
+        function cancelMcpConfirmation(logMsg) {
+          if (!mcpConfirmPending) return;
+          mcpConfirmPending = false;
+          var stage = getStageObj(activeStage);
+          if (previewCta) {
+            previewCta.textContent = stage.cardCta;
+            previewCta.classList.remove('is-challenge');
+          }
+          if (previewCancelBtn) {
+            previewCancelBtn.hidden = true;
+          }
+          if (previewLogEl && logMsg) {
+            previewLogEl.textContent = logMsg;
+            announce(logMsg);
+          }
+        }
+
+        function stopReplay(reasonMsg) {
           if (replayTimer) {
             clearInterval(replayTimer);
             replayTimer = null;
@@ -659,13 +940,18 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
             replayBtn.setAttribute('aria-pressed', 'false');
           }
           if (replayLabel) {
-            replayLabel.textContent = 'Replay';
+            replayLabel.textContent = isReducedMotion() ? 'Step' : 'Replay';
+          }
+          syncReplayAria(false);
+          if (reasonMsg) {
+            announce(reasonMsg);
           }
         }
 
         function renderOpsLines() {
           if (!opsCodeEl) return;
-          var lines = wireLinesMap[activeWire] || EXPRESS_LINES;
+          var rail = getRail();
+          var lines = rail.wireLines[activeWire] || rail.wireLines[rail.defaultWire];
           var activeRank = stageOrder.indexOf(activeStage);
 
           opsCodeEl.innerHTML = '';
@@ -703,29 +989,55 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
         }
 
         function updateBadgeAndCaption() {
-          var stage = stageMap[activeStage] || COMPILATION_STAGES[2];
+          var stage = getStageObj(activeStage);
+          var faultSet = FAULT_SUMMARIES[activeRail] || FAULT_SUMMARIES.a2ui;
           if (schemaBadgeEl) {
-            schemaBadgeEl.textContent =
-              activeWire === 'fault' ? 'RETRY · RECOVERED' : stage.badgeLabel;
+            if (activeWire === 'fault') {
+              if (activeStage === 'expose') {
+                schemaBadgeEl.textContent = activeRail === 'a2ui' ? 'SCHEMA ERROR' : 'CHECK FAILED';
+                schemaBadgeEl.setAttribute('data-tone', 'warn');
+              } else if (activeStage === 'bind') {
+                schemaBadgeEl.textContent = activeRail === 'a2ui' ? 'RETRYING' : 'ENFORCING';
+                schemaBadgeEl.setAttribute('data-tone', 'info');
+              } else {
+                schemaBadgeEl.textContent = activeRail === 'a2ui' ? 'RETRY · RECOVERED' : 'POLICY CLEAN';
+                schemaBadgeEl.setAttribute('data-tone', 'ok');
+              }
+            } else {
+              schemaBadgeEl.textContent = stage.badgeLabel;
+              schemaBadgeEl.setAttribute('data-tone', 'ok');
+            }
           }
           if (summaryEl) {
-            summaryEl.textContent = activeWire === 'fault' ? FAULT_SUMMARY : stage.summary;
+            summaryEl.textContent =
+              activeWire === 'fault' ? faultSet[activeStage] || faultSet.hydrate : stage.summary;
           }
         }
 
         function updatePreviewStage(customLog) {
-          var stage = stageMap[activeStage] || COMPILATION_STAGES[2];
+          var stage = getStageObj(activeStage);
+          var isSkeleton = activeStage === 'expose';
+          [cardTitleEl, cardSubEl, cardBodyEl, cardBarsEl, cardFlagsEl].forEach(function (el) {
+            if (el) el.setAttribute('aria-hidden', isSkeleton ? 'true' : 'false');
+          });
+          mcpConfirmPending = false;
+          if (previewCancelBtn) previewCancelBtn.hidden = true;
           if (cardBadgeEl) {
             cardBadgeEl.textContent = stage.cardBadge;
           }
           if (previewCta) {
+            if (ctaResetTimer) {
+              clearTimeout(ctaResetTimer);
+              ctaResetTimer = null;
+            }
             previewCta.textContent = stage.cardCta;
             previewCta.disabled = activeStage !== 'hydrate';
+            previewCta.classList.remove('is-confirmed', 'is-challenge');
           }
           if (previewLogEl) {
             if (customLog) {
               previewLogEl.textContent = customLog;
-            } else if (activeStage === 'hydrate') {
+            } else if (activeRail === 'a2ui' && activeStage === 'hydrate') {
               previewLogEl.textContent =
                 'Hydrated via ' +
                 (dsLabels[activeSkin] || activeSkin.toUpperCase()) +
@@ -737,14 +1049,34 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
         }
 
         function setWireView(view) {
+          var prevWire = activeWire;
           activeWire = view;
           wireBtns.forEach(function (b) {
             var isSelected = b.getAttribute('data-wire-view') === view;
             b.classList.toggle('is-active', isSelected);
             b.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
           });
+          if (view === 'fault' && prevWire !== 'fault' && activeStage === 'hydrate') {
+            previousStageBeforeFault = activeStage;
+            var firstBtn = document.querySelector('[data-stage="expose"]');
+            if (firstBtn) {
+              selectStage(firstBtn, true, 'Showing step 01 fault before retry and recovery.');
+              return;
+            }
+          } else if (view !== 'fault' && prevWire === 'fault' && previousStageBeforeFault) {
+            var restoreId = previousStageBeforeFault;
+            previousStageBeforeFault = null;
+            var restoreBtn = document.querySelector('[data-stage="' + restoreId + '"]');
+            if (restoreBtn) {
+              selectStage(restoreBtn, true);
+              return;
+            }
+          } else if (view !== 'fault') {
+            previousStageBeforeFault = null;
+          }
           updateBadgeAndCaption();
           renderOpsLines();
+          updateSkinBarState();
         }
 
         function selectStage(btn, fromUser, customLog) {
@@ -785,7 +1117,70 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
           updateBadgeAndCaption();
           renderOpsLines();
           updatePreviewStage(customLog);
+          updateSkinBarState();
         }
+
+        function selectRail(railId) {
+          stopReplay();
+          previousStageBeforeFault = null;
+          activeRail = RAILS[railId] ? railId : 'a2ui';
+          var rail = getRail();
+          if (workbench) workbench.setAttribute('data-active-rail', activeRail);
+
+          railBtns.forEach(function (b) {
+            var selected = b.getAttribute('data-rail-pick') === activeRail;
+            b.setAttribute('aria-selected', selected ? 'true' : 'false');
+            b.setAttribute('tabindex', selected ? '0' : -1);
+          });
+
+          if (pipelineHeadingEl) pipelineHeadingEl.textContent = rail.pipelineHeading;
+          if (bytesMetricEl) bytesMetricEl.textContent = rail.bytesMetric;
+          syncReplayAria(false);
+
+          wireBtns.forEach(function (b, idx) {
+            var def = rail.wireTabs[idx];
+            if (!def) return;
+            b.setAttribute('data-wire-view', def.id);
+            b.textContent = def.label;
+          });
+
+          stageBtns.forEach(function (b, idx) {
+            var st = rail.stages[idx];
+            var lbl = b.querySelector('.sw-stage-label');
+            if (lbl && st) lbl.textContent = st.label;
+            if (st) b.setAttribute('data-op', st.op);
+          });
+
+          if (cardTitleEl) cardTitleEl.textContent = rail.cardTitle;
+          if (cardSubEl) cardSubEl.textContent = rail.cardSub;
+          if (cardBodyEl) cardBodyEl.textContent = rail.cardBody;
+          if (cardBarsEl) cardBarsEl.hidden = !rail.showBars;
+          if (cardFlagsEl) cardFlagsEl.hidden = !rail.showFlags;
+
+          updateSkinBarState();
+          if (stageRailNoteEl) {
+            stageRailNoteEl.hidden = rail.showSkins;
+            stageRailNoteEl.textContent = rail.stageNote;
+          }
+
+          if (previewCard) {
+            previewCard.setAttribute('data-ds', rail.showSkins ? activeSkin : activeRail);
+          }
+
+          setWireView(rail.defaultWire);
+          var hydrateBtn = document.querySelector('[data-stage="hydrate"]');
+          if (hydrateBtn) selectStage(hydrateBtn, false);
+          announce('Switched workbench to ' + rail.name);
+        }
+
+        railBtns.forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            selectRail(btn.getAttribute('data-rail-pick') || 'a2ui');
+          });
+        });
+        wireRovingTabs(railBtns, function (btn) {
+          selectRail(btn.getAttribute('data-rail-pick') || 'a2ui');
+        });
 
         stageBtns.forEach(function (btn) {
           btn.addEventListener('click', function () {
@@ -798,27 +1193,42 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
 
         wireBtns.forEach(function (btn) {
           btn.addEventListener('click', function () {
-            var view = btn.getAttribute('data-wire-view') || 'express';
+            var view = btn.getAttribute('data-wire-view') || getRail().defaultWire;
             setWireView(view);
           });
         });
 
         if (replayBtn) {
+          syncReplayAria(false);
           replayBtn.addEventListener('click', function () {
             if (replayTimer) {
-              stopReplay();
+              stopReplay('Replay stopped.');
+              return;
+            }
+
+            if (isReducedMotion()) {
+              var currentIdx = stageOrder.indexOf(activeStage);
+              var nextIdx = (currentIdx + 1) % stageBtns.length;
+              selectStage(
+                stageBtns[nextIdx],
+                false,
+                'Reduced motion enabled: stepped to stage 0' + (nextIdx + 1) + ' of 03.'
+              );
+              announce('Stepped to stage ' + (nextIdx + 1) + ' of 3.');
               return;
             }
 
             var stepIndex = 0;
             replayBtn.setAttribute('aria-pressed', 'true');
             if (replayLabel) replayLabel.textContent = 'Stop';
+            syncReplayAria(true);
             selectStage(stageBtns[stepIndex], false);
+            announce('Replaying 3 stages.');
 
             replayTimer = setInterval(function () {
               stepIndex += 1;
               if (stepIndex >= stageBtns.length) {
-                stopReplay();
+                stopReplay('Replay complete.');
                 return;
               }
               selectStage(stageBtns[stepIndex], false);
@@ -826,10 +1236,10 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
           });
         }
 
-        // Design system skin switcher
-        var dsBtns = Array.from(document.querySelectorAll('[data-ds-pick]'));
+        // Design system skin switcher (A2UI only)
         dsBtns.forEach(function (btn) {
           btn.addEventListener('click', function () {
+            if (activeRail !== 'a2ui') return;
             stopReplay();
             var skin = btn.getAttribute('data-ds-pick') || 'a2ui';
             activeSkin = skin;
@@ -866,58 +1276,158 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
           });
         });
 
-        // Interactive action event emission inside stage
+        // Interactive action event emission (two-step confirmation on MCP Apps)
         var clickCount = 0;
+        if (previewCancelBtn) {
+          previewCancelBtn.addEventListener('click', function () {
+            cancelMcpConfirmation('Action cancelled — confirmation token discarded.');
+            if (previewCta) previewCta.focus();
+          });
+        }
+        document.addEventListener('keydown', function (event) {
+          if (event.key === 'Escape' && mcpConfirmPending) {
+            cancelMcpConfirmation('Action cancelled — confirmation token discarded.');
+            if (previewCta) previewCta.focus();
+          }
+        });
         if (previewCta && previewLogEl) {
           previewCta.addEventListener('click', function () {
+            var rail = getRail();
+            var stage = getStageObj(activeStage);
+
+            if (activeRail === 'mcp' && !mcpConfirmPending) {
+              mcpConfirmPending = true;
+              previewCta.textContent = 'Confirm action (2/2)';
+              previewCta.classList.add('is-challenge');
+              if (previewCancelBtn) previewCancelBtn.hidden = false;
+              var challengeMsg =
+                '202 confirmation_required · confirm again or cancel to discard token.';
+              previewLogEl.textContent = challengeMsg;
+              announce(challengeMsg);
+              return;
+            }
+
+            mcpConfirmPending = false;
+            if (previewCancelBtn) previewCancelBtn.hidden = true;
+            previewCta.classList.remove('is-challenge');
             clickCount += 1;
-            previewLogEl.textContent =
-              '→ Emitted v1.0 action { "event": { "name": "approve_rollout", "seq": ' +
+            var msg =
+              '→ Emitted ' +
+              activeRail.toUpperCase() +
+              ' action { "name": "' +
+              rail.actionName +
+              '", "seq": ' +
               clickCount +
-              ' } }';
+              ' }';
+            previewLogEl.textContent = msg;
+            announce(msg);
+            previewCta.textContent = 'Action sent ✓';
+            previewCta.classList.add('is-confirmed');
+            if (ctaResetTimer) clearTimeout(ctaResetTimer);
+            ctaResetTimer = setTimeout(function () {
+              previewCta.textContent = stage.cardCta;
+              previewCta.classList.remove('is-confirmed');
+            }, 1300);
           });
         }
 
-        // Package branch filter
+        // Package branch filter with accurate odd-card span & live count
         var branchChips = Array.from(document.querySelectorAll('[data-branch-filter]'));
         var pkgCards = Array.from(document.querySelectorAll('.sw-pkg-card'));
+        var filterStatusEl = document.getElementById('sw-filter-status');
+
+        function applyFilter(branch) {
+          var visible = [];
+          pkgCards.forEach(function (card) {
+            var matches = branch === 'all' || card.getAttribute('data-branch') === branch;
+            if (matches) {
+              card.removeAttribute('hidden');
+              visible.push(card);
+            } else {
+              card.setAttribute('hidden', '');
+            }
+          });
+          if (filterStatusEl) {
+            filterStatusEl.textContent =
+              'Showing ' + visible.length + ' of ' + pkgCards.length + ' packages';
+          }
+        }
+
         branchChips.forEach(function (chip) {
           chip.addEventListener('click', function () {
             var branch = chip.getAttribute('data-branch-filter') || 'all';
             branchChips.forEach(function (c) {
               c.setAttribute('aria-pressed', c === chip ? 'true' : 'false');
             });
-            pkgCards.forEach(function (card) {
-              var matches = branch === 'all' || card.getAttribute('data-branch') === branch;
-              if (matches) {
-                card.removeAttribute('hidden');
-              } else {
-                card.setAttribute('hidden', '');
-              }
-            });
+            applyFilter(branch);
           });
         });
 
-        function flashCopy(labelEl, restoreText) {
+        function legacyCopy(text) {
+          try {
+            var ta = document.createElement('textarea');
+            ta.value = text;
+            ta.setAttribute('readonly', '');
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            var ok = document.execCommand('copy');
+            document.body.removeChild(ta);
+            return ok;
+          } catch {
+            return false;
+          }
+        }
+
+        function copyText(text, labelEl, restoreText) {
           if (!labelEl) return;
-          labelEl.textContent = 'COPIED';
-          setTimeout(function () {
-            labelEl.textContent = restoreText;
-          }, 1400);
+          function show(state, announced) {
+            if (labelEl._copyTimer) clearTimeout(labelEl._copyTimer);
+            labelEl.textContent = state;
+            labelEl.setAttribute('data-copy-state', state.toLowerCase());
+            announce(announced);
+            labelEl._copyTimer = setTimeout(function () {
+              labelEl.textContent = restoreText;
+              labelEl.removeAttribute('data-copy-state');
+              labelEl._copyTimer = null;
+            }, 1600);
+          }
+          if (!text) {
+            show('FAILED', 'Nothing to copy.');
+            return;
+          }
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard
+              .writeText(text)
+              .then(function () {
+                show('COPIED', 'Copied command to clipboard.');
+              })
+              .catch(function () {
+                if (legacyCopy(text)) {
+                  show('COPIED', 'Copied command to clipboard.');
+                } else {
+                  show('FAILED', 'Copy failed. Select and copy manually.');
+                }
+              });
+            return;
+          }
+          if (legacyCopy(text)) {
+            show('COPIED', 'Copied command to clipboard.');
+          } else {
+            show('FAILED', 'Clipboard unavailable. Select and copy manually.');
+          }
         }
 
         Array.from(document.querySelectorAll('[data-copy-text]')).forEach(function (btn) {
           btn.addEventListener('click', function () {
             var text = btn.getAttribute('data-copy-text') || '';
             var tag = btn.querySelector('.sw-copy-tag');
-            if (navigator.clipboard && text) {
-              navigator.clipboard.writeText(text).catch(function () {});
-            }
-            flashCopy(tag, 'COPY');
+            copyText(text, tag, 'COPY');
           });
         });
 
-        // Quickstart tabs & copy
+        // Quickstart tabs & dynamic footer guide link
         var qsMap = {};
         QUICKSTART_TABS.forEach(function (t) {
           qsMap[t.id] = t;
@@ -925,6 +1435,8 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
         var activeQs = QUICKSTART_TABS[0].id;
         var qsCodeEl = document.getElementById('sw-qs-code');
         var qsPanel = document.getElementById('sw-qs-tabpanel');
+        var qsGuideLink = document.getElementById('sw-qs-guide-link');
+        var qsGuideLabel = document.getElementById('sw-qs-guide-label');
         var qsTabs = Array.from(document.querySelectorAll('[data-qs-tab]'));
 
         function renderQuickstartLines(lines) {
@@ -947,6 +1459,12 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
           });
         }
 
+        function resolveGuideUrl(href) {
+          if (!href) return basePath;
+          var cleanBase = basePath.replace(/\/$/, '');
+          return cleanBase + href;
+        }
+
         function selectQsTab(tab) {
           var id = tab.getAttribute('data-qs-tab') || QUICKSTART_TABS[0].id;
           activeQs = id;
@@ -955,11 +1473,18 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
             t.setAttribute('aria-selected', isSelected ? 'true' : 'false');
             t.setAttribute('tabindex', isSelected ? '0' : -1);
           });
-          if (qsCodeEl && qsMap[id]) {
-            renderQuickstartLines(qsMap[id].lines);
+          var info = qsMap[id];
+          if (qsCodeEl && info) {
+            renderQuickstartLines(info.lines);
           }
           if (qsPanel && tab.id) {
             qsPanel.setAttribute('aria-labelledby', tab.id);
+          }
+          if (qsGuideLink && info) {
+            qsGuideLink.setAttribute('href', resolveGuideUrl(info.guideHref));
+          }
+          if (qsGuideLabel && info) {
+            qsGuideLabel.textContent = info.guideLabel;
           }
         }
 
@@ -974,10 +1499,7 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
         if (qsCopyBtn) {
           qsCopyBtn.addEventListener('click', function () {
             var code = (qsMap[activeQs] && qsMap[activeQs].code) || '';
-            if (navigator.clipboard && code) {
-              navigator.clipboard.writeText(code).catch(function () {});
-            }
-            flashCopy(qsCopyBtn, 'COPY SNIPPET');
+            copyText(code, qsCopyBtn, 'COPY SNIPPET');
           });
         }
       })();

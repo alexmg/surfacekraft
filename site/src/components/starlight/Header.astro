@@ -6,6 +6,7 @@ import { withBase } from '../../lib/paths';
 
 const pathname = Astro.url.pathname;
 const isGettingStarted = pathname.includes('/docs/getting-started');
+const isProtocols = pathname.includes('/docs/supported-protocols');
 const isPlayground = pathname.includes('/docs/playground-and-providers');
 const isOverview = pathname.endsWith('/docs') || pathname.endsWith('/docs/');
 ---
@@ -23,15 +24,18 @@ const isOverview = pathname.endsWith('/docs') || pathname.endsWith('/docs/');
       href={withBase('/docs/')}
       class:list={['sw-sl-section-badge', { 'is-active': isOverview }]}
     >
-      DOCS · V1.0
+      DOCS
     </a>
     <nav class="sw-sl-top-links" aria-label="Site sections">
       <a href={withBase('/docs/')} class:list={[{ 'is-current': isOverview }]}>Overview</a>
+      <a href={withBase('/docs/supported-protocols/')} class:list={[{ 'is-current': isProtocols }]}>
+        Protocols
+      </a>
       <a href={withBase('/docs/getting-started/')} class:list={[{ 'is-current': isGettingStarted }]}>
-        Get Started
+        Get started
       </a>
       <a href={withBase('/docs/playground-and-providers/')} class:list={[{ 'is-current': isPlayground }]}>
-        Playground
+        Playground Guide
       </a>
     </nav>
   </div>
