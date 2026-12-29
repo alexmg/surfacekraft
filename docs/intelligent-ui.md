@@ -4,8 +4,8 @@
 
 Open Intelligent UI is split cleanly into two layered packages matching Surfacekraft's A2UI layout:
 
-- **`Surfacekraft.IntelligentUi`** (transport-neutral `Microsoft.Extensions.AI`, zero ASP.NET Core) — `.UseIntelligentUi(...)` (`IntelligentUiChatClient`), `IntelligentUiArgsParser`, `IntelligentUiValidator` (`IUI001`–`IUI007`), `IntelligentUiCspOptions` / `IntelligentUiCspBuilder`, `IntelligentUiHostFunctionRegistry`, `IntelligentUiDiagnostics`, and multi-rail `IPresentationRouter` implementations.
-- **`Surfacekraft.IntelligentUi.Hosting.AgUi`** (ASP.NET Core AG-UI) — `IntelligentUiWidgetAguiAgent`, 4-rail `IntelligentUiAguiAgent`, `IntelligentUiSurfaceEmitter`, `MapIntelligentUiSandboxEndpoints`, `JevPresentationRouterOptionsExtensions.WithA2uiCatalog(...)`, and `IIntelligentUiRunObserver`.
+- **`Surfacekraft.IntelligentUi`** (transport-neutral `IChatClient`, zero ASP.NET Core): `.UseIntelligentUi(...)` middleware, static `IUI001`–`IUI007` validation, CSP policy, typed host functions, diagnostics, and presentation routers.
+- **`Surfacekraft.IntelligentUi.Hosting.AgUi`** (ASP.NET Core AG-UI): single-widget and 4-rail router agents, surface emission, sandbox HTTP endpoints, catalog summary wiring, and run observers.
 
 > [!NOTE]
 > Looking for a side-by-side comparison of **A2UI**, **Intelligent UI**, and **MCP Apps**? See [Supported Protocols](./supported-protocols.md).
@@ -177,6 +177,8 @@ app.Run();
 ```
 
 ---
+
+<a id="hybrid-routing"></a>
 
 ## Hybrid Intelligent UI Routing (`IntelligentUiAguiAgent`)
 

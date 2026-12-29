@@ -24,8 +24,25 @@ export interface WireLine {
   spans: CodeSpan[];
 }
 
-export const FAULT_SUMMARY =
-  'Schema errors trigger an automatic corrective retry via IChatClient, with DirectJson fallback armed if Express fails.';
+export const FAULT_SUMMARIES: Record<'a2ui' | 'iui' | 'mcp', Record<PipelineStageId, string>> = {
+  a2ui: {
+    expose: 'Attempt 1 hit SchemaError at "btn_1" (unknown prop "onClick"). Corrective retry armed.',
+    bind: 'MaxCompileRetries = 1 appended the catalog fix prompt back to IChatClient.',
+    hydrate: 'Recovered cleanly: emitted 3 validated v1.0 ops with DirectJson fallback armed.',
+  },
+  iui: {
+    expose: 'Static rule IUI002 caught blocked localStorage access inside the generated script.',
+    bind: 'Streaming-safe replacement retry requested before final widget activation.',
+    hydrate: '0 errors across IUI001–IUI007. Isolated sandbox runs allow-scripts only.',
+  },
+  mcp: {
+    expose: 'MCPAPP001 rejected a non-ui:// resource URI before pre-fetching HTML.',
+    bind: 'MCPAPP003 stripped non-HTTPS origins from the declared CSP allowlist.',
+    hydrate: 'Policy clean: write and destructive tool calls require single-use confirmation tokens.',
+  },
+};
+
+export const FAULT_SUMMARY = FAULT_SUMMARIES.a2ui.hydrate;
 
 export type RailId = 'a2ui' | 'iui' | 'mcp';
 
@@ -771,7 +788,7 @@ export const PACKAGE_STATIONS: PackageStation[] = [
     whenToUse:
       'Connect ASP.NET Core backends to <CopilotKit> v2 React frontends with A2UI, Intelligent UI, and MCP Apps capability flags on /info.',
     install: 'dotnet add package Surfacekraft.A2ui.Hosting.CopilotKit --prerelease',
-    guideHref: '/docs/hosting-agui-and-copilotkit/',
+    guideHref: '/docs/hosting-agui-and-copilotkit/#copilotkit',
     guideLabel: 'CopilotKit Setup',
   },
   {
@@ -797,7 +814,7 @@ export const PACKAGE_STATIONS: PackageStation[] = [
     whenToUse:
       'Host IntelligentUiWidgetAguiAgent, 4-rail IntelligentUiAguiAgent, MapIntelligentUiSandboxEndpoints, streaming retries, and run observers.',
     install: 'dotnet add package Surfacekraft.IntelligentUi.Hosting.AgUi --prerelease',
-    guideHref: '/docs/intelligent-ui/',
+    guideHref: '/docs/intelligent-ui/#hybrid-routing',
     guideLabel: 'Hybrid Routing',
   },
   {
@@ -823,7 +840,7 @@ export const PACKAGE_STATIONS: PackageStation[] = [
     whenToUse:
       'Wrap any AIAgent in McpAppAguiBridgeAgent with collision policies, cross-rail model context, and /resource, /tools/call, /resources/read, and /context endpoints.',
     install: 'dotnet add package Surfacekraft.McpApps.Hosting.AgUi --prerelease',
-    guideHref: '/docs/mcp-apps/',
+    guideHref: '/docs/mcp-apps/#agui-bridge',
     guideLabel: 'Bridge & Mediation',
   },
   {
@@ -906,19 +923,29 @@ export interface QuickstartTab {
   label: string;
   lines: CodeSpan[][];
   code: string;
+  guideHref: string;
+  guideLabel: string;
 }
 
-function makeQuickstartTab(id: string, label: string, lines: CodeSpan[][]): QuickstartTab {
+function makeQuickstartTab(
+  id: string,
+  label: string,
+  lines: CodeSpan[][],
+  guideHref: string,
+  guideLabel: string
+): QuickstartTab {
   return {
     id,
     label,
     lines,
     code: lines.map((line) => line.map((span) => span.text).join('')).join('\n'),
+    guideHref,
+    guideLabel,
   };
 }
 
 export const QUICKSTART_TABS: QuickstartTab[] = [
-  makeQuickstartTab('install', '01 · Install', [
+  makeQuickstartTab('install', 'Install', [
     [{ text: '# Core A2UI SDK + Microsoft.Extensions.AI middleware', kind: 'dim' }],
     formatInstallSpans('dotnet add package Surfacekraft.A2ui.AgentSdk --prerelease'),
     formatInstallSpans('dotnet add package Surfacekraft.A2ui.Extensions.AI --prerelease'),
@@ -928,8 +955,8 @@ export const QUICKSTART_TABS: QuickstartTab[] = [
     formatInstallSpans('dotnet add package Surfacekraft.McpApps --prerelease'),
     [{ text: '' }],
     [{ text: '# Add *.Hosting.AgUi packages for ASP.NET Core SSE hosts', kind: 'dim' }],
-  ]),
-  makeQuickstartTab('a2ui', '02 · A2UI', [
+  ], '/docs/getting-started/', 'Read Getting Started'),
+  makeQuickstartTab('a2ui', 'A2UI', [
     [
       { text: 'var ', kind: 'kw' },
       { text: 'generator = ' },
@@ -964,8 +991,8 @@ export const QUICKSTART_TABS: QuickstartTab[] = [
     [{ text: '        EnableExpressToDirectJsonFallback = ' }, { text: 'true', kind: 'kw' }, { text: ',' }],
     [{ text: '    })' }],
     [{ text: '    .' }, { text: 'Build', kind: 'fn' }, { text: '();' }],
-  ]),
-  makeQuickstartTab('iui', '03 · Intelligent UI', [
+  ], '/docs/extensions-ai/', 'Read A2UI Middleware Guide'),
+  makeQuickstartTab('iui', 'Intelligent UI', [
     [{ text: 'IChatClient ', kind: 'comp' }, { text: 'client = innerClient.' }, { text: 'AsBuilder', kind: 'fn' }, { text: '()' }],
     [{ text: '    .' }, { text: 'UseIntelligentUi', kind: 'fn' }, { text: '(options =>' }],
     [{ text: '    {' }],
@@ -975,8 +1002,8 @@ export const QUICKSTART_TABS: QuickstartTab[] = [
     [{ text: '        options.CspOptions = ' }, { text: 'new ', kind: 'kw' }, { text: 'IntelligentUiCspOptions', kind: 'comp' }, { text: '();' }],
     [{ text: '    })' }],
     [{ text: '    .' }, { text: 'Build', kind: 'fn' }, { text: '();' }],
-  ]),
-  makeQuickstartTab('mcp', '04 · MCP Apps', [
+  ], '/docs/intelligent-ui/', 'Read Intelligent UI Guide'),
+  makeQuickstartTab('mcp', 'MCP Apps', [
     [{ text: 'var ', kind: 'kw' }, { text: 'registry = ' }, { text: 'new ', kind: 'kw' }, { text: 'InMemoryMcpAppHostRegistry', kind: 'comp' }, { text: '();' }],
     [{ text: 'var ', kind: 'kw' }, { text: 'backend = ' }, { text: 'new ', kind: 'kw' }, { text: 'McpClientAppHostBackend', kind: 'comp' }, { text: '(registry, ' }, { text: 'new', kind: 'kw' }, { text: '());' }],
     [{ text: 'var ', kind: 'kw' }, { text: 'tools = ' }, { text: 'await ', kind: 'kw' }, { text: 'backend.' }, { text: 'RegisterClientAsync', kind: 'fn' }, { text: '(' }, { text: '"flags"', kind: 'str' }, { text: ', ' }, { text: '"Flags"', kind: 'str' }, { text: ', mcpClient);' }],
@@ -985,5 +1012,5 @@ export const QUICKSTART_TABS: QuickstartTab[] = [
     [{ text: '    .' }, { text: 'UseMcpApps', kind: 'fn' }, { text: '()' }],
     [{ text: '    .' }, { text: 'UseFunctionInvocation', kind: 'fn' }, { text: '()' }],
     [{ text: '    .' }, { text: 'Build', kind: 'fn' }, { text: '();' }],
-  ]),
+  ], '/docs/mcp-apps/', 'Read MCP Apps Guide'),
 ];

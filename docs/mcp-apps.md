@@ -4,8 +4,8 @@
 
 MCP Apps (SEP-1865 / `io.modelcontextprotocol/ui`) support is organized into two layered packages matching Surfacekraft's A2UI layout:
 
-- **`Surfacekraft.McpApps`** (transport-neutral `Microsoft.Extensions.AI` + `ModelContextProtocol`, zero ASP.NET Core, independent of `Surfacekraft.A2ui.*`) — `.UseMcpApps(...)` (`McpAppsChatClient`), turnkey `McpClientAppHostBackend`, `IMcpAppResourceCache`, `IMcpAppModelContextStore`, single-use `IMcpAppConfirmationTokenStore`, `McpAppToolFilter`, `McpAppCspBuilder`, `McpAppBridgePolicy`, and `McpAppDiagnostics`.
-- **`Surfacekraft.McpApps.Hosting.AgUi`** (ASP.NET Core AG-UI) — `McpAppAguiBridgeAgent`, `McpAppSurfaceEmitter`, `MapMcpAppHostEndpoints` (`/resource`, `/tools/call`, `/resources/read`, `/context`), `HttpContextMcpAppSessionAccessor`, and `IMcpAppBridgeObserver`.
+- **`Surfacekraft.McpApps`** (transport-neutral `IChatClient` + MCP, independent of `Surfacekraft.A2ui.*`): `.UseMcpApps(...)` middleware, `McpClientAppHostBackend`, resource caching, model-context store, confirmation tokens, CSP builder, bridge policy, and diagnostics.
+- **`Surfacekraft.McpApps.Hosting.AgUi`** (ASP.NET Core AG-UI): `McpAppAguiBridgeAgent`, surface emitter, mediated host endpoints (`/resource`, `/tools/call`, `/resources/read`, `/context`), session accessor, and bridge observers.
 
 > [!NOTE]
 > Looking for a side-by-side comparison of **A2UI**, **Intelligent UI**, and **MCP Apps**? See [Supported Protocols](./supported-protocols.md).
@@ -107,6 +107,8 @@ builder.Services.AddMcpAppClient(
     serverName: "Feature Flags",
     transportFactory: _ => new HttpClientTransport(new() { Endpoint = new Uri("https://flags.example/mcp") }));
 ```
+
+<a id="agui-bridge"></a>
 
 ## Hosting & Mediating MCP Apps over AG-UI
 

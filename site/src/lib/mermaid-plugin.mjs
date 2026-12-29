@@ -19,7 +19,7 @@ function classifyDiagram(raw) {
     const isHorizontal = /\b(?:LR|RL)\b/.test(firstLine);
     return {
       label: isHorizontal ? 'FLOW DIAGRAM' : 'ARCHITECTURE DIAGRAM',
-      status: 'SCROLL TO INSPECT',
+      status: 'INTERACTIVE VECTOR',
     };
   }
   if (/^stateDiagram/i.test(firstLine)) {

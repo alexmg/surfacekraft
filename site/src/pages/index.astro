@@ -8,7 +8,7 @@ import FontPreloads from '../components/FontPreloads.astro';
 import { withBase } from '../lib/paths';
 import {
   COMPILATION_STAGES,
-  FAULT_SUMMARY,
+  FAULT_SUMMARIES,
   AGENT_LINES,
   EXPRESS_LINES,
   JSON_LINES,
@@ -91,6 +91,14 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
       content="Surfacekraft: Modular .NET 10 SDK, Microsoft.Extensions.AI middleware, ASP.NET Core AG-UI & CopilotKit hosting, and Roslyn source generator for A2UI, Open Intelligent UI, and MCP Apps (SEP-1865)."
     />
     <link rel="icon" type="image/svg+xml" href={faviconHref} />
+    <link rel="canonical" href={new URL(withBase('/'), Astro.site || 'https://surfacekraft.dev').href} />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Surfacekraft — .NET SDK for A2UI, Open Intelligent UI & MCP Apps" />
+    <meta
+      property="og:description"
+      content="Modular .NET 10 SDK, Microsoft.Extensions.AI middleware, ASP.NET Core AG-UI & CopilotKit hosting, and Roslyn source generator for A2UI, Open Intelligent UI, and MCP Apps (SEP-1865)."
+    />
+    <meta property="og:url" content={new URL(withBase('/'), Astro.site || 'https://surfacekraft.dev').href} />
   </head>
   <body class="sw-landing-body">
     <a href="#main-content" class="sw-skip-link">Skip to content</a>
@@ -106,10 +114,9 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
         </a>
 
         <nav class="sw-nav" aria-label="Primary">
-          <a href={docsOverviewHref} class="sw-nav-link">Docs</a>
+          <a href={docsOverviewHref} class="sw-nav-link sw-nav-hide-sm">Docs</a>
           <a href="#packages" class="sw-nav-link sw-nav-hide-sm">Packages</a>
           <a href="#quickstart" class="sw-nav-link sw-nav-hide-sm">Quickstart</a>
-          <a href={playgroundGuideHref} class="sw-nav-link sw-nav-hide-sm">Playground</a>
           <a
             href="https://github.com/alexmg/surfacekraft"
             class="sw-nav-link sw-nav-hide-sm"
@@ -118,17 +125,18 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
           >
             GitHub
           </a>
-          <details class="sw-nav-menu">
-            <summary class="sw-nav-menu-toggle" aria-label="More navigation links">
+          <details class="sw-nav-menu" id="sw-nav-menu">
+            <summary class="sw-nav-menu-toggle" aria-label="Navigation menu">
               Menu
               <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">
                 <path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
               </svg>
             </summary>
             <div class="sw-nav-menu-panel">
+              <a href={docsOverviewHref} class="sw-nav-menu-link">Docs</a>
               <a href="#packages" class="sw-nav-menu-link">Packages</a>
               <a href="#quickstart" class="sw-nav-menu-link">Quickstart</a>
-              <a href={playgroundGuideHref} class="sw-nav-menu-link">Playground</a>
+              <a href={playgroundGuideHref} class="sw-nav-menu-link">Playground Guide</a>
               <a
                 href="https://github.com/alexmg/surfacekraft"
                 class="sw-nav-menu-link"
@@ -141,15 +149,6 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
           </details>
           <a href={getStartedHref} class="sw-nav-cta">
             Get started
-            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-              <path
-                d="M3 8h10M9 4l4 4-4 4"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              />
-            </svg>
           </a>
         </nav>
       </div>
@@ -193,16 +192,13 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
             </div>
           </div>
 
-          <div class="sw-rail-switcher" role="tablist" aria-label="Protocol rail preview">
+          <div class="sw-rail-switcher" role="group" aria-label="Protocol rail preview">
             {RAIL_TABS.map((rail, i) => (
               <button
                 type="button"
-                role="tab"
                 class="sw-rail-tab"
                 id={`rail-tab-${rail.id}`}
-                aria-controls="compilation-workbench"
-                aria-selected={i === 0 ? 'true' : 'false'}
-                tabindex={i === 0 ? 0 : -1}
+                aria-pressed={i === 0 ? 'true' : 'false'}
                 data-rail-pick={rail.id}
               >
                 <span class="sw-rail-tab-label">{rail.label}</span>
@@ -397,7 +393,7 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
             <!-- Right Pane: Architectural-Grid Live Renderer Stage -->
             <div class="sw-preview-col">
               <div class="sw-preview-top">
-                <div class="sw-skin-bar" role="group" aria-label="Switch frontend design system">
+                <div class="sw-skin-bar" id="sw-skin-bar" role="group" aria-label="Switch frontend design system (A2UI only)">
                   <button type="button" class="sw-skin-btn" data-ds-pick="a2ui" aria-pressed="true">
                     <BrandMarks kind="a2ui" size={13} /> A2UI
                   </button>
@@ -411,6 +407,7 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
                     <BrandMarks kind="byoc" size={12} /> BYOC
                   </button>
                 </div>
+                <span class="sw-stage-rail-note" id="sw-stage-rail-note" hidden></span>
               </div>
 
               <div class="sw-preview-stage">
@@ -422,12 +419,12 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
                   <p class="sw-card-sub" id="sw-card-sub">net10.0 · Native AOT</p>
                   <hr class="sw-card-divider" />
                   <p class="sw-card-body" id="sw-card-body">Validated (v0.8 – v1.0)</p>
-                  <div class="sw-card-bars" id="sw-card-bars" hidden aria-hidden="true">
-                    <span style="width: 72%"></span>
-                    <span style="width: 91%"></span>
-                    <span style="width: 58%"></span>
+                  <div class="sw-card-bars" id="sw-card-bars" hidden>
+                    <div class="sw-bar-row"><span>p50</span><div class="sw-bar-track"><span style="width: 34%"></span></div><em>42ms</em></div>
+                    <div class="sw-bar-row"><span>p95</span><div class="sw-bar-track"><span style="width: 72%"></span></div><em>118ms</em></div>
+                    <div class="sw-bar-row"><span>p99</span><div class="sw-bar-track"><span style="width: 92%"></span></div><em>164ms</em></div>
                   </div>
-                  <div class="sw-card-flags" id="sw-card-flags" hidden aria-hidden="true">
+                  <div class="sw-card-flags" id="sw-card-flags" hidden>
                     <div class="sw-flag-row"><span>streaming_input</span><strong>ON</strong></div>
                     <div class="sw-flag-row"><span>confirm_destructive</span><strong>REQUIRED</strong></div>
                   </div>
@@ -445,9 +442,28 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
         </div>
       </section>
 
-      <!-- BAND 2: Modular Packages for .NET 10 -->
+      <!-- BAND 2: Protocol Orientation & Modular Packages for .NET 10 -->
       <section id="packages" class="sw-packages-band" aria-labelledby="packages-heading">
         <div class="sw-container">
+          <div class="sw-protocol-strip sw-protocol-strip-top">
+            <a href={withBase('/docs/concepts-and-formats/')} class="sw-proto-item">
+              <span class="sw-proto-name">A2UI (v0.8–v1.0)</span>
+              <span class="sw-proto-desc">Model-authored declarative surfaces in your design system</span>
+            </a>
+            <a href={withBase('/docs/intelligent-ui/')} class="sw-proto-item">
+              <span class="sw-proto-name">Open Intelligent UI</span>
+              <span class="sw-proto-desc">Streamed HTML/CSS/JS widgets inside isolated sandboxes</span>
+            </a>
+            <a href={withBase('/docs/mcp-apps/')} class="sw-proto-item">
+              <span class="sw-proto-name">MCP Apps (SEP-1865)</span>
+              <span class="sw-proto-desc">Deterministic <code>ui://</code> mini-apps bridged from MCP tools</span>
+            </a>
+            <a href={protocolsHref} class="sw-proto-item sw-proto-compare">
+              <span class="sw-proto-name">Compare all three →</span>
+              <span class="sw-proto-desc">Security models, streaming &amp; routing trade-offs</span>
+            </a>
+          </div>
+
           <div class="sw-section-header">
             <div class="sw-section-title-col">
               <h2 id="packages-heading" class="sw-section-h2">
@@ -507,7 +523,7 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
                     data-copy-text={pkg.install}
                     aria-label={`Copy ${pkg.install}`}
                   >
-                    <code set:html={renderSpansHtml(formatInstallSpans(pkg.install))} />
+                    <span class="sw-copy-text"><code set:html={renderSpansHtml(formatInstallSpans(pkg.install))} /></span>
                     <span class="sw-copy-tag">COPY</span>
                   </button>
                   <a href={withBase(pkg.guideHref)} class="sw-pkg-guide-link">
@@ -520,7 +536,7 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
         </div>
       </section>
 
-      <!-- BAND 3: Protocol Versions & 5-Minute Quickstart -->
+      <!-- BAND 3: Protocol Versions & Quickstart -->
       <section id="quickstart" class="sw-closing-band" aria-labelledby="quickstart-heading">
         <div class="sw-container">
           <div class="sw-section-header">
@@ -529,29 +545,10 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
                 Three UI protocols. One modular .NET SDK.
               </h2>
               <p class="sw-section-desc">
-                Compare declarative A2UI surfaces, streamed Intelligent UI widgets, and deterministic
-                MCP Apps, or run the 4-rail Playground locally with .NET Aspire.
+                Negotiate A2UI wire versions per client, or drop straight into middleware for
+                A2UI, Open Intelligent UI, and MCP Apps.
               </p>
             </div>
-          </div>
-
-          <div class="sw-protocol-strip">
-            <a href={withBase('/docs/concepts-and-formats/')} class="sw-proto-item">
-              <span class="sw-proto-name">A2UI (v0.8–v1.0)</span>
-              <span class="sw-proto-desc">Model-authored declarative surfaces in your design system</span>
-            </a>
-            <a href={withBase('/docs/intelligent-ui/')} class="sw-proto-item">
-              <span class="sw-proto-name">Open Intelligent UI</span>
-              <span class="sw-proto-desc">Streamed HTML/CSS/JS widgets inside isolated sandboxes</span>
-            </a>
-            <a href={withBase('/docs/mcp-apps/')} class="sw-proto-item">
-              <span class="sw-proto-name">MCP Apps (SEP-1865)</span>
-              <span class="sw-proto-desc">Deterministic <code>ui://</code> mini-apps bridged from MCP tools</span>
-            </a>
-            <a href={protocolsHref} class="sw-proto-item sw-proto-compare">
-              <span class="sw-proto-name">Compare all three →</span>
-              <span class="sw-proto-desc">Security models, streaming &amp; routing trade-offs</span>
-            </a>
           </div>
 
           <div class="sw-closing-grid">
@@ -617,8 +614,8 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
                   <a href="https://www.nuget.org/packages/Surfacekraft.A2ui.AgentSdk" target="_blank" rel="noopener noreferrer">NuGet.org</a>
                   {' '}as <code>--prerelease</code> packages.
                 </span>
-                <a href={getStartedHref} class="sw-btn-primary sw-btn-sm">
-                  Read Getting Started
+                <a href={getStartedHref} class="sw-btn-primary sw-btn-sm" id="sw-qs-guide-link">
+                  <span id="sw-qs-guide-label">{QUICKSTART_TABS[0].guideLabel}</span>
                   <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
                     <path
                       d="M3 8h10M9 4l4 4-4 4"
@@ -664,7 +661,7 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
       is:inline
       define:vars={{
         COMPILATION_STAGES,
-        FAULT_SUMMARY,
+        FAULT_SUMMARIES,
         AGENT_LINES,
         EXPRESS_LINES,
         JSON_LINES,
@@ -674,9 +671,30 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
         MCP_STAGES,
         MCP_WIRE_LINES,
         QUICKSTART_TABS,
+        basePath: withBase('/'),
       }}
     >
       (function () {
+        // Close mobile disclosure menu on link click, Escape, or outside tap.
+        var navMenu = document.getElementById('sw-nav-menu');
+        if (navMenu) {
+          navMenu.querySelectorAll('a').forEach(function (link) {
+            link.addEventListener('click', function () {
+              navMenu.removeAttribute('open');
+            });
+          });
+          document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape' && navMenu.hasAttribute('open')) {
+              navMenu.removeAttribute('open');
+            }
+          });
+          document.addEventListener('pointerdown', function (event) {
+            if (navMenu.hasAttribute('open') && !navMenu.contains(event.target)) {
+              navMenu.removeAttribute('open');
+            }
+          });
+        }
+
         var announcerEl = document.getElementById('sw-live-announcer');
         function announce(msg) {
           if (!announcerEl) return;
@@ -729,7 +747,9 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
         var cardFlagsEl = document.getElementById('sw-card-flags');
         var cardBadgeEl = document.getElementById('sw-card-badge');
         var previewCta = document.getElementById('sw-card-action-btn');
-        var skinBarEl = document.querySelector('.sw-skin-bar');
+        var skinBarEl = document.getElementById('sw-skin-bar');
+        var stageRailNoteEl = document.getElementById('sw-stage-rail-note');
+        var dsBtns = Array.from(document.querySelectorAll('[data-ds-pick]'));
         var replayBtn = document.getElementById('sw-replay-btn');
         var replayLabel = document.getElementById('sw-replay-label');
 
@@ -737,6 +757,7 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
 
         var RAILS = {
           a2ui: {
+            name: 'A2UI Express compilation',
             stages: COMPILATION_STAGES,
             pipelineHeading: 'PIPELINE · 3 OPS',
             bytesMetric: '0 BYTES CHANGED',
@@ -753,16 +774,17 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
               fault: FAULT_LINES,
             },
             defaultWire: 'express',
-            faultSummary: FAULT_SUMMARY,
             cardTitle: 'Surfacekraft.A2ui.Extensions.AI',
             cardSub: 'net10.0 · Native AOT',
             cardBody: 'Validated (v0.8 – v1.0)',
             showSkins: true,
+            stageNote: '',
             showBars: false,
             showFlags: false,
             actionName: 'approve_rollout',
           },
           iui: {
+            name: 'Intelligent UI stream',
             stages: IUI_STAGES,
             pipelineHeading: 'STREAM · 3 PHASES',
             bytesMetric: 'ALLOW-SCRIPTS ONLY',
@@ -774,17 +796,17 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
             ],
             wireLines: IUI_WIRE_LINES,
             defaultWire: 'delta',
-            faultSummary:
-              'Static validator IUI001–IUI007 blocks unsafe scripts before final widget emission and triggers streaming-safe retries.',
             cardTitle: 'Release Latency Widget',
             cardSub: 'sandbox="allow-scripts" · CSP',
             cardBody: 'p95 frame time (simulated preview)',
             showSkins: false,
+            stageNote: 'Isolated iframe · sandbox="allow-scripts"',
             showBars: true,
             showFlags: false,
             actionName: 'send_prompt',
           },
           mcp: {
+            name: 'MCP Apps bridge',
             stages: MCP_STAGES,
             pipelineHeading: 'BRIDGE · 3 STEPS',
             bytesMetric: 'UI:// DETERMINISTIC',
@@ -796,12 +818,11 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
             ],
             wireLines: MCP_WIRE_LINES,
             defaultWire: 'meta',
-            faultSummary:
-              'McpAppCspBuilder and McpAppBridgePolicy enforce ui:// schemes, HTTPS origins, and single-use confirmation tokens.',
             cardTitle: 'Feature Flag Console',
             cardSub: 'ui://demo/feature-flags.html',
             cardBody: 'SEP-1865 mini-app via McpAppAguiBridgeAgent',
             showSkins: false,
+            stageNote: 'Host-themed ui:// app · mediated RPC',
             showBars: false,
             showFlags: true,
             actionName: 'update_flag_rollout',
@@ -815,6 +836,7 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
         var replayTimer = null;
         var bytesFlashTimer = null;
         var ctaResetTimer = null;
+        var mcpConfirmPending = false;
 
         var dsLabels = {
           a2ui: 'A2UI STANDARD',
@@ -835,6 +857,14 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
           return stages[2];
         }
 
+        function syncReplayAria(isRunning) {
+          if (!replayBtn) return;
+          replayBtn.setAttribute(
+            'aria-label',
+            isRunning ? 'Stop replay' : 'Replay ' + getRail().name + ' from step 01 to 03'
+          );
+        }
+
         function stopReplay(reasonMsg) {
           if (replayTimer) {
             clearInterval(replayTimer);
@@ -846,6 +876,7 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
           if (replayLabel) {
             replayLabel.textContent = 'Replay';
           }
+          syncReplayAria(false);
           if (reasonMsg) {
             announce(reasonMsg);
           }
@@ -892,8 +923,8 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
         }
 
         function updateBadgeAndCaption() {
-          var rail = getRail();
           var stage = getStageObj(activeStage);
+          var faultSet = FAULT_SUMMARIES[activeRail] || FAULT_SUMMARIES.a2ui;
           if (schemaBadgeEl) {
             if (activeWire === 'fault') {
               if (activeStage === 'expose') {
@@ -912,13 +943,18 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
             }
           }
           if (summaryEl) {
-            summaryEl.textContent = activeWire === 'fault' ? rail.faultSummary : stage.summary;
+            summaryEl.textContent =
+              activeWire === 'fault' ? faultSet[activeStage] || faultSet.hydrate : stage.summary;
           }
         }
 
         function updatePreviewStage(customLog) {
-          var rail = getRail();
           var stage = getStageObj(activeStage);
+          var isSkeleton = activeStage === 'expose';
+          [cardTitleEl, cardSubEl, cardBodyEl, cardBarsEl, cardFlagsEl].forEach(function (el) {
+            if (el) el.setAttribute('aria-hidden', isSkeleton ? 'true' : 'false');
+          });
+          mcpConfirmPending = false;
           if (cardBadgeEl) {
             cardBadgeEl.textContent = stage.cardBadge;
           }
@@ -929,7 +965,7 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
             }
             previewCta.textContent = stage.cardCta;
             previewCta.disabled = activeStage !== 'hydrate';
-            previewCta.classList.remove('is-confirmed');
+            previewCta.classList.remove('is-confirmed', 'is-challenge');
           }
           if (previewLogEl) {
             if (customLog) {
@@ -952,6 +988,13 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
             b.classList.toggle('is-active', isSelected);
             b.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
           });
+          if (view === 'fault' && activeStage === 'hydrate') {
+            var firstBtn = document.querySelector('[data-stage="expose"]');
+            if (firstBtn) {
+              selectStage(firstBtn, true, 'Showing step 01 fault before retry and recovery.');
+              return;
+            }
+          }
           updateBadgeAndCaption();
           renderOpsLines();
         }
@@ -1004,12 +1047,12 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
 
           railBtns.forEach(function (b) {
             var selected = b.getAttribute('data-rail-pick') === activeRail;
-            b.setAttribute('aria-selected', selected ? 'true' : 'false');
-            b.setAttribute('tabindex', selected ? 0 : -1);
+            b.setAttribute('aria-pressed', selected ? 'true' : 'false');
           });
 
           if (pipelineHeadingEl) pipelineHeadingEl.textContent = rail.pipelineHeading;
           if (bytesMetricEl) bytesMetricEl.textContent = rail.bytesMetric;
+          syncReplayAria(false);
 
           wireBtns.forEach(function (b, idx) {
             var def = rail.wireTabs[idx];
@@ -1030,7 +1073,15 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
           if (cardBodyEl) cardBodyEl.textContent = rail.cardBody;
           if (cardBarsEl) cardBarsEl.hidden = !rail.showBars;
           if (cardFlagsEl) cardFlagsEl.hidden = !rail.showFlags;
-          if (skinBarEl) skinBarEl.classList.toggle('is-muted', !rail.showSkins);
+
+          if (skinBarEl) skinBarEl.hidden = !rail.showSkins;
+          dsBtns.forEach(function (b) {
+            b.disabled = !rail.showSkins;
+          });
+          if (stageRailNoteEl) {
+            stageRailNoteEl.hidden = rail.showSkins;
+            stageRailNoteEl.textContent = rail.stageNote;
+          }
 
           if (previewCard) {
             previewCard.setAttribute('data-ds', rail.showSkins ? activeSkin : activeRail);
@@ -1039,16 +1090,13 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
           setWireView(rail.defaultWire);
           var hydrateBtn = document.querySelector('[data-stage="hydrate"]');
           if (hydrateBtn) selectStage(hydrateBtn, false);
-          announce('Switched workbench to ' + rail.pipelineHeading);
+          announce('Switched workbench to ' + rail.name);
         }
 
         railBtns.forEach(function (btn) {
           btn.addEventListener('click', function () {
             selectRail(btn.getAttribute('data-rail-pick') || 'a2ui');
           });
-        });
-        wireRovingTabs(railBtns, function (btn) {
-          selectRail(btn.getAttribute('data-rail-pick') || 'a2ui');
         });
 
         stageBtns.forEach(function (btn) {
@@ -1068,6 +1116,7 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
         });
 
         if (replayBtn) {
+          syncReplayAria(false);
           replayBtn.addEventListener('click', function () {
             if (replayTimer) {
               stopReplay('Replay stopped.');
@@ -1077,17 +1126,21 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
             var prefersReduced =
               window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
             if (prefersReduced) {
-              var finalBtn = stageBtns[stageBtns.length - 1];
-              if (finalBtn) {
-                selectStage(finalBtn, false, 'Reduced motion enabled: jumped to final stage.');
-              }
-              announce('Reduced motion enabled: stepped to final stage.');
+              var currentIdx = stageOrder.indexOf(activeStage);
+              var nextIdx = (currentIdx + 1) % stageBtns.length;
+              selectStage(
+                stageBtns[nextIdx],
+                false,
+                'Reduced motion enabled: stepped to stage 0' + (nextIdx + 1) + ' of 03.'
+              );
+              announce('Stepped to stage ' + (nextIdx + 1) + ' of 3.');
               return;
             }
 
             var stepIndex = 0;
             replayBtn.setAttribute('aria-pressed', 'true');
             if (replayLabel) replayLabel.textContent = 'Stop';
+            syncReplayAria(true);
             selectStage(stageBtns[stepIndex], false);
             announce('Replaying 3 stages.');
 
@@ -1102,14 +1155,11 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
           });
         }
 
-        // Design system skin switcher
-        var dsBtns = Array.from(document.querySelectorAll('[data-ds-pick]'));
+        // Design system skin switcher (A2UI only)
         dsBtns.forEach(function (btn) {
           btn.addEventListener('click', function () {
+            if (activeRail !== 'a2ui') return;
             stopReplay();
-            if (activeRail !== 'a2ui') {
-              selectRail('a2ui');
-            }
             var skin = btn.getAttribute('data-ds-pick') || 'a2ui';
             activeSkin = skin;
 
@@ -1149,13 +1199,27 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
           });
         });
 
-        // Interactive action event emission inside stage
+        // Interactive action event emission (two-step confirmation on MCP Apps)
         var clickCount = 0;
         if (previewCta && previewLogEl) {
           previewCta.addEventListener('click', function () {
-            clickCount += 1;
             var rail = getRail();
             var stage = getStageObj(activeStage);
+
+            if (activeRail === 'mcp' && !mcpConfirmPending) {
+              mcpConfirmPending = true;
+              previewCta.textContent = 'Confirm 202 token?';
+              previewCta.classList.add('is-challenge');
+              var challengeMsg =
+                '202 confirmation_required · click again to submit single-use token.';
+              previewLogEl.textContent = challengeMsg;
+              announce(challengeMsg);
+              return;
+            }
+
+            mcpConfirmPending = false;
+            previewCta.classList.remove('is-challenge');
+            clickCount += 1;
             var msg =
               '→ Emitted ' +
               activeRail.toUpperCase() +
@@ -1212,6 +1276,23 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
           });
         });
 
+        function legacyCopy(text) {
+          try {
+            var ta = document.createElement('textarea');
+            ta.value = text;
+            ta.setAttribute('readonly', '');
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            var ok = document.execCommand('copy');
+            document.body.removeChild(ta);
+            return ok;
+          } catch {
+            return false;
+          }
+        }
+
         function copyText(text, labelEl, restoreText) {
           if (!labelEl) return;
           function show(state, announced) {
@@ -1223,18 +1304,30 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
               labelEl.removeAttribute('data-copy-state');
             }, 1600);
           }
-          if (!text || !navigator.clipboard || !navigator.clipboard.writeText) {
-            show('FAILED', 'Clipboard unavailable. Select and copy manually.');
+          if (!text) {
+            show('FAILED', 'Nothing to copy.');
             return;
           }
-          navigator.clipboard
-            .writeText(text)
-            .then(function () {
-              show('COPIED', 'Copied command to clipboard.');
-            })
-            .catch(function () {
-              show('FAILED', 'Copy failed. Select and copy manually.');
-            });
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard
+              .writeText(text)
+              .then(function () {
+                show('COPIED', 'Copied command to clipboard.');
+              })
+              .catch(function () {
+                if (legacyCopy(text)) {
+                  show('COPIED', 'Copied command to clipboard.');
+                } else {
+                  show('FAILED', 'Copy failed. Select and copy manually.');
+                }
+              });
+            return;
+          }
+          if (legacyCopy(text)) {
+            show('COPIED', 'Copied command to clipboard.');
+          } else {
+            show('FAILED', 'Clipboard unavailable. Select and copy manually.');
+          }
         }
 
         Array.from(document.querySelectorAll('[data-copy-text]')).forEach(function (btn) {
@@ -1245,7 +1338,7 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
           });
         });
 
-        // Quickstart tabs & copy
+        // Quickstart tabs & dynamic footer guide link
         var qsMap = {};
         QUICKSTART_TABS.forEach(function (t) {
           qsMap[t.id] = t;
@@ -1253,6 +1346,8 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
         var activeQs = QUICKSTART_TABS[0].id;
         var qsCodeEl = document.getElementById('sw-qs-code');
         var qsPanel = document.getElementById('sw-qs-tabpanel');
+        var qsGuideLink = document.getElementById('sw-qs-guide-link');
+        var qsGuideLabel = document.getElementById('sw-qs-guide-label');
         var qsTabs = Array.from(document.querySelectorAll('[data-qs-tab]'));
 
         function renderQuickstartLines(lines) {
@@ -1275,6 +1370,12 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
           });
         }
 
+        function resolveGuideUrl(href) {
+          if (!href) return basePath;
+          var cleanBase = basePath.replace(/\/$/, '');
+          return cleanBase + href;
+        }
+
         function selectQsTab(tab) {
           var id = tab.getAttribute('data-qs-tab') || QUICKSTART_TABS[0].id;
           activeQs = id;
@@ -1283,11 +1384,18 @@ const initialQuickstartHtml = renderQuickstartHtml(QUICKSTART_TABS[0].lines);
             t.setAttribute('aria-selected', isSelected ? 'true' : 'false');
             t.setAttribute('tabindex', isSelected ? '0' : -1);
           });
-          if (qsCodeEl && qsMap[id]) {
-            renderQuickstartLines(qsMap[id].lines);
+          var info = qsMap[id];
+          if (qsCodeEl && info) {
+            renderQuickstartLines(info.lines);
           }
           if (qsPanel && tab.id) {
             qsPanel.setAttribute('aria-labelledby', tab.id);
+          }
+          if (qsGuideLink && info) {
+            qsGuideLink.setAttribute('href', resolveGuideUrl(info.guideHref));
+          }
+          if (qsGuideLabel && info) {
+            qsGuideLabel.textContent = info.guideLabel;
           }
         }
 

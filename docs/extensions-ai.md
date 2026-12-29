@@ -41,14 +41,14 @@ IChatClient chatClient = innerModelClient
 ## How Retry & Format Fallback Work
 
 ```mermaid
-flowchart LR
+flowchart TD
     Req["Incoming ChatMessages"] --> E1["Express Attempt 1"]
     E1 -->|Valid UI| Out["Emit A2uiMessagesContent + A2uiResultContent"]
-    E1 -->|Compile or Validation Error| E2["Corrective Retry (Express Attempt 2)"]
+    E1 -->|Compile or validation error| E2["Corrective Retry (Attempt 2)"]
     E2 -->|Valid UI| Out
-    E2 -->|Exhausted & Fallback Enabled| J1["Switch Prompt to DirectJson"]
+    E2 -->|Fallback enabled| J1["Switch to DirectJson"]
     J1 -->|Valid UI| Out
-    J1 -->|Exhausted| Fail["Emit Failed A2uiResultContent"]
+    J1 -->|Exhausted| Fail["Emit Failed Result"]
 ```
 
 1. **Primary Attempt (`DefaultFormat = Express`):** `A2uiChatClient` injects the negotiated Express prompt snippet into the system message and streams the model's output through `A2uiRequestProcessor.OpenStream(...)`.

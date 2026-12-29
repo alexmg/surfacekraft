@@ -183,6 +183,8 @@ yield return A2uiSurfaceEmitter.Text("Here are your latest KPIs.");
 
 ---
 
+<a id="copilotkit"></a>
+
 ## CopilotKit Integration (`Surfacekraft.A2ui.Hosting.CopilotKit`)
 
 `Surfacekraft.A2ui.Hosting.CopilotKit` configures `A2uiAguiAgent` for **CopilotKit v2** frontends in three lines:

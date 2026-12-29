@@ -22,6 +22,10 @@ import Default from '@astrojs/starlight/components/Footer.astro';
     const myGeneration = ++renderGeneration;
     const { default: mermaid } = await import('mermaid');
     if (myGeneration !== renderGeneration) return;
+    if (document.fonts?.ready) {
+      await document.fonts.ready;
+      if (myGeneration !== renderGeneration) return;
+    }
 
     const isDark = document.documentElement.dataset.theme !== 'light';
 
@@ -29,7 +33,12 @@ import Default from '@astrojs/starlight/components/Footer.astro';
       startOnLoad: false,
       securityLevel: 'strict',
       theme: 'base',
+      htmlLabels: false,
       fontFamily: "'Chivo Mono Variable', 'Chivo Mono', ui-monospace, monospace",
+      flowchart: {
+        htmlLabels: false,
+        padding: 16,
+      },
       themeVariables: isDark
         ? {
             background: '#121722',
@@ -90,24 +99,56 @@ import Default from '@astrojs/starlight/components/Footer.astro';
         const svgEl = stage.querySelector('svg');
         if (svgEl) {
           const kind = frame?.querySelector('.sw-mermaid-code')?.textContent?.trim() || 'Diagram';
-          svgEl.setAttribute('role', 'img');
-          svgEl.setAttribute('aria-label', `${kind} — Surfacekraft architecture diagram`);
-          // Preserve intrinsic readable width instead of squashing wide flowcharts to micro-text.
-          const viewBox = svgEl.getAttribute('viewBox');
-          if (viewBox) {
-            const parts = viewBox.trim().split(/\s+/).map(Number);
-            if (parts.length === 4 && Number.isFinite(parts[2]) && parts[2] > 0) {
-              svgEl.style.minWidth = `${Math.min(Math.round(parts[2]), 980)}px`;
+          let headingLabel = '';
+          let cursor: Element | null = frame;
+          while (cursor && !headingLabel) {
+            cursor = cursor.previousElementSibling;
+            if (cursor && /^H[1-6]$/.test(cursor.tagName)) {
+              headingLabel = cursor.textContent?.trim() || '';
             }
           }
+          svgEl.setAttribute('role', 'img');
+          svgEl.setAttribute(
+            'aria-label',
+            headingLabel ? `${headingLabel} (${kind})` : `${kind} — Surfacekraft`
+          );
+          // Mermaid v11 can compute an off-screen viewBox offset under custom
+          // webfonts (shifting flowcharts right and clipping edge labels).
+          // Re-derive the viewBox from the live SVG bbox once in the DOM.
+          try {
+            const bb = svgEl.getBBox();
+            if (bb.width > 0 && bb.height > 0) {
+              const pad = 16;
+              const vx = Math.floor(bb.x - pad);
+              const vy = Math.floor(bb.y - pad);
+              const vw = Math.ceil(bb.width + pad * 2);
+              const vh = Math.ceil(bb.height + pad * 2);
+              svgEl.setAttribute('viewBox', `${vx} ${vy} ${vw} ${vh}`);
+              svgEl.removeAttribute('height');
+              svgEl.style.width = `${vw}px`;
+            }
+          } catch {
+            // Keep Mermaid's default viewBox if getBBox fails (e.g. display: none)
+          }
+          svgEl.style.maxWidth = '100%';
+          svgEl.style.height = 'auto';
         }
         if (statusEl) {
-          statusEl.textContent = statusEl.getAttribute('data-default-status') || 'SURFACEKRAFT FLOW';
+          const overflows = stage.scrollWidth > stage.clientWidth + 2;
+          statusEl.textContent = overflows
+            ? 'SCROLL TO INSPECT'
+            : statusEl.getAttribute('data-default-status') || 'SURFACEKRAFT';
           statusEl.classList.remove('is-error');
         }
       } catch (err) {
         if (myGeneration !== renderGeneration) return;
         console.error('[surfacekraft-mermaid] failed to render diagram:', err);
+        const pre = document.createElement('pre');
+        pre.className = 'sw-mermaid-fallback';
+        const code = document.createElement('code');
+        code.textContent = source;
+        pre.appendChild(code);
+        stage.replaceChildren(pre);
         if (statusEl) {
           statusEl.textContent = 'RENDER FAILED — SOURCE SHOWN';
           statusEl.classList.add('is-error');

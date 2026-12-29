@@ -35,7 +35,7 @@ flowchart TD
 
     subgraph PROTOCOLS["Open Intelligent UI & MCP Apps"]
         IUI["IntelligentUi<br/>(UseIntelligentUi, IUI001-007)"]
-        IUI_H["IntelligentUi.Hosting.AgUi<br/>(4-rail router, sandbox)"]
+        IUI_H["IntelligentUi.<br/>Hosting.AgUi<br/>(4-rail router, sandbox)"]
         MCP["McpApps<br/>(UseMcpApps, cache, tokens)"]
         MCP_H["McpApps.Hosting.AgUi<br/>(AG-UI bridge & endpoints)"]
     end
