@@ -583,12 +583,13 @@ export function createMcpAppFrame(options: {
     },
     updateTheme(css: string, nextIsDark?: boolean) {
       const darkChanged = nextIsDark !== undefined && nextIsDark !== latestIsDark;
+      const cssChanged = css !== latestThemeCss;
       latestThemeCss = css;
       if (nextIsDark !== undefined) {
         latestIsDark = nextIsDark;
       }
       postToGuest({ type: THEME_SYNC_TYPE, css });
-      if (initialized && darkChanged && !destroyed) {
+      if (initialized && (darkChanged || cssChanged) && !destroyed) {
         const params = {
           theme: latestIsDark ? "dark" : "light",
           styles: { variables: extractCssVariables(latestThemeCss) },
