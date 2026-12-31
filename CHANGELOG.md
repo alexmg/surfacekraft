@@ -1,5 +1,32 @@
 # Changelog
 
+## [0.2.0-preview.1](https://github.com/alexmg/surfacekraft/compare/v0.1.0-preview.1...v0.2.0-preview.1) (2026-12-31)
+
+
+### ⚠ BREAKING CHANGES
+
+* unify Open Intelligent UI and MCP Apps across the Surfacekraft SDK ([#35](https://github.com/alexmg/surfacekraft/issues/35))
+
+### ✨ Features
+
+* add Open Intelligent UI, MCP Apps support, and Playground workbench updates ([#33](https://github.com/alexmg/surfacekraft/issues/33)) ([6d16d36](https://github.com/alexmg/surfacekraft/commit/6d16d36f164e984cf7da634fe2d069671fc4923d))
+* **apphost:** auto-open Playground, clarify dashboard URL, and upgrade Aspire to 17.0.2 ([#32](https://github.com/alexmg/surfacekraft/issues/32)) ([c058b0f](https://github.com/alexmg/surfacekraft/commit/c058b0f3f702c628a94df8d676e8eb3461df7c53))
+* **mcp-apps:** replace Weather demo with Feature Flag & Rollout Console ([#34](https://github.com/alexmg/surfacekraft/issues/34)) ([c1cd4fb](https://github.com/alexmg/surfacekraft/commit/c1cd4fbdd406be50b84902d5be45ede331546798))
+* **playground:** format and highlight Intelligent UI and MCP Apps code views ([#40](https://github.com/alexmg/surfacekraft/issues/40)) ([a3c7633](https://github.com/alexmg/surfacekraft/commit/a3c7633e0b4362d66afc8a027b9a7efaa7a595e6))
+* unify Open Intelligent UI and MCP Apps across the Surfacekraft SDK ([#35](https://github.com/alexmg/surfacekraft/issues/35)) ([f43690f](https://github.com/alexmg/surfacekraft/commit/f43690f186d4ca8a4f973a38d5ebdfd7f79f066f))
+
+
+### 🐛 Bug Fixes
+
+* **mcp-apps:** emit host-context-changed when host style tokens change ([#39](https://github.com/alexmg/surfacekraft/issues/39)) ([9ed4d2c](https://github.com/alexmg/surfacekraft/commit/9ed4d2c3426e18d93cc477becfdc4daad32d907f))
+* **site:** align docs site with A2UI, Open Intelligent UI, and MCP Apps ([#38](https://github.com/alexmg/surfacekraft/issues/38)) ([746a492](https://github.com/alexmg/surfacekraft/commit/746a49284235668a0a1cbfbeacc4ed9b31c139e4))
+* **site:** rewrite relative repo doc links to GitHub URLs ([#30](https://github.com/alexmg/surfacekraft/issues/30)) ([38c2bc7](https://github.com/alexmg/surfacekraft/commit/38c2bc717bb8545c06a05f2cb1b577f2bee63552))
+
+
+### Build System
+
+* clean up MSBuild config, add GitHubActionsTestLogger, and gate release-please CI ([#36](https://github.com/alexmg/surfacekraft/issues/36)) ([7e98d65](https://github.com/alexmg/surfacekraft/commit/7e98d6549a6d99f1b228312042368ccb49401429))
+
 ## [0.1.0-preview.1](https://github.com/alexmg/surfacekraft/compare/v0.1.0-preview.0...v0.1.0-preview.1) (2026-12-21)
 
 
