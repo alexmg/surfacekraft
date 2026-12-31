@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { ArrowDownLeft, ArrowUpRight, Check, Copy, Shield } from "lucide-react";
 import { copyText } from "@/lib/copy-text";
 import type { McpAppRecord, McpBridgeMessage } from "@/lib/run-store";
 import { cn } from "@/lib/utils";
 import { focusRing } from "@/components/playground/composer";
+import { highlightCode } from "@/components/start/highlight";
 
 function CopyCodeButton({ text, label }: { text: string; label: string }) {
   const [copied, setCopied] = useState(false);
@@ -62,6 +63,10 @@ export function McpAppInspectorView({
 function AppHtmlView({ app }: { app: McpAppRecord }) {
   const { content, html } = app;
   const permissions = content.permissions ?? [];
+  const highlightedHtml = useMemo(
+    () => (html ? highlightCode(html, "html") : ""),
+    [html],
+  );
 
   return (
     <div
@@ -113,9 +118,11 @@ function AppHtmlView({ app }: { app: McpAppRecord }) {
 
       <div className="wb-scroll min-h-0 flex-1 overflow-y-auto px-5 py-3">
         {html ? (
-          <pre className="whitespace-pre-wrap break-words font-mono text-[12px] leading-[1.65] text-foreground/90">
-            {html}
-          </pre>
+          <pre
+            data-mcp-app-html
+            className="a2-code whitespace-pre-wrap break-words font-mono text-[12px] leading-[1.65] text-foreground"
+            dangerouslySetInnerHTML={{ __html: highlightedHtml }}
+          />
         ) : (
           <p className="font-mono text-[12.5px] text-[var(--pg-dim)]">
             {content.resourcePending

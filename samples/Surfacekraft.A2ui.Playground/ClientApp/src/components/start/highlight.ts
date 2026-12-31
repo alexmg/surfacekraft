@@ -1,6 +1,6 @@
 import { highlight } from "sugar-high";
 
-export type Lang = "tsx" | "py" | "sh" | "md" | "cs" | "xml";
+export type Lang = "tsx" | "py" | "sh" | "md" | "cs" | "xml" | "html" | "css" | "js";
 
 const escape = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -131,10 +131,89 @@ function highlightMarkdown(code: string): string {
     .join("");
 }
 
+/** CSS: comments, strings, at-rules, properties/custom properties, hex colors, and values using `--sh-*` tokens. */
+const CSS =
+  /(\/\*[\s\S]*?\*\/)|("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')|(@[A-Za-z-]+)|(--[A-Za-z0-9_-]+)|([A-Za-z-]+(?=\s*:(?!:)))|(#[0-9a-fA-F]{3,8}\b)|([{}();:,])/g;
+
+function highlightCss(code: string) {
+  let out = "";
+  let last = 0;
+  for (const m of code.matchAll(CSS)) {
+    out += escape(code.slice(last, m.index));
+    out += m[1]
+      ? span("comment", m[1])
+      : m[2]
+        ? span("string", m[2])
+        : m[3]
+          ? span("keyword", m[3])
+          : m[4] || m[5]
+            ? span("property", m[4] ?? m[5])
+            : m[6]
+              ? span("jsxliterals", m[6])
+              : span("sign", m[7]);
+    last = m.index + m[0].length;
+  }
+  return out + escape(code.slice(last));
+}
+
+function highlightHtmlTag(tag: string) {
+  if (tag.startsWith("<!") || tag.startsWith("<?")) {
+    return span("keyword", tag);
+  }
+  const TAG_PARTS =
+    /(<\/?[A-Za-z][\w.:-]*|\/?>)|(\s[A-Za-z_][\w.:-]*)(?==|\s|\/?>)|(=)|("(?:[^"])*"|'(?:[^'])*')/g;
+  let out = "";
+  let last = 0;
+  for (const m of tag.matchAll(TAG_PARTS)) {
+    out += escape(tag.slice(last, m.index));
+    if (m[1]) {
+      if (m[1] === ">" || m[1] === "/>") {
+        out += span("sign", m[1]);
+      } else {
+        const prefix = m[1].startsWith("</") ? "</" : "<";
+        out += span("sign", prefix) + span("entity", m[1].slice(prefix.length));
+      }
+    } else if (m[2]) {
+      out += span("property", m[2]);
+    } else if (m[3]) {
+      out += span("sign", m[3]);
+    } else {
+      out += span("string", m[4]);
+    }
+    last = m.index + m[0].length;
+  }
+  return out + escape(tag.slice(last));
+}
+
+/** HTML: highlights comments, doctypes, tags, and attributes; delegates `<style>` to CSS and `<script>` to sugar-high. */
+const HTML_BLOCK =
+  /(<!--[\s\S]*?-->)|(<style\b[^>]*>)([\s\S]*?)(<\/style\s*>)|(<script\b[^>]*>)([\s\S]*?)(<\/script\s*>)|(<\/?[A-Za-z!](?:"[^"]*"|'[^']*'|[^'">])*>)/gi;
+
+function highlightHtml(code: string) {
+  let out = "";
+  let last = 0;
+  for (const m of code.matchAll(HTML_BLOCK)) {
+    out += escape(code.slice(last, m.index));
+    if (m[1]) {
+      out += span("comment", m[1]);
+    } else if (m[2] !== undefined) {
+      out += highlightHtmlTag(m[2]) + highlightCss(m[3]) + highlightHtmlTag(m[4]);
+    } else if (m[5] !== undefined) {
+      out += highlightHtmlTag(m[5]) + highlight(m[6]) + highlightHtmlTag(m[7]);
+    } else {
+      out += highlightHtmlTag(m[8]);
+    }
+    last = m.index + m[0].length;
+  }
+  return out + escape(code.slice(last));
+}
+
 export function highlightCode(code: string, lang: Lang): string {
   if (lang === "py") return highlightPython(code);
   if (lang === "cs") return highlightCSharp(code);
   if (lang === "xml") return highlightXml(code);
+  if (lang === "css") return highlightCss(code);
+  if (lang === "html") return highlightHtml(code);
   if (lang === "sh") return highlightShell(code);
   if (lang === "md") return highlightMarkdown(code);
   return highlight(code);
